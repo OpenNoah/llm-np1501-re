@@ -48,6 +48,24 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime23 (2026-12-11) — QWhatsThis moveStep cluster
+- qwhatsthis.h/cpp + qpopupmenu.cpp + qmainwindow.cpp (commit 9a51405):
+  - enterWhatsThisMode() → (bool enableFilter, int step): moveStep=step
+    first; installEventFilter tail-call conditional on enableFilter.
+    BOTH callers pass (TRUE, 0) [Ghidra xrefs].
+  - NEW static member int QWhatsThis::moveStep (bss).
+  - eventFilter whatsThat block: types {Press,KeyPress,Release,
+    KeyRelease,Leave,Hide} (vendor added 3/7/11/18 to vanilla 2/6) →
+    move(x, y−moveStep); hide(); move(x, y+moveStep); return TRUE
+    (QWidget::move=vtable[188], hide=vtable[160] — virtual in this
+    tree; x/y=[w+0x44]/[w+0x48]).
+- ALL EXACT: enterWhatsThisMode 0xa8, moveStep 4, eventFilter 0x6e4;
+  qwhatsthis.o ZERO size-diffs. Status: size-diff 146, same-size
+  13567, v-only 13, l-only 8.
+- Vendor whatsThat-block semantics: net y position unchanged (move down
+  by step then back up — nudge side-effects only) — quirk reproduced
+  verbatim.
+
 ## RECONSTRUCTED round ime19–22 (2026-12-11) — QDir org-name cluster
 - qdir_unix.cpp (commit 1b47e57): nm_str_bin (GLOBAL): `new
   char[strlen(a)+strlen(b)+2]; sprintf(p,"%s/%s",a,b)` (+4B sched
