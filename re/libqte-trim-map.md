@@ -113,3 +113,61 @@ network/qftp.cpp
 widgets/qdial.cpp widgets/qsplitter.cpp widgets/qeffects.cpp
 widgets/qsgistyle.cpp widgets/qplatinumstyle.cpp widgets/qmotifstyle.cpp
 widgets/qmotifplusstyle.cpp widgets/qinterlacestyle.cpp widgets/qcdestyle.cpp
+
+### Round 1b (2026-12-11): strategy pivot — define-driven trim replaces gutting
+Round 1a's 32-file .cpp gutting was REVERTED (`git checkout 1d0c63e~1 -- src/`);
+the vendor's real mechanism is qconfig defines: every dead feature in vanilla
+2.3.10 is gated by `#ifndef QT_NO_*` in BOTH header and .cpp (verified per-file:
+qfiledialog.cpp=QT_NO_FILEDIALOG, qwizard.cpp=QT_NO_WIZARD, qurloperator.cpp /
+qnetworkprotocol.cpp / qlocalfs.cpp=QT_NO_NETWORKPROTOCOL, qftp.cpp=
+QT_NO_NETWORKPROTOCOL_FTP, qprinter.cpp / qprinter_qws.cpp / qpsprinter.cpp=
+QT_NO_PRINTER, qsizegrip/qsemimodal/qpicture/qdropsite/qdnd_qws=their own gates,
+decoration .cpps=QT_NO_QWS_*_WM_STYLE, styles=QT_NO_STYLE_*, qdial/qsplitter/
+qeffects=own gates). No source removals, no header surgery, allmoc stays sane.
+
+New src/tools/qconfig.h (27 defines): QT_NO_PROPERTIES, QT_NO_DRAGANDDROP,
+QT_NO_UNICODETABLES, QT_NO_IMAGE_TEXT, QT_NO_STYLE_{MOTIF,PLATINUM,CDE,SGI,
+MOTIFPLUS,INTERLACE}, QT_NO_BDF, QT_NO_PICTURE, QT_NO_NETWORKPROTOCOL,
+QT_NO_NETWORKPROTOCOL_FTP, QT_NO_SEMIMODAL, QT_NO_SIZEGRIP, QT_NO_DIAL,
+QT_NO_SPLITTER, QT_NO_EFFECTS, QT_NO_WIZARD, QT_NO_WORKSPACE,
+QT_NO_INPUTDIALOG, QT_NO_FONTDIALOG, QT_NO_PRINTER,
+QT_NO_QWS_{WINDOWS,KDE,KDE2,BEOS}_WM_STYLE.
+qfeatures.h cascades: NETWORKPROTOCOL→FILEDIALOG, PRINTER→PRINTDIALOG,
+SEMIMODAL→PROGRESSDIALOG (so those two need no explicit define).
+Vendor-shape confirmations: QDialog ctor −4B / setSizeGripEnabled+resizeEvent
+=8B / isSizeGripEnabled=8B ⇐ QT_NO_SIZEGRIP on vanilla sources.
+
+src/tools/qglobal.h:471 — REMOVED the `#ifdef _WS_QWS_ / #define
+QT_NO_MIMECLIPBOARD` force-define (vendor libqte HAS QClipboard::
+setData/data/setText/pixmap/pixmap()/setImage/image ⇒ MIMECLIPBOARD ON).
+
+#### qclipboard reconstruction (both TUs un-dormant now)
+- src/kernel/qclipboard_qws.cpp: the `#if 0` block (owner/cleanup/setupOwner/
+  QClipboardData/clipboardData/cleanupClipboardData) IS vendor code, verified
+  fn-by-fn vs disasm 0x1bcc60–0x1bd55c:
+  * layout: src@+0, QPixmap transferred[2]@+4/+20 (sizeof(QPixmap)=16, ctor
+    calls via GOT loop), tindex@+36, alloc size 0x28;
+  * ~QClipboardData: `delete src` (vtable[1]) + reverse member-dtor loop;
+  * clear(): `delete src; src = 0;`;
+  * cleanupClipboardData(): `delete internalCbData; internalCbData = 0;`
+    (D1+operator-delete expansion, no D0 symbol — nonvirtual dtor);
+  * clipboardData(): new(0x28)+C1+CHECK_PTR+qAddPostRoutine(cleanupClipboardData);
+    CHECK_PTR immediate `li a2,173` ⇒ vendor source line 173 — 2-line comment
+    padding added so CHECK_PTR lands on 173 again;
+  * setData(): clipboardData(); setupOwner INLINED (operator new(0x9c) →
+    QWidget(0, "internal clibpoard owner"@data+0x644, 0) → global owner@data+
+    0x3ba4 → qAddPostRoutine(cleanup@0x1bcc60; addr-delta 0x1d4 to
+    cleanupClipboardData@0x1bce34 matches exactly); then delete d->src;
+    d->src = src; tail-jalr dataChanged();
+  * __FILE__ string in vendor = "kernel/qclipboard_qws.cpp"@data+0x628 ✓ our
+    relative-path build matches; "plain"@+0x620 ✓.
+- src/kernel/qclipboard.cpp: REMOVED text()/text(QCString&)/setText() defs —
+  vendor qclipboard.o region (0x2393f0+) has only {setPixmap,pixmap,setImage,
+  image,ctor,dtor}; the trio would multiply-define vs qclipboard_qws.o and
+  needs QTextDrag. QImageDrag ctor/decode/canDecode are NOT drag-gated ⇒
+  remaining functions compile with QT_NO_DRAGANDDROP. `QDragObject : public
+  QObject, public QMimeSource` (multiple inheritance) explains the +0x24
+  upcast in setPixmap's setData call.
+- CHECK_NULL/CHECK_STATE/CHECK_RANGE/CHECK_MATH all ON in our build
+  (qglobal.h:536 `#if !defined(NO_CHECK)`; our flags carry -DNO_DEBUG only) —
+  matches vendor (qt_check_pointer calls present in vendor .so).

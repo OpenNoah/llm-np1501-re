@@ -1,0 +1,1267 @@
+V-ONLY      168 (not-in-local-build)                     _Z10nm_str_binPKcS0_
+V-ONLY      240 (not-in-local-build)                     _Z14isDirByOrgNamePKcS0_
+V-ONLY      240 (not-in-local-build)                     _Z15isFileByOrgNamePKcS0_
+V-ONLY     1048 (not-in-local-build)                     _ZN10QWSManager13orgPaintEventER8QPainter
+V-ONLY      168 (not-in-local-build)                     _ZN10QWhatsThis18enterWhatsThisModeEbi
+V-ONLY        4 (not-in-local-build)                     _ZN10QWhatsThis8moveStepE
+V-ONLY       32 (not-in-local-build)                     _ZN13QIconViewItem10setNMScaleEj
+V-ONLY       28 (not-in-local-build)                     _ZN13QWSDecoration10buttonRectEPK7QWidgetNS_6RegionE
+V-ONLY      420 (not-in-local-build)                     _ZN14QMultiLineEdit11qcopReceiveERK8QCStringRK6QArrayIcE
+V-ONLY      208 (not-in-local-build)                     _ZN14QMultiLineEdit18setDefInputMethodsEtt
+V-ONLY     1224 (not-in-local-build)                     _ZN14QMultiLineEdit19slotCursorPosChangeEii
+V-ONLY        8 (not-in-local-build)                     _ZN14QMultiLineEdit20setInputMethodEnableEb
+V-ONLY      572 (not-in-local-build)                     _ZN14QMultiLineEdit21signalCursorPosChangeEii
+V-ONLY      312 (not-in-local-build)                     _ZN21QWSUsbKeyboardHandlerC1ERK7QStringb
+V-ONLY      312 (not-in-local-build)                     _ZN21QWSUsbKeyboardHandlerC2ERK7QStringb
+V-ONLY      124 (not-in-local-build)                     _ZN23QWSPC101KeyboardHandlerC1Eb
+V-ONLY      124 (not-in-local-build)                     _ZN23QWSPC101KeyboardHandlerC2Eb
+V-ONLY     1512 (not-in-local-build)                     _ZN27QNP1000TPanelHandlerPrivate13readMouseDataEv
+V-ONLY      176 (not-in-local-build)                     _ZN27QNP1000TPanelHandlerPrivate14initMetaObjectEv
+V-ONLY      312 (not-in-local-build)                     _ZN27QNP1000TPanelHandlerPrivate16staticMetaObjectEv
+V-ONLY       92 (not-in-local-build)                     _ZN27QNP1000TPanelHandlerPrivate2trEPKc
+V-ONLY       92 (not-in-local-build)                     _ZN27QNP1000TPanelHandlerPrivate2trEPKcS1_
+V-ONLY        4 (not-in-local-build)                     _ZN27QNP1000TPanelHandlerPrivate7metaObjE
+V-ONLY      392 (not-in-local-build)                     _ZN27QNP1000TPanelHandlerPrivateC1E13MouseProtocol7QString
+V-ONLY      392 (not-in-local-build)                     _ZN27QNP1000TPanelHandlerPrivateC2E13MouseProtocol7QString
+V-ONLY      192 (not-in-local-build)                     _ZN27QNP1000TPanelHandlerPrivateD0Ev
+V-ONLY      168 (not-in-local-build)                     _ZN27QNP1000TPanelHandlerPrivateD1Ev
+V-ONLY      168 (not-in-local-build)                     _ZN27QNP1000TPanelHandlerPrivateD2Ev
+V-ONLY       20 (not-in-local-build)                     _ZN7QWidget7sysHideEv
+V-ONLY       20 (not-in-local-build)                     _ZN7QWidget7sysShowEv
+V-ONLY      420 (not-in-local-build)                     _ZN9QLineEdit11qcopReceiveERK8QCStringRK6QArrayIcE
+V-ONLY        4 (not-in-local-build)                     _ZN9QLineEdit14CursorLastBotYE
+V-ONLY        4 (not-in-local-build)                     _ZN9QLineEdit14CursorLastTopYE
+V-ONLY      208 (not-in-local-build)                     _ZN9QLineEdit18setDefInputMethodsEtt
+V-ONLY     1308 (not-in-local-build)                     _ZN9QLineEdit19slotCursorPosChangeEv
+V-ONLY        8 (not-in-local-build)                     _ZN9QLineEdit20setInputMethodEnableEb
+V-ONLY       12 (not-in-local-build)                     _ZN9QLineEdit21getCurrentInputMethodEv
+V-ONLY       32 (not-in-local-build)                     _ZN9QLineEdit21signalCursorPosChangeEv
+V-ONLY      572 (not-in-local-build)                     _ZN9QLineEdit8receivedERK8QCStringRK6QArrayIcE
+V-ONLY       28 (not-in-local-build)                     _ZNK27QNP1000TPanelHandlerPrivate10metaObjectEv
+V-ONLY       24 (not-in-local-build)                     _ZNK27QNP1000TPanelHandlerPrivate9classNameEv
+V-ONLY       20 (not-in-local-build)                     _ZNK7QWidget9isSysHideEv
+V-ONLY       80 (not-in-local-build)                     _ZTV27QNP1000TPanelHandlerPrivate
+V-ONLY       36 (not-in-local-build)                     _ZThn156_N10QScrollBar10stepChangeEv
+V-ONLY       36 (not-in-local-build)                     _ZThn156_N10QScrollBar11rangeChangeEv
+V-ONLY       36 (not-in-local-build)                     _ZThn156_N10QScrollBar11valueChangeEv
+V-ONLY       36 (not-in-local-build)                     _ZThn156_N7QSlider11rangeChangeEv
+V-ONLY       36 (not-in-local-build)                     _ZThn156_N7QSlider11valueChangeEv
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N10QPopupMenu10updateItemEi
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N10QPopupMenu12menuDelPopupEPS_
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N10QPopupMenu12menuInsPopupEPS_
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N10QPopupMenu16menuStateChangedEv
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N10QPopupMenu19menuContentsChangedEv
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N10QPopupMenuD0Ev
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N10QPopupMenuD1Ev
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N14QComboBoxPopupD0Ev
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N14QComboBoxPopupD1Ev
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N8QMenuBar10updateItemEi
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N8QMenuBar12menuDelPopupEP10QPopupMenu
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N8QMenuBar12menuInsPopupEP10QPopupMenu
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N8QMenuBar16menuStateChangedEv
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N8QMenuBar19menuContentsChangedEv
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N8QMenuBarD0Ev
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N8QMenuBarD1Ev
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N8QSpinBox11rangeChangeEv
+V-ONLY       36 (not-in-local-build)                     _ZThn188_N8QSpinBox11valueChangeEv
+V-ONLY        8 (not-in-local-build)                     _ZZ17getProcessedGlyphR6QGlyphS0_bE5C.179
+V-ONLY       16 (not-in-local-build)                     _ZZ9writeTermPKciE5C.417
+V-ONLY        8 (not-in-local-build)                     _ZZN10QClipboard16staticMetaObjectEvE5C.451
+V-ONLY        8 (not-in-local-build)                     _ZZN10QClipboard16staticMetaObjectEvE5C.452
+V-ONLY        8 (not-in-local-build)                     _ZZN10QDnsSocket16staticMetaObjectEvE6C.1648
+V-ONLY        8 (not-in-local-build)                     _ZZN10QDnsSocket16staticMetaObjectEvE6C.1649
+V-ONLY        8 (not-in-local-build)                     _ZZN10QDnsSocket16staticMetaObjectEvE6C.1650
+V-ONLY        8 (not-in-local-build)                     _ZZN10QLCDNumber16staticMetaObjectEvE5C.753
+V-ONLY        8 (not-in-local-build)                     _ZZN10QLCDNumber16staticMetaObjectEvE5C.754
+V-ONLY        8 (not-in-local-build)                     _ZZN10QLCDNumber16staticMetaObjectEvE5C.755
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.867
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.868
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.869
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.870
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.871
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.872
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.873
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.874
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.875
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.876
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.877
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.878
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.879
+V-ONLY        8 (not-in-local-build)                     _ZZN10QPopupMenu16staticMetaObjectEvE5C.880
+V-ONLY        8 (not-in-local-build)                     _ZZN10QScrollBar16staticMetaObjectEvE5C.790
+V-ONLY        8 (not-in-local-build)                     _ZZN10QScrollBar16staticMetaObjectEvE5C.791
+V-ONLY        8 (not-in-local-build)                     _ZZN10QScrollBar16staticMetaObjectEvE5C.792
+V-ONLY        8 (not-in-local-build)                     _ZZN10QScrollBar16staticMetaObjectEvE5C.793
+V-ONLY        8 (not-in-local-build)                     _ZZN10QScrollBar16staticMetaObjectEvE5C.794
+V-ONLY        8 (not-in-local-build)                     _ZZN10QScrollBar16staticMetaObjectEvE5C.795
+V-ONLY        8 (not-in-local-build)                     _ZZN10QScrollBar16staticMetaObjectEvE5C.796
+V-ONLY        8 (not-in-local-build)                     _ZZN10QScrollBar16staticMetaObjectEvE5C.797
+V-ONLY        8 (not-in-local-build)                     _ZZN10QScrollBar16staticMetaObjectEvE5C.798
+V-ONLY        8 (not-in-local-build)                     _ZZN10QStatusBar16staticMetaObjectEvE6C.1234
+V-ONLY        8 (not-in-local-build)                     _ZZN10QStatusBar16staticMetaObjectEvE6C.1235
+V-ONLY        8 (not-in-local-build)                     _ZZN10QStatusBar16staticMetaObjectEvE6C.1236
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTabDialog16staticMetaObjectEvE6C.1441
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTabDialog16staticMetaObjectEvE6C.1442
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTabDialog16staticMetaObjectEvE6C.1443
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTabDialog16staticMetaObjectEvE6C.1444
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTabDialog16staticMetaObjectEvE6C.1445
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTabDialog16staticMetaObjectEvE6C.1446
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTabDialog16staticMetaObjectEvE6C.1447
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTabDialog16staticMetaObjectEvE6C.1448
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTabWidget16staticMetaObjectEvE6C.1293
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTabWidget16staticMetaObjectEvE6C.1294
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTabWidget16staticMetaObjectEvE6C.1295
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTableView16staticMetaObjectEvE5C.887
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTableView16staticMetaObjectEvE5C.888
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTableView16staticMetaObjectEvE5C.889
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTableView16staticMetaObjectEvE5C.890
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTableView16staticMetaObjectEvE5C.891
+V-ONLY        8 (not-in-local-build)                     _ZZN10QTableView16staticMetaObjectEvE5C.892
+V-ONLY        8 (not-in-local-build)                     _ZZN10QVNCServer16staticMetaObjectEvE6C.1946
+V-ONLY        8 (not-in-local-build)                     _ZZN10QVNCServer16staticMetaObjectEvE6C.1947
+V-ONLY        8 (not-in-local-build)                     _ZZN10QVNCServer16staticMetaObjectEvE6C.1948
+V-ONLY        8 (not-in-local-build)                     _ZZN10QWSManager16staticMetaObjectEvE6C.1918
+V-ONLY        8 (not-in-local-build)                     _ZZN10QWSManager16staticMetaObjectEvE6C.1919
+V-ONLY        8 (not-in-local-build)                     _ZZN10QWellArray16staticMetaObjectEvE5C.254
+V-ONLY        8 (not-in-local-build)                     _ZZN11QCanvasView16staticMetaObjectEvE6C.1470
+V-ONLY        8 (not-in-local-build)                     _ZZN11QCanvasView16staticMetaObjectEvE6C.1471
+V-ONLY        8 (not-in-local-build)                     _ZZN11QCopChannel16staticMetaObjectEvE6C.1759
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMainWindow16staticMetaObjectEvE5C.830
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMainWindow16staticMetaObjectEvE5C.831
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMainWindow16staticMetaObjectEvE5C.832
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMainWindow16staticMetaObjectEvE5C.833
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMainWindow16staticMetaObjectEvE5C.834
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMainWindow16staticMetaObjectEvE5C.835
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMainWindow16staticMetaObjectEvE5C.836
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMainWindow16staticMetaObjectEvE5C.837
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMainWindow16staticMetaObjectEvE5C.838
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMainWindow16staticMetaObjectEvE5C.839
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMainWindow16staticMetaObjectEvE5C.840
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMainWindow16staticMetaObjectEvE5C.841
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMainWindow16staticMetaObjectEvE5C.842
+V-ONLY        8 (not-in-local-build)                     _ZZN11QMessageBox16staticMetaObjectEvE6C.1434
+V-ONLY        8 (not-in-local-build)                     _ZZN11QPushButton16staticMetaObjectEvE5C.920
+V-ONLY        8 (not-in-local-build)                     _ZZN11QPushButton16staticMetaObjectEvE5C.921
+V-ONLY        8 (not-in-local-build)                     _ZZN11QPushButton16staticMetaObjectEvE5C.922
+V-ONLY        8 (not-in-local-build)                     _ZZN11QScrollView16staticMetaObjectEvE5C.805
+V-ONLY        8 (not-in-local-build)                     _ZZN11QScrollView16staticMetaObjectEvE5C.806
+V-ONLY        8 (not-in-local-build)                     _ZZN11QScrollView16staticMetaObjectEvE5C.807
+V-ONLY        8 (not-in-local-build)                     _ZZN11QScrollView16staticMetaObjectEvE5C.808
+V-ONLY        8 (not-in-local-build)                     _ZZN11QScrollView16staticMetaObjectEvE5C.809
+V-ONLY        8 (not-in-local-build)                     _ZZN11QScrollView16staticMetaObjectEvE5C.810
+V-ONLY        8 (not-in-local-build)                     _ZZN11QScrollView16staticMetaObjectEvE5C.811
+V-ONLY        8 (not-in-local-build)                     _ZZN11QScrollView16staticMetaObjectEvE5C.812
+V-ONLY        8 (not-in-local-build)                     _ZZN11QScrollView16staticMetaObjectEvE5C.813
+V-ONLY        8 (not-in-local-build)                     _ZZN11QScrollView16staticMetaObjectEvE5C.814
+V-ONLY        8 (not-in-local-build)                     _ZZN11QScrollView16staticMetaObjectEvE5C.815
+V-ONLY        8 (not-in-local-build)                     _ZZN11QScrollView16staticMetaObjectEvE5C.816
+V-ONLY        8 (not-in-local-build)                     _ZZN11QToolButton16staticMetaObjectEvE6C.1351
+V-ONLY        8 (not-in-local-build)                     _ZZN11QToolButton16staticMetaObjectEvE6C.1352
+V-ONLY        8 (not-in-local-build)                     _ZZN11QToolButton16staticMetaObjectEvE6C.1353
+V-ONLY        8 (not-in-local-build)                     _ZZN11QToolButton16staticMetaObjectEvE6C.1354
+V-ONLY        8 (not-in-local-build)                     _ZZN11QToolButton16staticMetaObjectEvE6C.1355
+V-ONLY        8 (not-in-local-build)                     _ZZN11QToolButton16staticMetaObjectEvE6C.1356
+V-ONLY        8 (not-in-local-build)                     _ZZN11QToolButton16staticMetaObjectEvE6C.1357
+V-ONLY        8 (not-in-local-build)                     _ZZN11QToolButton16staticMetaObjectEvE6C.1358
+V-ONLY        8 (not-in-local-build)                     _ZZN11QToolButton16staticMetaObjectEvE6C.1359
+V-ONLY        8 (not-in-local-build)                     _ZZN12QActionGroup16staticMetaObjectEvE5C.576
+V-ONLY        8 (not-in-local-build)                     _ZZN12QActionGroup16staticMetaObjectEvE5C.577
+V-ONLY        8 (not-in-local-build)                     _ZZN12QActionGroup16staticMetaObjectEvE5C.578
+V-ONLY        8 (not-in-local-build)                     _ZZN12QApplication16staticMetaObjectEvE5C.534
+V-ONLY        8 (not-in-local-build)                     _ZZN12QApplication16staticMetaObjectEvE5C.535
+V-ONLY        8 (not-in-local-build)                     _ZZN12QApplication16staticMetaObjectEvE5C.536
+V-ONLY        8 (not-in-local-build)                     _ZZN12QButtonGroup16staticMetaObjectEvE5C.666
+V-ONLY        8 (not-in-local-build)                     _ZZN12QButtonGroup16staticMetaObjectEvE5C.667
+V-ONLY        8 (not-in-local-build)                     _ZZN12QButtonGroup16staticMetaObjectEvE5C.668
+V-ONLY        8 (not-in-local-build)                     _ZZN12QColorPicker16staticMetaObjectEvE5C.278
+V-ONLY        8 (not-in-local-build)                     _ZZN12QColorShower16staticMetaObjectEvE5C.312
+V-ONLY        8 (not-in-local-build)                     _ZZN12QProgressBar16staticMetaObjectEvE5C.911
+V-ONLY        8 (not-in-local-build)                     _ZZN12QProgressBar16staticMetaObjectEvE5C.912
+V-ONLY        8 (not-in-local-build)                     _ZZN12QProgressBar16staticMetaObjectEvE5C.913
+V-ONLY        8 (not-in-local-build)                     _ZZN12QTableHeader16staticMetaObjectEvE6C.1741
+V-ONLY        8 (not-in-local-build)                     _ZZN12QTableHeader16staticMetaObjectEvE6C.1742
+V-ONLY        8 (not-in-local-build)                     _ZZN12QTableHeader16staticMetaObjectEvE6C.1743
+V-ONLY        8 (not-in-local-build)                     _ZZN12QTableHeader16staticMetaObjectEvE6C.1744
+V-ONLY        8 (not-in-local-build)                     _ZZN12QTableHeader16staticMetaObjectEvE6C.1745
+V-ONLY        8 (not-in-local-build)                     _ZZN12QTableHeader16staticMetaObjectEvE6C.1746
+V-ONLY        8 (not-in-local-build)                     _ZZN12QTextBrowser16staticMetaObjectEvE6C.1319
+V-ONLY        8 (not-in-local-build)                     _ZZN12QTextBrowser16staticMetaObjectEvE6C.1320
+V-ONLY        8 (not-in-local-build)                     _ZZN12QTextBrowser16staticMetaObjectEvE6C.1321
+V-ONLY        8 (not-in-local-build)                     _ZZN12QTextBrowser16staticMetaObjectEvE6C.1322
+V-ONLY        8 (not-in-local-build)                     _ZZN12QTextBrowser16staticMetaObjectEvE6C.1323
+V-ONLY        8 (not-in-local-build)                     _ZZN12QTextBrowser16staticMetaObjectEvE6C.1324
+V-ONLY        8 (not-in-local-build)                     _ZZN12QTextBrowser16staticMetaObjectEvE6C.1325
+V-ONLY        8 (not-in-local-build)                     _ZZN12QWidgetStack16staticMetaObjectEvE6C.1412
+V-ONLY        8 (not-in-local-build)                     _ZZN12QWidgetStack16staticMetaObjectEvE6C.1413
+V-ONLY        8 (not-in-local-build)                     _ZZN12QWidgetStack16staticMetaObjectEvE6C.1414
+V-ONLY        8 (not-in-local-build)                     _ZZN12QWidgetStack16staticMetaObjectEvE6C.1415
+V-ONLY        8 (not-in-local-build)                     _ZZN13QServerSocket16staticMetaObjectEvE6C.1633
+V-ONLY        8 (not-in-local-build)                     _ZZN13QSignalMapper16staticMetaObjectEvE5C.473
+V-ONLY        8 (not-in-local-build)                     _ZZN13QSignalMapper16staticMetaObjectEvE5C.474
+V-ONLY        8 (not-in-local-build)                     _ZZN13QSignalMapper16staticMetaObjectEvE5C.475
+V-ONLY        8 (not-in-local-build)                     _ZZN13QToolTipGroup16staticMetaObjectEvE6C.1366
+V-ONLY        8 (not-in-local-build)                     _ZZN13QToolTipGroup16staticMetaObjectEvE6C.1367
+V-ONLY        8 (not-in-local-build)                     _ZZN13QToolTipGroup16staticMetaObjectEvE6C.1368
+V-ONLY        8 (not-in-local-build)                     _ZZN13QToolTipGroup16staticMetaObjectEvE6C.1369
+V-ONLY       16 (not-in-local-build)                     _ZZN14QLinuxFbScreen10initDeviceEvE5C.426
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1263
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1264
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1265
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1266
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1267
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1268
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1269
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1270
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1271
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1272
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1273
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1274
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1275
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1276
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1277
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1278
+V-ONLY        8 (not-in-local-build)                     _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1279
+V-ONLY        8 (not-in-local-build)                     _ZZN14QWSSoundClient16staticMetaObjectEvE6C.1791
+V-ONLY        8 (not-in-local-build)                     _ZZN14QWSSoundClient16staticMetaObjectEvE6C.1792
+V-ONLY        8 (not-in-local-build)                     _ZZN14QWSSoundClient16staticMetaObjectEvE6C.1793
+V-ONLY        8 (not-in-local-build)                     _ZZN14QWSSoundClient16staticMetaObjectEvE6C.1794
+V-ONLY        8 (not-in-local-build)                     _ZZN14QWSSoundClient16staticMetaObjectEvE6C.1795
+V-ONLY        8 (not-in-local-build)                     _ZZN15QColorShowLabel16staticMetaObjectEvE5C.325
+V-ONLY        8 (not-in-local-build)                     _ZZN15QSocketNotifier16staticMetaObjectEvE5C.506
+V-ONLY        8 (not-in-local-build)                     _ZZN15QWSMouseHandler16staticMetaObjectEvE6C.1926
+V-ONLY        8 (not-in-local-build)                     _ZZN16QWhatsThisButton16staticMetaObjectEvE5C.235
+V-ONLY        8 (not-in-local-build)                     _ZZN17QAutoMouseHandler16staticMetaObjectEvE5C.356
+V-ONLY        8 (not-in-local-build)                     _ZZN17QMovieFilePrivate16staticMetaObjectEvE5C.214
+V-ONLY        8 (not-in-local-build)                     _ZZN17QToolBarSeparator16staticMetaObjectEvE5C.180
+V-ONLY        8 (not-in-local-build)                     _ZZN17QWhatsThisPrivate16staticMetaObjectEvE5C.242
+V-ONLY        8 (not-in-local-build)                     _ZZN18QGuardedPtrPrivate16staticMetaObjectEvE5C.338
+V-ONLY        8 (not-in-local-build)                     _ZZN19QColorDialogPrivate16staticMetaObjectEvE5C.342
+V-ONLY        8 (not-in-local-build)                     _ZZN19QWSKeyboardRepeater16staticMetaObjectEvE5C.308
+V-ONLY        8 (not-in-local-build)                     _ZZN20QTSLibHandlerPrivate16staticMetaObjectEvE5C.413
+V-ONLY        8 (not-in-local-build)                     _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1809
+V-ONLY        8 (not-in-local-build)                     _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1810
+V-ONLY        8 (not-in-local-build)                     _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1811
+V-ONLY        8 (not-in-local-build)                     _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1812
+V-ONLY        8 (not-in-local-build)                     _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1813
+V-ONLY        8 (not-in-local-build)                     _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1814
+V-ONLY        8 (not-in-local-build)                     _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1815
+V-ONLY        8 (not-in-local-build)                     _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1816
+V-ONLY        8 (not-in-local-build)                     _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1817
+V-ONLY        8 (not-in-local-build)                     _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1818
+V-ONLY        8 (not-in-local-build)                     _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1819
+V-ONLY        8 (not-in-local-build)                     _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1820
+V-ONLY        8 (not-in-local-build)                     _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1821
+V-ONLY        8 (not-in-local-build)                     _ZZN21QColorLuminancePicker16staticMetaObjectEvE5C.294
+V-ONLY        8 (not-in-local-build)                     _ZZN21QTPanelHandlerPrivate16staticMetaObjectEvE5C.385
+V-ONLY        8 (not-in-local-build)                     _ZZN21QWSServerSignalBridge16staticMetaObjectEvE5C.261
+V-ONLY        8 (not-in-local-build)                     _ZZN21QWSTtyKeyboardHandler16staticMetaObjectEvE5C.321
+V-ONLY        8 (not-in-local-build)                     _ZZN21QWSUsbKeyboardHandler16staticMetaObjectEvE5C.335
+V-ONLY        8 (not-in-local-build)                     _ZZN21QWSVFbKeyboardHandler16staticMetaObjectEvE5C.349
+V-ONLY        8 (not-in-local-build)                     _ZZN21QWSyopyButtonsHandler16staticMetaObjectEvE5C.301
+V-ONLY        8 (not-in-local-build)                     _ZZN22QWSMouseHandlerPrivate16staticMetaObjectEvE5C.363
+V-ONLY        2 (not-in-local-build)                     _ZZN22QWSMouseHandlerPrivateC1E13MouseProtocol7QStringE5C.280
+V-ONLY        8 (not-in-local-build)                     _ZZN23QVFbMouseHandlerPrivate16staticMetaObjectEvE5C.406
+V-ONLY        8 (not-in-local-build)                     _ZZN23QVrTPanelHandlerPrivate16staticMetaObjectEvE5C.370
+V-ONLY        8 (not-in-local-build)                     _ZZN23QVrTPanelHandlerPrivate16staticMetaObjectEvE5C.371
+V-ONLY        8 (not-in-local-build)                     _ZZN23QWSSamsungKeypadHandler16staticMetaObjectEvE5C.328
+V-ONLY        8 (not-in-local-build)                     _ZZN23QWSVr41xxButtonsHandler16staticMetaObjectEvE5C.342
+V-ONLY        8 (not-in-local-build)                     _ZZN25QYopyTPanelHandlerPrivate16staticMetaObjectEvE5C.392
+V-ONLY       16 (not-in-local-build)                     _ZZN27QAutoMouseSubHandler_serial10initSerialEvE5C.251
+V-ONLY        8 (not-in-local-build)                     _ZZN27QCustomTPanelHandlerPrivate16staticMetaObjectEvE5C.399
+V-ONLY        8 (not-in-local-build)                     _ZZN27QNP1000TPanelHandlerPrivate16staticMetaObjectEvE5C.378
+V-ONLY        8 (not-in-local-build)                     _ZZN4QDns16staticMetaObjectEvE6C.1640
+V-ONLY        8 (not-in-local-build)                     _ZZN4QDns16staticMetaObjectEvE6C.1641
+V-ONLY        8 (not-in-local-build)                     _ZZN6QAccel16staticMetaObjectEvE5C.351
+V-ONLY        8 (not-in-local-build)                     _ZZN6QLabel16staticMetaObjectEvE5C.738
+V-ONLY        8 (not-in-local-build)                     _ZZN6QLabel16staticMetaObjectEvE5C.739
+V-ONLY        8 (not-in-local-build)                     _ZZN6QLabel16staticMetaObjectEvE5C.740
+V-ONLY        8 (not-in-local-build)                     _ZZN6QSound16staticMetaObjectEvE5C.513
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1670
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1671
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1672
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1673
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1674
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1675
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1676
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1677
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1678
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1679
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1680
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1681
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1682
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1683
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1684
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1685
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1686
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1687
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1688
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1689
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1690
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1691
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1692
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTable16staticMetaObjectEvE6C.1693
+V-ONLY        8 (not-in-local-build)                     _ZZN6QTimer16staticMetaObjectEvE5C.465
+V-ONLY        8 (not-in-local-build)                     _ZZN7QAction16staticMetaObjectEvE5C.567
+V-ONLY        8 (not-in-local-build)                     _ZZN7QAction16staticMetaObjectEvE5C.568
+V-ONLY        8 (not-in-local-build)                     _ZZN7QAction16staticMetaObjectEvE5C.569
+V-ONLY        8 (not-in-local-build)                     _ZZN7QButton16staticMetaObjectEvE5C.598
+V-ONLY        8 (not-in-local-build)                     _ZZN7QButton16staticMetaObjectEvE5C.599
+V-ONLY        8 (not-in-local-build)                     _ZZN7QButton16staticMetaObjectEvE5C.600
+V-ONLY        8 (not-in-local-build)                     _ZZN7QCanvas16staticMetaObjectEvE6C.1461
+V-ONLY        8 (not-in-local-build)                     _ZZN7QCanvas16staticMetaObjectEvE6C.1462
+V-ONLY        8 (not-in-local-build)                     _ZZN7QCanvas16staticMetaObjectEvE6C.1463
+V-ONLY        8 (not-in-local-build)                     _ZZN7QDialog16staticMetaObjectEvE5C.544
+V-ONLY        8 (not-in-local-build)                     _ZZN7QDialog16staticMetaObjectEvE5C.545
+V-ONLY        8 (not-in-local-build)                     _ZZN7QDialog16staticMetaObjectEvE5C.546
+V-ONLY        8 (not-in-local-build)                     _ZZN7QHeader16staticMetaObjectEvE5C.693
+V-ONLY        8 (not-in-local-build)                     _ZZN7QHeader16staticMetaObjectEvE5C.694
+V-ONLY        8 (not-in-local-build)                     _ZZN7QHeader16staticMetaObjectEvE5C.695
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSlider16staticMetaObjectEvE6C.1205
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSlider16staticMetaObjectEvE6C.1206
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSlider16staticMetaObjectEvE6C.1207
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSlider16staticMetaObjectEvE6C.1208
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSlider16staticMetaObjectEvE6C.1209
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSlider16staticMetaObjectEvE6C.1210
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSlider16staticMetaObjectEvE6C.1211
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSlider16staticMetaObjectEvE6C.1212
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSocket16staticMetaObjectEvE6C.1616
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSocket16staticMetaObjectEvE6C.1617
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSocket16staticMetaObjectEvE6C.1618
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSocket16staticMetaObjectEvE6C.1619
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSocket16staticMetaObjectEvE6C.1620
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSocket16staticMetaObjectEvE6C.1621
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSocket16staticMetaObjectEvE6C.1622
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSocket16staticMetaObjectEvE6C.1623
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSocket16staticMetaObjectEvE6C.1624
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSocket16staticMetaObjectEvE6C.1625
+V-ONLY        8 (not-in-local-build)                     _ZZN7QSocket16staticMetaObjectEvE6C.1626
+V-ONLY        8 (not-in-local-build)                     _ZZN7QTabBar16staticMetaObjectEvE6C.1243
+V-ONLY        8 (not-in-local-build)                     _ZZN7QTabBar16staticMetaObjectEvE6C.1244
+V-ONLY        8 (not-in-local-build)                     _ZZN7QTabBar16staticMetaObjectEvE6C.1245
+V-ONLY        8 (not-in-local-build)                     _ZZN7QTabBar16staticMetaObjectEvE6C.1246
+V-ONLY        8 (not-in-local-build)                     _ZZN7QWidget16staticMetaObjectEvE5C.400
+V-ONLY        8 (not-in-local-build)                     _ZZN7QWidget16staticMetaObjectEvE5C.401
+V-ONLY        8 (not-in-local-build)                     _ZZN7QWidget16staticMetaObjectEvE5C.402
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1087
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1088
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1089
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1090
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1091
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1092
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1093
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1094
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1095
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1096
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1097
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1098
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1099
+V-ONLY        8 (not-in-local-build)                     _ZZN8QListBox16staticMetaObjectEvE6C.1100
+V-ONLY        8 (not-in-local-build)                     _ZZN8QMenuBar16staticMetaObjectEvE5C.899
+V-ONLY        8 (not-in-local-build)                     _ZZN8QMenuBar16staticMetaObjectEvE5C.900
+V-ONLY        8 (not-in-local-build)                     _ZZN8QMenuBar16staticMetaObjectEvE5C.901
+V-ONLY        8 (not-in-local-build)                     _ZZN8QMenuBar16staticMetaObjectEvE5C.902
+V-ONLY        8 (not-in-local-build)                     _ZZN8QMenuBar16staticMetaObjectEvE5C.903
+V-ONLY        8 (not-in-local-build)                     _ZZN8QMenuBar16staticMetaObjectEvE5C.904
+V-ONLY        8 (not-in-local-build)                     _ZZN8QSpinBox16staticMetaObjectEvE6C.1219
+V-ONLY        8 (not-in-local-build)                     _ZZN8QSpinBox16staticMetaObjectEvE6C.1220
+V-ONLY        8 (not-in-local-build)                     _ZZN8QSpinBox16staticMetaObjectEvE6C.1221
+V-ONLY        8 (not-in-local-build)                     _ZZN8QSpinBox16staticMetaObjectEvE6C.1222
+V-ONLY        8 (not-in-local-build)                     _ZZN8QSpinBox16staticMetaObjectEvE6C.1223
+V-ONLY        8 (not-in-local-build)                     _ZZN8QSpinBox16staticMetaObjectEvE6C.1224
+V-ONLY        8 (not-in-local-build)                     _ZZN8QSpinBox16staticMetaObjectEvE6C.1225
+V-ONLY        8 (not-in-local-build)                     _ZZN8QSpinBox16staticMetaObjectEvE6C.1226
+V-ONLY        8 (not-in-local-build)                     _ZZN8QSpinBox16staticMetaObjectEvE6C.1227
+V-ONLY        8 (not-in-local-build)                     _ZZN8QToolBar16staticMetaObjectEvE6C.1332
+V-ONLY        8 (not-in-local-build)                     _ZZN8QToolBar16staticMetaObjectEvE6C.1333
+V-ONLY        8 (not-in-local-build)                     _ZZN8QToolBar16staticMetaObjectEvE6C.1334
+V-ONLY        8 (not-in-local-build)                     _ZZN8QToolBar16staticMetaObjectEvE6C.1335
+V-ONLY        8 (not-in-local-build)                     _ZZN8QToolBar16staticMetaObjectEvE6C.1336
+V-ONLY        8 (not-in-local-build)                     _ZZN8QToolBar16staticMetaObjectEvE6C.1337
+V-ONLY        8 (not-in-local-build)                     _ZZN8QToolBar16staticMetaObjectEvE6C.1338
+V-ONLY        8 (not-in-local-build)                     _ZZN9QComboBox16staticMetaObjectEvE5C.634
+V-ONLY        8 (not-in-local-build)                     _ZZN9QComboBox16staticMetaObjectEvE5C.635
+V-ONLY        8 (not-in-local-build)                     _ZZN9QComboBox16staticMetaObjectEvE5C.636
+V-ONLY        8 (not-in-local-build)                     _ZZN9QDataPump16staticMetaObjectEvE5C.553
+V-ONLY        8 (not-in-local-build)                     _ZZN9QDataPump16staticMetaObjectEvE5C.554
+V-ONLY        8 (not-in-local-build)                     _ZZN9QGroupBox16staticMetaObjectEvE5C.649
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1481
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1482
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1483
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1484
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1485
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1486
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1487
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1488
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1489
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1490
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1491
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1492
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1493
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1494
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1495
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1496
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1497
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1498
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1499
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1500
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1501
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1502
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1503
+V-ONLY        8 (not-in-local-build)                     _ZZN9QIconView16staticMetaObjectEvE6C.1504
+V-ONLY        8 (not-in-local-build)                     _ZZN9QLineEdit16staticMetaObjectEvE5C.770
+V-ONLY        8 (not-in-local-build)                     _ZZN9QLineEdit16staticMetaObjectEvE5C.771
+V-ONLY        8 (not-in-local-build)                     _ZZN9QLineEdit16staticMetaObjectEvE5C.772
+V-ONLY        8 (not-in-local-build)                     _ZZN9QLineEdit16staticMetaObjectEvE5C.773
+V-ONLY        8 (not-in-local-build)                     _ZZN9QLineEdit16staticMetaObjectEvE5C.774
+V-ONLY        8 (not-in-local-build)                     _ZZN9QLineEdit16staticMetaObjectEvE5C.775
+V-ONLY        8 (not-in-local-build)                     _ZZN9QLineEdit16staticMetaObjectEvE5C.776
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.948
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.949
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.950
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.951
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.952
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.953
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.954
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.955
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.956
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.957
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.958
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.959
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.960
+V-ONLY        8 (not-in-local-build)                     _ZZN9QListView16staticMetaObjectEvE5C.961
+V-ONLY        8 (not-in-local-build)                     _ZZN9QTextView16staticMetaObjectEvE6C.1308
+V-ONLY        8 (not-in-local-build)                     _ZZN9QTextView16staticMetaObjectEvE6C.1309
+V-ONLY        8 (not-in-local-build)                     _ZZN9QTextView16staticMetaObjectEvE6C.1310
+V-ONLY        8 (not-in-local-build)                     _ZZN9QTextView16staticMetaObjectEvE6C.1311
+V-ONLY        8 (not-in-local-build)                     _ZZN9QTextView16staticMetaObjectEvE6C.1312
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSClient16staticMetaObjectEvE6C.1978
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSClient16staticMetaObjectEvE6C.1979
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSClient16staticMetaObjectEvE6C.1980
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSClient16staticMetaObjectEvE6C.1981
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSServer16staticMetaObjectEvE6C.1955
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSServer16staticMetaObjectEvE6C.1956
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSServer16staticMetaObjectEvE6C.1957
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSServer16staticMetaObjectEvE6C.1958
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSServer16staticMetaObjectEvE6C.1959
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSServer16staticMetaObjectEvE6C.1960
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSServer16staticMetaObjectEvE6C.1961
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSServer16staticMetaObjectEvE6C.1962
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSServer16staticMetaObjectEvE6C.1963
+V-ONLY        8 (not-in-local-build)                     _ZZN9QWSServer16staticMetaObjectEvE6C.1964
+V-ONLY        4 (not-in-local-build)                     _ZZN9QWSServer22sendKeyEventUnfilteredEiiibbE6prewin
+V-ONLY     4682 (not-in-local-build)                     __np1000_ghy_gbk_to_ucs
+V-ONLY        1 (not-in-local-build)                     bChooseIME
+V-ONLY        4 (not-in-local-build)                     channel
+V-ONLY       20 (not-in-local-build)                     down_key
+V-ONLY      512 (not-in-local-build)                     g_buffer
+V-ONLY        6 (not-in-local-build)                     init1.30730
+V-ONLY        7 (not-in-local-build)                     init2.30731
+V-ONLY       28 (not-in-local-build)                     left_key
+V-ONLY        1 (not-in-local-build)                     mouse_down
+V-ONLY       28 (not-in-local-build)                     right_key
+L-ONLY      300 kernel/qimage.o                          _Z12read_pbm_intP9QIODevice
+L-ONLY     2564 kernel/qimage.o                          _Z14read_pbm_imageP8QImageIO
+L-ONLY     2784 kernel/qimage.o                          _Z15write_pbm_imageP8QImageIO
+L-ONLY       36 kernel/qcolor_p.o                        _Z7rgb_cmpPKvS0_
+L-ONLY      140 widgets/qwhatsthis.o                     _ZN10QWhatsThis18enterWhatsThisModeEv
+L-ONLY      308 kernel/qkeyboard_qws.o                   _ZN21QWSUsbKeyboardHandlerC1ERK7QString
+L-ONLY      308 kernel/qkeyboard_qws.o                   _ZN21QWSUsbKeyboardHandlerC2ERK7QString
+L-ONLY      112 kernel/qkeyboard_qws.o                   _ZN23QWSPC101KeyboardHandlerC1Ev
+L-ONLY      112 kernel/qkeyboard_qws.o                   _ZN23QWSPC101KeyboardHandlerC2Ev
+L-ONLY       36 widgets/qscrollbar.o                     _ZThn152_N10QScrollBar10stepChangeEv
+L-ONLY       36 widgets/qscrollbar.o                     _ZThn152_N10QScrollBar11rangeChangeEv
+L-ONLY       36 widgets/qscrollbar.o                     _ZThn152_N10QScrollBar11valueChangeEv
+L-ONLY       36 widgets/qslider.o                        _ZThn152_N7QSlider11rangeChangeEv
+L-ONLY       36 widgets/qslider.o                        _ZThn152_N7QSlider11valueChangeEv
+L-ONLY       36 widgets/qpopupmenu.o                     _ZThn184_N10QPopupMenu10updateItemEi
+L-ONLY       36 widgets/qpopupmenu.o                     _ZThn184_N10QPopupMenu12menuDelPopupEPS_
+L-ONLY       36 widgets/qpopupmenu.o                     _ZThn184_N10QPopupMenu12menuInsPopupEPS_
+L-ONLY       36 widgets/qpopupmenu.o                     _ZThn184_N10QPopupMenu16menuStateChangedEv
+L-ONLY       36 widgets/qpopupmenu.o                     _ZThn184_N10QPopupMenu19menuContentsChangedEv
+L-ONLY       36 widgets/qpopupmenu.o                     _ZThn184_N10QPopupMenuD0Ev
+L-ONLY       36 widgets/qpopupmenu.o                     _ZThn184_N10QPopupMenuD1Ev
+L-ONLY       36 widgets/qcombobox.o                      _ZThn184_N14QComboBoxPopupD0Ev
+L-ONLY       36 widgets/qcombobox.o                      _ZThn184_N14QComboBoxPopupD1Ev
+L-ONLY       36 widgets/qmenubar.o                       _ZThn184_N8QMenuBar10updateItemEi
+L-ONLY       36 widgets/qmenubar.o                       _ZThn184_N8QMenuBar12menuDelPopupEP10QPopupMenu
+L-ONLY       36 widgets/qmenubar.o                       _ZThn184_N8QMenuBar12menuInsPopupEP10QPopupMenu
+L-ONLY       36 widgets/qmenubar.o                       _ZThn184_N8QMenuBar16menuStateChangedEv
+L-ONLY       36 widgets/qmenubar.o                       _ZThn184_N8QMenuBar19menuContentsChangedEv
+L-ONLY       36 widgets/qmenubar.o                       _ZThn184_N8QMenuBarD0Ev
+L-ONLY       36 widgets/qmenubar.o                       _ZThn184_N8QMenuBarD1Ev
+L-ONLY       36 widgets/qspinbox.o                       _ZThn184_N8QSpinBox11rangeChangeEv
+L-ONLY       36 widgets/qspinbox.o                       _ZThn184_N8QSpinBox11valueChangeEv
+L-ONLY        8 kernel/qmemorymanager_qws.o              _ZZ17getProcessedGlyphR6QGlyphS0_bE5C.178
+L-ONLY       16 kernel/qgfxraster_qws.o                  _ZZ9writeTermPKciE5C.416
+L-ONLY        8 allmoc.o                                 _ZZN10QClipboard16staticMetaObjectEvE5C.448
+L-ONLY        8 allmoc.o                                 _ZZN10QClipboard16staticMetaObjectEvE5C.449
+L-ONLY        8 allmoc.o                                 _ZZN10QDnsSocket16staticMetaObjectEvE6C.1624
+L-ONLY        8 allmoc.o                                 _ZZN10QDnsSocket16staticMetaObjectEvE6C.1625
+L-ONLY        8 allmoc.o                                 _ZZN10QDnsSocket16staticMetaObjectEvE6C.1626
+L-ONLY        8 allmoc.o                                 _ZZN10QLCDNumber16staticMetaObjectEvE5C.744
+L-ONLY        8 allmoc.o                                 _ZZN10QLCDNumber16staticMetaObjectEvE5C.745
+L-ONLY        8 allmoc.o                                 _ZZN10QLCDNumber16staticMetaObjectEvE5C.746
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.853
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.854
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.855
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.856
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.857
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.858
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.859
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.860
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.861
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.862
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.863
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.864
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.865
+L-ONLY        8 allmoc.o                                 _ZZN10QPopupMenu16staticMetaObjectEvE5C.866
+L-ONLY        8 allmoc.o                                 _ZZN10QScrollBar16staticMetaObjectEvE5C.776
+L-ONLY        8 allmoc.o                                 _ZZN10QScrollBar16staticMetaObjectEvE5C.777
+L-ONLY        8 allmoc.o                                 _ZZN10QScrollBar16staticMetaObjectEvE5C.778
+L-ONLY        8 allmoc.o                                 _ZZN10QScrollBar16staticMetaObjectEvE5C.779
+L-ONLY        8 allmoc.o                                 _ZZN10QScrollBar16staticMetaObjectEvE5C.780
+L-ONLY        8 allmoc.o                                 _ZZN10QScrollBar16staticMetaObjectEvE5C.781
+L-ONLY        8 allmoc.o                                 _ZZN10QScrollBar16staticMetaObjectEvE5C.782
+L-ONLY        8 allmoc.o                                 _ZZN10QScrollBar16staticMetaObjectEvE5C.783
+L-ONLY        8 allmoc.o                                 _ZZN10QScrollBar16staticMetaObjectEvE5C.784
+L-ONLY        8 allmoc.o                                 _ZZN10QStatusBar16staticMetaObjectEvE6C.1220
+L-ONLY        8 allmoc.o                                 _ZZN10QStatusBar16staticMetaObjectEvE6C.1221
+L-ONLY        8 allmoc.o                                 _ZZN10QStatusBar16staticMetaObjectEvE6C.1222
+L-ONLY        8 allmoc.o                                 _ZZN10QTabDialog16staticMetaObjectEvE6C.1417
+L-ONLY        8 allmoc.o                                 _ZZN10QTabDialog16staticMetaObjectEvE6C.1418
+L-ONLY        8 allmoc.o                                 _ZZN10QTabDialog16staticMetaObjectEvE6C.1419
+L-ONLY        8 allmoc.o                                 _ZZN10QTabDialog16staticMetaObjectEvE6C.1420
+L-ONLY        8 allmoc.o                                 _ZZN10QTabDialog16staticMetaObjectEvE6C.1421
+L-ONLY        8 allmoc.o                                 _ZZN10QTabDialog16staticMetaObjectEvE6C.1422
+L-ONLY        8 allmoc.o                                 _ZZN10QTabDialog16staticMetaObjectEvE6C.1423
+L-ONLY        8 allmoc.o                                 _ZZN10QTabDialog16staticMetaObjectEvE6C.1424
+L-ONLY        8 allmoc.o                                 _ZZN10QTabWidget16staticMetaObjectEvE6C.1269
+L-ONLY        8 allmoc.o                                 _ZZN10QTabWidget16staticMetaObjectEvE6C.1270
+L-ONLY        8 allmoc.o                                 _ZZN10QTabWidget16staticMetaObjectEvE6C.1271
+L-ONLY        8 allmoc.o                                 _ZZN10QTableView16staticMetaObjectEvE5C.873
+L-ONLY        8 allmoc.o                                 _ZZN10QTableView16staticMetaObjectEvE5C.874
+L-ONLY        8 allmoc.o                                 _ZZN10QTableView16staticMetaObjectEvE5C.875
+L-ONLY        8 allmoc.o                                 _ZZN10QTableView16staticMetaObjectEvE5C.876
+L-ONLY        8 allmoc.o                                 _ZZN10QTableView16staticMetaObjectEvE5C.877
+L-ONLY        8 allmoc.o                                 _ZZN10QTableView16staticMetaObjectEvE5C.878
+L-ONLY        8 allmoc.o                                 _ZZN10QVNCServer16staticMetaObjectEvE6C.1922
+L-ONLY        8 allmoc.o                                 _ZZN10QVNCServer16staticMetaObjectEvE6C.1923
+L-ONLY        8 allmoc.o                                 _ZZN10QVNCServer16staticMetaObjectEvE6C.1924
+L-ONLY        8 allmoc.o                                 _ZZN10QWSManager16staticMetaObjectEvE6C.1894
+L-ONLY        8 allmoc.o                                 _ZZN10QWSManager16staticMetaObjectEvE6C.1895
+L-ONLY        8 dialogs/qcolordialog.o                   _ZZN10QWellArray16staticMetaObjectEvE5C.253
+L-ONLY        8 allmoc.o                                 _ZZN11QCanvasView16staticMetaObjectEvE6C.1446
+L-ONLY        8 allmoc.o                                 _ZZN11QCanvasView16staticMetaObjectEvE6C.1447
+L-ONLY        8 allmoc.o                                 _ZZN11QCopChannel16staticMetaObjectEvE6C.1735
+L-ONLY        8 allmoc.o                                 _ZZN11QMainWindow16staticMetaObjectEvE5C.816
+L-ONLY        8 allmoc.o                                 _ZZN11QMainWindow16staticMetaObjectEvE5C.817
+L-ONLY        8 allmoc.o                                 _ZZN11QMainWindow16staticMetaObjectEvE5C.818
+L-ONLY        8 allmoc.o                                 _ZZN11QMainWindow16staticMetaObjectEvE5C.819
+L-ONLY        8 allmoc.o                                 _ZZN11QMainWindow16staticMetaObjectEvE5C.820
+L-ONLY        8 allmoc.o                                 _ZZN11QMainWindow16staticMetaObjectEvE5C.821
+L-ONLY        8 allmoc.o                                 _ZZN11QMainWindow16staticMetaObjectEvE5C.822
+L-ONLY        8 allmoc.o                                 _ZZN11QMainWindow16staticMetaObjectEvE5C.823
+L-ONLY        8 allmoc.o                                 _ZZN11QMainWindow16staticMetaObjectEvE5C.824
+L-ONLY        8 allmoc.o                                 _ZZN11QMainWindow16staticMetaObjectEvE5C.825
+L-ONLY        8 allmoc.o                                 _ZZN11QMainWindow16staticMetaObjectEvE5C.826
+L-ONLY        8 allmoc.o                                 _ZZN11QMainWindow16staticMetaObjectEvE5C.827
+L-ONLY        8 allmoc.o                                 _ZZN11QMainWindow16staticMetaObjectEvE5C.828
+L-ONLY        8 allmoc.o                                 _ZZN11QMessageBox16staticMetaObjectEvE6C.1410
+L-ONLY        8 allmoc.o                                 _ZZN11QPushButton16staticMetaObjectEvE5C.906
+L-ONLY        8 allmoc.o                                 _ZZN11QPushButton16staticMetaObjectEvE5C.907
+L-ONLY        8 allmoc.o                                 _ZZN11QPushButton16staticMetaObjectEvE5C.908
+L-ONLY        8 allmoc.o                                 _ZZN11QScrollView16staticMetaObjectEvE5C.791
+L-ONLY        8 allmoc.o                                 _ZZN11QScrollView16staticMetaObjectEvE5C.792
+L-ONLY        8 allmoc.o                                 _ZZN11QScrollView16staticMetaObjectEvE5C.793
+L-ONLY        8 allmoc.o                                 _ZZN11QScrollView16staticMetaObjectEvE5C.794
+L-ONLY        8 allmoc.o                                 _ZZN11QScrollView16staticMetaObjectEvE5C.795
+L-ONLY        8 allmoc.o                                 _ZZN11QScrollView16staticMetaObjectEvE5C.796
+L-ONLY        8 allmoc.o                                 _ZZN11QScrollView16staticMetaObjectEvE5C.797
+L-ONLY        8 allmoc.o                                 _ZZN11QScrollView16staticMetaObjectEvE5C.798
+L-ONLY        8 allmoc.o                                 _ZZN11QScrollView16staticMetaObjectEvE5C.799
+L-ONLY        8 allmoc.o                                 _ZZN11QScrollView16staticMetaObjectEvE5C.800
+L-ONLY        8 allmoc.o                                 _ZZN11QScrollView16staticMetaObjectEvE5C.801
+L-ONLY        8 allmoc.o                                 _ZZN11QScrollView16staticMetaObjectEvE5C.802
+L-ONLY        8 allmoc.o                                 _ZZN11QToolButton16staticMetaObjectEvE6C.1327
+L-ONLY        8 allmoc.o                                 _ZZN11QToolButton16staticMetaObjectEvE6C.1328
+L-ONLY        8 allmoc.o                                 _ZZN11QToolButton16staticMetaObjectEvE6C.1329
+L-ONLY        8 allmoc.o                                 _ZZN11QToolButton16staticMetaObjectEvE6C.1330
+L-ONLY        8 allmoc.o                                 _ZZN11QToolButton16staticMetaObjectEvE6C.1331
+L-ONLY        8 allmoc.o                                 _ZZN11QToolButton16staticMetaObjectEvE6C.1332
+L-ONLY        8 allmoc.o                                 _ZZN11QToolButton16staticMetaObjectEvE6C.1333
+L-ONLY        8 allmoc.o                                 _ZZN11QToolButton16staticMetaObjectEvE6C.1334
+L-ONLY        8 allmoc.o                                 _ZZN11QToolButton16staticMetaObjectEvE6C.1335
+L-ONLY        8 allmoc.o                                 _ZZN12QActionGroup16staticMetaObjectEvE5C.573
+L-ONLY        8 allmoc.o                                 _ZZN12QActionGroup16staticMetaObjectEvE5C.574
+L-ONLY        8 allmoc.o                                 _ZZN12QActionGroup16staticMetaObjectEvE5C.575
+L-ONLY        8 allmoc.o                                 _ZZN12QApplication16staticMetaObjectEvE5C.529
+L-ONLY        8 allmoc.o                                 _ZZN12QApplication16staticMetaObjectEvE5C.530
+L-ONLY        8 allmoc.o                                 _ZZN12QApplication16staticMetaObjectEvE5C.531
+L-ONLY        8 allmoc.o                                 _ZZN12QButtonGroup16staticMetaObjectEvE5C.659
+L-ONLY        8 allmoc.o                                 _ZZN12QButtonGroup16staticMetaObjectEvE5C.660
+L-ONLY        8 allmoc.o                                 _ZZN12QButtonGroup16staticMetaObjectEvE5C.661
+L-ONLY        8 dialogs/qcolordialog.o                   _ZZN12QColorPicker16staticMetaObjectEvE5C.276
+L-ONLY        8 dialogs/qcolordialog.o                   _ZZN12QColorShower16staticMetaObjectEvE5C.308
+L-ONLY        8 allmoc.o                                 _ZZN12QProgressBar16staticMetaObjectEvE5C.897
+L-ONLY        8 allmoc.o                                 _ZZN12QProgressBar16staticMetaObjectEvE5C.898
+L-ONLY        8 allmoc.o                                 _ZZN12QProgressBar16staticMetaObjectEvE5C.899
+L-ONLY        8 allmoc.o                                 _ZZN12QTableHeader16staticMetaObjectEvE6C.1717
+L-ONLY        8 allmoc.o                                 _ZZN12QTableHeader16staticMetaObjectEvE6C.1718
+L-ONLY        8 allmoc.o                                 _ZZN12QTableHeader16staticMetaObjectEvE6C.1719
+L-ONLY        8 allmoc.o                                 _ZZN12QTableHeader16staticMetaObjectEvE6C.1720
+L-ONLY        8 allmoc.o                                 _ZZN12QTableHeader16staticMetaObjectEvE6C.1721
+L-ONLY        8 allmoc.o                                 _ZZN12QTableHeader16staticMetaObjectEvE6C.1722
+L-ONLY        8 allmoc.o                                 _ZZN12QTextBrowser16staticMetaObjectEvE6C.1295
+L-ONLY        8 allmoc.o                                 _ZZN12QTextBrowser16staticMetaObjectEvE6C.1296
+L-ONLY        8 allmoc.o                                 _ZZN12QTextBrowser16staticMetaObjectEvE6C.1297
+L-ONLY        8 allmoc.o                                 _ZZN12QTextBrowser16staticMetaObjectEvE6C.1298
+L-ONLY        8 allmoc.o                                 _ZZN12QTextBrowser16staticMetaObjectEvE6C.1299
+L-ONLY        8 allmoc.o                                 _ZZN12QTextBrowser16staticMetaObjectEvE6C.1300
+L-ONLY        8 allmoc.o                                 _ZZN12QTextBrowser16staticMetaObjectEvE6C.1301
+L-ONLY        8 allmoc.o                                 _ZZN12QWidgetStack16staticMetaObjectEvE6C.1388
+L-ONLY        8 allmoc.o                                 _ZZN12QWidgetStack16staticMetaObjectEvE6C.1389
+L-ONLY        8 allmoc.o                                 _ZZN12QWidgetStack16staticMetaObjectEvE6C.1390
+L-ONLY        8 allmoc.o                                 _ZZN12QWidgetStack16staticMetaObjectEvE6C.1391
+L-ONLY        8 allmoc.o                                 _ZZN13QServerSocket16staticMetaObjectEvE6C.1609
+L-ONLY        8 allmoc.o                                 _ZZN13QSignalMapper16staticMetaObjectEvE5C.469
+L-ONLY        8 allmoc.o                                 _ZZN13QSignalMapper16staticMetaObjectEvE5C.470
+L-ONLY        8 allmoc.o                                 _ZZN13QSignalMapper16staticMetaObjectEvE5C.471
+L-ONLY        8 allmoc.o                                 _ZZN13QToolTipGroup16staticMetaObjectEvE6C.1342
+L-ONLY        8 allmoc.o                                 _ZZN13QToolTipGroup16staticMetaObjectEvE6C.1343
+L-ONLY        8 allmoc.o                                 _ZZN13QToolTipGroup16staticMetaObjectEvE6C.1344
+L-ONLY        8 allmoc.o                                 _ZZN13QToolTipGroup16staticMetaObjectEvE6C.1345
+L-ONLY       16 kernel/qgfxraster_qws.o                  _ZZN14QLinuxFbScreen10initDeviceEvE5C.423
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1239
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1240
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1241
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1242
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1243
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1244
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1245
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1246
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1247
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1248
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1249
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1250
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1251
+L-ONLY        8 allmoc.o                                 _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1252
+L-ONLY        8 allmoc.o                                 _ZZN14QWSSoundClient16staticMetaObjectEvE6C.1767
+L-ONLY        8 allmoc.o                                 _ZZN14QWSSoundClient16staticMetaObjectEvE6C.1768
+L-ONLY        8 allmoc.o                                 _ZZN14QWSSoundClient16staticMetaObjectEvE6C.1769
+L-ONLY        8 allmoc.o                                 _ZZN14QWSSoundClient16staticMetaObjectEvE6C.1770
+L-ONLY        8 allmoc.o                                 _ZZN14QWSSoundClient16staticMetaObjectEvE6C.1771
+L-ONLY        8 dialogs/qcolordialog.o                   _ZZN15QColorShowLabel16staticMetaObjectEvE5C.324
+L-ONLY        8 allmoc.o                                 _ZZN15QSocketNotifier16staticMetaObjectEvE5C.503
+L-ONLY        8 allmoc.o                                 _ZZN15QWSMouseHandler16staticMetaObjectEvE6C.1902
+L-ONLY        8 widgets/qwhatsthis.o                     _ZZN16QWhatsThisButton16staticMetaObjectEvE5C.233
+L-ONLY        8 kernel/qwsmouse_qws.o                    _ZZN17QAutoMouseHandler16staticMetaObjectEvE5C.339
+L-ONLY        8 kernel/qmovie.o                          _ZZN17QMovieFilePrivate16staticMetaObjectEvE5C.210
+L-ONLY        8 widgets/qtoolbar.o                       _ZZN17QToolBarSeparator16staticMetaObjectEvE5C.179
+L-ONLY        8 widgets/qwhatsthis.o                     _ZZN17QWhatsThisPrivate16staticMetaObjectEvE5C.240
+L-ONLY        8 allmoc.o                                 _ZZN18QGuardedPtrPrivate16staticMetaObjectEvE5C.337
+L-ONLY        8 dialogs/qcolordialog.o                   _ZZN19QColorDialogPrivate16staticMetaObjectEvE5C.337
+L-ONLY        8 kernel/qkeyboard_qws.o                   _ZZN19QWSKeyboardRepeater16staticMetaObjectEvE5C.307
+L-ONLY        8 kernel/qwsmouse_qws.o                    _ZZN20QTSLibHandlerPrivate16staticMetaObjectEvE5C.389
+L-ONLY        8 allmoc.o                                 _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1785
+L-ONLY        8 allmoc.o                                 _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1786
+L-ONLY        8 allmoc.o                                 _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1787
+L-ONLY        8 allmoc.o                                 _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1788
+L-ONLY        8 allmoc.o                                 _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1789
+L-ONLY        8 allmoc.o                                 _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1790
+L-ONLY        8 allmoc.o                                 _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1791
+L-ONLY        8 allmoc.o                                 _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1792
+L-ONLY        8 allmoc.o                                 _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1793
+L-ONLY        8 allmoc.o                                 _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1794
+L-ONLY        8 allmoc.o                                 _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1795
+L-ONLY        8 allmoc.o                                 _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1796
+L-ONLY        8 allmoc.o                                 _ZZN20QWSSoundServerSocket16staticMetaObjectEvE6C.1797
+L-ONLY        8 dialogs/qcolordialog.o                   _ZZN21QColorLuminancePicker16staticMetaObjectEvE5C.291
+L-ONLY        8 kernel/qwsmouse_qws.o                    _ZZN21QTPanelHandlerPrivate16staticMetaObjectEvE5C.361
+L-ONLY        8 kernel/qcopchannel_qws.o                 _ZZN21QWSServerSignalBridge16staticMetaObjectEvE5C.259
+L-ONLY        8 kernel/qkeyboard_qws.o                   _ZZN21QWSTtyKeyboardHandler16staticMetaObjectEvE5C.320
+L-ONLY        8 kernel/qkeyboard_qws.o                   _ZZN21QWSUsbKeyboardHandler16staticMetaObjectEvE5C.334
+L-ONLY        8 kernel/qkeyboard_qws.o                   _ZZN21QWSVFbKeyboardHandler16staticMetaObjectEvE5C.348
+L-ONLY        8 kernel/qkeyboard_qws.o                   _ZZN21QWSyopyButtonsHandler16staticMetaObjectEvE5C.300
+L-ONLY        8 kernel/qwsmouse_qws.o                    _ZZN22QWSMouseHandlerPrivate16staticMetaObjectEvE5C.346
+L-ONLY        2 kernel/qwsmouse_qws.o                    _ZZN22QWSMouseHandlerPrivateC1E13MouseProtocol7QStringE5C.279
+L-ONLY        8 kernel/qwsmouse_qws.o                    _ZZN23QVFbMouseHandlerPrivate16staticMetaObjectEvE5C.382
+L-ONLY        8 kernel/qwsmouse_qws.o                    _ZZN23QVrTPanelHandlerPrivate16staticMetaObjectEvE5C.353
+L-ONLY        8 kernel/qwsmouse_qws.o                    _ZZN23QVrTPanelHandlerPrivate16staticMetaObjectEvE5C.354
+L-ONLY        8 kernel/qkeyboard_qws.o                   _ZZN23QWSSamsungKeypadHandler16staticMetaObjectEvE5C.327
+L-ONLY        8 kernel/qkeyboard_qws.o                   _ZZN23QWSVr41xxButtonsHandler16staticMetaObjectEvE5C.341
+L-ONLY        8 kernel/qwsmouse_qws.o                    _ZZN25QYopyTPanelHandlerPrivate16staticMetaObjectEvE5C.368
+L-ONLY       16 kernel/qwsmouse_qws.o                    _ZZN27QAutoMouseSubHandler_serial10initSerialEvE5C.250
+L-ONLY        8 kernel/qwsmouse_qws.o                    _ZZN27QCustomTPanelHandlerPrivate16staticMetaObjectEvE5C.375
+L-ONLY        8 allmoc.o                                 _ZZN4QDns16staticMetaObjectEvE6C.1616
+L-ONLY        8 allmoc.o                                 _ZZN4QDns16staticMetaObjectEvE6C.1617
+L-ONLY        8 allmoc.o                                 _ZZN6QAccel16staticMetaObjectEvE5C.350
+L-ONLY        8 allmoc.o                                 _ZZN6QLabel16staticMetaObjectEvE5C.728
+L-ONLY        8 allmoc.o                                 _ZZN6QLabel16staticMetaObjectEvE5C.729
+L-ONLY        8 allmoc.o                                 _ZZN6QLabel16staticMetaObjectEvE5C.730
+L-ONLY        8 allmoc.o                                 _ZZN6QSound16staticMetaObjectEvE5C.510
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1633
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1634
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1635
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1636
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1637
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1638
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1639
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1640
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1641
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1642
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1643
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1644
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1645
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1646
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1647
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1648
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1649
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1650
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1651
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1652
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1653
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1654
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1655
+L-ONLY        8 allmoc.o                                 _ZZN6QTable16staticMetaObjectEvE6C.1656
+L-ONLY        8 allmoc.o                                 _ZZN6QTimer16staticMetaObjectEvE5C.462
+L-ONLY        8 allmoc.o                                 _ZZN7QAction16staticMetaObjectEvE5C.558
+L-ONLY        8 allmoc.o                                 _ZZN7QAction16staticMetaObjectEvE5C.559
+L-ONLY        8 allmoc.o                                 _ZZN7QAction16staticMetaObjectEvE5C.560
+L-ONLY        8 allmoc.o                                 _ZZN7QButton16staticMetaObjectEvE5C.589
+L-ONLY        8 allmoc.o                                 _ZZN7QButton16staticMetaObjectEvE5C.590
+L-ONLY        8 allmoc.o                                 _ZZN7QButton16staticMetaObjectEvE5C.591
+L-ONLY        8 allmoc.o                                 _ZZN7QCanvas16staticMetaObjectEvE6C.1437
+L-ONLY        8 allmoc.o                                 _ZZN7QCanvas16staticMetaObjectEvE6C.1438
+L-ONLY        8 allmoc.o                                 _ZZN7QCanvas16staticMetaObjectEvE6C.1439
+L-ONLY        8 allmoc.o                                 _ZZN7QDialog16staticMetaObjectEvE5C.540
+L-ONLY        8 allmoc.o                                 _ZZN7QDialog16staticMetaObjectEvE5C.541
+L-ONLY        8 allmoc.o                                 _ZZN7QDialog16staticMetaObjectEvE5C.542
+L-ONLY        8 allmoc.o                                 _ZZN7QHeader16staticMetaObjectEvE5C.684
+L-ONLY        8 allmoc.o                                 _ZZN7QHeader16staticMetaObjectEvE5C.685
+L-ONLY        8 allmoc.o                                 _ZZN7QHeader16staticMetaObjectEvE5C.686
+L-ONLY        8 allmoc.o                                 _ZZN7QSlider16staticMetaObjectEvE6C.1191
+L-ONLY        8 allmoc.o                                 _ZZN7QSlider16staticMetaObjectEvE6C.1192
+L-ONLY        8 allmoc.o                                 _ZZN7QSlider16staticMetaObjectEvE6C.1193
+L-ONLY        8 allmoc.o                                 _ZZN7QSlider16staticMetaObjectEvE6C.1194
+L-ONLY        8 allmoc.o                                 _ZZN7QSlider16staticMetaObjectEvE6C.1195
+L-ONLY        8 allmoc.o                                 _ZZN7QSlider16staticMetaObjectEvE6C.1196
+L-ONLY        8 allmoc.o                                 _ZZN7QSlider16staticMetaObjectEvE6C.1197
+L-ONLY        8 allmoc.o                                 _ZZN7QSlider16staticMetaObjectEvE6C.1198
+L-ONLY        8 allmoc.o                                 _ZZN7QSocket16staticMetaObjectEvE6C.1592
+L-ONLY        8 allmoc.o                                 _ZZN7QSocket16staticMetaObjectEvE6C.1593
+L-ONLY        8 allmoc.o                                 _ZZN7QSocket16staticMetaObjectEvE6C.1594
+L-ONLY        8 allmoc.o                                 _ZZN7QSocket16staticMetaObjectEvE6C.1595
+L-ONLY        8 allmoc.o                                 _ZZN7QSocket16staticMetaObjectEvE6C.1596
+L-ONLY        8 allmoc.o                                 _ZZN7QSocket16staticMetaObjectEvE6C.1597
+L-ONLY        8 allmoc.o                                 _ZZN7QSocket16staticMetaObjectEvE6C.1598
+L-ONLY        8 allmoc.o                                 _ZZN7QSocket16staticMetaObjectEvE6C.1599
+L-ONLY        8 allmoc.o                                 _ZZN7QSocket16staticMetaObjectEvE6C.1600
+L-ONLY        8 allmoc.o                                 _ZZN7QSocket16staticMetaObjectEvE6C.1601
+L-ONLY        8 allmoc.o                                 _ZZN7QSocket16staticMetaObjectEvE6C.1602
+L-ONLY        8 allmoc.o                                 _ZZN7QTabBar16staticMetaObjectEvE6C.1229
+L-ONLY        8 allmoc.o                                 _ZZN7QTabBar16staticMetaObjectEvE6C.1230
+L-ONLY        8 allmoc.o                                 _ZZN7QTabBar16staticMetaObjectEvE6C.1231
+L-ONLY        8 allmoc.o                                 _ZZN7QTabBar16staticMetaObjectEvE6C.1232
+L-ONLY        8 allmoc.o                                 _ZZN7QWidget16staticMetaObjectEvE5C.363
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1058
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1059
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1060
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1061
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1062
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1063
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1064
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1065
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1066
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1067
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1068
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1069
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1070
+L-ONLY        8 allmoc.o                                 _ZZN8QListBox16staticMetaObjectEvE6C.1071
+L-ONLY        8 allmoc.o                                 _ZZN8QMenuBar16staticMetaObjectEvE5C.885
+L-ONLY        8 allmoc.o                                 _ZZN8QMenuBar16staticMetaObjectEvE5C.886
+L-ONLY        8 allmoc.o                                 _ZZN8QMenuBar16staticMetaObjectEvE5C.887
+L-ONLY        8 allmoc.o                                 _ZZN8QMenuBar16staticMetaObjectEvE5C.888
+L-ONLY        8 allmoc.o                                 _ZZN8QMenuBar16staticMetaObjectEvE5C.889
+L-ONLY        8 allmoc.o                                 _ZZN8QMenuBar16staticMetaObjectEvE5C.890
+L-ONLY        8 allmoc.o                                 _ZZN8QSpinBox16staticMetaObjectEvE6C.1205
+L-ONLY        8 allmoc.o                                 _ZZN8QSpinBox16staticMetaObjectEvE6C.1206
+L-ONLY        8 allmoc.o                                 _ZZN8QSpinBox16staticMetaObjectEvE6C.1207
+L-ONLY        8 allmoc.o                                 _ZZN8QSpinBox16staticMetaObjectEvE6C.1208
+L-ONLY        8 allmoc.o                                 _ZZN8QSpinBox16staticMetaObjectEvE6C.1209
+L-ONLY        8 allmoc.o                                 _ZZN8QSpinBox16staticMetaObjectEvE6C.1210
+L-ONLY        8 allmoc.o                                 _ZZN8QSpinBox16staticMetaObjectEvE6C.1211
+L-ONLY        8 allmoc.o                                 _ZZN8QSpinBox16staticMetaObjectEvE6C.1212
+L-ONLY        8 allmoc.o                                 _ZZN8QSpinBox16staticMetaObjectEvE6C.1213
+L-ONLY        8 allmoc.o                                 _ZZN8QToolBar16staticMetaObjectEvE6C.1308
+L-ONLY        8 allmoc.o                                 _ZZN8QToolBar16staticMetaObjectEvE6C.1309
+L-ONLY        8 allmoc.o                                 _ZZN8QToolBar16staticMetaObjectEvE6C.1310
+L-ONLY        8 allmoc.o                                 _ZZN8QToolBar16staticMetaObjectEvE6C.1311
+L-ONLY        8 allmoc.o                                 _ZZN8QToolBar16staticMetaObjectEvE6C.1312
+L-ONLY        8 allmoc.o                                 _ZZN8QToolBar16staticMetaObjectEvE6C.1313
+L-ONLY        8 allmoc.o                                 _ZZN8QToolBar16staticMetaObjectEvE6C.1314
+L-ONLY        8 allmoc.o                                 _ZZN9QComboBox16staticMetaObjectEvE5C.622
+L-ONLY        8 allmoc.o                                 _ZZN9QComboBox16staticMetaObjectEvE5C.623
+L-ONLY        8 allmoc.o                                 _ZZN9QComboBox16staticMetaObjectEvE5C.624
+L-ONLY        8 allmoc.o                                 _ZZN9QDataPump16staticMetaObjectEvE5C.550
+L-ONLY        8 allmoc.o                                 _ZZN9QDataPump16staticMetaObjectEvE5C.551
+L-ONLY        8 allmoc.o                                 _ZZN9QGroupBox16staticMetaObjectEvE5C.646
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1454
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1455
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1456
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1457
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1458
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1459
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1460
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1461
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1462
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1463
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1464
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1465
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1466
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1467
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1468
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1469
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1470
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1471
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1472
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1473
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1474
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1475
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1476
+L-ONLY        8 allmoc.o                                 _ZZN9QIconView16staticMetaObjectEvE6C.1477
+L-ONLY        8 allmoc.o                                 _ZZN9QLineEdit16staticMetaObjectEvE5C.759
+L-ONLY        8 allmoc.o                                 _ZZN9QLineEdit16staticMetaObjectEvE5C.760
+L-ONLY        8 allmoc.o                                 _ZZN9QLineEdit16staticMetaObjectEvE5C.761
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.921
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.922
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.923
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.924
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.925
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.926
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.927
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.928
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.929
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.930
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.931
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.932
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.933
+L-ONLY        8 allmoc.o                                 _ZZN9QListView16staticMetaObjectEvE5C.934
+L-ONLY        8 allmoc.o                                 _ZZN9QTextView16staticMetaObjectEvE6C.1284
+L-ONLY        8 allmoc.o                                 _ZZN9QTextView16staticMetaObjectEvE6C.1285
+L-ONLY        8 allmoc.o                                 _ZZN9QTextView16staticMetaObjectEvE6C.1286
+L-ONLY        8 allmoc.o                                 _ZZN9QTextView16staticMetaObjectEvE6C.1287
+L-ONLY        8 allmoc.o                                 _ZZN9QTextView16staticMetaObjectEvE6C.1288
+L-ONLY        8 allmoc.o                                 _ZZN9QWSClient16staticMetaObjectEvE6C.1954
+L-ONLY        8 allmoc.o                                 _ZZN9QWSClient16staticMetaObjectEvE6C.1955
+L-ONLY        8 allmoc.o                                 _ZZN9QWSClient16staticMetaObjectEvE6C.1956
+L-ONLY        8 allmoc.o                                 _ZZN9QWSClient16staticMetaObjectEvE6C.1957
+L-ONLY        8 allmoc.o                                 _ZZN9QWSServer16staticMetaObjectEvE6C.1931
+L-ONLY        8 allmoc.o                                 _ZZN9QWSServer16staticMetaObjectEvE6C.1932
+L-ONLY        8 allmoc.o                                 _ZZN9QWSServer16staticMetaObjectEvE6C.1933
+L-ONLY        8 allmoc.o                                 _ZZN9QWSServer16staticMetaObjectEvE6C.1934
+L-ONLY        8 allmoc.o                                 _ZZN9QWSServer16staticMetaObjectEvE6C.1935
+L-ONLY        8 allmoc.o                                 _ZZN9QWSServer16staticMetaObjectEvE6C.1936
+L-ONLY        8 allmoc.o                                 _ZZN9QWSServer16staticMetaObjectEvE6C.1937
+L-ONLY        8 allmoc.o                                 _ZZN9QWSServer16staticMetaObjectEvE6C.1938
+L-ONLY        8 allmoc.o                                 _ZZN9QWSServer16staticMetaObjectEvE6C.1939
+L-ONLY        8 allmoc.o                                 _ZZN9QWSServer16staticMetaObjectEvE6C.1940
+L-ONLY        6 kernel/qwsmouse_qws.o                    init1.30692
+L-ONLY        7 kernel/qwsmouse_qws.o                    init2.30693
+L-ONLY     5256 kernel/qcolor_p.o                        rgbTbl
+SIZE-D    -1132 v=1352 l=220 widgets/qlineedit.o                      _ZN9QLineEdit12focusInEventEP11QFocusEvent
+SIZE-D    -1044 v=1216 l=172 widgets/qmultilineedit.o                 _ZN14QMultiLineEdit12focusInEventEP11QFocusEvent
+SIZE-D     -988 v=3300 l=2312 kernel/qwindowsystem_qws.o               _ZN9QWSServerD2Ev
+SIZE-D     +984 v=164 l=1148 kernel/qwsmanager_qws.o                  _ZN10QWSManager10paintEventEP11QPaintEvent
+SIZE-D     +972 v=2036 l=3008 kernel/qwindowsystem_qws.o               _ZN9QWSClientD0Ev
+SIZE-D     +908 v=1044 l=1952 kernel/qwindowsystem_qws.o               _ZN9QWSServer23sendPropertyNotifyEventEii
+SIZE-D     -896 v=3876 l=2980 kernel/qwindowsystem_qws.o               _ZN9QWSClientD2Ev
+SIZE-D     -884 v=1944 l=1060 kernel/qwindowsystem_qws.o               _ZN9QWSServer23sendMaxWindowRectEventsEv
+SIZE-D     +852 v=1504 l=2356 kernel/qwindowsystem_qws.o               _ZN9QWSServer22sendKeyEventUnfilteredEiiibb
+SIZE-D     -624 v=2460 l=1836 kernel/qkeyboard_qws.o                   _ZN23QWSPC101KeyboardHandler5doKeyEh
+SIZE-D     -604 v=4548 l=3944 kernel/qrichtext.o                       _ZN9QRichText12parseOpenTagERK7QStringRiR4QMapIS0_S0_ERb
+SIZE-D     -584 v=4328 l=3744 widgets/qlineedit.o                      _ZN9QLineEdit10paintEventEP11QPaintEvent
+SIZE-D     +564 v=1224 l=1788 xml/qxml.o                               _ZN16QXmlSimpleReader21parseElementAttributeER7QStringS1_S1_
+SIZE-D     +560 v=3144 l=3704 widgets/qtextview.o                      _ZN4QMapI7QStringS0_EixERKS0_
+SIZE-D     -532 v=2052 l=1520 kernel/qrichtext.o                       _Z10map_insertP4QMapI8QCString5QCharEPKcRKS1_
+SIZE-D     -520 v=872 l=352 xml/qxml.o                               _ZN14QXmlAttributesD0Ev
+SIZE-D     +488 v=4164 l=4652 xml/qxml.o                               _ZNK16QXmlSimpleReader11entityExistERK7QString
+SIZE-D     -468 v=8160 l=7692 xml/qxml.o                               _ZN16QXmlSimpleReader15parseEntityDeclEv
+SIZE-D     -436 v=4192 l=3756 iconview/qiconview.o                     _ZN13QIconViewItem9paintItemEP8QPainterRK11QColorGroup
+SIZE-D     -396 v=3640 l=3244 widgets/qmultilineedit.o                 _ZN14QMultiLineEdit9paintCellEP8QPainterii
+SIZE-D     +384 v=9428 l=9812 kernel/qtranslator.o                     _ZN11QTranslator7squeezeENS_8SaveModeE
+SIZE-D     +384 v=2740 l=3124 kernel/qrichtext.o                       _ZN9QRichText20parseHTMLSpecialCharERK7QStringRi
+SIZE-D     -368 v=5424 l=5056 iconview/qiconview.o                     _ZN9QIconView13keyPressEventEP9QKeyEvent
+SIZE-D     -364 v=2600 l=2236 kernel/qtranslator.o                     _ZN11QTranslator6insertERK18QTranslatorMessage
+SIZE-D     -364 v=3348 l=2984 widgets/qlineedit.o                      _ZN9QLineEdit15mousePressEventEP11QMouseEvent
+SIZE-D     +364 v=1472 l=1836 kernel/qtranslator.o                     _ZNK11QTranslator8messagesEv
+SIZE-D     -352 v=3432 l=3080 widgets/qmultilineedit.o                 _ZN14QMultiLineEdit15mousePressEventEP11QMouseEvent
+SIZE-D     -348 v=4744 l=4396 tools/qdir_unix.o                        _ZN4QDir14readDirEntriesERK7QStringii
+SIZE-D     -340 v=1828 l=1488 kernel/qwsmouse_qws.o                    _ZN9QWSServer15newMouseHandlerERK7QString
+SIZE-D     +284 v=404 l=688 kernel/qimage.o                          _Z22qt_init_image_handlersv
+SIZE-D     -272 v=1308 l=1036 allmoc.o                                 _ZN9QLineEdit16staticMetaObjectEv
+SIZE-D     -260 v=812 l=552 3rdparty/tools/qgbkcodec.o               _ZNK9QGbkCodec9toUnicodeEPKci
+SIZE-D     +252 v=48132 l=48384 3rdparty/tools/qgbkcodec.o               __gbk_to_ucs
+SIZE-D     -252 v=1240 l=988 kernel/qrichtext.o                       _ZN9QRichText14parsePlainTextERK7QStringRiN15QStyleSheetItem14WhiteSpaceModeEb
+SIZE-D     +248 v=1332 l=1580 kernel/qgfxraster_qws.o                  _ZN10QVNCServer11sendHextileEv
+SIZE-D     -236 v=1416 l=1180 kernel/qfontfactoryttf_qws.o             _ZN15QRenderedFontFT6renderE5QChar
+SIZE-D     -232 v=3640 l=3408 iconview/qiconview.o                     _ZN9QIconView23contentsMousePressEventEP11QMouseEvent
+SIZE-D     -232 v=1388 l=1156 kernel/qrichtext.o                       _ZN9QRichText9parseWordERK7QStringRibb
+SIZE-D     -212 v=2020 l=1808 iconview/qiconview.o                     _ZN9QIconView10slotUpdateEv
+SIZE-D     -212 v=3764 l=3552 iconview/qiconview.o                     _ZN9QIconView13makeRowLayoutEP13QIconViewItemRi
+SIZE-D     -200 v=2152 l=1952 allmoc.o                                 _ZN14QMultiLineEdit16staticMetaObjectEv
+SIZE-D     -196 v=636 l=440 kernel/qgfxraster_qws.o                  _ZN10QVNCServer13newConnectionEi
+SIZE-D     -196 v=2032 l=1836 iconview/qiconview.o                     _ZN9QIconView18arrangeItemsInGridEb
+SIZE-D     -184 v=1168 l=984 widgets/qlineedit.o                      _ZN9QLineEditD0Ev
+SIZE-D     -184 v=1144 l=960 widgets/qlineedit.o                      _ZN9QLineEditD2Ev
+SIZE-D     -184 v=516 l=332 widgets/qmultilineedit.o                 _ZN14QMultiLineEditD0Ev
+SIZE-D     -180 v=1144 l=964 widgets/qlineedit.o                      _ZN9QLineEditD1Ev
+SIZE-D     -180 v=492 l=312 widgets/qmultilineedit.o                 _ZN14QMultiLineEditD1Ev
+SIZE-D     -180 v=492 l=312 widgets/qmultilineedit.o                 _ZN14QMultiLineEditD2Ev
+SIZE-D     -168 v=1368 l=1200 kernel/qkeyboard_qws.o                   _ZN9QWSServer18newKeyboardHandlerERK7QString
+SIZE-D     -164 v=496 l=332 widgets/qlineedit.o                      _ZN9QLineEdit13focusOutEventEP11QFocusEvent
+SIZE-D     -156 v=292 l=136 widgets/qmultilineedit.o                 _ZN14QMultiLineEdit13focusOutEventEP11QFocusEvent
+SIZE-D     -156 v=1764 l=1608 widgets/qwhatsthis.o                     _ZN17QWhatsThisPrivate11eventFilterEP7QObjectP6QEvent
+SIZE-D     -140 v=3012 l=2872 allmoc.o                                 _ZN7QWidget16staticMetaObjectEv
+SIZE-D     -136 v=928 l=792 kernel/qwindowsystem_qws.o               _ZN9QWSServer14sendMouseEventERK6QPointi
+SIZE-D     -120 v=800 l=680 kernel/qwsmouse_qws.o                    _ZN23QCalibratedMouseHandler16writeCalibrationEv
+SIZE-D     -112 v=864 l=752 kernel/qwidget.o                         _ZN7QWidget4hideEv
+SIZE-D     +108 v=3792 l=3900 widgets/qwindowsstyle.o                  _ZN13QWindowsStyle17drawPopupMenuItemEP8QPainterbiiP9QMenuItemRK8QPalettebbiiii
+SIZE-D     +104 v=2128 l=2232 kernel/qmemorymanager_qws.o              _ZN10QGlyphTree7balanceERPS_RiS2_
+SIZE-D     +100 v=1024 l=1124 kernel/qgfxraster_qws.o                  _ZN10QVNCServer10readClientEv
+SIZE-D     -100 v=652 l=552 widgets/qmultilineedit.o                 _ZN14QMultiLineEdit17blinkTimerTimeoutEv
+SIZE-D      +92 v=8 l=100 kernel/qcolor_p.o                        _Z14qt_get_rgb_valPKc
+SIZE-D      +88 v=180 l=268 xml/qxml.o                               _ZN16QXmlSimpleReader10stringAddCEv
+SIZE-D      -88 v=620 l=532 widgets/qlineedit.o                      _ZN9QLineEdit14imComposeEventEP8QIMEvent
+SIZE-D      +88 v=1196 l=1284 widgets/qtabbar.o                        _ZNK7QTabBar10paintLabelEP8QPainterRK5QRectP4QTabb
+SIZE-D      -84 v=232 l=148 kernel/qwsmouse_qws.o                    _ZN23QCalibratedMouseHandler9transformERK6QPoint
+SIZE-D      +80 v=380 l=460 tools/qutfcodec.o                        _ZN13QUtf16Encoder11fromUnicodeERK7QStringRi
+SIZE-D      +80 v=840 l=920 kernel/qwsmouse_qws.o                    _ZN22QWSMouseHandlerPrivate15handleMouseDataEv
+SIZE-D      -76 v=500 l=424 widgets/qlineedit.o                      _ZN9QLineEdit9blinkSlotEv
+SIZE-D      -76 v=412 l=336 dialogs/qmessagebox.o                    _ZN11QMessageBoxC2EP7QWidgetPKc
+SIZE-D      -76 v=304 l=228 kernel/qfontfactoryttf_qws.o             _ZNK14QFontFactoryFT4loadEP9QDiskFont
+SIZE-D      -76 v=412 l=336 dialogs/qmessagebox.o                    _ZN11QMessageBoxC1EP7QWidgetPKc
+SIZE-D      -72 v=1204 l=1132 iconview/qiconview.o                     _ZN9QIconView18arrangeItemsInGridERK5QSizeb
+SIZE-D      -72 v=1792 l=1720 iconview/qiconview.o                     _ZN9QIconView12insertInGridEP13QIconViewItem
+SIZE-D      -68 v=1640 l=1572 widgets/qmultilineedit.o                 _ZN14QMultiLineEditC1EP7QWidgetPKc
+SIZE-D      -68 v=1640 l=1572 widgets/qmultilineedit.o                 _ZN14QMultiLineEditC2EP7QWidgetPKc
+SIZE-D      +64 v=1032 l=1096 widgets/qtooltip.o                       _ZN11QTipManager11eventFilterEP7QObjectP6QEvent
+SIZE-D      -64 v=292 l=228 tools/qstring.o                          _Z8ucstrcmpRK7QStringS1_
+SIZE-D      -60 v=2332 l=2272 kernel/qwidget.o                         _ZN7QWidget5eventEP6QEvent
+SIZE-D      -60 v=584 l=524 kernel/qwsmouse_qws.o                    _ZN23QCalibratedMouseHandler15readCalibrationEv
+SIZE-D      -56 v=1048 l=992 widgets/qlineedit.o                      _ZN9QLineEdit4initEv
+SIZE-D      +56 v=1552 l=1608 xml/qxml.o                               _ZN15QXmlInputSource9readInputER6QArrayIcE
+SIZE-D      -56 v=1312 l=1256 tools/qtextcodec.o                       _ZNK16QSimpleTextCodec11fromUnicodeERK7QStringRi
+SIZE-D      -56 v=816 l=760 dialogs/qmessagebox.o                    _ZN11QMessageBox5aboutEP7QWidgetRK7QStringS4_
+SIZE-D      +56 v=1760 l=1816 kernel/qpixmapcache.o                    _ZN20QSharedMemoryManager13internal_freeE8QSMemPtr
+SIZE-D      -52 v=1696 l=1644 widgets/qtoolbutton.o                    _ZNK11QToolButton8sizeHintEv
+SIZE-D      -52 v=1008 l=956 widgets/qtabbar.o                        _ZN7QTabBar10layoutTabsEv
+SIZE-D      -52 v=2368 l=2316 kernel/qapplication_qws.o                _ZN14QWSDisplayData4initEv
+SIZE-D      -48 v=572 l=524 widgets/qcompactstyle.o                  _ZN13QCompactStyle23extraPopupMenuItemWidthEbiP9QMenuItemRK12QFontMetrics
+SIZE-D      -48 v=572 l=524 widgets/qwindowsstyle.o                  _ZN13QWindowsStyle23extraPopupMenuItemWidthEbiP9QMenuItemRK12QFontMetrics
+SIZE-D      -48 v=6436 l=6388 kernel/qpainter.o                        _Z14qt_format_textRK12QFontMetricsiiiiiRK7QStringiP5QRectiPiiPPcP8QPainter
+SIZE-D      -48 v=436 l=388 tools/qstring.o                          _ZNK7QString4findE5QCharib
+SIZE-D      +44 v=152 l=196 xml/qxml.o                               _ZN16QXmlSimpleReader3refEv
+SIZE-D      -44 v=536 l=492 dialogs/qmessagebox.o                    _ZN11QMessageBoxC1ERK7QStringS2_NS_4IconEiiiP7QWidgetPKcbj
+SIZE-D      -44 v=536 l=492 dialogs/qmessagebox.o                    _ZN11QMessageBoxC2ERK7QStringS2_NS_4IconEiiiP7QWidgetPKcbj
+SIZE-D      -44 v=1156 l=1112 widgets/qframe.o                         _ZN6QFrame9drawFrameEP8QPainter
+SIZE-D      -44 v=704 l=660 tools/qstring.o                          _ZNK7QString7toULongEPbi
+SIZE-D      -44 v=140 l=96 widgets/qaction.o                        _ZNK14QActionPrivate8menuTextEv
+SIZE-D      -44 v=772 l=728 tools/qstring.o                          _ZNK7QString6toLongEPbi
+SIZE-D      -40 v=844 l=804 kernel/qapplication_qws.o                _ZN10QWSDisplay10nameRegionEiRK7QStringS2_
+SIZE-D      -40 v=340 l=300 tools/qstring.o                          _ZNK7QString8containsERKS_b
+SIZE-D      +40 v=404 l=444 kernel/qgfxraster_qws.o                  _ZN10QVNCServer12setEncodingsEv
+SIZE-D      -40 v=720 l=680 widgets/qmultilineedit.o                 _ZNK14QMultiLineEdit11stringShownEi
+SIZE-D      -40 v=384 l=344 tools/qstring.o                          _ZN7QStringpLERKS_
+SIZE-D      +40 v=4888 l=4928 widgets/qlistview.o                      _ZN9QListView13keyPressEventEP9QKeyEvent
+SIZE-D      +40 v=1988 l=2028 dialogs/qmessagebox.o                    _ZN11QMessageBox7aboutQtEP7QWidgetRK7QString
+SIZE-D      -36 v=368 l=332 widgets/qaction.o                        _ZN7QActionC2ERK7QStringRK8QIconSetS2_iP7QObjectPKcb
+SIZE-D      -36 v=604 l=568 tools/qtextstream.o                      _ZN11QTextStreamlsERK7QString
+SIZE-D      -36 v=368 l=332 widgets/qaction.o                        _ZN7QActionC1ERK7QStringRK8QIconSetS2_iP7QObjectPKcb
+SIZE-D      -32 v=272 l=240 kernel/qpixmap_qws.o                     _ZN7QPixmap4fillERK6QColor
+SIZE-D      -32 v=6404 l=6372 kernel/qpainter_qws.o                    _ZN8QPainter8drawTextEiiRK7QStringi
+SIZE-D      -32 v=3396 l=3364 iconview/qiconview.o                     _ZN9QIconView12doAutoScrollEv
+SIZE-D      -32 v=744 l=712 iconview/qiconview.o                     _ZN9QIconView10insertItemEP13QIconViewItemS1_
+SIZE-D      -32 v=2332 l=2300 kernel/qwindowsystem_qws.o               _ZN9QWSServerD0Ev
+SIZE-D      -32 v=428 l=396 tools/qgdict.o                           _ZN6QGDict13hashKeyStringERK7QString
+SIZE-D      -32 v=540 l=508 widgets/qmenudata.o                      _ZN9QMenuData10changeItemEiRK7QPixmap
+SIZE-D      -32 v=384 l=352 widgets/qtabbar.o                        _ZN7QTabBar18updateArrowButtonsEv
+SIZE-D      -28 v=2164 l=2136 kernel/qgfxraster_qws.o                  _ZNK18QTransformedScreen11mapToDeviceERK6QImage
+SIZE-D      -28 v=852 l=824 3rdparty/tools/qrtlcodec.o               _Z7reverseR7QStringjjN5QChar9DirectionE
+SIZE-D      -28 v=1116 l=1088 tools/qdir.o                             _Z9qt_cmp_siPKvS0_
+SIZE-D      -28 v=452 l=424 kernel/qkeyboard_qws.o                   _ZN21QWSUsbKeyboardHandler16readKeyboardDataEv
+SIZE-D      +28 v=916 l=944 widgets/qpopupmenu.o                     _ZN10QPopupMenu17mouseReleaseEventEP11QMouseEvent
+SIZE-D      -28 v=576 l=548 xml/qdom.o                               _ZN20QDOM_NodeListPrivate4itemEi
+SIZE-D      -28 v=3632 l=3604 widgets/qpopupmenu.o                     _ZN10QPopupMenu10updateSizeEv
+SIZE-D      -28 v=680 l=652 widgets/qspinbox.o                       _ZN8QSpinBox14mapTextToValueEPb
+SIZE-D      +28 v=3336 l=3364 kernel/qwindowsystem_qws.o               _ZN4QMapIiP9QWSClientEixERKi
+SIZE-D      -24 v=792 l=768 kernel/qfontfactoryttf_qws.o             _ZN14QFontFactoryFT3getERK8QFontDefP9QDiskFont
+SIZE-D      +24 v=2164 l=2188 kernel/qapplication_qws.o                _ZN14QWSDisplayData9fillQueueEv
+SIZE-D      -24 v=2160 l=2136 kernel/qpaintdevice_qws.o                _Z6bitBltP12QPaintDeviceiiPKS_iiiiN2Qt8RasterOpEb
+SIZE-D      -24 v=960 l=936 widgets/qcombobox.o                      _ZN9QComboBox13keyPressEventEP9QKeyEvent
+SIZE-D      -24 v=1528 l=1504 widgets/qmultilineedit.o                 _ZN14QMultiLineEdit5clearEv
+SIZE-D      -24 v=148 l=124 iconview/qiconview.o                     _ZTV13QIconViewItem
+SIZE-D      -24 v=4064 l=4040 xml/qxml.o                               _ZN16QXmlSimpleReader22parseElementETagBegin2Ev
+SIZE-D      -24 v=84 l=60 kernel/qrichtext.o                       _ZN9QRichText9lookAheadERK7QStringRi5QChar
+SIZE-D      -24 v=2760 l=2736 widgets/qmenubar.o                       _ZN8QMenuBar14calculateRectsEi
+SIZE-D      -24 v=4668 l=4644 kernel/qrichtext.o                       _ZN10QTextImageC1ERK4QMapI7QStringS1_ERKS1_RK18QMimeSourceFactory
+SIZE-D      +24 v=1212 l=1236 kernel/qwidget_qws.o                     _ZN7QWidget5raiseEv
+SIZE-D      -24 v=1228 l=1204 widgets/qlistview.o                      _ZN13QListViewItem9setPixmapEiRK7QPixmap
+SIZE-D      -24 v=2364 l=2340 widgets/qtoolbutton.o                    _ZN11QToolButton15drawButtonLabelEP8QPainter
+SIZE-D      -24 v=3516 l=3492 widgets/qpopupmenu.o                     _ZN10QPopupMenu13keyPressEventEP9QKeyEvent
+SIZE-D      -24 v=124 l=100 kernel/qrichtext.o                       _ZN9QRichText3eatERK7QStringRi5QChar
+SIZE-D      -24 v=4668 l=4644 kernel/qrichtext.o                       _ZN10QTextImageC2ERK4QMapI7QStringS1_ERKS1_RK18QMimeSourceFactory
+SIZE-D      +24 v=1444 l=1468 kernel/qpixmapcache.o                    _ZN20QSharedMemoryManagerC2Ev
+SIZE-D      +24 v=1444 l=1468 kernel/qpixmapcache.o                    _ZN20QSharedMemoryManagerC1Ev
+SIZE-D      -24 v=2828 l=2804 kernel/qfontdatabase.o                   _ZNK12QtFontFamily8charSetsEb
+SIZE-D      +24 v=412 l=436 kernel/qiconset.o                        _ZN8QIconSetD0Ev
+SIZE-D      -20 v=584 l=564 kernel/qapplication_qws.o                _ZN10QWSDisplay11setIdentityERK7QString
+SIZE-D      -20 v=496 l=476 tools/qstring.o                          _ZNK7QString12rightJustifyEj5QCharb
+SIZE-D      -20 v=616 l=596 tools/qstring.o                          _ZNK7QString18simplifyWhiteSpaceEv
+SIZE-D      +20 v=356 l=376 kernel/qwsmanager_qws.o                  _ZN10QWSManager17mouseReleaseEventEP11QMouseEvent
+SIZE-D      -20 v=536 l=516 tools/qtextcodec.o                       _ZNK16QSimpleTextCodec9toUnicodeEPKci
+SIZE-D      -20 v=556 l=536 iconview/qiconview.o                     _ZN9QIconView11repaintItemEP13QIconViewItem
+SIZE-D      -20 v=3160 l=3140 kernel/qtranslator.o                     _ZN11QTranslator4loadERK7QStringS2_S2_S2_
+SIZE-D      +20 v=4404 l=4424 kernel/qgfxraster_qws.o                  _ZN10QGfxRasterILi16ELi0EE8fillRectEiiii
+SIZE-D      -20 v=2332 l=2312 tools/qregexp.o                          _ZN7QRegExp7compileEv
+SIZE-D      -20 v=360 l=340 tools/qstring.o                          _ZNK7QString8containsE5QCharb
+SIZE-D      -20 v=7300 l=7280 widgets/qtextview.o                      _ZN9QTextView14createRichTextEv
+SIZE-D      -20 v=576 l=556 tools/qstring.o                          _ZlsR11QDataStreamRK7QString
+SIZE-D      +20 v=2832 l=2852 kernel/qgfxraster_qws.o                  _ZN10QGfxRasterILi24ELi0EE8fillRectEiiii
+SIZE-D      +20 v=620 l=640 kernel/qwsmanager_qws.o                  _ZN10QWSManager14mouseMoveEventEP11QMouseEvent
+SIZE-D      -16 v=424 l=408 kernel/qapplication_qws.o                _ZN10QWSDisplay13playSoundFileERK7QString
+SIZE-D      -16 v=348 l=332 dialogs/qtabdialog.o                     _ZN10QTabDialog11setOKButtonERK7QString
+SIZE-D      -16 v=232 l=216 kernel/qwsmouse_qws.o                    _ZN23QCalibratedMouseHandler14getCalibrationEP25QWSPointerCalibrationData
+SIZE-D      +16 v=7200 l=7216 kernel/qpixmap_qws.o                     _ZNK7QPixmap5xFormERK8QWMatrix
+SIZE-D      -16 v=344 l=328 kernel/qrichtext.o                       _ZN9QRichText8eatSpaceERK7QStringRib
+SIZE-D      -16 v=408 l=392 tools/qtextcodec.o                       _ZNK12QLatin1Codec11fromUnicodeERK7QStringRi
+SIZE-D      -16 v=188 l=172 tools/qstring.o                          _ZeqRK7QStringPKc
+SIZE-D      +16 v=792 l=808 xml/qxml.o                               _ZN20QXmlNamespaceSupportD1Ev
+SIZE-D      -16 v=784 l=768 dialogs/qcolordialog.o                   _ZN12QColorDialog8getColorE6QColorP7QWidgetPKc
+SIZE-D      +16 v=112 l=128 widgets/qaction.o                        _ZNK14QActionPrivate9statusTipEv
+SIZE-D      -16 v=5004 l=4988 widgets/qmainwindow.o                    _ZN11QToolLayout11layoutItemsERK5QRectb
+SIZE-D      -16 v=496 l=480 widgets/qtabbar.o                        _ZN7QTabBar13keyPressEventEP9QKeyEvent
+SIZE-D      -16 v=52 l=36 tools/qstring.o                          _ZN7QString6insertEjRKS_
+SIZE-D      -16 v=788 l=772 kernel/qwidget_qws.o                     _ZN7QWidget25setBackgroundPixmapDirectERK7QPixmap
+SIZE-D      -16 v=704 l=688 network/qdns.o                           _ZN10QDnsAnswer10readStringEv
+SIZE-D      -16 v=84 l=68 tools/qstring.o                          _ZN7QString7replaceEjjRKS_
+SIZE-D      +16 v=792 l=808 xml/qxml.o                               _ZN20QXmlNamespaceSupportD2Ev
+SIZE-D      +16 v=1852 l=1868 kernel/qpixmap_qws.o                     _ZNK7QPixmap15graphicsContextEb
+SIZE-D      -16 v=636 l=620 table/qtable.o                           _ZN6QTable10paintFocusEP8QPainterRK5QRect
+SIZE-D      -12 v=4816 l=4804 widgets/qcombobox.o                      _ZN9QComboBox10paintEventEP11QPaintEvent
+SIZE-D      -12 v=1688 l=1676 widgets/qpopupmenu.o                     _ZN10QPopupMenu11updateAccelEP7QWidget
+SIZE-D      -12 v=272 l=260 xml/qxml.o                               _ZN17QValueListPrivateI7QStringE14derefAndDeleteEv
+SIZE-D      -12 v=68 l=56 kernel/qstylesheet.o                     _ZN11QStyleSheet4itemERK7QString
+SIZE-D      -12 v=1600 l=1588 widgets/qmultilineedit.o                 _ZN14QMultiLineEdit11pickSpecialEP11QMimeSourcebRK6QPoint
+SIZE-D      -12 v=680 l=668 widgets/qlistview.o                      _ZN9QListViewD2Ev
+SIZE-D      -12 v=648 l=636 3rdparty/tools/qrtlcodec.o               _ZNK12QArabicCodec6to8bitE5QCharP8QCString
+SIZE-D      -12 v=184 l=172 widgets/qwhatsthis.o                     _ZN10QWhatsThis18leaveWhatsThisModeERK7QStringRK6QPoint
+SIZE-D      -12 v=516 l=504 kernel/qpixmap.o                         _ZN7QPixmap4fillEPK7QWidgetii
+SIZE-D      -12 v=692 l=680 3rdparty/tools/qrtlcodec.o               _ZNK12QHebrewCodec6to8bitE5QCharP8QCString
+SIZE-D      -12 v=604 l=592 kernel/qdrawutil.o                       _Z9qItemRectP8QPainterN2Qt8GUIStyleEiiiiibPK7QPixmapRK7QStringi
+SIZE-D      -12 v=432 l=420 kernel/qmime.o                           _ZNK18QMimeSourceFactory12makeAbsoluteERK7QStringS2_
+SIZE-D      -12 v=1020 l=1008 canvas/qcanvas.o                         _ZN7QCanvas14drawBackgroundER8QPainterRK5QRect
+SIZE-D      -12 v=68 l=56 kernel/qstylesheet.o                     _ZNK11QStyleSheet4itemERK7QString
+SIZE-D      -12 v=1268 l=1256 kernel/qwidget_qws.o                     _ZN7QWidget8reparentEPS_jRK6QPointb
+SIZE-D      +12 v=576 l=588 kernel/qfontdatabase.o                   _ZN5QDictI13QtFontCharSetE10deleteItemEPv
+SIZE-D      +12 v=688 l=700 widgets/qlistview.o                      _ZN9QListViewD0Ev
+SIZE-D      +12 v=8256 l=8268 xml/qxml.o                               _ZN16QXmlSimpleReader16processReferenceERbNS_24EntityRecognitionContextE
+SIZE-D      +12 v=696 l=708 tools/qstring.o                          _ZNK7QString15stripWhiteSpaceEv
+SIZE-D      +12 v=2180 l=2192 kernel/qgfxraster_qws.o                  _ZNK18QTransformedScreen13mapFromDeviceERK6QImage
+SIZE-D      +12 v=516 l=528 3rdparty/tools/qgbkcodec.o               _ZN11QGbkDecoder9toUnicodeEPKci
+SIZE-D      -12 v=396 l=384 dialogs/qtabdialog.o                     _ZN10QTabDialog14setApplyButtonERK7QString
+SIZE-D      -12 v=508 l=496 tools/qstring.o                          _ZNK7QString11leftJustifyEj5QCharb
+SIZE-D      -12 v=1248 l=1236 kernel/qwidget.o                         _ZN7QWidgetC2EPS_PKcj
+SIZE-D      -12 v=608 l=596 table/qtable.o                           _ZN10QTableItem5paintEP8QPainterRK11QColorGroupRK5QRectb
+SIZE-D      -12 v=916 l=904 widgets/qlistbox.o                       _ZN8QListBox14setCurrentItemEP12QListBoxItem
+SIZE-D      -12 v=428 l=416 kernel/qapplication_qws.o                _ZN15QSessionManager17setDiscardCommandERK11QStringList
+SIZE-D      -12 v=232 l=220 widgets/qcombobox.o                      _ZN9QComboBox17internalHighlightEi
+SIZE-D      -12 v=340 l=328 kernel/qgfxraster_qws.o                  _ZN10QVNCServer8getPixelEPPh
+SIZE-D      -12 v=500 l=488 widgets/qmultilineedit.o                 _ZN14QMultiLineEdit11mapFromViewEii
+SIZE-D      -12 v=580 l=568 kernel/qfontdatabase.o                   _ZN5QDictI12QtFontFamilyE10deleteItemEPv
+SIZE-D      -12 v=880 l=868 widgets/qtabbar.o                        _ZNK7QTabBar5paintEP8QPainterP4QTabb
+SIZE-D      +12 v=2120 l=2132 widgets/qlineedit.o                      _ZN9QLineEdit14validateAndSetERK7QStringiii
+SIZE-D      +12 v=1892 l=1904 kernel/qgfxraster_qws.o                  _ZN10QVNCServer7sendRawEv
+SIZE-D      -12 v=1248 l=1236 kernel/qwidget.o                         _ZN7QWidgetC1EPS_PKcj
+SIZE-D      -12 v=76 l=64 widgets/qtextbrowser.o                   _ZN12QTextBrowser4homeEv
+SIZE-D      +12 v=1196 l=1208 widgets/qlineedit.o                      _ZN9QLineEdit7setTextERK7QString
+SIZE-D       -8 v=884 l=876 xml/qxml.o                               _ZN14QXmlAttributesD1Ev
+SIZE-D       -8 v=1104 l=1096 widgets/qlistbox.o                       _ZNK8QListBox8findItemERK7QString
+SIZE-D       +8 v=4432 l=4440 kernel/qgfxraster_qws.o                  _ZN21QGfxTransformedRasterILi16ELi0EE12processSpansEiP6QPointPi
+SIZE-D       +8 v=1164 l=1172 xml/qxml.o                               _ZN14QXmlAttributes5clearEv
+SIZE-D       -8 v=652 l=644 allmoc.o                                 _ZTV8QListBox
+SIZE-D       -8 v=768 l=760 kernel/qapplication.o                    _ZNK12QApplication9translateEPKcS1_S1_
+SIZE-D       -8 v=148 l=140 kernel/qwsmouse_qws.o                    _ZN23QCalibratedMouseHandlerC2Ev
+SIZE-D       -8 v=560 l=552 kernel/qpixmap.o                         _ZNK7QPixmap4saveERK7QStringPKci
+SIZE-D       -8 v=496 l=488 allmoc.o                                 _ZTV12QWidgetStack
+SIZE-D       -8 v=520 l=512 allmoc.o                                 _ZTV12QButtonGroup
+SIZE-D       -8 v=452 l=444 allmoc.o                                 _ZTV10QTabWidget
+SIZE-D       -8 v=468 l=460 allmoc.o                                 _ZTV12QColorDialog
+SIZE-D       -8 v=400 l=392 iconview/qiconview.o                     _ZN13QIconViewItemC2EP9QIconViewRK7QStringRK7QPixmap
+SIZE-D       -8 v=492 l=484 widgets/qwindowsstyle.o                  _ZN13QWindowsStyle19popupMenuItemHeightEbP9QMenuItemRK12QFontMetrics
+SIZE-D       -8 v=452 l=444 widgets/qtextbrowser.o                   _ZTV16QTextDetailPopup
+SIZE-D       -8 v=452 l=444 dialogs/qcolordialog.o                   _ZTV12QColorShower
+SIZE-D       -8 v=1032 l=1024 widgets/qtabbar.o                        _ZN7QTabBar12focusInEventEP11QFocusEvent
+SIZE-D       +8 v=692 l=700 widgets/qlistbox.o                       _ZN8QListBox10insertItemEPK12QListBoxItemi
+SIZE-D       -8 v=568 l=560 allmoc.o                                 _ZTV10QPopupMenu
+SIZE-D       -8 v=452 l=444 allmoc.o                                 _ZTV7QWidget
+SIZE-D       -8 v=580 l=572 allmoc.o                                 _ZTV8QSpinBox
+SIZE-D       -8 v=356 l=348 iconview/qiconview.o                     _ZN13QIconViewItemC2EP9QIconViewRK7QString
+SIZE-D       -8 v=356 l=348 iconview/qiconview.o                     _ZN13QIconViewItemC1EP9QIconViewRK7QString
+SIZE-D       -8 v=640 l=632 iconview/qiconview.o                     _ZN16QIconViewToolTip8maybeTipERK6QPoint
+SIZE-D       -8 v=456 l=448 widgets/qlistbox.o                       _ZN8QListBox21mouseDoubleClickEventEP11QMouseEvent
+SIZE-D       -8 v=1048 l=1040 kernel/qrichtext.o                       _ZN10QTextImage4drawEP8QPainteriiiiiiiiR7QRegionRK11QColorGroupRK12QTextOptions
+SIZE-D       -8 v=1412 l=1404 kernel/qdragobject.o                     _ZN8QUriDrag16decodeLocalFilesEPK11QMimeSourceR11QStringList
+SIZE-D       -8 v=620 l=612 allmoc.o                                 _ZTV12QTextBrowser
+SIZE-D       -8 v=604 l=596 allmoc.o                                 _ZTV9QTextView
+SIZE-D       -8 v=504 l=496 allmoc.o                                 _ZTV12QRadioButton
+SIZE-D       -8 v=400 l=392 iconview/qiconview.o                     _ZN13QIconViewItemC1EP9QIconViewRK7QStringRK7QPixmap
+SIZE-D       +8 v=2304 l=2312 kernel/qwindowsystem_qws.o               _ZN9QWSServerD1Ev
+SIZE-D       -8 v=1520 l=1512 tools/qfile_unix.o                       _ZN5QFile4openEi
+SIZE-D       -8 v=480 l=472 dialogs/qcolordialog.o                   _ZTV15QColNumLineEdit
+SIZE-D       -8 v=452 l=444 allmoc.o                                 _ZTV10QStatusBar
+SIZE-D       -8 v=492 l=484 widgets/qtoolbar.o                       _ZTV17QToolBarSeparator
+SIZE-D       -8 v=956 l=948 kernel/qgfxraster_qws.o                  qt_get_screen
+SIZE-D       -8 v=592 l=584 allmoc.o                                 _ZTV11QScrollView
+SIZE-D       -8 v=9008 l=9000 widgets/qtextbrowser.o                   _ZN12QTextBrowser9setSourceERK7QString
+SIZE-D       -8 v=496 l=488 allmoc.o                                 _ZTV7QTabBar
+SIZE-D       -8 v=680 l=672 allmoc.o                                 _ZTV14QMultiLineEdit
+SIZE-D       -8 v=492 l=484 allmoc.o                                 _ZTV5QHBox
+SIZE-D       -8 v=468 l=460 allmoc.o                                 _ZTV10QTabDialog
+SIZE-D       -8 v=500 l=492 allmoc.o                                 _ZTV7QButton
+SIZE-D       -8 v=392 l=384 iconview/qiconview.o                     _ZN13QIconViewItemC2EP9QIconViewPS_
+SIZE-D       -8 v=368 l=360 iconview/qiconview.o                     _ZN13QIconViewItemC2EP9QIconViewPS_RK7QString
+SIZE-D       -8 v=452 l=444 dialogs/qcolordialog.o                   _ZTV21QColorLuminancePicker
+SIZE-D       -8 v=3968 l=3960 widgets/qcombobox.o                      _ZN9QComboBox11eventFilterEP7QObjectP6QEvent
+SIZE-D       +8 v=964 l=972 xml/qxml.o                               _ZN16QXmlSimpleReader5parseERK15QXmlInputSource
+SIZE-D       -8 v=728 l=720 allmoc.o                                 _ZTV9QIconView
+SIZE-D       +8 v=9132 l=9140 kernel/qimage.o                          _Z15write_xpm_imageP8QImageIO
+SIZE-D       -8 v=568 l=560 widgets/qcombobox.o                      _ZTV14QComboBoxPopup
+SIZE-D       -8 v=492 l=484 allmoc.o                                 _ZTV5QGrid
+SIZE-D       -8 v=524 l=516 allmoc.o                                 _ZTV6QLabel
+SIZE-D       -8 v=592 l=584 xml/qdom.o                               _ZNK20QDOM_NodeListPrivate6lengthEv
+SIZE-D       -8 v=2668 l=2660 kernel/qpainter_qws.o                    _ZN8QPainter5beginEPK12QPaintDevice
+SIZE-D       -8 v=504 l=496 allmoc.o                                 _ZTV10QVGroupBox
+SIZE-D       -8 v=492 l=484 dialogs/qcolordialog.o                   _ZTV15QColorShowLabel
+SIZE-D       -8 v=488 l=480 allmoc.o                                 _ZTV9QComboBox
+SIZE-D       -8 v=524 l=516 widgets/qwhatsthis.o                     _ZTV16QWhatsThisButton
+SIZE-D       -8 v=464 l=456 kernel/qsoundqss_qws.o                   _ZN18QWSSoundServerDataD1Ev
+SIZE-D       -8 v=592 l=584 allmoc.o                                 _ZTV11QCanvasView
+SIZE-D       -8 v=504 l=496 allmoc.o                                 _ZTV12QProgressBar
+SIZE-D       +8 v=292 l=300 kernel/qpixmap.o                         _ZNK7QPixmap4copyEb
+SIZE-D       -8 v=524 l=516 allmoc.o                                 _ZTV10QLCDNumber
+SIZE-D       +8 v=628 l=636 kernel/qdragobject.o                     _ZN8QUriDrag6decodeEPK11QMimeSourceR8QStrList
+SIZE-D       -8 v=492 l=484 allmoc.o                                 _ZTV10QScrollBar
+SIZE-D       -8 v=468 l=460 allmoc.o                                 _ZTV8QToolBar
+SIZE-D       -8 v=520 l=512 allmoc.o                                 _ZTV13QHButtonGroup
+SIZE-D       -8 v=492 l=484 dialogs/qcolordialog.o                   _ZTV12QColorPicker
+SIZE-D       -8 v=388 l=380 dialogs/qtabdialog.o                     _ZN10QTabDialog16setDefaultButtonERK7QString
+SIZE-D       -8 v=904 l=896 widgets/qlistbox.o                       _ZN8QListBox8takeItemEPK12QListBoxItem
+SIZE-D       -8 v=492 l=484 allmoc.o                                 _ZTV7QHeader
+SIZE-D       -8 v=484 l=476 allmoc.o                                 _ZTV11QMainWindow
+SIZE-D       -8 v=1028 l=1020 canvas/qcanvas.o                         _ZN18QCanvasPixmapArray11readPixmapsERK7QStringib
+SIZE-D       -8 v=468 l=460 allmoc.o                                 _ZTV7QDialog
+SIZE-D       -8 v=532 l=524 tools/qdir_unix.o                        _ZN4QDir11homeDirPathEv
+SIZE-D       -8 v=460 l=452 kernel/qwidget_qws.o                     _ZN7QWidget7setIconERK7QPixmap
+SIZE-D       -8 v=452 l=444 widgets/qwidgetstack.o                   _ZTVN19QWidgetStackPrivate9InvisibleE
+SIZE-D       -8 v=492 l=484 allmoc.o                                 _ZTV12QTableHeader
+SIZE-D       -8 v=1176 l=1168 kernel/qrichtext.o                       _ZN14QTextParagraph9listStyleEv
+SIZE-D       -8 v=292 l=284 kernel/qapplication.o                    _ZN12QApplication17removePostedEventEP6QEvent
+SIZE-D       -8 v=432 l=424 dialogs/qtabdialog.o                     _ZN10QTabDialog15setCancelButtonERK7QString
+SIZE-D       -8 v=7576 l=7568 kernel/qmemorymanager_qws.o              _ZN14QMemoryManager7refFontERK8QFontDef
+SIZE-D       -8 v=452 l=444 widgets/qscrollview.o                    _ZTV14QClipperWidget
+SIZE-D       -8 v=1612 l=1604 kernel/qmovie.o                          _ZN17QMovieFilePrivate21updatePixmapFromImageERK6QPointRK5QRect
+SIZE-D       -8 v=1184 l=1176 widgets/qcommonstyle.o                   _ZN6QStyle14drawToolButtonEP11QToolButtonP8QPainter
+SIZE-D       -8 v=2748 l=2740 xml/qxml.o                               _ZN20QXmlNamespaceSupport9setPrefixERK7QStringS2_
+SIZE-D       -8 v=380 l=372 iconview/qiconview.o                     _ZN13QIconViewItemC1EP9QIconView
+SIZE-D       -8 v=508 l=500 allmoc.o                                 _ZTV7QSlider
+SIZE-D       -8 v=520 l=512 allmoc.o                                 _ZTV13QVButtonGroup
+SIZE-D       -8 v=412 l=404 iconview/qiconview.o                     _ZN13QIconViewItemC1EP9QIconViewPS_RK7QStringRK7QPixmap
+SIZE-D       -8 v=388 l=380 dialogs/qtabdialog.o                     _ZN10QTabDialog11setOkButtonERK7QString
+SIZE-D       -8 v=480 l=472 allmoc.o                                 _ZTV9QLineEdit
+SIZE-D       -8 v=148 l=140 kernel/qwsmouse_qws.o                    _ZN23QCalibratedMouseHandlerC1Ev
+SIZE-D       -8 v=2880 l=2872 widgets/qlabel.o                         _ZN6QLabel16drawContentsMaskEP8QPainter
+SIZE-D       -8 v=392 l=384 iconview/qiconview.o                     _ZN13QIconViewItemC1EP9QIconViewPS_
+SIZE-D       -8 v=220 l=212 kernel/qimage.o                          _ZN6QImage12invertPixelsEb
+SIZE-D       -8 v=592 l=584 dialogs/qcolordialog.o                   _ZTV10QWellArray
+SIZE-D       -8 v=504 l=496 allmoc.o                                 _ZTV10QHGroupBox
+SIZE-D       -8 v=452 l=444 widgets/qtableview.o                     _ZTV13QCornerSquare
+SIZE-D       -8 v=492 l=484 allmoc.o                                 _ZTV6QFrame
+SIZE-D       -8 v=692 l=684 kernel/qpixmap.o                         _ZN7QPixmap7setMaskERK7QBitmap
+SIZE-D       -8 v=2128 l=2120 kernel/qpainter_qws.o                    _ZN8QPainter10drawPixmapEiiRK7QPixmapiiii
+SIZE-D       -8 v=504 l=496 allmoc.o                                 _ZTV9QGroupBox
+SIZE-D       -8 v=500 l=492 allmoc.o                                 _ZTV9QCheckBox
+SIZE-D       -8 v=524 l=516 widgets/qtooltip.o                       _ZTV9QTipLabel
+SIZE-D       -8 v=284 l=276 widgets/qmultilineedit.o                 _ZN14QMultiLineEdit9textWidthERK7QString
+SIZE-D       -8 v=412 l=404 iconview/qiconview.o                     _ZN13QIconViewItemC2EP9QIconViewPS_RK7QStringRK7QPixmap
+SIZE-D       -8 v=572 l=564 allmoc.o                                 _ZTV10QTableView
+SIZE-D       -8 v=1204 l=1196 widgets/qtabbar.o                        _ZN7QTabBar13focusOutEventEP11QFocusEvent
+SIZE-D       +8 v=820 l=828 kernel/qiconset.o                        _ZN8QIconSetaSERKS_
+SIZE-D       -8 v=2052 l=2044 kernel/qgfxraster_qws.o                  _ZN10QGfxRasterILi16ELi0EE12processSpansEiP6QPointPi
+SIZE-D       -8 v=492 l=484 allmoc.o                                 _ZTV5QVBox
+SIZE-D       -8 v=452 l=444 widgets/qtoolbar.o                       _ZTV12QArrowWidget
+SIZE-D       -8 v=568 l=560 allmoc.o                                 _ZTV8QMenuBar
+SIZE-D       -8 v=380 l=372 iconview/qiconview.o                     _ZN13QIconViewItemC2EP9QIconView
+SIZE-D       -8 v=680 l=672 allmoc.o                                 _ZTV9QListView
+SIZE-D       -8 v=496 l=488 kernel/qbitmap.o                         _ZN7QBitmapaSERK7QPixmap
+SIZE-D       -8 v=524 l=516 allmoc.o                                 _ZTV11QToolButton
+SIZE-D       -8 v=680 l=672 allmoc.o                                 _ZTV21QIconViewItemLineEdit
+SIZE-D       -8 v=520 l=512 allmoc.o                                 _ZTV11QPushButton
+SIZE-D       -8 v=468 l=460 allmoc.o                                 _ZTV11QMessageBox
+SIZE-D       -8 v=336 l=328 canvas/qcanvas.o                         _ZN7QCanvas7addViewEP11QCanvasView
+SIZE-D       -8 v=452 l=444 widgets/qmainwindow.o                    _ZTV9QHideDock
+SIZE-D       -8 v=640 l=632 kernel/qwidget_qws.o                     _ZN7QWidget5eraseERK7QRegion
+SIZE-D       -8 v=1700 l=1692 kernel/qdrawutil.o                       _Z9qDrawItemP8QPainterN2Qt8GUIStyleEiiiiiRK11QColorGroupbPK7QPixmapRK7QStringiPK6QColor
+SIZE-D       -8 v=592 l=584 dialogs/qcolordialog.o                   _ZTV10QColorWell
+SIZE-D       -8 v=228 l=220 kernel/qiconset.o                        _ZN8QIconSet9setPixmapERK7QStringNS_4SizeENS_4ModeE
+SIZE-D       -8 v=368 l=360 iconview/qiconview.o                     _ZN13QIconViewItemC1EP9QIconViewPS_RK7QString
+SIZE-D       -8 v=836 l=828 allmoc.o                                 _ZTV6QTable
+SIZE-D       -8 v=388 l=380 dialogs/qtabdialog.o                     _ZN10QTabDialog13setHelpButtonERK7QString
+SIZE-D       -8 v=3736 l=3728 widgets/qcompactstyle.o                  _ZN13QCompactStyle17drawPopupMenuItemEP8QPainterbiiP9QMenuItemRK8QPalettebbiiii
+SIZE-D       -8 v=288 l=280 kernel/qpainter.o                        _ZN6QBrush9setPixmapERK7QPixmap
+SIZE-D       -8 v=732 l=724 iconview/qiconview.o                     _ZN9QIconView17rebuildContainersEv
+SIZE-D       -4 v=624 l=620 widgets/qscrollview.o                    _ZNK11QScrollView8sizeHintEv
+SIZE-D       -4 v=328 l=324 kernel/qkeyboard_qws.o                   _ZN23QWSSamsungKeypadHandlerC1ERK7QString
+SIZE-D       +4 v=1300 l=1304 kernel/qwscursor_qws.o                   _ZN9QWSCursor3setEPKhS1_iiii
+SIZE-D       +4 v=504 l=508 kernel/qgfxraster_qws.o                  _ZN7QGfxVNCILi16ELi0EE12drawPolylineERK11QPointArrayii
+SIZE-D       +4 v=476 l=480 kernel/qabstractlayout.o                 _Z12smartMaxSizeP7QWidgeti
+SIZE-D       +4 v=360 l=364 kernel/qwindowsystem_qws.o               _ZN9QWSServer10screenSaveEi
+SIZE-D       -4 v=656 l=652 tools/qdir.o                             _ZN4QDirD2Ev
+SIZE-D       -4 v=688 l=684 iconview/qiconview.o                     _ZN21QIconViewItemLineEdit13keyPressEventEP9QKeyEvent
+SIZE-D       -4 v=588 l=584 kernel/qkeyboard_qws.o                   _ZN21QWSTtyKeyboardHandlerC1ERK7QString
+SIZE-D       -4 v=328 l=324 kernel/qkeyboard_qws.o                   _ZN23QWSSamsungKeypadHandlerC2ERK7QString
+SIZE-D       +4 v=676 l=680 network/qdns.o                           _ZN4QDnsD1Ev
+SIZE-D       +4 v=860 l=864 widgets/qaction.o                        _ZNK14QActionPrivate7toolTipEv
+SIZE-D       +4 v=4340 l=4344 kernel/qgfxraster_qws.o                  _ZN10QGfxRasterILi32ELi0EE8drawLineEiiii
+SIZE-D       -4 v=80 l=76 3rdparty/tools/qgbkcodec.o               _Z15qt_GBKToUnicodej
+SIZE-D       +4 v=1008 l=1012 kernel/qgfxraster_qws.o                  _ZN21QGfxTransformedRasterILi32ELi0EE3bltEiiiiii
+SIZE-D       +4 v=3068 l=3072 kernel/qimage.o                          _ZNK6QImage19createHeuristicMaskEb
+SIZE-D       -4 v=548 l=544 tools/qdir.o                             _ZNK4QDir8filePathERK7QStringb
+SIZE-D       +4 v=1244 l=1248 widgets/qtextbrowser.o                   _ZN12QTextBrowserD1Ev
+SIZE-D       -4 v=564 l=560 widgets/qslider.o                        _ZNK7QSlider8sizeHintEv
+SIZE-D       +4 v=512 l=516 kernel/qgfxraster_qws.o                  _ZN7QGfxVNCILi16ELi0EE11drawPolygonERK11QPointArraybii
+SIZE-D       +4 v=464 l=468 widgets/qlineedit.o                      _ZN9QLineEdit14mouseMoveEventEP11QMouseEvent
+SIZE-D       -4 v=508 l=504 kernel/qgfxraster_qws.o                  _ZN7QGfxVNCILi32ELi0EE12drawPolylineERK11QPointArrayii
+SIZE-D       -4 v=1092 l=1088 widgets/qlistbox.o                       _ZN8QListBox11setSelectedEP12QListBoxItemb
+SIZE-D       -4 v=244 l=240 iconview/qiconview.o                     _ZNK13QIconViewItem8containsE6QPoint
+SIZE-D       +4 v=512 l=516 kernel/qgfxraster_qws.o                  _ZN16QVNCScreenCursor3setERK6QImageii
+SIZE-D       -4 v=244 l=240 iconview/qiconview.o                     _ZNK13QIconViewItem10intersectsE5QRect
+SIZE-D       +4 v=180 l=184 widgets/qaction.o                        _ZN12QActionGroupC1EP7QWidgetPKcb
+SIZE-D       -4 v=1240 l=1236 widgets/qlcdnumber.o                     _ZN10QLCDNumber12setNumDigitsEi
+SIZE-D       -4 v=1596 l=1592 kernel/qpixmap_qws.o                     _ZNK7QPixmap8scanLineEi
+SIZE-D       -4 v=228 l=224 widgets/qmultilineedit.o                 _ZNK14QMultiLineEdit8textLineEi
+SIZE-D       -4 v=48 l=44 kernel/qwsdecoration_qws.o               _ZTV13QWSDecoration
+SIZE-D       -4 v=1012 l=1008 kernel/qgfxraster_qws.o                  _ZN21QGfxTransformedRasterILi16ELi0EE3bltEiiiiii
+SIZE-D       +4 v=648 l=652 tools/qdir.o                             _ZN4QDirD0Ev
+SIZE-D       +4 v=1128 l=1132 kernel/qwsmouse_qws.o                    _ZN23QCalibratedMouseHandler12sendFilteredERK6QPointi
+SIZE-D       -4 v=1172 l=1168 table/qtable.o                           _ZNK10QTableItem8sizeHintEv
+SIZE-D       -4 v=80 l=76 kernel/qwshydrodecoration_qws.o          _ZTV18QWSHydroDecoration
+SIZE-D       -4 v=588 l=584 kernel/qkeyboard_qws.o                   _ZN21QWSTtyKeyboardHandlerC2ERK7QString
+SIZE-D       -4 v=552 l=548 tools/qdir.o                             _ZNK4QDir11absFilePathERK7QStringb
+SIZE-D       -4 v=2484 l=2480 kernel/qimage.o                          _Z6bitBltP6QImageiiPKS_iiiii
+SIZE-D       -4 v=3836 l=3832 kernel/qmime.o                           _ZN22QMimeSourceFactoryDataD1Ev
+SIZE-D       -4 v=1668 l=1664 widgets/qmenubar.o                       _ZN8QMenuBar12drawContentsEP8QPainter
+SIZE-D       -4 v=656 l=652 tools/qdir.o                             _ZN4QDirD1Ev
+SIZE-D       -4 v=768 l=764 widgets/qspinbox.o                       _ZN8QSpinBox16currentValueTextEv
+SIZE-D       +4 v=180 l=184 widgets/qaction.o                        _ZN12QActionGroupC2EP7QWidgetPKcb
+SIZE-D       -4 v=80 l=76 kernel/qwsdefaultdecoration_qws.o        _ZTV20QWSDefaultDecoration
+SIZE-D       +4 v=1268 l=1272 widgets/qtextbrowser.o                   _ZN12QTextBrowserD0Ev

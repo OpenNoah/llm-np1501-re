@@ -337,3 +337,26 @@ Runtime env (rootfs /etc/runOpie): QTDIR=/opt/qt-2.3.10, OPIEDIR=/opt/QtPalmtop,
 7. Same for opie libs + qpe + apps + plugins (use vendor nm*/recorder/madplayer .so as
    link inputs).
 8. Vendor-only apps (dict/education/nm*) have no source — document, cannot reproduce.
+
+### Session 2026-12-11 (part 3): round 1b define-driven trim + native TC verified
+- Native toolchain (build/tc412) stage 6 COMPLETE & verified: install/bin has
+  mipsel-linux-gcc + mipsel-linux-g++ (4.1.2, AS/ld 2.17), sysroot has
+  libstdc++.so.6.0.8 + libgcc_s; stage6.log self-tests c-ok/cpp-ok.
+  OPEN: stage6.log shows `_MIPS_ISA _MIPS_ISA_MIPS1` for a bare compile —
+  must A/B native vs prebuilt gcc default -mips/-march/-EL flags before
+  trusting native codegen for Qt (prebuilt remains codegen ground truth).
+- Round 1b: reverted round-1a gutting; vendor trim = 27 qconfig defines +
+  qglobal.h MIMECLIPBOARD force-define removal (full evidence chain in
+  re/libqte-trim-map.md "Round 1b"). First build failed only on
+  qclipboard_qws.cpp (QClipboardData/clipboardData/setupOwner undeclared —
+  the 2020 tree had the callers live but the support block `#if 0`'d).
+  Reconstructed/verified the block against vendor disasm (see trim map);
+  removed vendor-excluded text trio from qclipboard.cpp. Rebuild running.
+- New tool np1501/scripts/diff-so-funcs.py: layout-normalized function diff
+  (gp-slot → GOT-value → symbol resolution via section-offset mapping,
+  branch targets → function-relative). Round-0/1a sampling: most sampled
+  fns differ only via GOT-slot layout shift; a few real diffs (struct field
+  offsets ±4/±8, e.g. QTableView::maxYOffset lw t9,492(v0) vs ,500(v0)) —
+  those indicate vendor struct-layout edits (QTable etc.) to chase later.
+- Vendor rootfs opt/qt-2.3.10 ships lib/ ONLY (no headers) — no vendor
+  qconfig.h/qclipboard.h available; all reconstruction is binary-driven.

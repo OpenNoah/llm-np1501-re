@@ -1,0 +1,148 @@
+vendor-only: 670  local-only: 2449  size-diff: 620
+common same-size: 12436
+
+== vendor-only (first 40):
+  _GLOBAL__D__Z23new_Hydro_WMDecorationsv [32]
+  _GLOBAL__I__Z23new_Hydro_WMDecorationsv [32]
+  _Z10nm_str_binPKcS0_ [168]
+  _Z13clipboardDatav [196]
+  _Z14isDirByOrgNamePKcS0_ [240]
+  _Z15isFileByOrgNamePKcS0_ [240]
+  _Z20cleanupClipboardDatav [116]
+  _ZN10QClipboard7setDataEP11QMimeSource [264]
+  _ZN10QClipboard8setImageERK6QImage [196]
+  _ZN10QClipboard9setPixmapERK7QPixmap [196]
+  _ZN10QWSManager13orgPaintEventER8QPainter [1048]
+  _ZN10QWhatsThis18enterWhatsThisModeEbi [168]
+  _ZN10QWhatsThis8moveStepE [4]
+  _ZN11QMetaObject14new_metaobjectEPKcS1_P9QMetaDataiS3_iP10QClassInfoi [180]
+  _ZN11QMetaObjectC1EPKcS1_P9QMetaDataiS3_iP10QClassInfoi [428]
+  _ZN11QMetaObjectC2EPKcS1_P9QMetaDataiS3_iP10QClassInfoi [428]
+  _ZN13QIconViewItem10setNMScaleEj [32]
+  _ZN13QWSDecoration10buttonRectEPK7QWidgetNS_6RegionE [28]
+  _ZN14QClipboardData5clearEv [80]
+  _ZN14QClipboardDataC1Ev [108]
+  _ZN14QClipboardDataC2Ev [108]
+  _ZN14QClipboardDataD1Ev [136]
+  _ZN14QClipboardDataD2Ev [136]
+  _ZN14QMultiLineEdit11qcopReceiveERK8QCStringRK6QArrayIcE [420]
+  _ZN14QMultiLineEdit12pasteSpecialERK6QPoint [220]
+  _ZN14QMultiLineEdit18setDefInputMethodsEtt [208]
+  _ZN14QMultiLineEdit19slotCursorPosChangeEii [1224]
+  _ZN14QMultiLineEdit20setInputMethodEnableEb [8]
+  _ZN14QMultiLineEdit21signalCursorPosChangeEii [572]
+  _ZN21QWSUsbKeyboardHandlerC1ERK7QStringb [312]
+  _ZN21QWSUsbKeyboardHandlerC2ERK7QStringb [312]
+  _ZN23QWSPC101KeyboardHandlerC1Eb [124]
+  _ZN23QWSPC101KeyboardHandlerC2Eb [124]
+  _ZN27QNP1000TPanelHandlerPrivate13readMouseDataEv [1512]
+  _ZN27QNP1000TPanelHandlerPrivate14initMetaObjectEv [176]
+  _ZN27QNP1000TPanelHandlerPrivate16staticMetaObjectEv [312]
+  _ZN27QNP1000TPanelHandlerPrivate2trEPKc [92]
+  _ZN27QNP1000TPanelHandlerPrivate2trEPKcS1_ [92]
+  _ZN27QNP1000TPanelHandlerPrivate7metaObjE [4]
+  _ZN27QNP1000TPanelHandlerPrivateC1E13MouseProtocol7QString [392]
+
+== local-only (first 40):
+  _GLOBAL__D__Z25new_Windows_WMDecorationsv [32]
+  _GLOBAL__I__Z25new_Windows_WMDecorationsv [32]
+  _Z10check_leftR7QStringi [1140]
+  _Z11check_rightR7QStringi [1196]
+  _Z12makepagesizeN8QPrinter8PageSizeENS_9PageOrderENS_9ColorModeE [36]
+  _Z12read_pbm_intP9QIODevice [300]
+  _Z14read_pbm_imageP8QImageIO [2564]
+  _Z15write_pbm_imageP8QImageIO [2784]
+  _Z21new_KDE_WMDecorationsv [92]
+  _Z21qInitNetworkProtocolsv [196]
+  _Z22new_BeOS_WMDecorationsv [92]
+  _Z25new_Windows_WMDecorationsv [92]
+  _Z7reverseR7QStringPhjj [628]
+  _Z7rgb_cmpPKvS0_ [36]
+  _Z8set_textRK6QImageP14png_struct_defP15png_info_structb [1392]
+  _ZN10QColorWell13dragMoveEventEP14QDragMoveEvent [248]
+  _ZN10QColorWell14dragEnterEventEP15QDragEnterEvent [160]
+  _ZN10QColorWell14dragLeaveEventEP15QDragLeaveEvent [104]
+  _ZN10QColorWell9dropEventEP10QDropEvent [388]
+  _ZN10QSemiModal14initMetaObjectEv [176]
+  _ZN10QSemiModal16staticMetaObjectEv [192]
+  _ZN10QSemiModal2trEPKc [92]
+  _ZN10QSemiModal2trEPKcS1_ [92]
+  _ZN10QSemiModal7metaObjE [4]
+  _ZN10QWhatsThis18enterWhatsThisModeEv [140]
+  _ZN10QWorkspace14initMetaObjectEv [176]
+  _ZN10QWorkspace15windowActivatedEP7QWidget [440]
+  _ZN10QWorkspace16staticMetaObjectEv [1276]
+  _ZN10QWorkspace2trEPKc [92]
+  _ZN10QWorkspace2trEPKcS1_ [92]
+  _ZN10QWorkspace7metaObjE [4]
+  _ZN11QDragObject4dragENS_8DragModeE [92]
+  _ZN11QDragObject4dragEv [56]
+  _ZN11QDragObject8dragCopyEv [24]
+  _ZN11QDragObject8dragMoveEv [56]
+  _ZN11QDragObject9setPixmapE7QPixmap [152]
+  _ZN11QDragObject9setPixmapE7QPixmap6QPoint [168]
+  _ZN11QFileDialog10dirEnteredERK7QString [36]
+  _ZN11QFileDialog12fileSelectedERK7QString [36]
+  _ZN11QFileDialog14initMetaObjectEv [176]
+
+== size differences (first 60, by |delta|):
+  _ZN7QWidget16staticMetaObjectEv: vendor 0xbc4 local 0x30c0 delta +0x24fc
+  _ZN7QString6visualEii: vendor 0x44 local 0x1094 delta +0x1050
+  _ZN14QMultiLineEdit16staticMetaObjectEv: vendor 0x868 local 0x1590 delta +0xd28
+  _ZN9QIconView16staticMetaObjectEv: vendor 0x830 local 0x1518 delta +0xce8
+  _ZN9QIconView14drawDragShapesERK6QPoint: vendor 0x8 local 0x928 delta +0x920
+  _ZN8QListBox16staticMetaObjectEv: vendor 0x8b8 local 0x11c8 delta +0x910
+  _ZN11QScrollView16staticMetaObjectEv: vendor 0x45c local 0xc34 delta +0x7d8
+  _ZN7QButton16staticMetaObjectEv: vendor 0x360 local 0xb2c delta +0x7cc
+  _ZN8QSpinBox16staticMetaObjectEv: vendor 0x378 local 0xb20 delta +0x7a8
+  _ZN9QComboBox16staticMetaObjectEv: vendor 0x434 local 0xb74 delta +0x740
+  _ZN7QSlider16staticMetaObjectEv: vendor 0x320 local 0xa18 delta +0x6f8
+  _ZN6QFrame16staticMetaObjectEv: vendor 0xb0 local 0x788 delta +0x6d8
+  _ZN7QString7composeEv: vendor 0x8 local 0x6d4 delta +0x6cc
+  _ZN7QAction16staticMetaObjectEv: vendor 0x374 local 0xa3c delta +0x6c8
+  _ZN12QTextBrowser22viewportMouseMoveEventEP11QMouseEvent: vendor 0x1f4 local 0x868 delta +0x674
+  _ZN9QLineEdit16staticMetaObjectEv: vendor 0x51c local 0xb6c delta +0x650
+  _ZN11QToolButton16staticMetaObjectEv: vendor 0x37c local 0x9ac delta +0x630
+  _ZN9QListView16staticMetaObjectEv: vendor 0x838 local 0xdfc delta +0x5c4
+  _ZN10QLCDNumber16staticMetaObjectEv: vendor 0x380 local 0x908 delta +0x588
+  _ZN10QScrollBar16staticMetaObjectEv: vendor 0x360 local 0x8c0 delta +0x560
+  _ZN9QTextView16staticMetaObjectEv: vendor 0x254 local 0x788 delta +0x534
+  _ZN6QStyle17drawToolBarHandleEP8QPainterRK5QRectN2Qt11OrientationEbRK11QColorGroupb: vendor 0x928 local 0xe30 delta +0x508
+  _ZN7QString14basicDirectionEv: vendor 0x8 local 0x4d8 delta +0x4d0
+  _ZN11QPushButton16staticMetaObjectEv: vendor 0x1c4 local 0x66c delta +0x4a8
+  _ZN9QLineEdit12focusInEventEP11QFocusEvent: vendor 0x548 local 0xdc delta -0x46c
+  _ZN6QLabel16staticMetaObjectEv: vendor 0x3c8 local 0x830 delta +0x468
+  _ZN14QMultiLineEdit12focusInEventEP11QFocusEvent: vendor 0x4c0 local 0xac delta -0x414
+  _ZN9QWSServerD2Ev: vendor 0xce4 local 0x908 delta -0x3dc
+  _ZN10QWSManager10paintEventEP11QPaintEvent: vendor 0xa4 local 0x47c delta +0x3d8
+  _ZN9QWSClientD0Ev: vendor 0x7f4 local 0xbc0 delta +0x3cc
+  _ZN9QWSServer23sendPropertyNotifyEventEii: vendor 0x414 local 0x7c0 delta +0x3ac
+  _ZN9QWSServer23sendMaxWindowRectEventsEv: vendor 0x798 local 0x404 delta -0x394
+  _ZN10QTabWidget16staticMetaObjectEv: vendor 0x1c8 local 0x558 delta +0x390
+  _ZN11QMessageBox16staticMetaObjectEv: vendor 0x138 local 0x4c4 delta +0x38c
+  _ZN9QWSClientD2Ev: vendor 0xf24 local 0xba4 delta -0x380
+  _ZN6QTable16staticMetaObjectEv: vendor 0xb28 local 0xe98 delta +0x370
+  _ZN11QMainWindow16staticMetaObjectEv: vendor 0x484 local 0x7d8 delta +0x354
+  _ZN9QWSServer22sendKeyEventUnfilteredEiiibb: vendor 0x5e0 local 0x934 delta +0x354
+  _ZN7QHeader16staticMetaObjectEv: vendor 0x368 local 0x6b8 delta +0x350
+  _ZN12QApplication15process_cmdlineEPiPPc: vendor 0x4a8 local 0x7d0 delta +0x328
+  _ZN9QGroupBox16staticMetaObjectEv: vendor 0x138 local 0x44c delta +0x314
+  _ZN7QTabBar16staticMetaObjectEv: vendor 0x21c local 0x518 delta +0x2fc
+  _ZN8QToolBar16staticMetaObjectEv: vendor 0x2fc local 0x5d8 delta +0x2dc
+  _ZN12QProgressBar16staticMetaObjectEv: vendor 0x1c4 local 0x494 delta +0x2d0
+  _ZN7QLayout16staticMetaObjectEv: vendor 0xb0 local 0x35c delta +0x2ac
+  _ZN10QColorWell14mouseMoveEventEP11QMouseEvent: vendor 0x1c local 0x2bc delta +0x2a0
+  _Z23read_xpm_image_or_arrayP8QImageIOPPKcR6QImage: vendor 0x1fe4 local 0x1d54 delta -0x290
+  _ZN4QMapI7QStringiEixERKS0_: vendor 0xac8 local 0xd4c delta +0x284
+  _ZN23QWSPC101KeyboardHandler5doKeyEh: vendor 0x99c local 0x72c delta -0x270
+  _ZN14QMultiLineEdit15mousePressEventEP11QMouseEvent: vendor 0xd68 local 0xafc delta -0x26c
+  _ZN9QRichText12parseOpenTagERK7QStringRiR4QMapIS0_S0_ERb: vendor 0x11c4 local 0xf68 delta -0x25c
+  _ZN7QObject16staticMetaObjectEv: vendor 0x15c local 0x3b4 delta +0x258
+  _ZN16QDoubleValidator16staticMetaObjectEv: vendor 0xb0 local 0x300 delta +0x250
+  _ZN9QLineEdit10paintEventEP11QPaintEvent: vendor 0x10e8 local 0xea0 delta -0x248
+  _ZNK6QImage4copyEv: vendor 0x148 local 0x384 delta +0x23c
+  _ZN10QWellArray16staticMetaObjectEv: vendor 0x104 local 0x33c delta +0x238
+  _ZN16QXmlSimpleReader21parseElementAttributeER7QStringS1_S1_: vendor 0x4c8 local 0x6fc delta +0x234
+  _ZN4QMapI7QStringS0_EixERKS0_: vendor 0xc48 local 0xe78 delta +0x230
+  _ZN6QImage5resetEv: vendor 0x60 local 0x280 delta +0x220
+  _Z10map_insertP4QMapI8QCString5QCharEPKcRKS1_: vendor 0x804 local 0x5f0 delta -0x214
