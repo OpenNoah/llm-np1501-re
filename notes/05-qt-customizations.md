@@ -48,6 +48,57 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime28/28b (2026-12-11) — QPixmap::isNull + iconview NM scaling
+- QPixmap::isNull() (qpixmap.h): vendor = `return !data || data->w == 0;`
+  (was `data->w == 0`). PROOF: ~20 files' isNull call sites became
+  size-exact after the change (qmessagebox 5→0, qrichtext 4→0,
+  qpainter_qws 3→0, qwidget 3→0, qpixmap 4→0, qiconset 2→0, qbitmap,
+  qmovie, qcolordialog, qabstractlayout, qwscursor, qcommonstyle,
+  qlabel, qpopupmenu, qlistbox… net ~31 functions resolved; total
+  size-diff 134→103). QPixmapData = {QShared ref@0, w@4, h@8, d@12…};
+  `data` is PRIVATE (vendor call sites can't check it in source ⇒
+  the check is inside isNull itself).
+- QIconViewItem::paintItem (qiconview.cpp) Bottom-branch !selected:
+  vendor NM scaling REPLACES vanilla `p->drawPixmap(x()+(width()−w)/2,
+  y(), pixmap()?:unknown_icon)`:
+  `if (!pixmap()->isNull()) { QImage img = pixmap()->convertToImage();
+  if (this == view->currentItem()) { img = img.smoothScale(nmScale*
+  img.width()/10, nmScale*img.height()/10); int iw = img.width();
+  p->drawImage(x()+(width()−iw)/2, y(), img, 0,0,−1,−1); } else {
+  p->drawImage(x()+(width()−w)/2, y(), img, 0,0,−1,−1); nmScale = 10; } }`
+  paintItem 3772→4192 EXACT (0x1060). CRITICAL: `int iw = img.width();`
+  hoist before drawImage — without it gcc schedules y()/width() calls
+  differently (4188, −4); with it = vendor exact. Two pixmap() calls in
+  A1 (condition + convertToImage) — matches source re-calling pixmap().
+  NM applies ONLY to Bottom && !selected; selected path = vanilla
+  buffer/mask/tiled; Top branch = vanilla drawPixmap (no NM).
+- **CGRAPH SIDE-EFFECTS (BIG LESSON)**: the qpixmap.h change flipped
+  inlining/scheduling in functions that NEVER call isNull (recompiles
+  of every dependent TU):
+  - RESOLVED (were parked as "template inlining depth" mysteries):
+    QRichText::parseOpenTag −604→EXACT (4548!) — QMap copy() recursion
+    inlined 3 levels now (was 1); QMap<QString,QString>::operator[]
+    +560→EXACT (3144!). The earlier "impossible" analysis (same gcc +
+    same source ⇒ same codegen) was the clue these were compilation-
+    state artifacts, not source diffs.
+  - REGRESSED: QIconView::insertItem 744→740 (CSE flip of one
+    `lw v0,4(a1)`; vendor=744=our pre-NM build; triggered by NM block
+    presence — proven by stash matrix; NOT by isNull),
+    sendMaxWindowRectEvents exact→+32, ~QWSServer ×2 exact→−32,
+    QImage::createHeuristicMask +4, qtabbar +1, qlineedit +2,
+    qgfxraster +1.
+  - ~92 C.n staticMetaObject member-pointer symbols renumbered
+    (allmoc regenerated: timestamp-only diff; qkeyboard etc. +1 shift)
+    ⇒ v-only 9→101 / l-only 8→100 cosmetic noise. C.n = gcc-4.1
+    materialized member-function-pointer descriptors (8B .data/.rodata)
+    for moc slot/signal tables.
+- setExtensionType +156 / QMap<int,QWSClient*> operator[] +28: still
+  open (qmime replace() machinery; survived the flip wave).
+- .pdr sections (32B entries {funcptr,u32,u32,u32}, 111 in qkeyboard):
+  non-alloc compile-time metadata in every .o AND .so — identity
+  unknown, low priority.
+- Status: size-diff 103, same-size 13522, v-only 101, l-only 100.
+
 ## RECONSTRUCTED round ime27 (2026-12-11) — doKey education-keyboard cluster — EXACT
 - QWSPC101KeyboardHandler class: extra bool metaKey @0x24 = ctor arg
   (shiftInit), NEVER toggled; shift/alt/ctrl/caps @0x25/26/27/28.
