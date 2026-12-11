@@ -48,6 +48,39 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime17 (2026-12-11) — sendMouseEvent edge zones
+- qwindowsystem_qws.cpp (commit 09f2452): vendor statics mouse_down
+  (bool) + left_key[7]={Key_F6..F12}=0x1035-0x103b, right_key[7]=
+  {F13..F19}=0x103c-0x1042, down_key[5]={F21..F25}=0x1044-0x1048.
+  Press: if !mouse_down { mouse_down=1; if ((unsigned)(x+31)<375 &&
+  0<=y<277): left strip (x+31)<31 → left_key[y/40]; x<321&&y>=241 →
+  down_key[(x<0?x+63:x)>>6]; else right_key[y/40]; key!=0xffff →
+  RETURN (swallow) }. Release: mouse_down=0. screenSaverWake now
+  UNCONDITIONAL (vanilla if(state)) — vendor release path wakes.
+- Zone codegen instruction-identical to vendor (layout only, +64B =
+  duplicated showCursor+return block).
+- Ghidra xrefs: ALL four statics referenced ONLY by sendMouseEvent;
+  key values never sent from libqte (zones just swallow — hardware/
+  driver presumably emits the actual F-keys; F21+ family connects to
+  the QWidget::event F-key filter). setNMScale: ZERO in-library refs
+  (virtual — external callers only).
+- down_key .rodata neighbours: slots 5-6 = adjacent string bytes
+  (0x79535751/0x4279706f) — x==320 edge reads past table (vendor quirk).
+- INLINER FLIP LESSON (important): adding the zone code flipped
+  QMapPrivate<int,QWSCursor*>::copy() recursive-inline depth 11→18 in
+  invokeSelectCursor (+908) and QWSServerD1 (+900) — BUT fixed the
+  long-standing QWSClientD0/D1/D2 (+972/+896 anomalies),
+  sendPropertyNotifyEvent (+908), sendKeyEventUnfiltered (+852),
+  QWSServerD2 (−988) to vendor sizes. gcc 4.1.2 inlining is sensitive
+  to whole-TU state; function sizes can move ~900B between functions
+  from unrelated edits. ALWAYS bisect with controlled single-.o rebuilds
+  (make -C src kernel/X.o with QTDIR+PATH exported) before panicking.
+  Variant tests: statics-only = clean; wake-only = clean; zone code =
+  trigger. Build is deterministic (identical .o on recompile).
+- Remaining QWSServer targets after this: sendMaxWindowRectEvents −916,
+  sendKeyEventUnfiltered −92, QWSServerD1 +900/D2 −24 (flip residue),
+  invokeSelectCursor +908 (flip residue), doKey −624 (separate).
+
 ## RECONSTRUCTED round ime16 (2026-12-11) — QIconViewItem NM-scale cluster
 - qiconview.h/cpp (commit ab1cabf): vendor added `uint nmScale` member
   @0x6c (after d; sizeof 108→112), all 6 ctors init nmScale(10);
