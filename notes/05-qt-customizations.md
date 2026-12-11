@@ -48,6 +48,77 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime29/ime30 (2026-12-11) — QVNCServer cluster EXACT
+Source: src/kernel/qgfxvnc_qws.cpp (#included into qgfxraster_qws.cpp @5898 —
+rebuild kernel/qgfxraster_qws.o, NOT qgfxvnc_qws.o).
+
+### ime29 (commit qt-2.3.10@1edb519) — sendHextile/getPixel/newConnection EXACT
+- getPixel 32bpp case: vendor = ushort RGB565 read + extraction (identical
+  to 16bpp case), NO `*data` advance (vanilla: uint 888-extract + advance 4).
+- newConnection: vendor adds after timer->start:
+  `printf(" ===============  %s  enter =====\n", client->peerAddress().toString().ascii());`
+  (peerAddress()=QSocket method; toString().ascii() chain; fmt @rodata
+  0x4cf870... anchor 0x4d0000-0x790). EXACT 0x27c.
+- sendHextile: vendor replaces heap `new uchar[tile²*pixelSize]` with
+  file-scope `static uchar g_buffer[512]` (16*16*2, local 'b' symbol).
+  Per tile: ONE 12-byte write {x,y,w,h network-order + htonl(5)} built as
+  `Q_UINT16 hdr12[6]={0}; hp[0..3]=htons(...); hp[4]=0; hp[5]=htons(5)`
+  (the {0} init SURVIVES DSE as sw-zero x3 — vendor asm has them;
+  uninitialized char hdr12[12]+htonl(5) sw is 1 store short).
+  Conversion loop 32bpp->RGB565 (vanilla memcpy'd raw): per-row pointer
+  `data = base() + i*1280 + rect.x*4` (linestep/pixelSize HARDCODED
+  literals — vendor asm `addiu a1,a1,1280` immediate), inner counter loop
+  (gcc: `li t1,16` hoisted, `move t0,zero` per row), mask form
+  `(p&0xf80000)>>8` (NOT `(p>>8)&0xf800` — that compiles to srl+andi).
+  `checkFill(g_buffer, rect.w*rect.h)` verbatim (depth-32 over-read of the
+  16bpp buffer = vendor quirk). Single-color: ONE 3-byte write built as
+  `char buf3[3]={0}; buf3[0]=2; memcpy(buf3+1, g_buffer, 2);` — the {0}
+  init leaves `sh zero,28(sp)` in vendor asm (memcpy inlines to lbu/lbu/
+  sb/sb). Raw: subenc byte + ONE bulk `writeBlock(g_buffer, w*h*2)`.
+  First message header: ONE 4-byte write {0,0,htons(count)} (vanilla:
+  3 writeBlocks). `char hdr4[4]; memcpy(hdr4+2,&count,2)` — count is
+  ushort @sp+26. Result: 0x534 EXACT, instruction-identical.
+  GOTCHA: `uint *data` + `data += 4` = stride 16 (pointer arith!) — the
+  per-row recompute form needs `uchar *data` + `*(uint*)data`.
+
+### ime30 (uncommitted at time of writing) — readClient EXACT 0x400
+- Protocol case: vendor DELETED `qDebug("Client protocol version %s")`
+  (string absent from vendor .so). Removing it also frees proto to stay
+  in a1 (no s0 spill) and lets const-1 reuse s0 for `state = Init`
+  (`sw s0,48(s1)`) — 4 s-regs -> 3, frame 112 -> 104.
+- Init case: vendor REPLACED the 3-case depth switch with a bitmask check
+  + hardcoded 16bpp RGB565 format:
+  `uint dd = (uint)qvnc_screen->depth() - 8;`
+  `if (dd > 24 || ((1 << dd) & 0x01000101) == 0) { qDebug+discard+return; }`
+  (gcc merges depth<8||depth>32 -> sltiu 25 unsigned; form A
+  `depth<8||depth>32||mask` compiles to two slti + srav transform — WRONG
+  shape; explicit uint dd gives the vendor's merged sltiu).
+  Then bitsPerPixel=16 depth=16 bigEndian=0 trueColor=1 redBits=5
+  greenBits=6 blueBits=5 redShift=11 greenShift=5 blueShift=0, width/height
+  = deviceWidth/deviceHeight, setName("Np1x00 Remote Desktop").
+- Vendor string replacements (rodata):
+  ctor qDebug "QVNCServer created" -> "Np1x00 Remote Server Start!"
+  (both QVNCServer() and QVNCServer(int), each 1 call, size-neutral).
+  setName "Qt/Embedded VNC Server" -> "Np1x00 Remote Desktop".
+  Dead vendor string (no xref anywhere): "Np1x00 Remote Client Close!"
+  @0x4cf430. The literal "Np1x00 " prefix appears verbatim in all three —
+  likely vendor debug tagging; reproduce bytes exactly.
+- Residual opcode diff (size EXACT): vendor mask check = `sllv v1,s2,v1`
+  (const 1 reused from dead state reg s2) + `and v1,v1,v0`; ours =
+  `srav v0,v0,v1` + `andi v0,v0,0x1` (gcc combine transform
+  (1<<dd)&M -> (M>>dd)&1). Same count; byte-exact phase may need the
+  vendor's exact source expression.
+
+### cgraph oscillation (ime30, expected)
+readClient 0x464->0x400 flipped same-TU template functions:
+fillRect<16,0> EXACT(ime29)->+12, drawMidThickLine<16,0> ->+8, plus 2
+unlisted small flips; mapToDevice -20 -> EXACT (bonus). Count 100->102
+despite readClient+mapToDevice EXACT. Correlates with readClient SIZE
+change (ime29 build was already srav-form and had fillRect EXACT) =>
+not fixable by opcode-shape tweaks; converges only when whole-TU source
+matches vendor (byte-exact phase). QGfxVNC/QGfxTransformedRaster +-4
+entries in symmap-detail are long-standing small residuals.
+
 ## RECONSTRUCTED round ime28/28b (2026-12-11) — QPixmap::isNull + iconview NM scaling
 - QPixmap::isNull() (qpixmap.h): vendor = `return !data || data->w == 0;`
   (was `data->w == 0`). PROOF: ~20 files' isNull call sites became
