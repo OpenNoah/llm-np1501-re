@@ -48,6 +48,30 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime16 (2026-12-11) — QIconViewItem NM-scale cluster
+- qiconview.h/cpp (commit ab1cabf): vendor added `uint nmScale` member
+  @0x6c (after d; sizeof 108→112), all 6 ctors init nmScale(10);
+  NEW virtual setNMScale(unsigned int) (vtable slot after setSelectable):
+  `if (s-1 < 16) nmScale = s; else nmScale = 11;` (sltiu idiom);
+  x/y/width/height/textRect made VIRTUAL (pos/pixmapRect/contains/
+  intersects NOT — vendor vtable order confirms).
+- Results: vtable 0x7c→0x94 EXACT; ctors/contains/intersects/etc. all
+  converge; iconview 29 diffs → 1; global size-diff 174→146, v-only→24.
+- paintItem −388 REMAINING (vendor NM icon scaling): smoothScale branch
+  reads nmScale ([item+0x6c]) × dims of [sp+84]-object (+4/+8 fields),
+  /10 via 0xcccccccd magic → QImage::smoothScale → assign to temp image;
+  other branch: drawImage(p, x, img, 0,0,−1,−1) then RESETS nmScale=10
+  ([item+0x6c]=10) + ~QImage. x()/width()/height() virtual calls inside.
+  Needs full-fn RE session (identify [sp+84] object + branch condition).
+- Vendor-only rodata key tables (qwindowsystem_qws cluster?):
+  left_key = {0x1035..0x1038} = Key_F6..F9; right_key = {0x103c..0x103f}
+  = F13..F16; down_key = {0x1044..0x1047} = F21..F24; mouse_down = bss
+  @0x543e00. F-key family connects to QWidget::event F-key filter
+  (F21+ = "down" family?) and doKey jump table (keys 0x1c-0x5d).
+  xref query (ghidra) running → /tmp/opencode/xref-keytables.txt.
+- event() F-key filter constants recap: Key_F32=0x104f → FALSE;
+  <Key_F1=0x1030 → TRUE; return key>=Key_F21=0x1044.
+
 ## RECONSTRUCTED round ime15 (2026-12-11) — QString::unicode() null-safe
 - qstring.h:502 vendor variant: `const QChar* unicode() const { return d
   ? d->unicode : &QChar::null; }` (vanilla: `return d->unicode;`).
