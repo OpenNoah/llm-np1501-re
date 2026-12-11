@@ -48,8 +48,39 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime11–14 (2026-12-11)
+- qwidget.cpp QWidget::event (−60 → −8, commit bdbb7d5): vendor KeyPress
+  loop @0x2ec2a0 replaces `if (acc || top) break;` with:
+  `if (acc && top) break;` / `if (!acc && !top) {parent-walk+accept;
+  continue;}` / else F-key filter: `key==Key_F32(0x104f)→return FALSE;
+  key<Key_F1(0x1030)→break; return key>=Key_F21(0x1044)`. Truth table
+  (acc,top): (1,1)→TRUE, (0,0)→walk, else→filter. Vendor codegen: acc
+  extracted to a0 (srl 8/andi 1, kept live), both top-level tests merged
+  into shared block @0x2ec310 w/ `bnez a0` dispatch, `ori v0,a1,0x100`
+  (accept) in bnez delay slot; F-key block instruction-identical to ours.
+  Residual −8B = our gcc duplicates the top test per path instead of
+  merging (2 insns) — byte-exact-phase item. Also: default-path delay
+  slot vendor `move a1,s1` (+4B) = pure scheduling artifact, not
+  reproducible from source. Case-table analysis: all 21 non-default case
+  bodies size-identical; jump table 74 entries, default body ×52.
+- isTopLevel() = [w+0x3c]&1 bitfield test (inline); isAccepted() =
+  e[0x15] byte (word@0x14, accept = |=0x100); parentWidget() = [w+0xc].
+  KeyPress vtable slot 268, KeyRelease 272, mouseMove 260, focusIn 276.
+- KeyPress case entry (Backtab/Tab → setReason(Tab)/focusNextPrevChild/
+  resetReason, `if (res) break`) matches vendor 1:1 (both sides identical).
+
 ## RE targets remaining (dump files in ../re/)
 ### IME group — dumps: libqte-ime.c; architecture: 08-ime-architecture.md
+STATUS ime1–10 (commits c403132/16fe099/4170f8f/a175931): widget-side
+reconstruction DONE — members, qcopReceive, slotCursorPosChange,
+setDefInputMethods, focusIn/Out announce, blink dedup, mousePress
+showInputMethod announce (both classes size-exact), paintEvent/
+paintCell CursorLastTopY/BotY reporting (−36/+120), dtor
+hideInputMethodFocusOut, recalcIM rlen. Remaining widget deltas:
+stringShown −40, clear −24, setText/validateAndSet +12, mapFromView −12,
+pickSpecial −12, textWidth −8, textLine −4, imComposeEvent −20,
+slotCursorPosChange +8, QWidget::event −8 (above). QWSServer IM side
+(sendIMEvent/updateClientCursorPos/QWSInputMethod) still open.
 - qlineedit.cpp: focusInEvent (vendor 1352 vs ours 220: QCop registration
   QCopChannel("QPE/QLineEdit") static@data+0x4aa4, disconnect+connect
   received→qcopReceive, QDataStream{short@0xc2}→send("QPE/IME",
