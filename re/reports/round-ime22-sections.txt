@@ -1,0 +1,33 @@
+section                                 A                  B
+.MIPS.stubs                         0xae0              0xae0
+.bss                               0x2d20             0x2b10   <<<
+.comment                           0x113a             0x113a
+.ctors                               0x64               0x64
+.data                               0x8a0              0x8a0
+.data.rel.ro                      0x14d20            0x14d20
+.debug_abbrev                        0x20               0x20
+.debug_aranges                       0x58               0x58
+.debug_info                          0xd8               0xd8
+.debug_line                         0x15b              0x15b
+.dtors                               0x48               0x48
+.dynamic                            0x108              0x108
+.dynstr                           0x616f5            0x61676   <<<
+.dynsym                           0x30690            0x30660   <<<
+.eh_frame                             0x4                0x4
+.fini                                0x58               0x58
+.gnu.version                       0x60d2             0x60cc   <<<
+.gnu.version_r                       0x50               0x50
+.got                               0x9a18             0x9a0c   <<<
+.hash                             0x141f0            0x141e4   <<<
+.init                                0xa4               0xa4
+.jcr                                  0x4                0x4
+.mdebug.abi32                         0x0                0x0
+.pdr                              0x61ce0            0x61ca0   <<<
+.reginfo                             0x18               0x18
+.rel.dyn                          0x21828            0x21810   <<<
+.rodata                           0x809a8            0x7f7f8   <<<
+.shstrtab                           0x119              0x119
+.strtab                           0x6f393            0x6f2c9   <<<
+.symtab                           0x37ae0            0x37a80   <<<
+.text                            0x393920           0x393340   <<<
+NULL                                  0x0                0x0

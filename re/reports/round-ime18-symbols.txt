@@ -1,0 +1,99 @@
+vendor-only: 20  local-only: 11  size-diff: 145
+common same-size: 13561
+
+== vendor-only (first 40):
+  _Z10nm_str_binPKcS0_ [168]
+  _Z14isDirByOrgNamePKcS0_ [240]
+  _Z15isFileByOrgNamePKcS0_ [240]
+  _ZN10QWSManager13orgPaintEventER8QPainter [1048]
+  _ZN10QWhatsThis18enterWhatsThisModeEbi [168]
+  _ZN10QWhatsThis8moveStepE [4]
+  _ZN13QWSDecoration10buttonRectEPK7QWidgetNS_6RegionE [28]
+  _ZZN11QTipManager16staticMetaObjectEvE5C.239 [8]
+  _ZZN16QWhatsThisButton16staticMetaObjectEvE5C.235 [8]
+  _ZZN17QWhatsThisPrivate16staticMetaObjectEvE5C.242 [8]
+  _ZZN18QWSSoundServerData16staticMetaObjectEvE5C.367 [8]
+  _ZZN20QWSSoundServerClient16staticMetaObjectEvE5C.269 [8]
+  _ZZN21QTPanelHandlerPrivate16staticMetaObjectEvE5C.385 [8]
+  _ZZN27QNP1000TPanelHandlerPrivate16staticMetaObjectEvE5C.378 [8]
+  _ZZN7QSignal16staticMetaObjectEvE5C.132 [8]
+  _ZZN9QWSServer22sendKeyEventUnfilteredEiiibbE6prewin [4]
+  __np1000_ghy_gbk_to_ucs [4682]
+  g_buffer [512]
+  init1.30730 [6]
+  init2.30731 [7]
+
+== local-only (first 40):
+  _ZN10QWhatsThis18enterWhatsThisModeEv [140]
+  _ZZN11QTipManager16staticMetaObjectEvE5C.244 [8]
+  _ZZN16QWhatsThisButton16staticMetaObjectEvE5C.234 [8]
+  _ZZN17QWhatsThisPrivate16staticMetaObjectEvE5C.241 [8]
+  _ZZN18QWSSoundServerData16staticMetaObjectEvE5C.383 [8]
+  _ZZN20QWSSoundServerClient16staticMetaObjectEvE5C.284 [8]
+  _ZZN21QTPanelHandlerPrivate16staticMetaObjectEvE5C.378 [8]
+  _ZZN27QNP1000TPanelHandlerPrivate16staticMetaObjectEvE5C.385 [8]
+  _ZZN7QSignal16staticMetaObjectEvE5C.133 [8]
+  init1.30709 [6]
+  init2.30710 [7]
+
+== size differences (first 60, by |delta|):
+  _ZN10QWSManager10paintEventEP11QPaintEvent: vendor 0xa4 local 0x47c delta +0x3d8
+  _ZN9QWSClientD1Ev: vendor 0xbb0 local 0x7e0 delta -0x3d0
+  _ZN9QWSServer23sendMaxWindowRectEventsEv: vendor 0x798 local 0x404 delta -0x394
+  _ZN9QWSServer18invokeSelectCursorEP22QWSSelectCursorCommandP9QWSClient: vendor 0x95c local 0xce8 delta +0x38c
+  _ZN9QWSServerD1Ev: vendor 0x900 local 0xc84 delta +0x384
+  _ZN23QWSPC101KeyboardHandler5doKeyEh: vendor 0x99c local 0x72c delta -0x270
+  _ZN9QRichText12parseOpenTagERK7QStringRiR4QMapIS0_S0_ERb: vendor 0x11c4 local 0xf68 delta -0x25c
+  _ZN4QMapI7QStringS0_EixERKS0_: vendor 0xc48 local 0xe78 delta +0x230
+  _ZN13QIconViewItem9paintItemEP8QPainterRK11QColorGroup: vendor 0x1060 local 0xedc delta -0x184
+  _ZN4QDir14readDirEntriesERK7QStringii: vendor 0x1288 local 0x112c delta -0x15c
+  _ZNK9QGbkCodec9toUnicodeEPKci: vendor 0x32c local 0x228 delta -0x104
+  __gbk_to_ucs: vendor 0xbc04 local 0xbd00 delta +0xfc
+  _ZN10QVNCServer11sendHextileEv: vendor 0x534 local 0x62c delta +0xf8
+  _ZN15QRenderedFontFT6renderE5QChar: vendor 0x588 local 0x49c delta -0xec
+  _ZN10QVNCServer13newConnectionEi: vendor 0x27c local 0x1b8 delta -0xc4
+  _ZN18QMimeSourceFactory16setExtensionTypeERK7QStringPKc: vendor 0x11f0 local 0x128c delta +0x9c
+  _ZN17QWhatsThisPrivate11eventFilterEP7QObjectP6QEvent: vendor 0x6e4 local 0x650 delta -0x94
+  _ZN14QMultiLineEdit9paintCellEP8QPainterii: vendor 0xe38 local 0xec0 delta +0x88
+  _ZN13QWindowsStyle17drawPopupMenuItemEP8QPainterbiiP9QMenuItemRK8QPalettebbiiii: vendor 0xed0 local 0xf48 delta +0x78
+  _ZN10QGlyphTree7balanceERPS_RiS2_: vendor 0x850 local 0x8b8 delta +0x68
+  _ZN10QVNCServer10readClientEv: vendor 0x400 local 0x464 delta +0x64
+  _ZN9QWSServer22sendKeyEventUnfilteredEiiibb: vendor 0x5e0 local 0x584 delta -0x5c
+  _ZNK7QTabBar10paintLabelEP8QPainterRK5QRectP4QTabb: vendor 0x4ac local 0x504 delta +0x58
+  _ZN11QMessageBoxC1EP7QWidgetPKc: vendor 0x19c local 0x150 delta -0x4c
+  _ZN11QMessageBoxC2EP7QWidgetPKc: vendor 0x19c local 0x150 delta -0x4c
+  _ZNK14QFontFactoryFT4loadEP9QDiskFont: vendor 0x130 local 0xe4 delta -0x4c
+  _ZN11QTipManager11eventFilterEP7QObjectP6QEvent: vendor 0x408 local 0x448 delta +0x40
+  _ZN9QWSServer14sendMouseEventERK6QPointi: vendor 0x3a0 local 0x3e0 delta +0x40
+  _ZN11QMessageBox5aboutEP7QWidgetRK7QStringS4_: vendor 0x330 local 0x2f8 delta -0x38
+  _ZN20QSharedMemoryManager13internal_freeE8QSMemPtr: vendor 0x6e0 local 0x718 delta +0x38
+  _ZN11QMessageBoxC1ERK7QStringS2_NS_4IconEiiiP7QWidgetPKcbj: vendor 0x218 local 0x1ec delta -0x2c
+  _ZN11QMessageBoxC2ERK7QStringS2_NS_4IconEiiiP7QWidgetPKcbj: vendor 0x218 local 0x1ec delta -0x2c
+  _ZN6QFrame9drawFrameEP8QPainter: vendor 0x484 local 0x458 delta -0x2c
+  _ZN10QVNCServer12setEncodingsEv: vendor 0x194 local 0x1bc delta +0x28
+  _ZN7QWidget6scrollEiiRK5QRect: vendor 0x910 local 0x8e8 delta -0x28
+  _ZN7QActionC2ERK7QStringRK8QIconSetS2_iP7QObjectPKcb: vendor 0x170 local 0x14c delta -0x24
+  _ZN12QApplication13setMainWidgetEP7QWidget: vendor 0x4cc local 0x4f0 delta +0x24
+  _ZN9QLineEdit10paintEventEP11QPaintEvent: vendor 0x10e8 local 0x10c4 delta -0x24
+  _ZN7QActionC1ERK7QStringRK8QIconSetS2_iP7QObjectPKcb: vendor 0x170 local 0x14c delta -0x24
+  _ZN7QPixmap4fillERK6QColor: vendor 0x110 local 0xf0 delta -0x20
+  _ZN4QMapIiP9QWSClientEixERKi: vendor 0xd08 local 0xd24 delta +0x1c
+  _ZN10QPopupMenu17mouseReleaseEventEP11QMouseEvent: vendor 0x394 local 0x3b0 delta +0x1c
+  _Z6bitBltP12QPaintDeviceiiPKS_iiiiN2Qt8RasterOpEb: vendor 0x870 local 0x858 delta -0x18
+  _ZN9QWSServerD2Ev: vendor 0xce4 local 0xccc delta -0x18
+  _ZN27QNP1000TPanelHandlerPrivate13readMouseDataEv: vendor 0x5e8 local 0x600 delta +0x18
+  _ZN20QSharedMemoryManagerC2Ev: vendor 0x5a4 local 0x5bc delta +0x18
+  _ZN14QFontFactoryFT3getERK8QFontDefP9QDiskFont: vendor 0x318 local 0x300 delta -0x18
+  _ZN13QListViewItem9setPixmapEiRK7QPixmap: vendor 0x4cc local 0x4b4 delta -0x18
+  _ZN20QSharedMemoryManagerC1Ev: vendor 0x5a4 local 0x5bc delta +0x18
+  _ZN14QWSDisplayData9fillQueueEv: vendor 0x874 local 0x88c delta +0x18
+  _ZN8QIconSetD0Ev: vendor 0x19c local 0x1b4 delta +0x18
+  _ZN7QWidget5raiseEv: vendor 0x4bc local 0x4d4 delta +0x18
+  _ZN10QGfxRasterILi24ELi0EE8fillRectEiiii: vendor 0xb10 local 0xb24 delta +0x14
+  _ZN10QWSManager17mouseReleaseEventEP11QMouseEvent: vendor 0x164 local 0x178 delta +0x14
+  _ZN7QWidget7sysShowEv: vendor 0x14 local 0x28 delta +0x14
+  _ZN10QWSManager14mouseMoveEventEP11QMouseEvent: vendor 0x26c local 0x280 delta +0x14
+  _ZNK18QTransformedScreen11mapToDeviceERK6QImage: vendor 0x874 local 0x860 delta -0x14
+  _ZN7QWidget7sysHideEv: vendor 0x14 local 0x28 delta +0x14
+  _ZN8QGVector4sortEv: vendor 0x110 local 0x124 delta +0x14
+  _ZN9QLineEdit14imComposeEventEP8QIMEvent: vendor 0x26c local 0x258 delta -0x14
