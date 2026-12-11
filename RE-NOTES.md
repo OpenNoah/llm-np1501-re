@@ -360,3 +360,135 @@ Runtime env (rootfs /etc/runOpie): QTDIR=/opt/qt-2.3.10, OPIEDIR=/opt/QtPalmtop,
   those indicate vendor struct-layout edits (QTable etc.) to chase later.
 - Vendor rootfs opt/qt-2.3.10 ships lib/ ONLY (no headers) — no vendor
   qconfig.h/qclipboard.h available; all reconstruction is binary-driven.
+
+### Session 2026-12-11 (part 4): round-1b/1c diff anatomy — vendor string harvest
+Round 1b result: libqte 6,326,272 B (vendor 6,342,115, Δ−15,843); vendor-only
+461 / local-only 409 / size-diff 397 / same-size 12868.
+
+**C.<uid> symbol noise (RESOLVED as artifact):** ~340 of the 409 L-ONLY +
+~384 of the 461 V-ONLY are GCC-generated function-local statics named
+C.<DECL_UID> (moc staticMetaObject() PMF storage: 8B {fn,adj} in .data.rel.ro;
+also inline-.moc statics in qwsmouse/qkeyboard/qfont TUs). Vendor has 583/ours
+573 such symbols; 94/97 shared functions differ by CONSTANT uid shifts
+(Δ 0→1→2→3→7→14→17→24 accumulating through allmoc.o) = vendor headers carry
+~24 more DECLs at scattered points in the qt.h include graph. NOT extra code —
+uid numbering. Resolves as vendor header edits (IME slots etc.) get reconstructed.
+Real count mismatches: QLineEdit::staticMetaObject vendor 15 PMFs vs ours 11,
+QMultiLineEdit 27 vs 24, QWidget 39 vs 37 → vendor ADDED slots/signals.
+
+**Vendor .rodata string harvest (gold):**
+- IME/QCop: slots/signals `qcopReceive(const QCString&,const QByteArray&)`,
+  `chooseIME()`, `charFeedback(QString)`, `slotCursorPosChange()/
+  slotCursorPosChange(int,int)`, `cursorPosChanged(int,int)`,
+  `hideInputMethod()`, `hideInputMethodFocusOut()`; QCop channels
+  `QPE/QLineEdit`, `QPE/QMultiLineEdit`, `QPE/IME`; `handwrite`, `PinYinKeyBD`;
+  debug `---QMultiLineEdit: def IMS=0x%4x, def IM=0x%4x`, same for QLineEdit.
+  → explains focusInEvent SIZE-D (vendor +1132/+1044 vs ours — ours tiny:
+  v=1352/l=220, v=1216/l=172; delta column in reports = ours−vendor).
+- Mouse factory (qwsmouse_qws.cpp vendor edits): `*******  case Auto :
+  QT_NO_QWS_MOUSE_AUTO  ****`, `case : QT_NO_QWS_MOUSE_PC/VFB`,
+  **`case : QT_QWS_NP1000`**, `case : QT_QWS_OTHER` (new define!),
+  `----mouse transform point: x=%d, y=%d`, `/mnt/ProgFS/QtPalmtop/Settings/
+  pointercal` (calibration file!), `Cannot open /dev/jz_ts (%s)`, `noah`.
+- Keyboard factory (qkeyboard_qws.cpp): `the keyboard is ----------QVFbKeyboard/
+  Samsung/TTY/USB/unsupported-------------------` debug printfs; NO Samsung/TTY
+  classes exist in vendor symtab (just case labels). Vendor ctor signatures:
+  QWSUsbKeyboardHandler(QString const&, bool), QWSPC101KeyboardHandler(bool)
+  (ours: (QString const&)/() — 2020 recon wrong).
+- VNC/remote: `Np1x00 Remote Client Close!/Remote Desktop/Remote Server Start!`,
+  `discardClient()`, `##########cursor top Y:%d, cursor bot Y:%d#########`.
+- qrichtext: `(@QText Warning: Document not valid ( '%s' not allowed in '%s' #%d)`.
+- qfontfactoryttf_qws.cpp: vendor .rodata has the __FILE__ string (debug
+  printf added by vendor); file is +336B over 3 fns.
+- `lstat   error   for\t %s`, ` %d %d` debug strings (qdir?).
+
+**Vendor build tree path:** `/home/log/gui/np1500/source/qt-2.3.10/` (np1500!,
+different from toolchain tree /home/zhaoyf/cvs/np1300). ONE string in our .so
+embeds our path: `/home/zhiyb/.../include/qvaluelist.h` __FILE__ (absolute via
+-I). Byte-exact final build must mirror: build through a symlink at
+/home/log/gui/np1500/source/qt-2.3.10 (sudo mkdir+ln -s), QTDIR=that path.
+.cpp __FILE__ strings are relative ("kernel/...") in both ✓.
+
+**Round 1c (pure qconfig, no surgery):** added QT_NO_COLORNAMES (vendor
+qt_get_rgb_val=8B stub, no rgbTbl/rgb_cmp/657 color strings) +
+QT_NO_IMAGEIO_PPM (vendor lacks read/write_pbm_image,
+qt_init_image_handlers −284B = PPM registration block; vanilla gates span
+decls+regs+definitions). Rebuild running.
+
+### Session 2026-12-11 (part 5): vendor build dating + opie source identification
+(user hint: opie repo was a shallow copy — unshallowed it)
+
+**Vendor build timestamps (rootfs mtimes preserved):**
+- opt/qt-2.3.10/lib/libqte.so.2.3.10 → 2010-11-02 02:03:05 UTC
+- opt/QtPalmtop/lib/libopie*.so.* + QtPalmtop libs → 2010-11-02 09:58:53-09:59:00 UTC
+  (Qt built first, opie same morning)
+
+**Vendor build trees (from embedded strings/RPATH):**
+- Qt:  /home/log/gui/np1500/source/qt-2.3.10  (libqte __FILE__ for qvaluelist.h;
+       opie libs RPATH ".../qt-2.3.10/lib:.../opie-1.2.0/lib")
+- opie: /home/log/gui/np1500/source/opie-1.2.0
+- qpe binary ALSO carries /home/np1500/source/qt-2.3.10/lib RPATH + BOTH
+  qvaluelist.h __FILE__ variants → second build tree /home/np1500/source/
+- Byte-exact final build must mirror ONE of these paths for the single
+  /home/.../include/qvaluelist.h string (see part 4).
+
+**opie repo**: was depth-1 shallow (b6b9a8e 2014-02-16 "Update link to wiki
+in qws rewrite TODO"). `git fetch --unshallow origin` (github.com/opieproject/
+opie.git) → 11955 commits. The 2014 base is the WRONG era for the vendor.
+
+**Vendor opie snapshot = [10e016065 2005-02-01, 5c5fb4f4c 2005-04-05):**
+- libopiecore2.so.1.9.3 / libopiemm2.so.1.9.0 / libopiepim2.so.1.8.6 suffixes
+  = qmake VERSION in libopie2/{opiecore,opiemm,opiepim}/*.pro:
+  opiemm 1.9.0 ✓ & opiepim 1.8.6 ✓ stable across eras (no pinning power);
+  opiecore2 VERSION: 1.9.2 →1.9.3 @10e016065 (2005-02-01) →1.9.4 @acd70fee2
+  (2005-05-19), stayed 1.9.4 through 2010 ⇒ vendor ∈ [Feb 1, May 19 2005].
+- OInputSystem dynsym PRESENT in vendor libopiecore2 (added 10e016065) ⇒ ≥ Feb 1.
+- OResource ABSENT (added 5c5fb4f4c 2005-04-05, oresource.cpp in libopie2/
+  opiecore) ⇒ < Apr 5.  OPcmciaSystem absent (acd70fee2) ✓ consistent.
+  ⇒ window narrows to [2005-02-01, 2005-04-05) — 401 commits total.
+- version.h in window = "1.2.0-snapshot" ⇒ QPE_VERSION=1.2.0 (bare "1.2.0"
+  string in vendor qpe ✓) ⇒ dir name opie-1.2.0 ✓ all consistent.
+- libs have NO SONAME (version in filename only); libopiecore2 NEEDED:
+  libqpe.so.1, libqte.so.2, libstdc++, libm, libgcc_s, libc.
+- 2020 opie working tree (25 uncommitted changes on b6b9a8e) = tree-trimming
+  only (bin/, noncore deletions + small edits) — rebase needed for opie phase
+  (use a worktree at the window commit; preserve user's uncommitted changes).
+- Exact fork commit TBD in opie phase via vendor-lib symbol diffs.
+
+**Ingenic NAS build-qtopia.sh** = generic qtopia-free-1.6.1 + qt-embedded-
+2.3.5 + qt-x11-2.3.2 recipe ($HOME/qtopia-new) — NOT the vendor np1500 build;
+qtopia-1.6.1.tgz has no opie content. Vendor QtPalmtop Chinese-education apps
+(abbrevdic/ancientchi/AVTeach/...) = vendor-only (non-reproducible, as known).
+NOTE: qtopia ships src/qt/qconfig-qpe.h (cp'd over Qt's qconfig) — relevant if
+vendor Qt config tracing needs another reference point.
+
+### Round 1d (qwsmouse_qws): full vendor reconstruction batch
+- qwsmouse_qws.h: QWSPointerCalibrationData + {int xoff,yoff} (@cd+0x50/54);
+  QCalibratedMouseHandler + {int xoff,yoff} (@+0x50/54 — shifts ALL subclass
+  member offsets +8 vs our old build; fixes the −8 offset drift).
+- readCal/writeCal: "/mnt/ProgFS/QtPalmtop/Settings/pointercal", 9 ints
+  (a b c d e f s xoff yoff, " " after each but last), writeCal adds
+  qDebug("---- write top-left x=%d, y=%d\n", xoff, yoff).
+- getCalibration: xoff=cd->xoff; yoff=cd->yoff.
+- transform: (p.y*b + p.x*a + c)/(s−xoff), (p.y*e + p.x*d + f)/(s−yoff),
+  qDebug("----mouse transform point: x=%d, y=%d\n").
+- handleMouseData: vendor removed RightButton/MidButton lines in all 3
+  protocol cases (bstate = left bit only). accel literals 5/2 already matched
+  (our static const locals inline identically).
+- NEW QNP1000TPanelHandlerPrivate (: QCalibratedMouseHandler, Q_OBJECT,
+  member layout = QTPanel's: mouseFD/oldmouse/oldTotalMousePos/waspressed/
+  samples(5)/currSample/lastSample/numSamples/skipCount/mouseIdx/buf[2048]):
+  ctor opens /dev/jz_ts O_RDONLY|O_NDELAY (0x80), qWarning("Cannot open
+  /dev/jz_ts (%s)") on fail, QSocketNotifier+connect(activated→readMouseData),
+  mouseIdx=0, waspressed=FALSE; oldmouse/oldTotalMousePos zeroed in init list.
+  readMouseData: 10-byte JZ_TS_EVENT {status,x,y,pressure,pad}; pressure!=0 =
+  pen down (vendor checks field +6, signed short ==0 → pen up); IPAQ-derived
+  moving average (MINIMUM_SAMPLES=5, MOVE_LIMIT²=10000), transform ALWAYS
+  applied, vendor polarity skip: (distSq<5 && skipCount<3) skipCount++ else
+  emit+skipCount=0; pen up: reset counters, oldTotal=(0,0), emit(oldmouse,0),
+  oldmouse=(-100,-100). No sendRelease/timer (unlike QVrT).
+- factory newMouseHandler: per-case qDebug markers added (exact vendor strings
+  incl. "*******  case Auto : QT_NO_QWS_MOUSE_AUTO  ****" etc.); TPanel case =
+  qDebug(NP1000) + new QNP1000TPanelHandlerPrivate + qDebug("...OTHER..."),
+  replacing the whole #if device chain. mouseConfig table already exact.
+  USB-default + init-guard + table-loop structure already matched.

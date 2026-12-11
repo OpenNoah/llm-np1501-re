@@ -1,0 +1,3 @@
+make: Entering directory '/home/zhiyb/noah-re/qt-2.3.10/src'
+/home/zhiyb/noah-re/qt-2.3.10/bin/moc kernel/qwsmouse_qws.cpp -o kernel/qwsmouse_qws.moc
+mipsel-linux-g++  -c -I/home/zhiyb/noah-re/qt-2.3.10/include  -pipe -DQWS -fno-exceptions -fno-rtti -O2 -Wall -W -DNO_DEBUG -fPIC -DQT_NO_IMAGEIO_MNG -DQT_NO_QWS_SNAP -DQT_NO_QWS_VOODOO3 -DQT_NO_QWS_MACH64 -DQT_NO_QWS_MATROX -DQT_NO_QWS_VGA_16 -DQT_NO_QWS_DEPTH_4 -DQT_NO_QWS_DEPTH_8 -DQT_BUILTIN_GIF_READER=1 -DQT_NO_IMAGEIO_MNG -DQT_NO_SM_SUPPORT -DQT_NO_XKB  -I/home/zhiyb/noah-re/qt-2.3.10/src/3rdparty/libpng -I3rdparty/freetype/src -I3rdparty/freetype/include -I3rdparty/freetype/builds/unix  -I3rdparty/kernel -I3rdparty/tools -o kernel/qwsmouse_qws.o kernel/qwsmouse_qws.cpp

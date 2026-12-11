@@ -171,3 +171,38 @@ setData/data/setText/pixmap/pixmap()/setImage/image ⇒ MIMECLIPBOARD ON).
 - CHECK_NULL/CHECK_STATE/CHECK_RANGE/CHECK_MATH all ON in our build
   (qglobal.h:536 `#if !defined(NO_CHECK)`; our flags carry -DNO_DEBUG only) —
   matches vendor (qt_check_pointer calls present in vendor .so).
+
+### Round 1c (2026-12-11): qcolor/qimage gates
+- +QT_NO_COLORNAMES: kills rgbTbl(5256B)/rgb_cmp(36B)/~657 X11 color-name
+  strings; vendor qt_get_rgb_val = 8B stub ✓ (qcolor_qws.cpp caller keeps
+  working against stub).
+- +QT_NO_IMAGEIO_PPM: kills read_pbm_image(2784B)/write_pbm_image(2564B)/
+  read_pbm_int(300B) + six defineIOHandler registrations in
+  qt_init_image_handlers (v=404 vs l=688 ✓). XBM/XPM/BMP handlers KEPT by
+  vendor (no L-ONLY for read_xbm/write_xbm).
+- C.n uid-shift artifact documented (see RE-NOTES part 4): not code diffs.
+- Vendor slot/signal additions found (QLineEdit +4, QMultiLineEdit +3,
+  QWidget +2 PMFs) → IME/QCop headers to reconstruct (round 1d+).
+
+### Round 1d/1e (qwsmouse) results + micro-diff findings
+Round 1d (build 6,310,042; sz-diff 389; same-size 12890):
+- NP1000T: 13/14 symbols size-EXACT (ctor 0x188, dtors 0xc0/0xa8/0xa8,
+  vtable 0x50, moc stubs); readMouseData +24B (fixes: vendor read-loop shape
+  `if (n<1) break; mouseIdx += n; while (mouseIdx < size)` lets gcc prove the
+  processing-while entry check redundant on the normal-exit edge — check
+  survives only on the break path as {mouseIdx<10 → surplus(s8=0) else
+  processing}; vendor processing loop = plain while like ours).
+- handleMouseData/getCalibration/calibrate/ctors/setFilterSize/clearCalibration/
+  newMouseHandler: ALL size-exact now (button-line removals + xoff/yoff +
+  factory qDebug cases + NP1000T case confirmed).
+- transform: vendor = `(p.x*a + p.y*b + c)/s - xoff` (divide by s, subtract
+  AFTER — ghidra precedence misread fixed; first mult = x*a). Fixed.
+- readCalibration: vendor frame 160B = zeroed stack temps for fields 8-9
+  (xoff/yoff) then copy to members — fixed via temp form (same gcc 4.1.2).
+- writeCalibration: vendor +8B = one extra callee-saved reg pair (s4) —
+  pure regalloc noise, revisit at byte-exact stage.
+- sendFiltered: +4B = our extra `move s7,zero` (ignore/pos init alloc) —
+  deferred micro-diff.
+diff-fn.py: normalized single-fn differ (gp-slot/GOT resolution, branch
+targets → raw insn indices, --dump mode). NOTE: idx values carry constant
++2 offset vs true insn index (objdump parse) — consistent across V/L.
