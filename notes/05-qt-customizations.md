@@ -109,6 +109,40 @@ rebuild kernel/qgfxraster_qws.o, NOT qgfxvnc_qws.o).
   (1<<dd)&M -> (M>>dd)&1). Same count; byte-exact phase may need the
   vendor's exact source expression.
 
+### ime30/ime31 — setEncodings + sendRaw EXACT; whole QVNCServer cluster done
+- setEncodings: vendor DELETED in-loop `qDebug("Can do %d", enc)`
+  (string absent from vendor .so). One-line removal -> 0x194 EXACT.
+- sendRaw: vendor changes (0x764 EXACT, instruction multiset identical):
+  1. msg header: 3 writeBlocks -> ONE 4-byte write {0,0,htons(count)} —
+     source `char hdr4[4] = { 0 }; hdr4[0]=0; hdr4[1]=0;
+     Q_UINT16 count = htons(rgn.rects().count());
+     memcpy(hdr4+2,(char*)&count,2); writeBlock(hdr4,4);`
+     NOTE: the `= {0}` init SURVIVES as `sw zero` + the two explicit
+     zero assignments stay as `sb zero` x2 (3 zero stores — vendor asm
+     has all 3; without the init gcc emits only 2 sb and lands -4B).
+     (sendHextile's vendor header had NO init — inconsistent vendor
+     style between the two functions!)
+  2. per-rect: QRfbRect::write (8B) + encoding writeBlock (4B) -> ONE
+     12-byte write: `Q_UINT16 hdr12[6];` UNINITIALIZED (no {0} — vendor
+     has no sw-zero inits here, unlike sendHextile) + hp[0..3]=htons +
+     hp[4]=0 + hp[5]=0 (raw encoding; two `sh zero`).
+  3. pixel loop: getPixel()+writeBlock(bitsPerPixel/8) -> inline
+     RGB565: per row `data = base() + i*linestep() + rect.x*4`
+     (rect.x * depth()/8 -> literal *4 hardcoded, linestep() runtime),
+     per px `uint p = *(uint*)data; ushort px = ((p&0xf8)>>3) |
+     ((p&0xfc00)>>5) | ((p&0xf80000)>>8); writeBlock(&px,2); data+=4;`
+     — mask form (p&0xf80000)>>8 (vendor lui 0xf8 + and + srl), NOT
+     (p>>8)&0xf800.
+- QRect in this Qt 2.3.10 tree is SPAN-FORM {x1,y1,x2,y2} (setCoords
+  stores raw; qregion_qws.cpp miUnionNonO uses setCoords(left,top,
+  right,bottom)) — so `rects()[idx].width()` = x2-x1+1, explaining the
+  vendor's apparent "(elem[2]-elem[0])+1" extraction = vanilla inlined.
+- ime31 status: size-diff 102 -> 93, same-size 13533. qgfxraster TU:
+  8 diffs left = template cgraph artifacts (fillRect<16>/<24> +20,
+  processSpans<16,tr> -8, drawMidThickLine<16> -8, drawPoints/drawLine/
+  blt +-4) + QVNCScreenCursor::set +4. All QVNCServer::* functions
+  size-exact.
+
 ### cgraph oscillation (ime30, expected)
 readClient 0x464->0x400 flipped same-TU template functions:
 fillRect<16,0> EXACT(ime29)->+12, drawMidThickLine<16,0> ->+8, plus 2
