@@ -48,6 +48,29 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime26 (2026-12-11) — WM paintEvent split + buttonRect virtual
+- QWSDecoration: NEW `virtual QRect buttonRect(const QWidget*, Region)`
+  at vtable slot 2 (after the two dtor entries, before region) → ALL
+  later slots shift +4 (region 0xc, paint 0x20, paintButton 0x24 in
+  vendor calls). Base impl (out-of-line T, 28B) = `return QRect();`
+  ({0,0,-1,-1} sret). Defined between minimize() and maximize() in
+  qwsdecoration_qws.cpp (vendor .o addr order close/minimize/
+  buttonRect/maximize). NO subclass override (Default/Hydro vtables
+  just grow 76→80). QWSDecoration vtable: all 12 words byte-exact.
+- QWSManager::paintEvent = vendor 164B wrapper:
+  `QPainter painter(managed); orgPaintEvent(painter); painter.end();`
+  (QWidget→QPaintDevice = managed+0x24 null-guarded conversion).
+- NEW QWSManager::orgPaintEvent(QPainter&) = 1048B EXACT = old body
+  (isVisible gate `managed[0x38]&4` stays inside; gate == vendor).
+  Vendor REMOVED Close paintButton — paints Menu/Minimize/Maximize
+  only (closeBtn member still ctor'd; QWSManager::close() slot intact).
+- NOTE: this tree's `QWidget::rect()` = `QRect(0,0,crect.width(),
+  crect.height())` (origin-repositioned!) — explains the width/height
+  subtractions in region() call asm; already in our tree, both sides
+  identical.
+- Emission order: orgPaintEvent before paintEvent both sides ✓.
+- Status: size-diff 135, same-size 13582, v-only 9, l-only 8.
+
 ## RECONSTRUCTED round ime24–25 (2026-12-11) — prewin guard + GBK rebuild
 - sendKeyEventUnfiltered (commit bdadb7a): vendor local static
   `prewin` (QWSWindow*, bss): press → prewin = win (if win); release →
