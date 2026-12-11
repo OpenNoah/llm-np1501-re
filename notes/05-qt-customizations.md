@@ -48,6 +48,36 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime36 (2026-12-11) — QTipManager::eventFilter touch retarget
+- QTipManager::eventFilter (qtooltip.cpp) — vendor touch-device changes:
+  1. switch: tip-show block moved MouseMove→MouseButtonPress;
+     hideTipAndSleep group = {Release(3), DblClick(4), KeyPress(6),
+     KeyRelease(7)}; Leave(11)/Hide(18)/Destroy(16) cases DELETED
+     (type>7 → return FALSE).
+  2. main bounds-if: `m->state() == 0 &&` REMOVED — tip shows on press
+     regardless of button state. State check survives ONLY in the
+     currentTip-contains-fail path (hideTip(); if state==0 return).
+  QEvent enum THIS tree: Timer=1, Press=2, Release=3, DblClick=4,
+  MouseMove=5, KeyPress=6, KeyRelease=7, FocusIn=8, FocusOut=9,
+  Enter=10, Leave=11, Paint=12. EXACT 0x408.
+- size-diff 84 -> 83, v-only/l-only 100 -> 99.
+
+## RECONSTRUCTED round ime34/ime35 (2026-12-11) — QTabBar iconset cluster
+- Vendor pattern: ALL `t->iconset->pixmap()` (= d->defpm, inline) calls
+  replaced with `t->iconset->pixmap( QIconSet::Small, QIconSet::Normal )`
+  (single out-of-line call) in QTabBar::paint(), layoutTabs(),
+  focusInEvent(), focusOutEvent() (4 pairs, 8 sites) — ALL EXACT.
+- paintLabel (ime34): mode-based single call
+  `pixmap(QIconSet::Small, mode)` with mode = Disabled unless
+  (t->enabled && isEnabled()), then has_focus ? Active : Normal —
+  −8 residual: our gcc computes mode = has_focus<<1 (sltu+sll) where
+  vendor branches (li a3,2 / move a3,zero). Source shape confirmed
+  correct (mode=Disabled init in enabled-branch delay slot).
+- QIconSet: enum Size {Automatic=0, Small=1, Large=2}, Mode
+  {Normal=0, Disabled=1, Active=2}; pixmap() returns d->defpm DIRECTLY
+  (not pixmap(Automatic,Normal)!).
+- size-diff 89 -> 84 (ime35), same-size 13542.
+
 ## RECONSTRUCTED round ime32/ime33 (2026-12-11) — qwidget cluster + fontfactoryttf
 - QWidget::sysHide/sysShow: vendor = word-level XOR of bit 13 in the
   flag word @+64 (`*(Q_UINT32*)((char*)this+64) ^= 0x2000`, 20B each).
