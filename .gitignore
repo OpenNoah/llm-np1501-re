@@ -6,3 +6,6 @@
 *.7z
 fullrootfs/
 ghidra-work/
+
+# vendor source archives (NAS xLab downloads, multi-100MB)
+vendor-arch/

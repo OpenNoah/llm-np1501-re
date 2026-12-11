@@ -206,3 +206,44 @@ Round 1d (build 6,310,042; sz-diff 389; same-size 12890):
 diff-fn.py: normalized single-fn differ (gp-slot/GOT resolution, branch
 targets → raw insn indices, --dump mode). NOTE: idx values carry constant
 +2 offset vs true insn index (objdump parse) — consistent across V/L.
+
+### Round 1f (qkeyboard_qws): vendor reconstruction batch
+Factory (newKeyboardHandler) — vendor = if/else chain (same order as ours:
+Buttons, QVFbKeyboard, USB, TTY, Samsung) with puts() markers per case:
+"the keyboard is ----------X-------------------" (puts, NOT qDebug);
+USB → new QWSUsbKeyboardHandler(device, FALSE); **TTY → new
+QWSUsbKeyboardHandler(device, TRUE)** (Tty class kept but never constructed);
+default → puts(unsupported) + qWarning("Keyboard type %s:%s unsupported")
+(both!); Buttons case gated (YOPY/CASSIOPEIA undefined → puts + handler=0).
+PC101: ctor now (bool shiftInit) storing @0x24; NEW bool member metaKey@0x27
+(before caps → caps moves to @0x28 — explains restoreLeds reading @0x28 with
+LED_CAP mask 0xfb unchanged). Ctor store order: bytes 0x24-0x28, ints
+0x2c/0x34/0x38 (modifiers@0x30 NOT zeroed — vendor init list omits it, ours
+did too). Tty/Samsung ctors: : QWSPC101KeyboardHandler(FALSE). Usb ctor:
+(QString, bool ttyMode) : base(ttyMode); layout fd@0x3c/lastPress@0x40 =
+ours ✓.
+Usb readKeyboardData: vendor filters packed {type,code} u32 (struct field
+"typecode"): skip 0x10011 (EV_SW/1), 0x40004 (EV_MSC/MSC_SCAN), 0 (EV_SYN);
+code==0x1c (KEY_ENTER) → 0x60 → shared doKey tail; arrows 103/105/106/108 →
+processKeyEvent(0, Qt::Key_Up/Left/Right/Down=0x1013/0x1012/0x1014/0x1015, 0,
+value!=0, false) + return; tail: value==0 → code|=0x80; doKey(code & 0xff).
+Already-matching (verified, no action): vtSwitchHandler (ours 0x1ec = vendor
+exact; VTSWITCHSIG=SIGUSR2=17 ✓; statics vtActive=true/vtQws=0/kbdFD=-1 =
+vendor .data/.bss ✓); Tty ctor VT setup (VT_PROCESS relsig/acqsig=17,
+VT_GETMODE/SETMODE/GETSTATE, termios CREAD|CS8=0xb0, iflag=5, VMIN=1,
+baud 9600=0x2580, default "/dev/tty0" ✓); Tty dtor; Samsung default
+"/dev/keypad/0" + warning ✓; arrows Qt::Key_* constants ✓.
+DEFERRED (byte-exact stage): Tty ctor +4B, Samsung ctor +4B, doKey +624B
+(vendor rewrite: 66-entry jump table for keys 0x1c-0x5d via gp-rel table
+@rodata+0x1e10, toggles 5 bools, modifiers@0x30 setup, new static @0x543e44,
+keyMap() calls), Usb readKeyboardData exact shape, readMouseData +24B
+(gcc entry-check proof difference), writeCal +8B (regalloc), sendFiltered
++4B (alloc).
+
+### NAS xLab archives (user-directed)
+Linux/Noah/Archive/xLab/, from noah-repo:
+- NP1300-sys-for-xLab.7z (588,745,182 B) — NP1300 system source (vendor's
+  EARLIER device — matches toolchain DWARF /home/zhaoyf/cvs/np1300/)
+- xLab-np-v0-0-5.tar.bz2 (230,467,422 B) — older xLab-np v0.0.5
+Both downloading to np1501/vendor-arch/ (gitignored). Contains vendor
+headers — earlier device, may not match np1500/1501 exactly.
