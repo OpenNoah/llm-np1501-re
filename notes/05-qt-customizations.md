@@ -48,6 +48,33 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime15 (2026-12-11) — QString::unicode() null-safe
+- qstring.h:502 vendor variant: `const QChar* unicode() const { return d
+  ? d->unicode : &QChar::null; }` (vanilla: `return d->unicode;`).
+  Commit 2cbee1b. Proof sites:
+  - operator<<(QDataStream&,QString) (qstring.cpp): d==0 → cold block
+    `lw s0,[gp]=&QChar::null; b block-entry` (block entry = the
+    ub!=0 join point, skipping the ub==0 version<3 check). 556→576 =
+    SIZE-EXACT (was −20).
+  - QMultiLineEdit::stringShown: isNull()=unicode()==0 folds
+    (&QChar::null==0)→FALSE at compile time → d==0 side branches
+    straight to the copy-return with NO GOT load. 680→720 SIZE-EXACT
+    (was −40). Password case: `if (!r)` same guard structure
+    (r.d==0 → copy+dtor block).
+  - ucstrcmp: −64 → SIZE-EXACT (guard on both a/b unicode() calls).
+- isNull() semantics with null-safe unicode: d==0 → FALSE ("not null")
+  — d is never 0 in practice (shared_null lazily allocated,
+  qstring.cpp:12156/12244/12278) → defensive dead code, crash-proofing
+  theme (cf. 2020 "Patched" commit / SIGSEGV-handler notes).
+- Impact: size-diff 292→174, same-size 13323→13527 (+204), v-only
+  111→25, l-only 97→11. Guard-pattern scan (lw d; beqz d; lw _,4(d),
+  strict adjacency, nops allowed): vendor 85 vs ours 26→59. Remaining
+  26 vendor sites = other edits (GBK? iconview? QGVector?) or folded.
+- Scanner script pattern reusable; vend-full.txt/our-full.txt = full
+  objdump -d dumps in /tmp/opencode (regenerate after rebuilds).
+- NOT yet explained: QString::latin1()/ascii() (out-of-line, qstring.cpp)
+  may have parallel vendor null-guards — check when touching qstring.o.
+
 ## RECONSTRUCTED round ime11–14 (2026-12-11)
 - qwidget.cpp QWidget::event (−60 → −8, commit bdbb7d5): vendor KeyPress
   loop @0x2ec2a0 replaces `if (acc || top) break;` with:
