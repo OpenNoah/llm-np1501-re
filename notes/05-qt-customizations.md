@@ -48,6 +48,31 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime19–22 (2026-12-11) — QDir org-name cluster
+- qdir_unix.cpp (commit 1b47e57): nm_str_bin (GLOBAL): `new
+  char[strlen(a)+strlen(b)+2]; sprintf(p,"%s/%s",a,b)` (+4B sched
+  residual: vendor hides an arg-save in a delay slot).
+- isDirByOrgName/isFileByOrgName (static): nm_str_bin + lstat +
+  (st_mode&S_IFMT)==S_IFDIR/S_IFREG; on lstat<0: printf("lstat   error
+  for\t %s\r\n", p) [vendor rodata exact: 3 spaces, TAB, CRLF] +
+  delete + FALSE; early-return shape — BOTH SIZE-EXACT.
+- readDirEntries: vendor replaced `(doDirs&&isDir)||(doFiles&&isFile)
+  ||(doSystem&&...)` with org-fallback `include` logic (see commit):
+  doDirs→isDir||isDirByOrg; doFiles→isFile||isFileByOrg; doSystem→
+  !isFile&&!isFileByOrg&&!isDir&&!isDirByOrg. Args =
+  (encodeName(dPath).data(), file->d_name) → "<dPath>/<d_name>" lstat.
+  Vendor: 4 separate QCString slots (frame 216), s5/s6 alive-flags
+  guard ~QGArray at merge points, encodeName recomputed per site.
+  My block-scope direct-construction shape: +36B (frame 200 — gcc
+  overlays 2 slots). Brace-scope+assign shape: +372 (temp+assign).
+  Annotated vendor dump: /tmp/opencode/rde-annotated.txt (call-resolved).
+- Motivation hypothesis: QFileInfo::setFile stat may fail/mislead on
+  np1501 fs; vendor re-checks full path explicitly. (Semantics
+  verified against full state-machine trace.)
+- Status: size-diff 146, v-only 17 (orgPaintEvent, enterWhatsThisMode
+  (bool,int), moveStep, buttonRect, C.n×8, prewin, gbk table, g_buffer,
+  init1.30730, init2.30731), l-only 11.
+
 ## RECONSTRUCTED round ime17 (2026-12-11) — sendMouseEvent edge zones
 - qwindowsystem_qws.cpp (commit 09f2452): vendor statics mouse_down
   (bool) + left_key[7]={Key_F6..F12}=0x1035-0x103b, right_key[7]=
