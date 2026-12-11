@@ -48,6 +48,39 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime27 (2026-12-11) — doKey education-keyboard cluster — EXACT
+- QWSPC101KeyboardHandler class: extra bool metaKey @0x24 = ctor arg
+  (shiftInit), NEVER toggled; shift/alt/ctrl/caps @0x25/26/27/28.
+  (Earlier metaKey@0x27 placeholder was wrong — 0x27 = ctrl, proven
+  by Key_Control toggle + ShiftButton-modifier mapping.)
+  Member proofs: Backtab check uses 0x25; modifiers: 0x25→0x8
+  (ShiftButton), 0x27→0x10 (ControlButton), 0x26→0x20 (AltButton);
+  VT block gate = 0x27&&0x26 = ctrl&&alt.
+- doKey 0xe0: NO LONGER latches extended=1. Source shape:
+  `if (code == 224) release = true;` ONLY — the (code & 0x80) block
+  below supplies release+mask (224 has bit7). CODEGEN TRAP: writing
+  `code &= 0x7f` inside the 224 block → gcc constant-folds (224&0x7f
+  = 96 → li s0,96 specialized block, −8B, block not shared);
+  release-only shape keeps shared runtime-mask block = vendor EXACT.
+- Arrow scan remap (else-if chain, post-prefix): 0x48→0x67,
+  0x4b→0x69, 0x4d→0x6a, 0x50→0x6c — resolve via EXISTING keyMap QPE
+  nav entries (0x67→Key_Up, 0x69→Key_Left, 0x6a→Key_Right,
+  0x6c→Key_Down — present in vanilla tree, table matched).
+- Symbol remap before processKeyEvent: `if (metaKey && shift)`
+  switch(keyCode): 26 letters→symbols (A→! B→: C→/ D→# E→3 F→% G→,
+  H→. I→8 J→* K→( L→) M→\ N→; O→9 P→0 Q→1 R→4 S→@ T→5 U→7 V→? W→2
+  X→> Y→6 Z→<; unicode=target), Backspace→Key_F4, CapsLock→Key_F3
+  (unicode=0xffff). Education keyboard: symbols printed on letters.
+- keyM (#else "Standard PC101" table): 0x3b Key_F1→Key_Menu;
+  0x59→Key_F31, 0x5a→Key_F32 (F32 swallowed by QWidget::event
+  F-key filter from ime11-14 — cross-confirmation). Table now
+  BYTE-IDENTICAL (129 entries; sentinel {0,ffff,ffff,ffff} at 128).
+- doKey = 0x99c EXACT; keyMap() resolves via GOT anchor 0x5386a0→
+  0x4d0000+0x1f18 (vendor) / ours moved 0x4d1e58 after relink.
+- Vendor extended==1 switch = vanilla 18 cases (66-entry jump table
+  0x1c..0x5d, extracted @0x4d1e10 gp-relative — all keycodes match).
+- Status: size-diff 134, same-size 13583, v-only 9, l-only 8.
+
 ## RECONSTRUCTED round ime26 (2026-12-11) — WM paintEvent split + buttonRect virtual
 - QWSDecoration: NEW `virtual QRect buttonRect(const QWidget*, Region)`
   at vtable slot 2 (after the two dtor entries, before region) → ALL
