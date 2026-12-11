@@ -48,6 +48,56 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime32/ime33 (2026-12-11) — qwidget cluster + fontfactoryttf
+- QWidget::sysHide/sysShow: vendor = word-level XOR of bit 13 in the
+  flag word @+64 (`*(Q_UINT32*)((char*)this+64) ^= 0x2000`, 20B each).
+  Bitfield assignment form compiles 2x larger (extract/insert). EXACT.
+- QWidget::raise() (qwidget_qws.cpp): vendor drops Tool-flag juggling
+  (wastool/setWFlags/clearWFlags) in the child loop; tracks
+  `bool raised` (TRUE until a visible child raised; child raise()s
+  activate themselves); final = vendor-only
+  `if (act && raised && act->isTopLevel()) act->setActiveWindow();`.
+  EXACT 0x4bc. NOTE: QRect in this tree is SPAN-FORM {x1,y1,x2,y2}
+  (setCoords stores raw) — width() = x2-x1+1.
+- QFontFactoryFT::load(): vendor adds on FT_New_Face failure:
+  `printf("########%s#%s##%d##########\n", qdf->file.ascii(),
+  "kernel/qfontfactoryttf_qws.cpp", 264);` before qFatal (the
+  "kernel/qfontfactoryttf_qws.cpp" rodata string IS referenced — as
+  printf arg, not __FILE__ machinery). EXACT 0x130.
+- **FreeType header version mismatch**: tree = FreeType 2.0.x headers
+  (ft_render_mode_mono = 1) but DEVICE runs libfreetype.so.6.3.16 =
+  FreeType 2.3.5 (normal=0, light=1, mono=2). Vendor compiled against
+  2.3.x enums — proven by FT_Glyph_To_Bitmap mode arg codegen:
+  vendor `sltiu a1,a1,1; sll a1,a1,1` (smooth?0:2) vs ours
+  `xori a1,a1,1` (smooth?0:1). Patched freetype.h enum to 2.3.x values
+  (only user: qfontfactoryttf_qws.cpp:146). ft_glyph_bbox_gridfit=1
+  identical in both.
+- QRenderedFontFT::render(): vendor adds italic slant:
+  `if (italic) { FT_Matrix m; m.xx=0x10000; m.xy=0x4000; m.yx=0;
+  m.yy=0x10000; FT_Set_Transform(myface,&m,0); }` after `QGlyph result;`
+  (QGlyph ctor zero-inits metrics/data — vanilla), and
+  `if (italic) FT_Set_Transform(myface,0,0);` reset after the
+  FT_IS_SCALABLE/To_Bitmap block. Matrix must be FIELD-WISE assigned:
+  `FT_Matrix matrix = {0x10000,0x4000,0,0x10000}` aggregate-init makes
+  gcc 4.1 emit a rodata constant (C.66) + 4 lw + 4 sw; field assigns
+  give the vendor's lui/li + 4 sw (instruction-identical incl. regs).
+  italic = QRenderedFont member @+0xc (ptsize@+8, smooth@+0x38).
+  Status: render 0x590 vs 0x588 (+8 regalloc residual: vendor keeps
+  `this` in s4, ours s3; best/bdh init ordering), get 0x300 vs 0x318
+  (-24, ctor-inlining residual). load EXACT.
+- String scan (ours-vs-vendor rodata): NO more vendor-deleted debug
+  strings (VNC ones already removed). Vendor-only: dead
+  "Np1x00 Remote Client Close!", vendor build path leak
+  "/home/log/gui/np1500/source/qt-2.3.10/include/qvaluelist.h" (ours:
+  our build path — BYTE-EXACT PHASE: must fake vendor build path!).
+- sendMouseEvent +64 analyzed: source semantically IDENTICAL (vanilla
+  + edge zones + unconditional wake + inlined screensaverblockevent);
+  vendor gcc tail-merged the 3 showCursor/wake early-return paths into
+  ONE shared block (stub `lw t9; b <jalr>` jumps), ours duplicates
+  (3 pairs). Codegen-only residual — NOT fixable at source level.
+- setMainWidget +36: same vanilla parseGeometry inline; vendor branch
+  layout differs (beqz/b +2). Codegen residual.
+
 ## RECONSTRUCTED round ime29/ime30 (2026-12-11) — QVNCServer cluster EXACT
 Source: src/kernel/qgfxvnc_qws.cpp (#included into qgfxraster_qws.cpp @5898 —
 rebuild kernel/qgfxraster_qws.o, NOT qgfxvnc_qws.o).
