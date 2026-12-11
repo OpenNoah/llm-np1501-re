@@ -48,6 +48,34 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime24–25 (2026-12-11) — prewin guard + GBK rebuild
+- sendKeyEventUnfiltered (commit bdadb7a): vendor local static
+  `prewin` (QWSWindow*, bss): press → prewin = win (if win); release →
+  `if (prewin && win != prewin) return` (stuck-key guard: release only
+  to pressing window). −92 → +8 (epilogue-sharing layout noise).
+  NOTE: tree has IM-filter layer above (current_IM->filter).
+- GBK cluster (commit 9ad8598, qgbkcodec.cpp):
+  - __gbk_to_ucs REBUILT: 191 cols/row (24066 entries; vendor dropped
+    ch2=0xFF column AND regenerated content — 2182 entries differ from
+    vanilla). Extracted from vendor binary @0x49f35c. EXACT.
+  - NEW __np1000_ghy_gbk_to_ucs[2341] (extracted @0x4aaf60): rows
+    0x81..0x8D × 191 cols (last row cut at c=0x70), values 0xE8B0+
+    (PUA). Must be defined BEFORE toUnicode (static const fwd-decl
+    impossible: 'uninitialized const'/'storage size unknown' errors).
+    EXACT. Vendor rodata: gbk then np1000 adjacent.
+  - qt_GBKToUnicode: idx = (ch1-0x81)*191 + (ch2-0x40). EXACT.
+  - IsSecondByte macro: single range [0x40,0xFE] (vanilla excludes
+    0x7F).
+  - toUnicode 0xff 3-byte escape: ch==0xff && i<len-2 → c2=chars[i+1],
+    c3=chars[i+2], i+=2; if IsFirstByte(c2)&&IsSecondByte(c3):
+    code=(c2<<8)|c3; code-0x8140<0xc31 → QValidChar(np1000[(c2-0x81)*
+    191+(c3-0x40)]) else replacement; invalid c2/c3 → consume 3, emit
+    NOTHING; truncation (i>=len-2) → replacement + i-- (net-zero
+    reprocess = VENDOR BUG: infinite loop appending replacements when
+    0xff sits at buffer end — reproduced verbatim). Residual +32B
+    (gcc lookup-block placement + rodata displacements).
+- Status: size-diff 139, same-size 13576, v-only 11, l-only 8.
+
 ## RECONSTRUCTED round ime23 (2026-12-11) — QWhatsThis moveStep cluster
 - qwhatsthis.h/cpp + qpopupmenu.cpp + qmainwindow.cpp (commit 9a51405):
   - enterWhatsThisMode() → (bool enableFilter, int step): moveStep=step
