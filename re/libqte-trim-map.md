@@ -1,5 +1,8 @@
 # libqte.so.2.3.10 vendor-trim map (work ledger)
 
+Companion to [../notes/](../notes/README.md) — this file is the authoritative
+per-round evidence chain; topic summaries live in notes/04/05/09.
+
 Goal: bit-exact reproduction of the vendor libqte.so.2.3.10 (6,342,115 bytes,
 md5 e5a814485f49fa6e80a0f8606fb5773a) from the local qt-2.3.10 tree.
 
@@ -180,7 +183,7 @@ setData/data/setText/pixmap/pixmap()/setImage/image ⇒ MIMECLIPBOARD ON).
   read_pbm_int(300B) + six defineIOHandler registrations in
   qt_init_image_handlers (v=404 vs l=688 ✓). XBM/XPM/BMP handlers KEPT by
   vendor (no L-ONLY for read_xbm/write_xbm).
-- C.n uid-shift artifact documented (see RE-NOTES part 4): not code diffs.
+- C.n uid-shift artifact documented (see notes/09-re-tooling.md): not code diffs.
 - Vendor slot/signal additions found (QLineEdit +4, QMultiLineEdit +3,
   QWidget +2 PMFs) → IME/QCop headers to reconstruct (round 1d+).
 
