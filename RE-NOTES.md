@@ -492,3 +492,70 @@ vendor Qt config tracing needs another reference point.
   qDebug(NP1000) + new QNP1000TPanelHandlerPrivate + qDebug("...OTHER..."),
   replacing the whole #if device chain. mouseConfig table already exact.
   USB-default + init-guard + table-loop structure already matched.
+
+### Session 2026-12-11 (part 6): NAS xLab/NP1300 archives — vendor headers FOUND
+User-directed: downloaded from the NAS (now from noah-repo) (JS browser, ?pid=;
+Noah=11217 → Archive=11233 → xLab=11761) into np1501/vendor-arch/ (gitignored):
+
+**NP1300-sys-for-xLab.7z (588MB)** → NP1300-sys-for-xLab.tar → NP1300-sys-1.1.58/
+(2008 files): uImage+ramdisk (Linux-2.6.24.3!), u-boot-nand.bin, upgrade.bin
+(768MB container), ui_0.1_all.ipk (15MB, opt/QtPalmtop apps only, 4677 files —
+same app family as np1501: 5Assistant/4Amusement...), network, pkg.cfg,
+mk_install, mkpkg (x86 ELF packager), 卸载hack.unipk.
+- pkg.cfg = partition manifest: loader/kernel/initrd/root(ubifs)/set/prog=opt
+  (ubifs = /opt = QtPalmtop+opie!)/data/usr/udisk; mk_install builds from
+  /home/np1300/release/{Settings,opt,data,UsrFS} via mkfs.ubifs → mkpkg.
+  NP1300 toolchain = **mipseltools-gcc4-lnx26** (gcc4, NOT gcc 4.1.2!).
+- upgrade.bin = binary header ("2300"/"800000" strings) + cat'd partitions;
+  no ubireader tooling here — opt.ubifs (NP1300-gen libqte+opie libs) extraction
+  DEFERRED (would be a 2nd vendor-Qt data point, but different compiler).
+
+**xLab-np-v0-0-5.tar.bz2 (230MB)** = dev rootfs (busybox+runit, apache, python,
+fontconfig build tree under home/nldc, XLab htdocs incl. Qt2.3 docs mirror).
+Extracted vendor parts → vendor-arch/xlab/ (361 files):
+- **usr/lib/opie-1.2.0/include/** (352 entries) — THE vendor opie-1.2.0 headers
+  (matches np1501 opie build dir "opie-1.2.0"!):
+  * inputmethods.h — Trolltech Qtopia InputMethod struct + vendor mod
+    ("// add by guisong" caption()); fields: library/widget/libName/newIM/
+    interface union, id() ushort.
+  * EngKeyBDimpl.h — EngKeyBDImpl : QObject, InputMethodInterface — English
+    keyboard IME plugin (inputMethod/resetState/icon/name/caption/id/onKeyPress,
+    wraps EngKeyBD*; caption() "add by guisong").
+  * NP1000OpiePublic.h (2007-03-02, Jimmy) — **enum InputClass {ENGLISHKEY,
+    SYMBOLKEY, PINYINMETHOD, NUMKEY, HANDWRITING}** + SetInputMethods
+    {SelectInputMethod(int), mInputMethodNo} — matches np1501 libqte strings
+    "PinYinKeyBD"/"handwrite"!
+  * noahmobile/ — 11 NM* headers (nmfilebrowser, nmqmainwindow, nmcustomtitlebar,
+    nmtitlebuttonsinterface, nmqdialog, nmqwidget, nmqiconviewitem, nmqmessagebox,
+    nmfilerename, nmfilebrowsericons) + a "%s" dir entry (vendor packaging bug)
+    = the API of np1501's vendor libs libnm/libnmdesktopbase/libnmturnon!
+  * pickboardcfg.h, pickboardpicks.h, ftplib.h, opie/, opie2/, qpe/ subtrees.
+- **usr/include/.np1000_chk.h** (zhengwei 2007-06-17) — NP1000_CHK() macro
+  header ("系统及其以上系统公用" — common for NP1000+; syscall-based check).
+- **usr/include/asm/mach-jz4730/** + asm-mips/mach-jz4730/ (clock/serial/misc/
+  regs/ops/dma/jz4730/board-pmp .h) + asm/jzsoc.h — vendor SoC headers (JZ4730;
+  np1500/1501 = JZ4740, compare with workspace linux-2.6.24.3 jz tree).
+- lib/libnp1000_test_lib.so.1.0.0, bin/np1kill, dev nodes jz_ts/jz-ts/jz_wdt/
+  jz-pw, lib/modules/2.6.24.3 jz4740_udc.ko (in tarball, not extracted).
+- **etc/runOpie** — NP1000-era runOpie: QWS_KEYBOARD='TTY:/dev/input/event0
+  USB:/dev/input/event1' hardcoded; VNC via /Settings/{IPAdressWire,WIFI}.conf
+  RemoteServer=1; np1501 version evolved: busybox USB detection
+  (/dev/input/$DEV), noah_net_service_manager.sh remotedesktop, LD_PRELOAD
+  preloadable_libiconv.so. Same VNC:0,LinuxFb:0 structure → links np1501 libqte
+  "Np1x00 Remote Desktop/Server Start/Client Close" strings to remotedesktop.
+
+**IME architecture (ties together):** Qtopia-style input-method plugins
+(KeyBD impls: EngKeyBD/PinYinKeyBD/handwriting...) loaded via QLibrary;
+QPE/IME QCop channel with setInputMethods(unsigned short) etc. (np1501 libqte
+strings); vendor QLineEdit/QMultiLineEdit focusInEvent registers
+QCopChannel("QPE/QLineEdit") + received→qcopReceive slot + sends
+QDataStream{short member@0xc2/@0xc4} to QPE/IME; InputClass enum selects
+method; bChooseIME statics + chooseIME/charFeedback slots = widget-side glue.
+Vendor devs: Jimmy (NP1000OpiePublic), guisong (inputmethods/EngKeyBDImpl
+caption()), zhengwei (.np1000_chk.h). GBK-encoded comments throughout.
+
+### Round 1g/1h results
+readKeyboardData converged (register-local code chain; packed filter via
+*(unsigned int*)&event.type cast + separate event.code halfword reads).
+sz-diff 381; keyboard complete except doKey (+620B, vendor rewrite w/ 66-entry
+jump table — dedicated phase). Committed qt@eb2e0b0 (rounds 1f-1h).
