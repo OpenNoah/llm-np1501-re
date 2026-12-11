@@ -1,0 +1,7 @@
+# vendor archives & images (multi-GB, re-obtainable from NAS)
+*.tar.xz
+*.img
+*.qcow2
+*.bin
+*.7z
+fullrootfs/
