@@ -48,6 +48,30 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime37 (2026-12-11) — drawPopupMenuItem iconset
+- QWindowsStyle::drawPopupMenuItem: vendor iconset block = ternary
+  copy-init with Small + explicit mode:
+  `QPixmap pixmap = (act && enabled)
+      ? mi->iconSet()->pixmap( QIconSet::Small, QIconSet::Active )
+      : mi->iconSet()->pixmap( QIconSet::Small, QIconSet::Mode( dis ) );`
+  then `if (act && enabled && !mi->isChecked()) qDrawShadePanel(...)`
+  (vanilla's separate mode variable + two-path pixmap()/defpm + shade
+  block). CRITICAL codegen lessons:
+  * QPixmap is POLYMORPHIC (QPaintDevice base, data@+12!) → returned
+    via hidden a0 sret pointer (returned in v0) — NOT v0/v1.
+  * `QPixmap pixmap; pixmap = f();` form compiles to QPixmap() ctor
+    call + temp + operator= + temp dtor (ours: 3 extra calls, +120B).
+  * per-branch copy-init `QPixmap pixmap = f();` duplicated tail does
+    NOT tail-merge in gcc 4.1 (0x1040 — worse).
+  * ternary copy-init gives direct sret per arm ✓ (2 calls, 1 dtor).
+  * arm-B mode must be `QIconSet::Mode( dis )` — a ternary
+    `dis ? Disabled : Normal` makes gcc SPLIT the call into 2 sites
+    (constant-folded modes per path, +1 call).
+  Result: +120 -> -8 (residual: gcc sltiu-vs-xori !enabled idiom +
+  branch order, 2 instrs).
+- QIconSet::Mode {Normal=0, Disabled=1, Active=2}; Size
+  {Automatic=0, Small=1, Large=2}.
+
 ## RECONSTRUCTED round ime36 (2026-12-11) — QTipManager::eventFilter touch retarget
 - QTipManager::eventFilter (qtooltip.cpp) — vendor touch-device changes:
   1. switch: tip-show block moved MouseMove→MouseButtonPress;
