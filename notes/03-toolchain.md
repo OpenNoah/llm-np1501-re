@@ -55,7 +55,9 @@
   artifact; we link against vendor crt/libc inputs anyway).
 - OPEN: stage6.log shows _MIPS_ISA_MIPS1 for a bare compile — A/B native vs
   prebuilt gcc default -mips/-march/-EL flags before trusting native codegen
-  for Qt. (Prebuilt remains the codegen ground truth meanwhile.)
+  for Qt. (Prebuilt remains the codegen ground truth meanwhile — now
+  VALIDATED in practice: all Qt rebuilds use mipseltools-gcc412-lnx26 and
+  reach 99.5% symbol-level match, non-MT and MT.)
 
 ## Link inputs for bit-exact Qt builds (verified working)
 - build/qt-linkenv/: vendor crt*.o (rootfs /usr/lib — zhaoyf DWARF),

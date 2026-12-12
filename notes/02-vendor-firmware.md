@@ -47,7 +47,14 @@
 - .eh_frame = 4 bytes (empty); .debug_* = crti/crtn zhaoyf DWARF only
 - opt/qt-2.3.10 ships lib/ ONLY (no headers) — no vendor qconfig.h available;
   all reconstruction binary-driven.
-- libqte-mt.so.2.3.10 = 6,369,248 (threaded variant, later phase)
+- libqte-mt.so.2.3.10 = 6,369,248 (threaded variant) — FOUND in
+  /mnt/ProgFS/qt-2.3.10/lib/ alongside a full second copy of libqte
+  (byte-identical to opt/ copy) + its OWN libfreetype.so.6.3.8 (vs
+  6.3.16 in /usr/lib) + fonts/ + Desk_top_.ini. MT lib NEEDED:
+  libpthread FIRST, then libm/libz/libjpeg/libc. REBUILT & validated:
+  our mt1 = 6,369,600 B (Δ +352), 13652 same-size (see 04 bottom + 05).
+  Vendor MT == same source as non-MT (drawFrame/fillQueue/paintCell/
+  sendMouseEvent sizes identical across vendor libs).
 
 ## Vendor QtPalmtop structure (opt/QtPalmtop)
 - {bin,apps,apps2,lib,plugins,i18n,help,pics,share,3rdParty}

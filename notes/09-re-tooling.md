@@ -33,6 +33,12 @@
 - qt-iterate.sh TAG — rebuild src (QTDIR=$PWD, PATH=prebuilt bin first),
   link check (NEEDED order), run compare+map+sections, write
   re/reports/round-TAG-*
+- qt-iterate-mt.sh TAG [--build] — same for the MT tree
+  (qt-2.3.10-mt vs ProgFS libqte-mt.so.2.3.10); --build runs the thread
+  make pass (QT_THREAD_SUFFIX=-mt + QT_CXX_MT/QT_LFLAGS_MT/QT_C_MT from
+  04-qt-build-config.md); reports round-TAG-mt-*. NOTE: map-symbols
+  writes symmap-detail.txt to CWD → script cds into re/reports first
+  (root symmap-detail.txt stays the non-MT snapshot).
 - compare-symbols.py V.so L.so — symtab name→size diff (V-ONLY/L-ONLY/
   SIZE-D; delta column = ours − vendor; negative = vendor bigger)
 - map-symbols.py V.so L.so QT_SRC — per-source-file buckets (uses our .o
@@ -48,6 +54,41 @@
   gp[0x...] unresolved-slot noise when layouts differ.
 - ghidra-query.py (above)
 
+## .MIPS.stubs resolver SOLVED (round ime38-43, 2026-12-11) — callcmp2.py
+Vendor libqte's 173 .MIPS.stubs entries are NOT ordinary PLT stubs. Each
+16-byte stub:
+    lw  t9,[gp-32752]     ; = [PLTGOT[0]] — filled at load time
+    move t7,ra
+    jalr t9
+    li  t8,<dynsym-index> ; delay slot = .dynsym index of the target
+PLTGOT[0] stays 0 in the file (no reloc); the device's loader resolves by
+INDEX at call time (Ingenic loader convention). OUR builds have the
+identical structure (174 stubs, same slot) — standard toolchain behavior.
+→ Stub target = dynsym[li t8 imm]. Decode tables:
+  /tmp/opencode/dynnames.json     (non-MT lib, 12393 entries)
+  /tmp/opencode/dynnames-mt.json  (MT lib, 12495 entries)
+  /tmp/opencode/stubmap.json      (stub vaddr → dynsym index)
+**scripts/callcmp2.py** (in np1501/scripts? no — /tmp/opencode; copy kept
+in re/ history): vendor-vs-ours call-multiset diff. Vendor side: walk
+full disasm, pair `lw t9,imm(gp)` → `jalr t9`, resolve slot value:
+stub-range → dynsym name; else exact nm symbol. Ours side: R_MIPS_CALL16
+relocs (objdump WITHOUT -j .text — COMDAT/W symbols live in .text.*
+sections; label-scan for ranges). This vindicated all earlier
+"count-matched" stub attributions and gave exact call deltas.
+
+### GOT16+LO16 local calls (second call form)
+Local (same-.so) statics called via `lw t9,[slot]; addiu t9,t9,off; jalr`
+(slot holds a 64KB-segment base, e.g. 0x160000/0x360000/0x370000 in
+non-MT; raw hex in callcmp2 output = these). Examples: tabStopDist
+(qmultilineedit), XUnionRectWithRegion (qregion_qws ×3), and the MT-lib
+operator-new sites. Both binaries use the form — semantically matched.
+
+### MT lib address facts (libqte-mt.so.2.3.10)
+gp = **0x544F90** (non-MT: 0x540660); PLTGOT/.got = 0x53cfa0;
+.MIPS.stubs = 0x465e10..0x466a80; .rodata 0x466ae0 (vaddr==off);
+.data.rel.ro/.data vaddr = off+0x40000. Stub imm is the SAME -32752
+(→ PLTGOT[0]). dynsym names via readelf -s '.dynsym' block parse.
+
 ## Methodology (the loop)
 1. Vendor symbol list (nm -S -C) vs ours → V-ONLY/L-ONLY/SIZE-D buckets
 2. Strings diff (.rodata objcopy → strings → comm) → vendor feature hints
@@ -55,6 +96,44 @@
    diff-fn/diff-so-funcs → iterate
 4. Size-exact first (SIZE-D → 0 per fn), then byte-exact (layout, C.n uids,
    string addresses, DWARF surgery, mirror build paths)
+
+### Triage shortcuts that worked (ime38-45)
+- **jalrscan2.py** (/tmp/opencode): SIZE-D list × jalr-count compare
+  (vendor .so exact range vs our .o label-scoped full disasm) — a jalr
+  count mismatch is the strongest semantic marker; equal counts + size
+  delta ⇒ codegen (park). COMDAT-safe.
+- **callcmp2.py** call-multiset diff (above) — catches dup-site deltas
+  (e.g. fillQueue repaintArea... drawPixmap 2v1 = paintCell arrow removal).
+- Normalized sequence diff: /tmp/opencode/normalize.py + difflib with
+  branch operands stripped (targets differ legitimately; gp prologue
+  differs .o-vs-.so). Mnemonic-multiset diff first (cheap), then
+  operand-level sequence diff to localize.
+- **Replica compile** (/tmp/opencode/replica): when disasm looks
+  semantically impossible (e.g. "i+=2 skipped"), extract the function
+  skeleton into a standalone .cpp, compile with the SAME toolchain+flags,
+  and inspect. Found: `addiu s0,s0,2` was in the beqz DELAY SLOT (both
+  paths execute it) — no bug. Also: make external (non-inlinable) stubs
+  or the frontend deletes the whole body (empty inline op() case).
+- Delay slots cut both ways: branch-adjacent instructions execute on BOTH
+  paths; never read a "sunk increment" as conditional.
+
+### More bash/objdump traps (ime38-45)
+- awk range dumps of vendor-full-disasm.txt: END pattern must be an
+  EXISTING instruction address (use end−4); a non-matching end pattern
+  silently dumps the whole file (histogram totals explode).
+- `objdump --start/--stop-address` on the vendor .so works, but ranges
+  spanning the function's real end include the NEXT function — always
+  bound by nm sizes.
+- Our .o: disassemble WITHOUT `-j .text` for COMDAT symbols (each W
+  symbol is its own .text.* section starting at 0).
+- vendor .so objdump lines have no relocations — resolve via GOT slot
+  file values (+ stub decode), never via `grep R_MIPS`.
+- ghidra-query.py decomp regex matches Ghidra's DEMANGLED names —
+  use distinctive substrings ('setExtensionType' worked, full mangled
+  pattern silently matched nothing; 'QWSServer::sendMouseEvent' matched
+  sendMouseEventUnfiltered first — check the `====` header line).
+- readelf (this old binutils) lacks --dyn-syms; parse `readelf -s -W`
+  and split on the "Symbol table '.dynsym'" header.
 
 ## C.<uid> symbol artifact (RESOLVED as noise)
 GCC names function-local statics C.<DECL_UID> (moc staticMetaObject() PMF

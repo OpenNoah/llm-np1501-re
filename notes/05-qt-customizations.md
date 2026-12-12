@@ -1,7 +1,10 @@
 # Vendor Qt source customizations inventory
 
 Authoritative per-round evidence chain: [../re/libqte-trim-map.md](../re/libqte-trim-map.md).
-Ghidra decompile dumps: [../re/](../) (libqte-*.c). Status as of round 1h.
+Ghidra decompile dumps: [../re/](../) (libqte-*.c).
+Status as of round ime45 (2026-12-12): non-MT size-diff 69 / same-size 13558;
+MT (qt-2.3.10-mt) mt1: 73 / 13652. All remaining diffs call-verified
+codegen — see the ime44/45 + batch-verification section below.
 
 ## Already in tree (2020 "Patched" commit — verified/reconciled against vendor)
 qiconview (bufferedPaintEvent+backBuffer, updateItemContainer removeLast),

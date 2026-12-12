@@ -250,3 +250,41 @@ Linux/Noah/Archive/xLab/, from noah-repo:
 - xLab-np-v0-0-5.tar.bz2 (230,467,422 B) — older xLab-np v0.0.5
 Both downloading to np1501/vendor-arch/ (gitignored). Contains vendor
 headers — earlier device, may not match np1500/1501 exactly.
+
+---
+
+## Current status (round ime45 + mt1, 2026-12-12)
+
+Per-round detail lives in [../notes/05-qt-customizations.md](../notes/05-qt-customizations.md)
+(ime1–45 sections, newest on top) and ../notes/04-qt-build-config.md (MT
+build mechanics). Summary:
+
+- **non-MT libqte.so.2.3.10**: our file size == vendor (6,342,115 B);
+  size-diff **69**, same-size **13,558**, v-only/l-only **99/99**
+  (residual v/l-only = C.n uid noise + moc statics).
+- **MT libqte-mt.so.2.3.10** (qt-2.3.10-mt @dd5695f): our 6,369,600 B vs
+  vendor 6,369,248 (Δ +352); mt1 size-diff **73**, same-size **13,652**,
+  v/l-only 100/100. 15 of the non-MT parked diffs resolved by cgraph luck
+  in MT; 19 MT-unique (biggest: QFont::insertSubstitution +224 — vendor
+  MT smaller than vendor non-MT with fewer call sites; codegen under
+  _REENTRANT, parked).
+- **All 69 remaining non-MT diffs call-verified semantic-equal**
+  (callcmp2.py stub-resolving call-multiset diff + jalrscan2.py jalr
+  counts): zero semantic deltas remain — parked as gcc layout/regalloc/
+  tail-dup coin-flips for the byte-exact convergence phase. Heavy hitters:
+  setExtensionType +156, balance +104, sendMouseEvent +64, readDirEntries
+  +36, setMainWidget +36 (flips −36 in MT), sendMaxWindowRectEvents +32
+  (resolved in MT), QMap[] +28, ...
+- Toolchain: stub-resolver breakthrough (dynsym index in `li t8` delay
+  slot), callcmp2/jalrscan2/normalize/replica-compile methodology — all
+  in ../notes/09-re-tooling.md.
+- Runtime-correctness: freetype.h FT_Bitmap_Size completed to 16-byte
+  freetype-2.x layout (ime44).
+- Oracle scripts: qt-iterate.sh (non-MT), qt-iterate-mt.sh (MT).
+  Latest reports: re/reports/round-ime45-* and round-mt1-mt-*.
+
+## Next phase
+opie (../notes/06-opie.md): pin the vendor fork commit inside
+[10e016065, 5c5fb4f4c) via libopiecore2 symbol diffs; build window tree;
+compare vs vendor QtPalmtop libs; then byte-exact convergence for
+libqte (both variants) + opie.

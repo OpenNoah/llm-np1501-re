@@ -22,39 +22,42 @@ compiled output matches byte-for-byte.
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
 evidence chain + define list (authoritative for the qconfig reconstruction).
 
-## Status (round 1h, 2026-12-11)
-- libqte.so.2.3.10 rebuild: **6,310,700 B** vs vendor **6,342,115 B** (Δ −31,415)
-- symbol diff: vendor-only 442 / local-only 400 / size-diff **381** / same-size 12,903
-  (bulk of v/l-only = C.n uid-shift noise; resolves as vendor header edits land)
-- DONE & size-exact: qclipboard (QClipboardData), color/PPM trims, qwsmouse
-  (NP1000T handler 13/14, calibration xoff/yoff, transform, handleMouseData,
-  mouse factory), qkeyboard (factory puts-markers, TTY→Usb(TRUE) routing,
-  PC101(bool)+metaKey, Usb readKeyboardData; Tty/Samsung/PC101 ctors)
-- Remaining libqte work (priority order):
-  1. **IME group**: QLineEdit/QMultiLineEdit (focusInEvent +1132/+1044, qcopReceive,
-     slot/signalCursorPosChange, cursorPosition, xPosToCursorPos, setCursorPosition,
-     members @0xb8/0xc2/0xc4/0xc6...), QWidget (+2 slots hideInputMethod*),
-     QWSServer::sendIMEvent/updateClientCursorPos, QWSInputMethod class —
-     dumps in re/libqte-ime.c; protocol decoded (see 08-ime-architecture.md)
-  2. **doKey** (+620B vendor rewrite: 66-entry jump table keys 0x1c-0x5d,
-     5 toggled bools, modifiers@0x30, static@0x543e44, keyMap() calls)
-  3. iconview (29 sz-diffs, vendor ~2KB larger), qrichtext (12), qxml (16,
-     ~QXmlAttributes vendor 872 vs ours 352), qstring (15), qgfxraster (20),
-     qwindowsystem_qws (11 + orgPaintEvent 1048B vendor-only), sendMouseEvent
-     statics, qdir nm_* functions, gbkan table, setNMScale, VNC g_buffer,
-     qtranslator (+364 vendor), qtextview (+540 vendor), qfontfactoryttf (+336)
-  4. micro-diffs: readMouseData +24 (gcc entry-check proof), writeCalibration
-     +8 (regalloc), sendFiltered +4 (alloc)
-  5. byte-exact stage: mirror build path (/home/log/gui/np1500/source/qt-2.3.10
-     symlink), .debug_* surgery (crti/crtn zhaoyf DWARF), C.n uid convergence,
-     function-order/layout matching
-- Then: libqte-mt (qt-2.3.10-mt tree, -thread), opie libs + qpe (window
-  [2005-02-01, 2005-04-05) of opieproject/opie + vendor mods; nm*/recorder/
-  madplayer vendor .so from rootfs as link inputs), apps/plugins (vendor-only
-  education apps = non-reproducible, document)
-- Native toolchain (build/tc412): COMPLETE, verified (see 03) — still OPEN:
-  A/B native vs prebuilt gcc default -mips flags before trusting native codegen
-- Git: qt-2.3.10@eb2e0b0 (rounds 1f-1h), np1501@5dc9566 (notes part 6)
+## Status (round mt1, 2026-12-12)
+- **libqte.so.2.3.10 rebuild: 6,342,115 B = vendor file size EXACT**
+  - symbol diff: vendor-only 99 / local-only 99 / size-diff **69** /
+    same-size **13,558** (99.5%)
+  - libqte-mt.so.2.3.10 rebuild (qt-2.3.10-mt tree): 6,369,600 B vs
+    vendor 6,369,248 (Δ +352); mt1: v/l-only 100/100, size-diff **73**,
+    same-size **13,652** (99.5%)
+  - ALL remaining size-diffs call-verified (callcmp2 + jalrscan2): ZERO
+    semantic call deltas left — they are gcc layout/regalloc/tail-dup
+    coin-flips (inlined QMap/QGList/QGlyphTree monsters dominate:
+    setExtensionType +156, paintCell was +136 → fixed, balance +104,
+    sendMouseEvent +64 wake-dup, ...). Parked for byte-exact phase.
+- RE rounds through **ime45** (05 has the full log): ime38-45 alone made
+  EXACT: QWSManager handlers (handleMove removed), QFrame::drawFrame
+  (StyledPanel concentric-rect loop), QPopupMenu::mouseReleaseEvent
+  (tryMenuBar removed), QSharedMemoryManager ctors + internal_free
+  (PAGE_SIZE=4096), fillQueue (Focus get_focus removed + prepend→append,
+  instruction-identical), QTable::paintFocus (colorGroup foreground),
+  qcopReceive ×2 (by-value QDataStream), QMultiLineEdit::paintCell
+  (word-wrap arrow removed, instruction-identical).
+- Tooling breakthroughs (09): .MIPS.stubs dynsym-index resolver →
+  callcmp2.py exact call diffs; jalrscan2.py; replica-compile technique;
+  GOT16+LO16 local-call form.
+- Runtime-correctness fix (ime44): freetype.h FT_Bitmap_Size completed
+  to the 16-byte freetype-2.x layout (device runs libfreetype 2.3.x;
+  vendor stride-16 proof) — our old 4-byte struct would mis-scan
+  available_sizes[] on device.
+- MT build mechanics + gotchas + vendor-MT-lib internals: 04 (bottom)
+  and 09.
+- Next: **opie phase** (06 — pin fork commit in window
+  [10e016065, 5c5fb4f4c), rebuild libopiecore2/libopiemm2/libopiepim2 +
+  qpe; vendor nm*/recorder/madplayer .so as link inputs), then
+  byte-exact convergence (cgraph residuals, .debug_* surgery, build-path
+  fakes, C.n uid convergence), then apps/plugins documentation pass.
+- Git: qt-2.3.10@852947c (ime45), qt-2.3.10-mt@dd5695f,
+  np1501@f341e47 (notes, reports, scripts)
 
 ## Constraints (user)
 - NO Noahedu/vendor source exists locally or on NAS (only Ingenic generic
@@ -68,10 +71,16 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
 
 ## Plan (current)
 1. ~~fingerprint vendor libqte → qconfig/flags~~ DONE (04)
-2. ~~native toolchain~~ DONE (03); A/B native-vs-prebuilt codegen flags: open
-3. ~~clean Qt build + iterate to symbol-level match~~ IN PROGRESS (round 1h; 05)
-4. IME group + doKey + remaining file groups → function-level exact (05/08)
-5. byte-exact libqte (layout, strings, DWARF surgery, mirror paths)
-6. libqte-mt
-7. opie libs + qpe (06); vendor nm*/recorder/madplayer .so as link inputs
+2. ~~native toolchain~~ DONE (03); prebuilt = codegen ground truth (validated
+   by 99.5% symbol match); A/B native-vs-prebuilt flags: still open, moot
+3. ~~clean Qt build + iterate to symbol-level match~~ DONE to 99.5%
+   (05; size-diff 69 non-MT / 73 MT, all call-verified codegen)
+4. ~~IME group + doKey + remaining file groups~~ DONE (rounds ime1–45, 05/08)
+5. **opie libs + qpe** (06): pin vendor fork commit in the 401-commit
+   window via libopiecore2 symbol diffs; nm*/recorder/madplayer vendor
+   .so from rootfs as link inputs
+6. libqte-mt: build+validate DONE (mt0/mt1); remaining MT-unique diffs
+   (insertSubstitution +224 etc.) parked with the codegen set
+7. byte-exact libqte+mt (layout, strings, DWARF surgery, mirror paths,
+   cgraph convergence)
 8. document non-reproducible vendor-only apps
