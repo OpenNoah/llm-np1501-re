@@ -758,3 +758,64 @@ gp - 32724 must land inside .got. With gp_o=0x1CD720: vendor table
 0x5d0 size-exact first try; 369=369 insns; 40 balanced 1:1 replace hunks
 (GOT slots / .rodata immediates / reg renames s3<->s4 only); zero call
 diffs; table identical. cmp: sz-diff 112->111, same 1985->1986, v-only 0.
+
+## Round 8: WDI trio — drawButton + metric SIZE-EXACT, drawArea TitleText (@5d975253f)
+
+### drawButton (vendor 0x7f9e8 0x240; was −44) — SIZE-EXACT FIRST TRY
+20-case switch (sltiu-20 + gp-relative table @0x1805f8): OK AND
+ExtraA..ExtraO (16 table entries) share the okImage body; Close/Help/
+Minimize/Maximize each get their own. Fifth IMAGE_METHOD added:
+`IMAGE_METHOD(minimizeImage,MinimizeButton)` (vendor @0x7f85c, between
+drawArea and drawButton; 0x18c size-exact like the others).
+Result 0x240 exact, 141=141 insns, 14 noise hunks, TABLE MATCHES
+(all 20 gp-relative entries; body order Close/Max/OK+Extras/Min/Help).
+Tail = vanilla unchanged: 3-arg drawImage compiles to the 7-param
+overload `drawImage(x,y,img,sx=0,sy=0,sw=-1,sh=-1)` (qt2 has NO 3-arg
+symbol — defaults materialize at the call site); the `li v0,-1` in the
+bnez delay slot feeds BOTH arms (the 0x7fc04 "pressed" path receives
+v0=-1, NOT the state&2 value — delay-slot lesson AGAIN).
+
+### metric (vendor 0x7dda8; dynsym size 0x1d0 NOT 0x2f8!) — SIZE-EXACT
+CAUTION: vendor libqpe is STRIPPED (no .symtab); the dynsym SIZE field
+is authoritative (0x1d0). The static-QString helper cluster @0x7df78
+(f(0,-1)=destruct / f(1,-1)=construct shared_null static, + two tail
+thunks @0x7e060/0x7e080 calling f(0/1,-1)) is a LOCAL function between
+metric and windowData — NOT part of metric's size. (My earlier 0x2f8
+was a range-estimate error — the cmp report never listed metric because
+both sides were already 0x1d0.)
+26-case switch (sltiu-26 + table @0x180590): Extra*Width (11-25) share
+the okImage body; **MinimizeWidth (9) shares the CLOSE image body**
+(vendor quirk — minimizeImage width never wired in). Bodies otherwise
+vanilla (TitleHeight 19/15 on desktop>320, borders 4, CornerGrab 16,
+widths via xxxImage(metric(TitleHeight,wd))->width()). Result 113=113,
+size-exact, 11 noise hunks, same body order.
+
+### drawArea (vendor 0x7f034 0x828; was −936) — now +12 PARKED
+Border + Title verified as PURE VANILLA compilations (same 6 metric
+calls, role 10=Background / 12=Highlight, dark() default 200, QPen
+(QColor,0,SolidLine) = the vanilla `titleLines = titleBrush.color()`
+converting-constructor path, fillRect/setPen/drawLine-loop identical).
+**TitleText is the vendor rewrite — greedy ellipsis truncation:**
+    availW = r.width() - metric(OKWidth) - metric(CloseWidth) - 3;
+    QFontMetrics fm(p->font());            // painter+28 = cfont
+    QString text = wd->caption;            // copy-ctor
+    int len = wd->caption.length();        // = d->len direct, NO null check
+    for (i = 0; i < len; i++) {
+        int w = fm.width(wd->caption.left(i) + "...");   // len=-1 default
+        if (availW < w) { text = wd->caption.left(i-1) + "..."; break; }
+    }                                      // i=0 overflow -> left((uint)-1)
+    p->drawText(r.x()+3, r.y()-th, availW, th, AlignVCenter=32, text);
+    // 9-param drawText, (len=-1,br=0,internal=0) defaults materialized
+Note x = r.x()+3 (NO HelpWidth) and the -3 moved from vanilla's x into
+the width. operator+(QString,const char*) = copy+fromLatin1+operator+=
+temp pattern verified. Result 0x834 (+12): our gcc spills five temp
+addresses ([132]/[136]/[140]/[144]/[148]) where vendor keeps them in
+s-regs; declaration-order tweak (text before fm) made it +20 — reverted;
+PARKED per residuals policy.
+
+### Misc
+- QString::length() (not len()!) = `return d->len;` no null check.
+- QColorGroup roles in this build: Background=10, Highlight=12, Text=6,
+  HighlightedText=13.
+- AlignVCenter = 0x20 = 32.
+- cmp: v-only 0 / l-only 6 / sz-diff 110 / same 1987.
