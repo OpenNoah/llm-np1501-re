@@ -48,6 +48,100 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime38–ime43 (2026-12-11/12) — six EXACT functions + tooling breakthrough
+
+### TOOLING: vendor .MIPS.stubs mystery SOLVED (callcmp2.py)
+All 173 vendor PLT-style stubs are 16 bytes:
+`lw t9,[PLTGOT[0]]; move t7,ra; jalr t9; li t8,<dynsym-index>`.
+PLTGOT[0] is filled at load time by the (Ingenic) loader's index-based
+resolver; the `li t8,N` delay slot carries the .dynsym index. Decode:
+read dynsym[N] name → stub target. OUR build has the identical stub
+structure (174 stubs, same slot) — standard toolchain behavior.
+`/tmp/opencode/callcmp2.py` = vendor-vs-ours call-multiset diff with
+stub resolution; `/tmp/opencode/dynnames.json` + `stubmap.json` cached.
+This vindicated earlier "count-matched" conclusions (e.g. setExtensionType
+operator-new counts) and gives exact call diffs for any function.
+
+### ime38 (qt-2.3.10@df40dd7) — QWSManager::handleMove() calls REMOVED
+Vendor binary has ZERO xrefs to QWSManager::handleMove (no jal, no GOT
+slot) — function still compiled (moc) but both call sites deleted:
+mouseMoveEvent and mouseReleaseEvent no longer call handleMove()
+(dx/dy still stored). Both EXACT (0x26c / 0x164). Touch device:
+manager-level window drag/resize removed.
+
+### ime39 (qt-2.3.10@3a3f85c) — QFrame::drawFrame StyledPanel = vendor loop
+Vendor replaced StyledPanel non-Plain `style().drawPanel(...)` with:
+```cpp
+QColor col( 190, 197, 202 );
+p->setPen( col );
+for ( int i = 0; i < lwidth; i++ )
+    p->drawRect( r.x()+i, r.y()+i, r.right()-i-(r.x()+i)+1,
+                 r.bottom()-i-(r.y()+i)+1 );
+```
+The explicit `right()-i-(x()+i)+1` form (NOT `width()-2*i`) is required:
+gcc 4.1.2 folds 2*i into an sll; vendor has no sll in the loop.
+All other cases stock (verified call-by-call via GOT resolution):
+Box=qDrawShadeRect, Panel=qDrawShadePanel, WinPanel=qDrawWinPanel,
+HL/VL=qDrawShadeLine or pen-swap path, PopupPanel=drawPopupPanel,
+Plain branches shared qDrawPlainRect (2 sites: lwidth + wpwidth=2).
+EXACT: 0x484, 289-insn histogram identical, 19 jalrs.
+
+### ime40 (qt-2.3.10@21ed197) — QPopupMenu release + QGbkCodec ghy merge
+- QPopupMenu::mouseReleaseEvent: vendor drops `&& tryMenuBar(e)` from the
+  item==-1 guard (release outside menu always returns; no menu-bar retry).
+  EXACT: 0x394, 229-insn histogram identical.
+- QGbkCodec::toUnicode np1000-ghy branch: vendor merges range-check fail
+  into the same operator+= site:
+  `result += QValidChar( (code - 0x8140 < 0xc31) ? tbl[...] : 0 );`
+  (7 += sites in vendor vs 8 before). Residual −12: pure regalloc
+  (ours keeps c2<<8 live across the range branch, reuses in lookup;
+  vendor recomputes 64c2/256c2 there — +3 insns vendor). Deferred.
+  NOTE: earlier "i+=2 sunk past branch" scare was misread — the
+  `addiu s0,s0,2` is in the beqz DELAY SLOT (both paths execute it).
+  Delay-slot placement verified via replica compile in /tmp/opencode/replica.
+
+### ime41 (qt-2.3.10@c182fc3) — PAGE_SIZE = 4096 constant
+Vendor compiles THROW_AWAY_UNUSED_PAGES' PAGE_ALIGN with compile-time
+page size: madvise block masks 0xfffff000, NO getpagesize() call
+anywhere in libqte. Ours called getpagesize() per PAGE_ALIGN (+call,
++negu runtime mask). Fix: `#define PAGE_SIZE 4096` in qpixmapcache.cpp.
+QSharedMemoryManagerC1/C2Ev EXACT (0x5a4; ctor 361-insn histogram
+identical, 21 jalrs), internal_free EXACT (0x6e0). qpixmapcache.o
+fully clean. (This also retro-explains the internal_free "+56 codegen"
+park — it was the getpagesize call+mask.)
+
+### ime42 (qt-2.3.10@6d79b40) — fillQueue Focus-case vendor changes
+QWSDisplayData::fillQueue (qapplication_qws.cpp), QWSEvent::Focus case:
+1. removeRef guard drops `|| ofe->simpleData.get_focus == TRUE` —
+   vendor removes queued focus events only when window == focusWin.
+2. `queue.prepend(e)` → `queue.append(e)` (prepend = inline
+   insertAt(0,..); vendor calls QGList::append directly).
+EXACT and instruction-identical: 0x874, all 541 insns match
+mnemonic+operand (only gp prologue + branch targets differ), 42 jalrs.
+
+### ime43 (qt-2.3.10@974e2f1) — paintFocus pen + qcopReceive by-value
+- QTable::paintFocus: vendor pen color = `colorGroup().foreground()`,
+  NOT global `black`: `p->setPen( QPen( colorGroup().foreground(), 1 ) );`
+  EXACT: 0x27c, 14 jalrs.
+- QLineEdit/QMultiLineEdit::qcopReceive: vendor has ONE QGArray copy
+  ctor (by-value QDataStream param built directly from `data`):
+  `QDataStream ds( data, IO_ReadOnly );` (our `QByteArray arr(data);`
+  made two copies). Both call-exact (8 jalrs). Residual −44: vendor gcc
+  kept dead always-taken m-recheck paths (negu on string addresses);
+  ours merges the two `m &&` checks. Semantics identical.
+
+### Status after ime43: size-diff 70, same-size 13557 (v-only/l-only 99/99).
+
+### Parked as codegen/layout (calls verified matching via callcmp2 where noted)
+- setExtensionType +156 (qmime): calls now MATCH (rebalance 2-vs-1 site
+  duplication + operator< 8-vs-7 + block-order shuffle; single rebalance
+  call in qmap.h source; layout residual).
+- paintCell +136, balance +104, sendMouseEvent +64 (V=8 L=10 tail-merge),
+  readDirEntries +36, setMainWidget +36, sendMaxWindowRectEvents +32
+  (ime28 cgraph regression — converge in byte-exact phase),
+  validateAndSet +12 (repaintArea tail-duplicated 2-vs-1 + block shuffle),
+  QGVector::sort +20, toUnicode −12, qcopReceive −44×2.
+
 ## RECONSTRUCTED round ime37 (2026-12-11) — drawPopupMenuItem iconset
 - QWindowsStyle::drawPopupMenuItem: vendor iconset block = ternary
   copy-init with Small + explicit mode:
