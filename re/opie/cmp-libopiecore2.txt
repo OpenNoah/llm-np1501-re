@@ -1,52 +1,18 @@
-libopiecore2.so.1.9.3: vendor-only 9 local-only 0 size-diff 36 same-size 794
+libopiecore2.so.1.9.3: vendor-only 0 local-only 0 size-diff 11 same-size 828
 
 == size-diff (ours-vendor, top 80):
-    +1864 _ZN4Opie4Core7ODevice4instEv  | Opie::Core::ODevice::inst()
-     +368 _ZN4Opie4Core8Internal12GenuineIntel14playAlarmSoundEv  | Opie::Core::Internal::GenuineIntel::playAlarmSound()
-     -272 _ZN4Opie4Core8Internal12GenuineIntel20setDisplayBrightnessEi  | Opie::Core::Internal::GenuineIntel::setDisplayBrightness(int)
-     +112 genuineintel_buttons  | genuineintel_buttons
-      -96 _ZN4Opie4Core13ODeviceButtonD0Ev  | Opie::Core::ODeviceButton::~ODeviceButton()
-      -96 _ZN4Opie4Core13ODeviceButtonD2Ev  | Opie::Core::ODeviceButton::~ODeviceButton()
-      -96 _ZN4Opie4Core13ODeviceButtonD1Ev  | Opie::Core::ODeviceButton::~ODeviceButton()
-      +56 _ZNK4Opie4Core7ODevice27displayBrightnessResolutionEv  | Opie::Core::ODevice::displayBrightnessResolution() const
-      +56 _ZNK4Opie4Core7ODevice25displayContrastResolutionEv  | Opie::Core::ODevice::displayContrastResolution() const
-      +56 _ZN4Opie4Core7ODevice18setDisplayContrastEi  | Opie::Core::ODevice::setDisplayContrast(int)
-      +56 _ZN4Opie4Core7ODevice16setDisplayStatusEb  | Opie::Core::ODevice::setDisplayStatus(bool)
-      +56 _ZN4Opie4Core7ODevice20setDisplayBrightnessEi  | Opie::Core::ODevice::setDisplayBrightness(int)
-      -48 _ZN4Opie4Core8Internal6Zaurus11initButtonsEv  | Opie::Core::Internal::Zaurus::initButtons()
-      -48 _ZN4Opie4Core8Internal6SIMpad11initButtonsEv  | Opie::Core::Internal::SIMpad::initButtons()
-      -48 _ZN4Opie4Core8Internal12GenuineIntel11initButtonsEv  | Opie::Core::Internal::GenuineIntel::initButtons()
-      -48 _ZN4Opie4Core7ODevice15remapHeldActionEiRKNS0_12OQCopMessageE  | Opie::Core::ODevice::remapHeldAction(int, Opie::Core::OQCopMessage const&)
-      -48 _ZN4Opie4Core7ODevice19reloadButtonMappingEv  | Opie::Core::ODevice::reloadButtonMapping()
-      -48 _ZN4Opie4Core8Internal6Beagle11initButtonsEv  | Opie::Core::Internal::Beagle::initButtons()
-      -48 _ZN4Opie4Core8Internal4iPAQ11initButtonsEv  | Opie::Core::Internal::iPAQ::initButtons()
-      -48 _ZN4Opie4Core8Internal7Jornada11initButtonsEv  | Opie::Core::Internal::Jornada::initButtons()
-      -48 _ZN4Opie4Core7ODevice11initButtonsEv  | Opie::Core::ODevice::initButtons()
-      -48 _ZN4Opie4Core8Internal4Yopy11initButtonsEv  | Opie::Core::Internal::Yopy::initButtons()
-      -48 _ZN4Opie4Core7ODevice18remapPressedActionEiRKNS0_12OQCopMessageE  | Opie::Core::ODevice::remapPressedAction(int, Opie::Core::OQCopMessage const&)
-      +28 _ZN4Opie4Core7ODeviceC2Ev  | Opie::Core::ODevice::ODevice()
       +28 _ZN4Opie4Core7ODeviceC1Ev  | Opie::Core::ODevice::ODevice()
+      +28 _ZN4Opie4Core7ODeviceC2Ev  | Opie::Core::ODevice::ODevice()
       +20 _ZN4Opie4Core15OGlobalSettings9debugModeEv  | Opie::Core::OGlobalSettings::debugMode()
-      +16 _ZN4Opie4Core17OKeyFilterPrivateC2Ev  | Opie::Core::OKeyFilterPrivate::OKeyFilterPrivate()
-      -12 _ZN4Opie4Core8Internal12DebugBackend5debugEtjRK7QString  | Opie::Core::Internal::DebugBackend::debug(unsigned short, unsigned int, QString const&)
-       +8 _ZN4Opie4Core8OProcessD0Ev  | Opie::Core::OProcess::~OProcess()
-       -8 _ZN4QMapI7QString11QStringListEixERKS0_  | QMap<QString, QStringList>::operator[](QString const&)
+       +8 _ZN4Opie4Core10XMLElement4saveER11QTextStreamj  | Opie::Core::XMLElement::save(QTextStream&, unsigned int)
        +8 _ZN11QMapPrivateI7QString11QStringListE5clearEP8QMapNodeIS0_S1_E  | QMapPrivate<QString, QStringList>::clear(QMapNode<QString, QStringList>*)
        +8 _ZN4Opie4Core8OProcessD2Ev  | Opie::Core::OProcess::~OProcess()
-       +8 _ZN4Opie4Core17OKeyConfigManagerD1Ev  | Opie::Core::OKeyConfigManager::~OKeyConfigManager()
-       +8 _ZN4Opie4Core10XMLElement4saveER11QTextStreamj  | Opie::Core::XMLElement::save(QTextStream&, unsigned int)
-       -4 _ZTVN4Opie4Core8Internal12GenuineIntelE  | vtable for Opie::Core::Internal::GenuineIntel
+       -8 _ZN4QMapI7QString11QStringListEixERKS0_  | QMap<QString, QStringList>::operator[](QString const&)
+       +8 _ZN4Opie4Core8OProcessD0Ev  | Opie::Core::OProcess::~OProcess()
        +4 _ZN4Opie4Core17OKeyConfigManager14clearKeyConfigEv  | Opie::Core::OKeyConfigManager::clearKeyConfig()
+       +4 _ZN4Opie4Core14OPluginManagerD1Ev  | Opie::Core::OPluginManager::~OPluginManager()
+       +4 _ZN4Opie4Core8Internal12DebugBackend5debugEtjRK7QString  | Opie::Core::Internal::DebugBackend::debug(unsigned short, unsigned int, QString const&)
 
 == vendor-only:
-  _ZN4Opie4Core12OQCopMessageD1Ev  | Opie::Core::OQCopMessage::~OQCopMessage()
-  _ZN4Opie4Core12OQCopMessageD2Ev  | Opie::Core::OQCopMessage::~OQCopMessage()
-  _ZN4Opie4Core13odNp1000DebugEbi  | Opie::Core::odNp1000Debug(bool, int)
-  _ZN4Opie4Core13odNp1000DebugEi  | Opie::Core::odNp1000Debug(int)
-  _ZN4Opie4Core8Internal12GenuineIntel12playKeySoundEv  | Opie::Core::Internal::GenuineIntel::playKeySound()
-  _ZN4Opie4Core8Internal12GenuineIntel14playTouchSoundEv  | Opie::Core::Internal::GenuineIntel::playTouchSound()
-  _ZN4Opie4Core8Internal12GenuineIntel17setNp1000ContrastEi  | Opie::Core::Internal::GenuineIntel::setNp1000Contrast(int)
-  _ZN4Opie4Core8Internal12GenuineIntel19setNp1000BrightnessEi  | Opie::Core::Internal::GenuineIntel::setNp1000Brightness(int)
-  _ZN4Opie4Core8Internal12GenuineIntel6buzzerEi  | Opie::Core::Internal::GenuineIntel::buzzer(int)
 
 == local-only:

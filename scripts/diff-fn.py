@@ -37,6 +37,15 @@ def syms(f):
                 d[p[3]] = (int(p[0], 16), int(p[1], 16))
             except ValueError:
                 pass
+    if not d:  # stripped vendor lib -> dynsym
+        out = subprocess.run([O+'nm', '-D', '-S', '--defined-only', f], capture_output=True, text=True).stdout
+        for line in out.splitlines():
+            p = line.split()
+            if len(p) >= 4:
+                try:
+                    d[p[3]] = (int(p[0], 16), int(p[1], 16))
+                except ValueError:
+                    pass
     return d
 
 def addrmap(f):
@@ -49,6 +58,15 @@ def addrmap(f):
                 d[int(p[0], 16)] = p[3]
             except ValueError:
                 pass
+    if not d:  # stripped vendor lib -> dynsym
+        out = subprocess.run([O+'nm', '-D', '-S', f], capture_output=True, text=True).stdout
+        for line in out.splitlines():
+            p = line.split(None, 3)
+            if len(p) >= 4 and re.match(r'^[0-9a-f]+$', p[0]):
+                try:
+                    d[int(p[0], 16)] = p[3]
+                except ValueError:
+                    pass
     return d
 
 def disasm(f, addr, size):

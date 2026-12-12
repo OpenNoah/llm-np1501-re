@@ -183,3 +183,71 @@ TOTAL 186/90/174/5279. File Δ mostly un-stripped symtab/debug (vendor stripped)
    rootfs; diff vs vendor bin/qpe.
 2. Per-lib RE of the sz-diffs (Ghidra + build-diff loop, libqte methodology).
 3. Byte-exact phase: strip, rpath fakes (/home/log/gui/...), DWARF surgery.
+
+---
+
+## Opie RE round 1 — opiecore2 vendor mods (2026-12-12)
+
+### Tooling added
+- scripts/opdis.py — annotated disasm for stripped vendor opie libs
+  (GOT load → stub dynsym name / REL32 symbol / value+.rodata string;
+  gp = lui/addiu base + func-addr t9 convention).
+- scripts/opie-compare.py — dynsym-based vendor-vs-ours compare (vendor
+  libs are stripped; compare-symbols.py's symtab approach doesn't work).
+  Reports → re/opie/cmp-<lib>.txt.
+- scripts/diff-fn.py — patched: nm -S fallback to nm -D -S (stripped).
+- Replica-compile technique (libqte-era) used to pin return types and
+  QString temp shapes (int-vs-bool, '= ""' vs default+assign).
+
+### Vendor source mods recovered (opie-vendor @fd47dfe1a)
+1. OQCopMessage::~OQCopMessage() { delete d; } — upstream ab195b99a
+   (2009 leak fix) present in the 2005 fork. Resolved the uniform −48
+   group (initButtons ×7, remapHeld/Pressed, reloadButtonMapping =
+   2 dtor-call sites × 24 B) + ODeviceButton dtors + D1/D2 exact.
+   The dtor's vptr-reset stores (QByteArray vtable base) = gcc 4.1.2
+   polymorphic-member-destruction idiom.
+2. ODevice::inst() — /proc/cpuinfo detection GUTTED (2200→336 B):
+   unconditional new Internal::GenuineIntel() + init(""). QString temp =
+   default-ctor + `cpu_info = ""` two-step (replica-verified vs `= ""`).
+   EXACT.
+3. ODevice base virtuals ×5 — "please override me" qDebug stripped.
+4. GenuineIntel = NP1000 device class (upstream e735b776d 2005-01-04
+   "pure INTEL based CPU" class repurposed):
+   - virtual buzzer(int) EMPTY (vtable slot 38, vtable +4 B)
+   - playAlarm/Key/TouchSound = buzzer(7/6/5) vtable wrappers
+     (playAlarmSound 392→24 B)
+   - setDisplayBrightness: clamp 0-100 → open /dev/fb →
+     b ? ioctl(0x4689,b)+ioctl(0x4688,b) : ioctl(0x468A,0) → ret==0
+   - setNp1000Brightness/setNp1000Contrast NEW int-return (replica:
+     tail-close shape, NOT bool): clamp 0-255 → /dev/fb → 0x468C/0x468B.
+     CALLED from vendor qpe (ServerApplication::reloadNp1000_light +
+     np1000_init_mount_usb_mmc — qpe-phase targets).
+   - genuineintel_buttons: 2 NP1000 keys (0x1033 "Mail Button" →
+     qcop QPE/Application/dc raise(); 0x1055 "FastPlay Button" →
+     QPE/Application/qpe raise()); upstream iPAQ F1-F6 gone.
+   - fb ioctls 0x4688-0x468C = vendor-kernel-private (only libopiecore2
+     uses them in the whole firmware; no header defines them; scan of all
+     vendor binaries for the immediates = 5 hits, all in these fns).
+5. odNp1000Debug(int)/(bool,int) NEW (odebug) — by-value
+   odbgstream("NP1000DebugInfo: ", area, 1, true) / (0,0,false). The
+   "a0 as this + return a0" codegen = sret hidden pointer (return by
+   value). Declared+macro'd per xLab odebug.h ("Add by Jimmy / modify by
+   xiangxing @070308" — NP1000-era vendor work; upstream never had it).
+
+### opiecore2 status: v-only 0 / l-only 0 / sz-diff 11 / same 828
+All 11 = codegen park: ODeviceC1/C2 +28 (regalloc s5/s6), debugMode +20,
+OProcess D0/D2 +8 (block layout), XMLElement +8, QMap[] −8, QMap clear
++8, DebugBackend +4, clearKeyConfig +4, OPluginManager D1 +4 (slot noise).
+GenuineIntel cluster + inst() + odNp1000Debug + dtor group ALL size-EXACT.
+
+### Next targets
+- libqpe (153 v-only: NMQ* noahmobile classes + Np1000_getDiskSize +
+  getNp1000BattryPower + StorageInfo::fileSystemOf_disk; 66 l-only:
+  FindDialog/FindWidget REMOVED by vendor; 113 sz-diffs) + FindDialog
+  removal + OFileSelector/OPEManager/qwsEventFilter big diffs.
+- opieui2: OFileSelector ctor +448, OFileViewFileListView ctor +172,
+  uid-artifact v/l-only. opiemm2: rotate_into_data −28 (park? RE?).
+- opiepim2: 22/22/16. bin/qpe: NMQ* + RunningAppBar divergence
+  (taskChanged — not in any upstream branch) + reloadNp1000_light +
+  np1000_init_mount_usb_mmc + LIBS (no opieui2/opiesecurity/qrsync;
+  + nm/nmdesktopbase/nmturnon/recorder/madplayer/freetype/pthread).
