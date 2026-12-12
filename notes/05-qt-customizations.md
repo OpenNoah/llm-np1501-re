@@ -48,6 +48,55 @@ qwsdecoration_qws.h.rej) = evidence of further vendor deltas — INSPECT.
   kbdFD statics, Tty VT_PROCESS setup) was ALREADY in tree = matches vendor
   exactly (0x1ec).
 
+## RECONSTRUCTED round ime44/ime45 (2026-12-12) — FT_Bitmap_Size + paintCell arrow
+
+### ime44 (qt-2.3.10@35bdc51) — freetype.h FT_Bitmap_Size completed
+Tree's bundled freetype.h had the truncated 4-byte struct
+`{FT_Short height; FT_Short width;}`. Real freetype 2.x (device runs
+libfreetype.so.6.3.16 = 2.3.5): `{height, width, FT_Pos size,
+FT_Pos x_ppem, FT_Pos y_ppem}` = 16 bytes. Evidence: vendor
+QFontFactoryFT::get() scans available_sizes[] with stride 16
+(addiu a3,a3,16 / sll v0,t4,0x4), width@+2/height@+0 — same field
+offsets, 16-byte stride. RUNTIME-CRITICAL fix (our stride-4 scan would
+read garbage strikes on device). No size change; get() −24 residual =
+regalloc (frame 56-vs-48). FT_FaceRec/FT_SizeRec/etc. verified
+consistent (render/load/get offsets all match vendor).
+
+### ime45 (qt-2.3.10@852947c) — paintCell word-wrap arrow REMOVED
+Vendor QMultiLineEdit::paintCell has NO arrow drawPixmap:
+  if ( !r->newline && BREAK_WITHIN_WORDS )
+      p.drawPixmap( x + wrow - d->lr_marg - d->marg_extra, yPos, d->arrow );
+deleted (vendor function: no [d+44] wrappolicy check, no [r+8] newline
+load, no d->arrow blit). yPos is constant 0 in paintCell (never
+modified) — explains y=0 in compiled drawText/arrow on both sides.
+paintCell EXACT: 0xe38, 910-insn histogram identical, 73 jalrs.
+Note: local static calls (tabStopDist) use GOT16+LO16 (`lw t9,slot;
+addiu t9,t9,off; jalr`) in BOTH binaries — callcmp2 must count these
+(V side showed them as "0x370000"/"0x160000"/"0x360000" raw bases).
+
+### Batch verification: all remaining 69 SIZE-D functions call-verified
+callcmp2 (with GOT16+LO16 awareness) + jalrscan2 show ZERO semantic
+call deltas in the remainder. Parked as codegen/layout (identical
+calls, histograms equal or shuffle-only):
+- setExtensionType +156 (rebalance 2v1 + operator< 8v7 site dup + shuffle)
+- balance +104, sendMouseEvent +64 (screenSaverWake dup 3v2),
+  readDirEntries +36, setMainWidget +36, sendMaxWindowRectEvents +32
+  (inlined QGList::copy regalloc), QMap<int,QWSClient*>[] +28,
+  readMouseData +24, fillRect<16/24,0> +20 (cgraph family),
+  QGVector::sort +20, qt_fb_bitmapToRegion +20 (XUnionRectWithRegion
+  GOT16 local calls ×3 both sides), imComposeEvent −20,
+  squeeze +16 (bare-count equal), QXmlNamespaceSupport dtors +16×2 and
+  ~QMimeSourceFactoryData +8 (vendor tail-calls one operator delete:
+  TAIL:_ZdlPv vs jalr), layoutItems −16, insertItem +16,
+  slotCursorPosChange +16/+8, parse +8, sendKeyEventUnfiltered +8,
+  render +8, validateAndSet +12 (repaintArea tail-dup),
+  toUnicode −12, qcopReceive −44/−40 (vendor dead negu recheck paths).
+
+### Status after ime45: size-diff 69, same-size 13558 (v-only/l-only 99/99).
+Remaining diffs are gcc scheduling/layout coin-flips — deferred to the
+byte-exact convergence phase. Next: libqte-mt (device has
+/mnt/ProgFS/qt-2.3.10/lib/libqte-mt.so.2.3.10) + opie phase.
+
 ## RECONSTRUCTED round ime38–ime43 (2026-12-11/12) — six EXACT functions + tooling breakthrough
 
 ### TOOLING: vendor .MIPS.stubs mystery SOLVED (callcmp2.py)
