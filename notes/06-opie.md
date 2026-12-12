@@ -322,3 +322,100 @@ qmake (PATH) → Qt6 include paths + Qt6-style .moc. Fix: rm Makefile/.moc/
 - libqpe 153/5/113/1831 — Find* done; NMQ*/Global::NP1000/decoration = RE pending
 - opieui2/opiemm2/opiepim2/opiesecurity2 ✓ vanilla (codegen/uid parked)
 - bin/qpe not yet built (needs NMQ* + vendor nm*/recorder/madplayer .so link inputs)
+
+---
+
+## Opie RE round 3 — noahmobile NMQ* classes reconstructed (2026-12-12)
+
+### Evidence chain
+- xLab headers (np1501/vendor-arch/xlab/usr/lib/opie-1.2.0/include/noahmobile/)
+  gave the API skeleton (2007 NP1500 generation); vendor np1501 binaries are
+  ground truth where they differ.
+- Vtable RE via .data.rel.ro + R_MIPS_REL32 (vtables statically pre-filled,
+  no RTTI typeinfo; typeinfo slots zero):
+  * NMTitleButtonsInterface vtable 0x28 = [off2top][ti][D1][D0][GetButtonImageSrc]
+    [GetButtonImage][ButtonClicked][GetButtonWidth][GetButtonIntervalWidth][GetButtonTip]
+    — declaration order matches xLab exactly; drawButton NOT virtual.
+  * NMCustomTiltebar (QWidget-only!) vtable adds [drawButton][pure][pure]
+    (2x __cxa_pure_virtual = GetButtonImageSrc/ButtonClicked pure per xLab).
+  * NMQ* MI thunks _ZThn36_/_ZThn156_/_ZThn168_/_ZThn184_ = second base at
+    sizeof(QWidget/QMainWindow/QDialog/QMessageBox) = 156/160/168/184 —
+    confirmed via offsetof tests (mipsel-g++ -S + li v0,const trick):
+    sizeof QWidget=156 QDialog=168 QMainWindow=160 QMessageBox=184,
+    QObject=36, QPaintDevice=12 (QWidget : QObject, QPaintDevice).
+  * QCache<QImage> vtable = [count][clear][D1][D0][newItem][deleteItem] —
+    QCollection virtual order confirmed (qcollection.h); QCache::deleteItem
+    (Item=void*) mangles exactly as vendor's — UNMODIFIED Qt 2.3.10 qcache.h.
+- Layout: NMTBI = {vptr@0, QCache<QImage> imagCache@4 (32B: QGCache->QCollection
+  {vptr,del_item}), dwCustomButtons@36, bHasTitle@40, isTaskBarVisible@41}.
+  isTaskBarVisible IN NMTBI (not NMQ*-private as xLab): NMQ* ctors write
+  base2+41 (197/201/209/225) — xLab's placement would be base2+44 (NP1500
+  layout delta; np1501 vendor moved the member).
+- QPalData = {QShared(4), normal(8), disabled(8), active@20, ser_no, inactive}
+  — QColorGroup = {QBrush* br, QColorGroupPrivate* d} (8B); palette.active()
+  inlines to data+20. QColorGroup::ColorRole: HighlightedText=13, Foreground=0.
+- QColor = {pix@0, rgbVal@4}; RGB_INVALID=0x40000000; QColor() inline init
+  {0, 0x40000000}; rgb() inline.
+- QImageData (QImage::data, PRIVATE in qimage.h — vendor used access hack):
+  ref@0 w@4 h@8 d@12 ncols@16 nbytes@20 bitordr@24 ctbl@28 bits@32.
+  QImage = 4 bytes (single data ptr) — new QImage(img) = new(4)+copy ctor.
+- QString() inline = d(shared_null ? shared_null : makeSharedNull()) — the
+  vendor's zeroed shared_null GOT slots (0 in file, NO relocs) = their linker
+  failed cross-lib data refs; harmless (address-0 reads flash garbage,
+  deleteSelf on null-data = no-op via huge ref). GetButtonImageSrc default
+  (QString::null copy from zero slot) = dead code (would corrupt [0]).
+
+### Toolchain findings (vendor Ingenic gcc)
+- Stack args at caller sp+16 (first 16 bytes reserved) — explains every
+  "+16 frame" mystery (NMTBI::drawButton args at 152(sp) not 136(sp)).
+- gp = lui+addiu+func_addr per-function anchor, gp_final CONSTANT per region
+  (libqpe 0x1d4730, libqte 0x540660-ish); each function's lui/addiu compensates.
+- Far .rodata/.bss refs via pre-filled anchor GOT slots (0x50000/0x60000/
+  0x70000/0x160000/0x180000/0x1d0000) + addiu signed offset.
+- Cross-lib calls = .MIPS.stubs (lw t9,[PLTGOT0]; move t7,ra; jalr t9; li t8,idx).
+- Vtables in .data.rel.ro with R_MIPS_REL32 (internal addrs + load bias).
+- OUR toolchain: direct lw-t9-got-slot calls (slot+reloc), same anchor scheme
+  for far data, same stub sections. Sizes match well.
+
+### Function REs (all committed @2022e95c2 + config follow-up)
+- NMTBI::drawButton (vendor 0x778, ours 0x750, −40 parked): col =
+  palette.active().color(Active?HighlightedText:Foreground); th = wdi->metric
+  (TitleHeight,wd); img = GetButtonImage(b,state); if img.data->bits: draw
+  centered (dx = x+(w−QMIN(iw,w))/2 — QMIN proven by (w−w)/2 fallthrough +
+  single-load); else key="%1-%2-%3-%4-%5".arg((long)b).arg((long)th).arg(col.name())
+  .arg(state&1?"1":"0").arg(GetButtonImageSrc); imagCache.find/insert(new
+  QImage(src),cost1,prio0); draw if bits.
+- NMCT::drawButton (0x76c SIZE-EXACT after restructure): pressed=(state&1)&&
+  (state&2); key="%1-%2-%3-%4" +pressed digit; miss: src=GetButtonImageSrc
+  (vtable [vptr+404]), img=QImage(src), alpha loop: hasAlpha=(ctbl[i]&0xff000000)
+  xor pressed → ctbl[i]=col.rgb()|0xff000000 or 0; ci=new QImage(img); draw:
+  smoothScale(QMIN(w,cw),QMIN(h,ch)) + centered. FIRST ATTEMPT +744 (two-arm
+  source with double assignment); single-chain restructure = EXACT.
+- NMQ* ctors: base(parent,name,f|WStyle_ContextHelp=0x4000) + isTaskBarVisible
+  = hasTaskBar. NMQMessageBox simple ctor: NO ContextHelp (QMessageBox(parent,
+  name) plain). event() = tail-call QWidget::event (vendor slot zeroed — dead
+  code family). NMQDialog::exec(bool) [vendor addition]: b?sysShow():show();
+  !in_loop->{in_loop=TRUE;qApp->enter_loop()}; return result() — mirrors
+  libqte QDialog::exec() (CHECK_STATE qWarning "modeless dialog makes no
+  sense" confirmed in vendor libqte @ non-modal path — our Qt phase already
+  reproduces it).
+- Access hacks: #define private public TUs (nmqdialog.cpp: in_loop;
+  nmtitlebuttonsinterface.cpp/nmcustomtitlebar.cpp: QImage::data) — layout
+  unchanged.
+- Const-correctness: GetButtonTip NON-const (mangled); drawButton const +
+  QCache::insert non-const → const_cast in vendor code.
+- ConfigPrivate() ctor: vendor W 0x6c; our inline was discarded by gcc →
+  out-of-line = size-EXACT 0x6c (C2 alias extra — byte-phase cleanup).
+- LED trio OpenLEDLight_Cycle(int)/OpenLEDLight_One(int)/CloseLEDLight() =
+  EMPTY 8-byte void stubs (jr ra; nop).
+
+### Status
+libqpe: v-only 36 / l-only 7 / sz-diff 109 / same 1952.
+Remaining v-only: Global:: NP1000 ×20 (incl. empty LED trio),
+Np1000_getDiskSize, getNp1000BattryPower (/dev/jz-pw DECODED: open→ioctl 2/3→
+5-strike debounce on ioctl3==1, *power, return ioctl2 out; fd<0: power=1,
+return 4200), StorageInfo::fileSystemOf_disk, QPEDecoration::buttonRect/
+paintWindowIcon(0x8=empty!)/np1000PaintButton(106-case switch btn-11 +
+QObject::inherits ×3), QPEApplication::inputMethods/setInputMethods/exappDir,
+AppLnk orgType/originalPixmap/setOrgType, AppLnkSet::typeOriginalPixmap,
+MimeType::apps2FolderName.
