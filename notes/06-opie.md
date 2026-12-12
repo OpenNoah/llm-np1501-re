@@ -1669,3 +1669,27 @@ Vendor findPixmap = vanilla + two additions:
 ### Source written (resource.cpp, this round)
 findPixmap: .bmp inserted + exappDir fallback block (png/bmp/xpm only).
 Build+diff in progress.
+
+## Round 20: QPEDecoration::paint (−1620) — PARKED (complex multi-session rewrite)
+
+### Vendor decode so far (libqpe @0x81a74, 716 insns vs ours 313)
+Member fn: a0=this(s3), a1=painter(s6), a2=widget(s4). Vendor paint():
+1. QPalette() default ctor @81ab8 ([440]=sp+140 pal).
+2. np1000_titleButtons(widget) @0x7c6a0 (call via 0x80000-14688 @81b88)
+   → nm; if nm!=0: s1 = NMTBI method @0x13e248(nm) (81b9c) else s1=0.
+3. [424] = height: global@[0x1D0000-1900]->vtable[5]() (81b4c-81b78).
+4. path = qpeDir()@0x8d068 + "pics/np1000/system/title/title_bar_bg.png"
+   (@0x180400); QImage img(path, 0) @81c64 (format=NULL).
+5. QPixmap pm() @81d0c; pm.convertFromImage(img.smoothScale(320,[424]), 0)
+   @81d28/81d48; QImage dtor.
+6. QPainter painter2(&pm) @81d78 (s2=sp+160) — draw INTO pixmap.
+7. switch(s1): 81dac-81e48 chain (slti s1,2..15) — this->vtable[18]
+   (painter2, widget, code) with codes 101/102/16/11 (NMTBI strip buttons
+   pre-rendered into pixmap).
+8. painter2.end() @81e98; painter.drawPixmap(0, -[424], pm, -1,-1,0,0,0,0)
+   @81eb0 (blit pre-rendered pixmap as title-bar bg).
+9. "noah" string @0x18042C used later (820d4 fromLatin1).
+10. =0x7e0a0 local fn called TWICE (81b0c + later).
+NOT yet mapped: exact vanilla-tail interleave, vtable[18] identity,
+=0x7e0a0, the s1 switch case bodies (823b4-8253c), "noah" usage, the
+windowData-twice structure. Full decode session needed — PARKED.
