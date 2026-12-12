@@ -954,3 +954,62 @@ QRegion() default-ctor to sret; switch(type) sltiu-117 + table @0x1809B8.
 
 cmp after round 10: v-only 0 / l-only 6 / sz-diff 110 / same 1987.
 Next: help (−800), helpPath (−328), windowData (+112).
+
+## Round 11: windowData SIZE-EXACT (@ea9522160) + helpPath investigation (parked)
+
+### windowData (+112 → 0x198 SIZE-EXACT)
+The vendor REMOVED the whatsThis caption branch: `wd.caption = w->caption()`
+unconditionally (QString sret + operator= + temp cleanup) — no
+whatsThisWidget() compare, no tr("What's this..."). Rest vanilla:
+QApplication::palette() is STATIC with default arg 0 (`static QPalette
+palette( const QWidget* = 0 )` — a0=sret, a1=NULL, both builds identical);
+isMaximized() a real call; testWFlags(WStyle_Dialog=0x2000) +
+activeWidget() (qm->active.d->o via [qm+40]->[+40]) inlined into flags
+(Maximized=0x01, Dialog=0x02, Active=0x04); reserved=1. 99=99 insns,
+7 noise hunks. cmp: sz-diff 110→109, same 1987→1988.
+NOTE: mangled name is 10windowData (not 11) — 'windowData' is 10 chars.
+
+### helpPath (−328) — PARKED, decode incomplete
+Vendor (@0x474d8, 0x19a8) vs ours (@0x47418, 0x1860):
+- Vendor calls QPEApplication::exappDir() early (temp @sp+68 → [96]);
+  qpeDir temp → [92]; [100] = a loop temp (@sp+76).
+- ONE exappDir use: @0x47c08: temp@40 = operator+(exappDir[96], "/help/"
+  @0x15d7f8); [88] = copy; [88] += [100]; then operator+([88],
+  str@0x15d7ec) → appended to path (QValueList append inline). So ONE
+  extra entry: exappDir + "/help/" + [100] + str(0x15d7ec).
+- str@0x15d7ec = "ion " — ANOTHER mid-string corruption (neighbors
+  0x15d7d8 = "t start the application ", 0x15d7f8 = "/help/") — the
+  intended suffix is probably "/html" but NOT recoverable with certainty
+  → parked (needs the vendor's original string table or more context).
+- operator+(QString,const char*) = _ZN7QStringpLE... weak symbol W in
+  libqpe @0x49780 (vendor) — called 8× in vendor helpPath.
+
+### LINK ANOMALY (convergence-phase material!)
+Our helpPath's qpeDir call slot is ZERO (jalr→0 latent crash if help()
+runs): helpPath gp (prologue: 0x190000-30680+0x47418) = 0x1CFC20; its
+qpeDir slot = gp-23516 = 0x1CA044 = 0x0 (no reloc). But the FILLED
+qpeDir slot (0x8bd68) sits at 0x1CA064 — consistent with gp=0x1CFC40
+(t9 = 0x47438 = helpPath+0x20!). The new(12) slot reads correctly with
+gp=0x1CFC20 (0x1C8B58 = 0x123028 stub) — so the linker placed THIS
+function's slots 0x20 off (or dropped this reference). VENDOR is
+consistent: gp=0x1D4730 (0x190000-11688+0x474d8), qpeDir slot
+gp-23504 = 0x1CEB54 = 0x8d068 filled ✓. Our .got: 642 zero slots of
+3083 (vendor: 650) — same pattern class, but ours includes CALL slots
+at least for helpPath. gp values differ per function in OUR build
+(region 0x1CFCC0 slot-verified; helpPath 0x1CFC20; old-build drawButton
+0x1CD720) vs vendor's CONSTANT 0x1D4730 everywhere — investigate the
+link (ld flags/version, -mabicalls handling) before byte-exact phase:
+gp-relative immediates will differ library-wide otherwise. (Shape diffs
+never showed this: diff-fn normalizes gp operands.)
+
+### Session state
+opie-vendor: getDiskSize+helper (803870d2c parent chain), paintButton
+(4da1c5ece), WDI trio (5d975253f), region (803870d2c), windowData
+(ea9522160). np1501 notes: 809c9cd, 29851ac, 537828f, fcfdfbb + this.
+cmp: v-only 0 / l-only 6 / sz-diff 109 / same 1988.
+Remaining big vendor rewrites (backlog): qwsEventFilter −8804,
+StorageInfo::update +3064, Resource::findPixmap −2280, hasSd −1788,
+QPEDecoration::paint −1620, AppLnkPrivate ctor −1596, eventFilter
+−1444, Config::setGroup +1120, help −800, getStatus −796, parse −792,
+AppLnk ctor +660, QMapPrivate::clear −616, ... + helpPath −328 (parked
+above), region residual −1320 (parked: GIW DCE + zeroing loop + layout).
