@@ -26,7 +26,8 @@ libopiepim2.so.1.8.6 in rootfs QtPalmtop/lib):
   string in vendor qpe ✓) ⇒ vendor build dir "opie-1.2.0" ✓ all consistent.
 - libs have NO SONAME (version in filename only); libopiecore2 NEEDED:
   libqpe.so.1, libqte.so.2, libstdc++, libm, libgcc_s, libc.
-- Exact fork commit TBD in opie phase via vendor-lib symbol diffs.
+- Exact fork commit: RESOLVED → window pinned [589bf9e74, 73ee07a3d)
+  (see "Opie phase BEGUN" below; worktree @589bf9e74+fixes).
 - Build date 2010-11-02 (rootfs mtimes) — vendor carried a 2005-era fork
   for 5 years (typical embedded practice).
 
@@ -820,7 +821,7 @@ PARKED per residuals policy.
 - AlignVCenter = 0x20 = 32.
 - cmp: v-only 0 / l-only 6 / sz-diff 110 / same 1987.
 
-## Round 9 (in progress): region() decode — the DELAY-SLOT CAPTURE insight
+## Round 9: region() decode — the DELAY-SLOT CAPTURE insight
 
 ### s0 mystery SOLVED
 Vendor region() prologue: `jalr helper(w)` @846a8, then updateActive setup,
