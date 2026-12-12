@@ -1313,3 +1313,118 @@ findPixmap −2280, paint −1620 (vendor rewrite: +570-insn late block with
 QPainter/QImage-file/logo draw + NMTBI), AppLnkPrivate −1596,
 QPEManager::eventFilter −1444, Config cluster (setGroup +1120 inlining
 + parse −792 + removeGroup/write/read...), then bin/qpe round.
+
+## Round 16: qwsEventFilter −8804 deep decode (~80% mapped) + GOT/stub mechanism SOLVED
+
+### TOOLCHAIN MECHANISM SOLVED (applies to all libs, both vendor+ours)
+- **Ingenic stubs**: vendor libqpe has ZERO .got relocations. Imported
+  FUNCTION calls go through .MIPS.stubs: each stub =
+  `lw t9,[gp-32752]; move t7,ra; jalr t9; li t8,<dynsym-idx>` where
+  gp-32752 = .got[0] = resolver pointer slot (ZERO in file, filled at
+  runtime by vendor's ld.so/runtime — qpe ran 11h under qemu proving it).
+  Stubs appear in dynsym as UND FUNC entries whose VALUE = stub address.
+- **Imported DATA** (qApp, QApplication::active_window, focus_widget,
+  QString::null/shared_null, ...): zero .got slots, NO relocs, same
+  runtime fill. GOT16 access pattern = `lw v0,slot; lw s1,0(v0)`
+  (slot value = variable ADDRESS at runtime, then read the variable).
+- Our toolchain produces BYTE-IDENTICAL stubs (same −32752(gp), same
+  form) → our libs are structurally equivalent; nothing to do.
+- The 5728 type-3 relocs in vendor .rel.dyn = R_MIPS_REL32 (vtable /
+  .data.rel.ro/.data fixups) ONLY. qApp GLOB_DAT-type reloc @0x1C48E8
+  (.data.rel.ro) is ORPHANED (no code reads it) — toolchain quirk, both libs.
+- Vendor .got: 650 zero slots = imported data symbols (normal!).
+- **qemu run**: vendor qpe RUNS under qemu-mipsel: banner "Program
+  Builded Time: Jan 24 2009 22:39:18" + np1501 splash; dlopens
+  ../plugins/nmdesktop/libnmdesktop.so; forks 4 binfmt children.
+  GOTCHA: `timeout N` fails on it (forked qemu children + guest-handled
+  SIGTERM survive; pipeline `| head` never sees EOF) — use `timeout -k`.
+
+### qwsEventFilter vendor block map (@0x8f354, 2818 insns, gp 0x1D4730)
+- Prologue: 0x80000-anchor gp form (lui 0x14+addiu 21468+addu t9 → gp).
+- notBusy @8f794: VANILLA (QPE/System / notBusy(QString), notbusysent
+  bit2 @d+20 — OPIE_WITHROHFEEDBACK shifts bitfield to 20, RoH@16).
+- GuiServer/Mouse @8f440: vanilla clientMoused.
+- **Key block @8f888** — vendor changes:
+  1. type()==GuiServer && is_press → **sequence detector**: table
+     @0x181300 (.rodata) = {Up,Up,Down,Down,Left,Left,Right,Right,
+     Key_Menu(0x1055)}; counter = .bss @0x1CF7B8 (clamp >=9 → reset 0);
+     keycode==table[idx] → counter++ (sw in delay slot) → re-enter F-range;
+     mismatch → counter=0 → F-range; **counter==9 → QCop
+     ("QPE/Application/test", "raise()")** @8fdd0 (QCStrings @0x180F54/
+     0x15D7A8).
+  2. Device-key gate: Key_Menu(0x1055) OR F1..F20 range
+     ((kc-0x1030)&0xffff < 20) EXCLUDING F5(0x1034)/F9(0x1038)/
+     F10(0x1039) → gate: s8 = *(&active_window GOT slot);
+     !s8 → return TRUE; [s8+52] (winId) != ke.window([e+32]) → return
+     TRUE; match → F-block (vanilla kbgrabbed path @8f990).
+     (Vanilla F1-F29 has the SAME winId check @ours 8b444 — vendor
+     narrowed range + exclusions + added Menu.)
+  3. **kbgrabbed path**: vanilla QKeyEvent build + which-chain
+     (keyboardGrabber → focus_widget → active_window → qApp, all via
+     GOT slots) BUT **`qApp->notify(which,&qke)` instead of
+     `QApplication::sendEvent`** (vtable entry 17 = notify; a0=qApp,
+     a1=which, a2=&qke@sp+292; QKeyEvent vptr = _ZTV9QKeyEvent+8 =
+     0x1c5de8 @sp+292). Return USED: notify==true → cleanup+return;
+     ==false → F11 check: F11 press → 90960 (helpbrowser copy #2),
+     else → deviceButton.
+  4. **!kbgrabbed deviceButton path @8fed4**: QCop channel changed
+     **"QPE/Launcher" → "QPE/Desktop"** (strings @0x180F8C/0x180F98);
+     payload vanilla (keycode, is_press&1, (is_press>>1)&1). F11:
+     press → 8ffec (helpbrowser copy #1, non-GuiServer only —
+     GuiServer → deviceButton); release → deviceButton.
+  5. **helpbrowser logic** (two identical copies: #1 @9000c-90938 via
+     8ffec; #2 @90980-... via 90960 after notify-false F11; both
+     non-GuiServer):
+     topic = QString(qApp->argv()[0]) + "-" + active_window->name()
+             + ".html"    ([qApp+40] = app_argv — QObject=36B,
+             app_argc@36, app_argv@40; "-" @0x1802E8, ".html" @0x1802E0)
+     QStringList hp = Global::helpPath();   (sret call @90310/90c84)
+     for each item: path = item + "/" (0x180C0C) + topic;
+       if QFile::exists(path) → Global::execute("helpbrowser" @0x1802EC,
+       topic) → cleanup → return TRUE;
+     list-end fallback @91318: rebuild QString(argv[0]) + ... (decode
+     incomplete).
+- **Focus block @8f4a0**:
+  - get_focus==0 → **VANILLA popup-close loop**: w = activeWindow()
+    (GOT slot deref); while (w && [w+60]&4 /*WType_Popup, wFlags@+60*/)
+    w->close() — `lw t9,204(vptr); jalr; a1=0` = **virtual close(bool)
+    = QWidget vtable entry 51** (close() no-arg is inline → close(FALSE);
+    OUR build identical @8b4dc ✓); reload active_window each iteration.
+  - get_focus==1 → @8f744 vanilla modal-raise (activeModalWidget,
+    [topm+52]==window check, raise) → merge @8f550.
+  - Merge: get_focus re-check → tail if 0; if 1 → **VENDOR IM block**
+    (replaces vanilla inputMethodDict/hide/showInputMethod):
+    type()==GuiServer → tail; gate = .bss global @0x1CF7B4 (inputMethodDict
+    or vendor flag):
+      gate!=0: w=QWidget::find(e.window()); m=inputMethodHint(w)
+        (QPEApplication:: @0x8a140); if inputMethods(w) (@0x8a574) →
+        @8fc74 re-find + Global::setInputMethods (@0x3e0b4);
+        else if m==2 → Global::showInputMethodNew (@0x3e23c);
+        else → QCopChannel::send("QPE/TaskBar" @0x15D334,
+        "hideInputMethod(unsigned short)" @0x180F6C,
+        QDataStream(QGArray,2) << int 0xffaa);
+      gate==0 (@8fcc4): same serialization << **0xffab**.
+- Key codes: 0x1055=Key_Menu, 0x103a=F11, F5=0x1034, F9=0x1038,
+  F10=0x1039, Up/Down/Left/Right=0x1013/0x1015/0x1012/0x1014.
+- QWidget facts: wFlags@+60, winId cmp field@+52, close(bool)=vtbl51.
+- QApplication: QObject 36B {vptr,bits,objname,parentObj,childObjects,
+  connections,senderObjects,eventFilters,sigSender}, app_argc@36,
+  app_argv@40.
+- QValueList<QString> node = 12B {next,prev,data}; QStringList iteration
+  = detach (ref<2) + circular node walk.
+
+### Still unmapped (~300 insns, PARKED for later pass)
+- helpbrowser copy #2 loop details (90c84-91088) — likely identical to #1.
+- 91318 fallback tail (rebuild argv[0] → ?), 91df4, setInputMethods args
+  @8fc74, epilogue-merge regions 91eec-91f54.
+- Sequence counter increment site beyond 8fdcc; what follows the
+  QCop test/raise action (falls to F-range @8f8ac?).
+
+### Session state
+- NO source changes this round (decode-only). opie-vendor @44940c9e3,
+  np1501 notes round.
+- updateActive: vendor == ours insn-identical except GOT slot addrs
+  (active_window) — confirms vendor source == vanilla there.
+- Backlog next: finish qwsEventFilter tail decode → write source;
+  or paint −1620 (triaged), AppLnkPrivate −1596, eventFilter −1444,
+  findPixmap −2280, StorageInfo::update +3064, Config cluster.
