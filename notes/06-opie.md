@@ -1247,3 +1247,69 @@ opie-vendor: →ea9522160→2b5845925 (helpPath)→9c35b200c (help)→
 2c5fa35d1 (eventFilter)→9a183a12c (hasMmc)→164470ead (getTitleHeight)→
 dff0c9b8e (PSM ctor)→24309c31a (getNp1000BattryPower semantic fix).
 cmp: v-only 0 / l-only 6 / sz-diff see latest / same 1995+.
+
+## Round 15: minimize() vendor rewrite reproduced (−2 parked) + acceptIt discovery
+
+### QPEDecoration::minimize (@0x83864, 0x2e4; ours 180 vs vendor 182 — PARKED −2)
+Vendor minimize (full decode):
+```cpp
+if ( widget->inherits("QDialog") ) {
+    if ( widget->isA("QMessageBox") )
+        qApp->postEvent( widget, new QKeyEvent( QEvent::KeyPress,
+                          Qt::Key_Enter, '\n', 0, "\n" ) );   // synthetic Enter
+    else ((HackDialog*)widget)->acceptIt();                   // → accept() vtable
+} else {
+    nm = np1000_titleButtons( widget );
+    if ( nm ) help( widget );                                 // NMTBI → help
+    else if ( needsOk() ) { QSignal s; s.connect(widget, SLOT(accept())); s.activate(); }
+    else help( widget );                                      // (one shared help block)
+}
+```
+- QMessageBox path: **synthetic QEvent::KeyPress(6) / Qt::Key_Enter(0x1005=4101)
+  / ascii='\n' / state=0 / text="\n" / autorep=0 / count=1** posted to the
+  widget → QMessageBox default button (OK) accepts. QKeyEvent ctor fully
+  inlined: vtable via _ZTV symbol+8, [4]=type, [12]=txt copy, [16]=k,
+  [18]=s, [20]=a+accpt/autor bits, [22]=c.
+- else branch: **QDialog::accept() VIRTUAL call via [widget vtable+404]**
+  (slot 101 = accept, verified via libqte QDialog vtable + relocs).
+- Non-dialog: np1000_titleButtons FIRST (via 0x80000-anchor+addiu); nm≠0 →
+  help (virtual, [this vtable+76] = slot 19); else inlined needsOk (wstate
+  &0x10000 first, then FULL inherits chain re-checked — dead on this path
+  since !QDialog known, but gcc re-emits the calls); needsOk true → QSignal
+  path; false → same shared help block.
+- QSignal path: QSignal(0,0) ctor, connect(widget, <member string>),
+  activate, ~QSignal. Vendor's member string @0x1801D4 = CORRUPTED pool
+  fragment "1accept()" (round-9 corruption class) — we use intended
+  SLOT(accept()); string content differs (vendor bug), codegen shape same.
+
+### HackDialog::acceptIt — the vanilla-already-had-it discovery
+Vanilla 2005 opie (git show 589bf9e74) ALREADY had acceptIt with the
+isA("QMessageBox")+postEvent+accept trick. The VENDOR restructured:
+minimize carries the explicit isA gate + postEvent; acceptIt reduced to
+trivial `accept()` wrapper (inlined → the vtable call). PROOF: the vendor
+lib contains EXACTLY ONE `li v1,4101` (Key_Enter) — inside minimize's
+postEvent block (grep 24031005 → single hit @0x839dc). If the vendor
+minimize had called the vanilla acceptIt (inlined), a SECOND QKeyEvent
+copy would appear (ours did: 236 insns). QDialog::accept() is PROTECTED
+→ must route through the class (acceptIt wrapper).
+
+### Codegen coin-flips parked
+- minimize −2: gcc block-order — vendor emits chain LAST with chain-true
+  backward `b →QSignal` (+nop); ours places chain right before QSignal
+  (fallthrough). Robust across source forms (`if(nm) help else if…`
+  and `!nm && needsOk()` → identical codegen). Wstate branch polarity
+  also flips (beqz→chain vs bnez→QSignal) — equivalent.
+- Key_Enter scoping quirk: bare `Key_Enter` compiles inside HackDialog
+  (QDialog-derived class scope) but NOT inside QPEDecoration members —
+  Qt-namespace-as-class lookup; use Qt::Key_Enter (identical codegen).
+
+### Session state
+opie-vendor: →24309c31a→**44940c9e3** (minimize).
+cmp: v-only 0 / l-only 6 / sz-diff **100** / same **1997**.
+Newly parked this round: minimize −2 (block order), getNp1000BattryPower
+−5 (reg roles), hasSd −1788 (unrecoverable source quirks).
+Backlog next: qwsEventFilter −8804, StorageInfo::update +3064,
+findPixmap −2280, paint −1620 (vendor rewrite: +570-insn late block with
+QPainter/QImage-file/logo draw + NMTBI), AppLnkPrivate −1596,
+QPEManager::eventFilter −1444, Config cluster (setGroup +1120 inlining
++ parse −792 + removeGroup/write/read...), then bin/qpe round.
