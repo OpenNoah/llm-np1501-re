@@ -1,0 +1,8 @@
+libopiemm2.so.1.9.0: vendor-only 0 local-only 0 size-diff 1 same-size 199
+
+== size-diff (ours-vendor, top 80):
+      -28 _ZN4Opie2MM16OImageScrollView16rotate_into_dataENS1_8RotationE  | Opie::MM::OImageScrollView::rotate_into_data(Opie::MM::OImageScrollView::Rotation)
+
+== vendor-only:
+
+== local-only:

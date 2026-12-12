@@ -1,0 +1,67 @@
+libopiepim2.so.1.8.6: vendor-only 22 local-only 22 size-diff 16 same-size 1202
+
+== size-diff (ours-vendor, top 80):
+     +128 _ZN4Opie30OPimContactAccessBackend_VCard7replaceERKNS_11OPimContactE  | Opie::OPimContactAccessBackend_VCard::replace(Opie::OPimContact const&)
+      -36 _ZN4Opie17OPimTodoAccessXML4loadEv  | Opie::OPimTodoAccessXML::load()
+      +20 _ZN4Opie28OPimContactAccessBackend_XML4loadE7QStringb  | Opie::OPimContactAccessBackend_XML::load(QString, bool)
+      +20 _ZN4QMapIiN4Opie8OPimTodoEE6detachEv  | QMap<int, Opie::OPimTodo>::detach()
+      +16 _ZNK4Opie9OPimEvent19startDateTimeInZoneEv  | Opie::OPimEvent::startDateTimeInZone() const
+      +16 _ZNK4Opie9OPimEvent17endDateTimeInZoneEv  | Opie::OPimEvent::endDateTimeInZone() const
+      -12 _ZNK4Opie18OPimAccessTemplateINS_11OPimContactEE11occurrencesERK5QDateS5_  | Opie::OPimAccessTemplate<Opie::OPimContact>::occurrences(QDate const&, QDate const&) const
+      -12 _ZNK4Opie18OPimAccessTemplateINS_11OPimContactEE11occurrencesERK9QDateTime  | Opie::OPimAccessTemplate<Opie::OPimContact>::occurrences(QDateTime const&) const
+      -12 _ZNK4Opie22ODateBookAccessBackend11occurrencesERK5QDateS3_  | Opie::ODateBookAccessBackend::occurrences(QDate const&, QDate const&) const
+       -4 _ZN20OPimRecurrenceWidget13slotWeekLabelEv  | OPimRecurrenceWidget::slotWeekLabel()
+       +4 _ZNK4Opie17OPimTodoAccessXML4findEi  | Opie::OPimTodoAccessXML::find(int) const
+       +4 _ZN4Opie17OPimTodoAccessXML5clearEv  | Opie::OPimTodoAccessXML::clear()
+       -4 _ZNK4Opie17OPimTodoAccessXML7overDueEv  | Opie::OPimTodoAccessXML::overDue() const
+       -4 _ZN4Opie9OPimEvent13setRecurrenceERKNS_14OPimRecurrenceE  | Opie::OPimEvent::setRecurrence(Opie::OPimRecurrence const&)
+       +4 _ZN4Opie9OPimEvent11setTimeZoneERK7QString  | Opie::OPimEvent::setTimeZone(QString const&)
+       -4 _ZN4Opie14OPimRecurrence5derefEv  | Opie::OPimRecurrence::deref()
+
+== vendor-only:
+  _ZN4Opie55_GLOBAL__N_backend_otodoaccessxml.cpp_00000000_7FC2D8B511customToXmlERK4QMapI7QStringS2_E  | Opie::(anonymous namespace)::customToXml(QMap<QString, QString> const&)
+  _ZN55_GLOBAL__N_backend_otodoaccessxml.cpp_00000000_7FC2D8B53recE  | (anonymous namespace)::rec
+  _ZN55_GLOBAL__N_backend_otodoaccessxml.cpp_00000000_7FC2D8B53sndE  | (anonymous namespace)::snd
+  _ZN55_GLOBAL__N_backend_otodoaccessxml.cpp_00000000_7FC2D8B55recurEv  | (anonymous namespace)::recur()
+  _ZN55_GLOBAL__N_backend_otodoaccessxml.cpp_00000000_7FC2D8B56rp_endE  | (anonymous namespace)::rp_end
+  _ZN55_GLOBAL__N_backend_otodoaccessxml.cpp_00000000_7FC2D8B59strstrlenEPKciS1_i  | (anonymous namespace)::strstrlen(char const*, int, char const*, int)
+  _ZN56_GLOBAL__N_ui_opimrecurrencewidget.cpp_00000000_B549711614strDayTemplateE  | (anonymous namespace)::strDayTemplate
+  _ZN56_GLOBAL__N_ui_opimrecurrencewidget.cpp_00000000_B549711615strWeekTemplateE  | (anonymous namespace)::strWeekTemplate
+  _ZN56_GLOBAL__N_ui_opimrecurrencewidget.cpp_00000000_B549711615strYearTemplateE  | (anonymous namespace)::strYearTemplate
+  _ZN56_GLOBAL__N_ui_opimrecurrencewidget.cpp_00000000_B549711619strMonthDayTemplateE  | (anonymous namespace)::strMonthDayTemplate
+  _ZN56_GLOBAL__N_ui_opimrecurrencewidget.cpp_00000000_B549711620strMonthDateTemplateE  | (anonymous namespace)::strMonthDateTemplate
+  _ZN56_GLOBAL__N_ui_opimrecurrencewidget.cpp_00000000_B54971168dayLabelE  | (anonymous namespace)::dayLabel
+  _ZN63_GLOBAL__N_backend_odatebookaccessbackend.cpp_00000000_545362B16eventsER10QValueListIN4Opie21OPimBackendOccurrenceEERKS0_INS1_9OPimEventEERK5QDateSB_  | (anonymous namespace)::events(QValueList<Opie::OPimBackendOccurrence>&, QValueList<Opie::OPimEvent> const&, QDate const&, QDate const&)
+  _ZN63_GLOBAL__N_backend_odatebookaccessbackend.cpp_00000000_545362B16repeatER10QValueListIN4Opie21OPimBackendOccurrenceEERKS0_INS1_9OPimEventEERK5QDateSB_  | (anonymous namespace)::repeat(QValueList<Opie::OPimBackendOccurrence>&, QValueList<Opie::OPimEvent> const&, QDate const&, QDate const&)
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_9851022F3endE  | (anonymous namespace)::end
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_9851022F3recE  | (anonymous namespace)::rec
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_9851022F3sndE  | (anonymous namespace)::snd
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_9851022F5startE  | (anonymous namespace)::start
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_9851022F6rp_endE  | (anonymous namespace)::rp_end
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_9851022F7createdE  | (anonymous namespace)::created
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_9851022F9alarmTimeE  | (anonymous namespace)::alarmTime
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_9851022F9strstrlenEPKciS1_i  | (anonymous namespace)::strstrlen(char const*, int, char const*, int)
+
+== local-only:
+  _ZN4Opie55_GLOBAL__N_backend_otodoaccessxml.cpp_00000000_487B79C211customToXmlERK4QMapI7QStringS2_E  | Opie::(anonymous namespace)::customToXml(QMap<QString, QString> const&)
+  _ZN55_GLOBAL__N_backend_otodoaccessxml.cpp_00000000_487B79C23recE  | (anonymous namespace)::rec
+  _ZN55_GLOBAL__N_backend_otodoaccessxml.cpp_00000000_487B79C23sndE  | (anonymous namespace)::snd
+  _ZN55_GLOBAL__N_backend_otodoaccessxml.cpp_00000000_487B79C25recurEv  | (anonymous namespace)::recur()
+  _ZN55_GLOBAL__N_backend_otodoaccessxml.cpp_00000000_487B79C26rp_endE  | (anonymous namespace)::rp_end
+  _ZN55_GLOBAL__N_backend_otodoaccessxml.cpp_00000000_487B79C29strstrlenEPKciS1_i  | (anonymous namespace)::strstrlen(char const*, int, char const*, int)
+  _ZN56_GLOBAL__N_ui_opimrecurrencewidget.cpp_00000000_6F543A5C14strDayTemplateE  | (anonymous namespace)::strDayTemplate
+  _ZN56_GLOBAL__N_ui_opimrecurrencewidget.cpp_00000000_6F543A5C15strWeekTemplateE  | (anonymous namespace)::strWeekTemplate
+  _ZN56_GLOBAL__N_ui_opimrecurrencewidget.cpp_00000000_6F543A5C15strYearTemplateE  | (anonymous namespace)::strYearTemplate
+  _ZN56_GLOBAL__N_ui_opimrecurrencewidget.cpp_00000000_6F543A5C19strMonthDayTemplateE  | (anonymous namespace)::strMonthDayTemplate
+  _ZN56_GLOBAL__N_ui_opimrecurrencewidget.cpp_00000000_6F543A5C20strMonthDateTemplateE  | (anonymous namespace)::strMonthDateTemplate
+  _ZN56_GLOBAL__N_ui_opimrecurrencewidget.cpp_00000000_6F543A5C8dayLabelE  | (anonymous namespace)::dayLabel
+  _ZN63_GLOBAL__N_backend_odatebookaccessbackend.cpp_00000000_C0070E1C6eventsER10QValueListIN4Opie21OPimBackendOccurrenceEERKS0_INS1_9OPimEventEERK5QDateSB_  | (anonymous namespace)::events(QValueList<Opie::OPimBackendOccurrence>&, QValueList<Opie::OPimEvent> const&, QDate const&, QDate const&)
+  _ZN63_GLOBAL__N_backend_odatebookaccessbackend.cpp_00000000_C0070E1C6repeatER10QValueListIN4Opie21OPimBackendOccurrenceEERKS0_INS1_9OPimEventEERK5QDateSB_  | (anonymous namespace)::repeat(QValueList<Opie::OPimBackendOccurrence>&, QValueList<Opie::OPimEvent> const&, QDate const&, QDate const&)
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_85232FB53endE  | (anonymous namespace)::end
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_85232FB53recE  | (anonymous namespace)::rec
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_85232FB53sndE  | (anonymous namespace)::snd
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_85232FB55startE  | (anonymous namespace)::start
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_85232FB56rp_endE  | (anonymous namespace)::rp_end
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_85232FB57createdE  | (anonymous namespace)::created
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_85232FB59alarmTimeE  | (anonymous namespace)::alarmTime
+  _ZN67_GLOBAL__N_backend_odatebookaccessbackend_xml.cpp_00000000_85232FB59strstrlenEPKciS1_i  | (anonymous namespace)::strstrlen(char const*, int, char const*, int)

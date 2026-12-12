@@ -1,0 +1,306 @@
+libqpe.so.1.5.0: vendor-only 153 local-only 66 size-diff 113 same-size 1831
+
+== size-diff (ours-vendor, top 80):
+    -9496 _ZN13QPEDecoration6regionEPK7QWidgetRK5QRectN13QWSDecoration6RegionE  | QPEDecoration::region(QWidget const*, QRect const&, QWSDecoration::Region)
+    -8804 _ZN14QPEApplication14qwsEventFilterEP8QWSEvent  | QPEApplication::qwsEventFilter(QWSEvent*)
+    +5156 _ZN10CategoriesD1Ev  | Categories::~Categories()
+    +3064 _ZN11StorageInfo6updateEv  | StorageInfo::update()
+    -2280 _ZN8Resource10findPixmapERK7QString  | Resource::findPixmap(QString const&)
+    -1788 _ZN11StorageInfo5hasSdEv  | StorageInfo::hasSd()
+    -1620 _ZN13QPEDecoration5paintEP8QPainterPK7QWidget  | QPEDecoration::paint(QPainter*, QWidget const*)
+    -1596 _ZN13AppLnkPrivateC1Ev  | AppLnkPrivate::AppLnkPrivate()
+    -1444 _ZN10QPEManager11eventFilterEP7QObjectP6QEvent  | QPEManager::eventFilter(QObject*, QEvent*)
+    +1396 _ZN6AppLnkC1ERK7QString  | AppLnk::AppLnk(QString const&)
+    +1336 _ZN6AppLnkC2ERK7QString  | AppLnk::AppLnk(QString const&)
+    -1308 _ZN6AppLnkaSERKS_  | AppLnk::operator=(AppLnk const&)
+     -936 _ZNK25WindowDecorationInterface8drawAreaENS_4AreaEP8QPainterPKNS_10WindowDataE  | WindowDecorationInterface::drawArea(WindowDecorationInterface::Area, QPainter*, WindowDecorationInterface::WindowData const*) const
+     +876 _ZN11ConfigCache9removeLruEv  | ConfigCache::removeLru()
+     -800 _ZN13QPEDecoration4helpEP7QWidget  | QPEDecoration::help(QWidget*)
+     -796 _ZN18PowerStatusManager9getStatusEv  | PowerStatusManager::getStatus()
+     +776 _ZN13AppLnkPrivate22updateCatListFromArrayEv  | AppLnkPrivate::updateCatListFromArray()
+     -640 _ZN6AppLnkC1ERKS_  | AppLnk::AppLnk(AppLnk const&)
+     -640 _ZN6AppLnkC2ERKS_  | AppLnk::AppLnk(AppLnk const&)
+     -636 _ZNK8MimeType10extensionsEv  | MimeType::extensions() const
+     -616 _ZN11QMapPrivateI7QString4QMapIS0_S0_EE5clearEP8QMapNodeIS0_S2_E  | QMapPrivate<QString, QMap<QString, QString> >::clear(QMapNode<QString, QMap<QString, QString> >*)
+     -596 _ZN6Global8helpPathEv  | Global::helpPath()
+     -536 _ZN11ConfigCache4findERK7QStringR4QMapIS0_S3_IS0_S0_EEPP13ConfigPrivate  | ConfigCache::find(QString const&, QMap<QString, QMap<QString, QString> >&, ConfigPrivate**)
+     +512 _ZN8MimeType14loadExtensionsERK7QString  | MimeType::loadExtensions(QString const&)
+     -476 _ZN6Global12languageListEv  | Global::languageList()
+     +476 _ZN11ConfigCache6insertERK7QStringRK4QMapIS0_S3_IS0_S0_EEPK13ConfigPrivate  | ConfigCache::insert(QString const&, QMap<QString, QMap<QString, QString> > const&, ConfigPrivate const*)
+     -468 _ZNK6Config13readListEntryERK7QString  | Config::readListEntry(QString const&) const
+     +460 _ZNK6AppLnk10categoriesEv  | AppLnk::categories() const
+     +392 _ZN10QPEManager16whatsThisTimeoutEv  | QPEManager::whatsThisTimeout()
+     -388 _ZN6Config8setGroupERK7QString  | Config::setGroup(QString const&)
+     +384 _ZN6Config11removeGroupEv  | Config::removeGroup()
+     -376 _ZN4QMapI7QString11QStringListEixERKS0_  | QMap<QString, QStringList>::operator[](QString const&)
+     -360 _ZN13QPEDecoration11paintButtonEP8QPainterPK7QWidgetN13QWSDecoration6RegionEi  | QPEDecoration::paintButton(QPainter*, QWidget const*, QWSDecoration::Region, int)
+     -332 _ZN10QPEManager16pointInQpeRegionEP7QWidgetRK6QPoint  | QPEManager::pointInQpeRegion(QWidget*, QPoint const&)
+     -308 _ZN6AppLnkD0Ev  | AppLnk::~AppLnk()
+     -308 _ZN6AppLnkD2Ev  | AppLnk::~AppLnk()
+     +300 _ZN11ConfigCache6removeERK7QString  | ConfigCache::remove(QString const&)
+     -292 _ZN6AppLnkD1Ev  | AppLnk::~AppLnk()
+     -232 _ZNK6Config9groupListEv  | Config::groupList() const
+     -224 _ZN6AppLnk12setPreloadedEb  | AppLnk::setPreloaded(bool)
+     -216 _ZN9DocLnkSetC1ERK7QStringS2_  | DocLnkSet::DocLnkSet(QString const&, QString const&)
+     -216 _ZN9DocLnkSetC2ERK7QStringS2_  | DocLnkSet::DocLnkSet(QString const&, QString const&)
+     +192 _ZN6Config4readER11QTextStream  | Config::read(QTextStream&)
+     +188 _ZN14QPEApplication22raiseAppropriateWindowEv  | QPEApplication::raiseAppropriateWindow()
+     +152 _ZN6Config15writeEntryCryptERK7QStringS2_  | Config::writeEntryCrypt(QString const&, QString const&)
+     +148 _ZN11QMapPrivateI7QString10ConfigDataE4copyEP8QMapNodeIS0_S1_E  | QMapPrivate<QString, ConfigData>::copy(QMapNode<QString, ConfigData>*)
+     -144 _ZN19TimerReceiverObject10timerEventEP11QTimerEvent  | TimerReceiverObject::timerEvent(QTimerEvent*)
+     -136 _ZN6Config10writeEntryERK7QStringS2_  | Config::writeEntry(QString const&, QString const&)
+     -124 _ZN17QValueListPrivateI7QStringE14derefAndDeleteEv  | QValueListPrivate<QString>::derefAndDelete()
+     -124 _ZN6Global6invokeERK7QString  | Global::invoke(QString const&)
+     +116 _ZN11QMapPrivateI7QString4QMapIS0_S0_EE4copyEP8QMapNodeIS0_S2_E  | QMapPrivate<QString, QMap<QString, QString> >::copy(QMapNode<QString, QMap<QString, QString> >*)
+     +116 _ZN11QMapPrivateI7QStringS0_ED1Ev  | QMapPrivate<QString, QString>::~QMapPrivate()
+     +112 _ZNK13QPEDecoration10windowDataEPK7QWidgetRN25WindowDecorationInterface10WindowDataE  | QPEDecoration::windowData(QWidget const*, WindowDecorationInterface::WindowData&) const
+     -108 _ZN6ConfigC1ERK7QStringb  | Config::Config(QString const&, bool)
+     -108 _ZN6ConfigC2ERK7QStringNS_6DomainE  | Config::Config(QString const&, Config::Domain)
+     -108 _ZN6ConfigC2ERK7QStringb  | Config::Config(QString const&, bool)
+     -108 _ZN6ConfigC1ERK7QStringNS_6DomainE  | Config::Config(QString const&, Config::Domain)
+     -104 _ZN4QMapI7QString10ConfigDataE6detachEv  | QMap<QString, ConfigData>::detach()
+     -100 _ZN6Config10clearGroupEv  | Config::clearGroup()
+     -100 _ZN13QPEDecoration14getTitleHeightEPK7QWidget  | QPEDecoration::getTitleHeight(QWidget const*)
+      -80 _ZN10QPEManagerD1Ev  | _ZN10QPEManagerD1Ev
+      -80 _ZN10QPEManagerD0Ev  | _ZN10QPEManagerD0Ev
+      +72 _ZN14QPEApplication10applyStyleEv  | _ZN14QPEApplication10applyStyleEv
+      +68 _ZN11StorageInfo6hasMmcEv  | _ZN11StorageInfo6hasMmcEv
+      -64 _ZN6Config5writeERK7QString  | _ZN6Config5writeERK7QString
+      -64 _ZN10QPEManagerC2EP13QPEDecorationP7QObject  | _ZN10QPEManagerC2EP13QPEDecorationP7QObject
+      +64 _ZN18PowerStatusManagerC1Ev  | _ZN18PowerStatusManagerC1Ev
+      +64 _ZN8TrieList5equalERS_  | _ZN8TrieList5equalERS_
+      +64 _ZN18PowerStatusManagerC2Ev  | _ZN18PowerStatusManagerC2Ev
+      -64 _ZN10QPEManagerC1EP13QPEDecorationP7QObject  | _ZN10QPEManagerC1EP13QPEDecorationP7QObject
+      -52 _ZN6AppLnkC1Ev  | _ZN6AppLnkC1Ev
+      -52 _ZN6AppLnkC2Ev  | _ZN6AppLnkC2Ev
+      -48 _ZN10QPEManager9drawTitleEP7QWidget  | _ZN10QPEManager9drawTitleEP7QWidget
+      -44 _ZNK25WindowDecorationInterface10drawButtonENS_6ButtonEP8QPainterPKNS_10WindowDataEiiiiN9QWSButton5StateE  | _ZNK25WindowDecorationInterface10drawButtonENS_6ButtonEP8QPainterPKNS_10WindowDataEiiiiN9QWSButton5StateE
+      -44 _ZplRK7QStringPKc  | _ZplRK7QStringPKc
+      +40 _ZN11ConfigCacheC2Ev  | _ZN11ConfigCacheC2Ev
+      -40 _ZN10DateBookDB9editEventERK5EventRS0_  | _ZN10DateBookDB9editEventERK5EventRS0_
+      +40 _ZN11ConfigCacheC1Ev  | _ZN11ConfigCacheC1Ev
+      -36 _ZNK6AppLnk6pixmapEii  | _ZNK6AppLnk6pixmapEii
+      -32 _ZN14QPEApplication13systemMessageERK8QCStringRK6QArrayIcE  | _ZN14QPEApplication13systemMessageERK8QCStringRK6QArrayIcE
+
+== vendor-only:
+  _Z18Np1000_getDiskSizeR7QStringS0_S0_S0_  | Np1000_getDiskSize(QString&, QString&, QString&, QString&)
+  _Z20getNp1000BattryPowerRi  | getNp1000BattryPower(int&)
+  _ZN11StorageInfo17fileSystemOf_diskERK7QString  | StorageInfo::fileSystemOf_disk(QString const&)
+  _ZN13ConfigPrivateC1Ev  | ConfigPrivate::ConfigPrivate()
+  _ZN13NMQMainWindow14initMetaObjectEv  | NMQMainWindow::initMetaObject()
+  _ZN13NMQMainWindow16staticMetaObjectEv  | NMQMainWindow::staticMetaObject()
+  _ZN13NMQMainWindow2trEPKc  | NMQMainWindow::tr(char const*)
+  _ZN13NMQMainWindow2trEPKcS1_  | NMQMainWindow::tr(char const*, char const*)
+  _ZN13NMQMainWindow5eventEP6QEvent  | NMQMainWindow::event(QEvent*)
+  _ZN13NMQMainWindow7metaObjE  | NMQMainWindow::metaObj
+  _ZN13NMQMainWindowC1EP7QWidgetPKcjb  | NMQMainWindow::NMQMainWindow(QWidget*, char const*, unsigned int, bool)
+  _ZN13NMQMainWindowC2EP7QWidgetPKcjb  | NMQMainWindow::NMQMainWindow(QWidget*, char const*, unsigned int, bool)
+  _ZN13NMQMainWindowD0Ev  | NMQMainWindow::~NMQMainWindow()
+  _ZN13NMQMainWindowD1Ev  | NMQMainWindow::~NMQMainWindow()
+  _ZN13NMQMainWindowD2Ev  | NMQMainWindow::~NMQMainWindow()
+  _ZN13NMQMessageBox14initMetaObjectEv  | NMQMessageBox::initMetaObject()
+  _ZN13NMQMessageBox16staticMetaObjectEv  | NMQMessageBox::staticMetaObject()
+  _ZN13NMQMessageBox2trEPKc  | NMQMessageBox::tr(char const*)
+  _ZN13NMQMessageBox2trEPKcS1_  | NMQMessageBox::tr(char const*, char const*)
+  _ZN13NMQMessageBox5eventEP6QEvent  | NMQMessageBox::event(QEvent*)
+  _ZN13NMQMessageBox7metaObjE  | NMQMessageBox::metaObj
+  _ZN13NMQMessageBoxC1EP7QWidgetPKcb  | NMQMessageBox::NMQMessageBox(QWidget*, char const*, bool)
+  _ZN13NMQMessageBoxC1ERK7QStringS2_N11QMessageBox4IconEiiiP7QWidgetPKcbjb  | NMQMessageBox::NMQMessageBox(QString const&, QString const&, QMessageBox::Icon, int, int, int, QWidget*, char const*, bool, unsigned int, bool)
+  _ZN13NMQMessageBoxC2EP7QWidgetPKcb  | NMQMessageBox::NMQMessageBox(QWidget*, char const*, bool)
+  _ZN13NMQMessageBoxC2ERK7QStringS2_N11QMessageBox4IconEiiiP7QWidgetPKcbjb  | NMQMessageBox::NMQMessageBox(QString const&, QString const&, QMessageBox::Icon, int, int, int, QWidget*, char const*, bool, unsigned int, bool)
+  _ZN13NMQMessageBoxD0Ev  | NMQMessageBox::~NMQMessageBox()
+  _ZN13NMQMessageBoxD1Ev  | NMQMessageBox::~NMQMessageBox()
+  _ZN13NMQMessageBoxD2Ev  | NMQMessageBox::~NMQMessageBox()
+  _ZN13QPEDecoration10buttonRectEPK7QWidgetN13QWSDecoration6RegionE  | QPEDecoration::buttonRect(QWidget const*, QWSDecoration::Region)
+  _ZN13QPEDecoration15paintWindowIconEP8QPainterPK7QWidgeti  | QPEDecoration::paintWindowIcon(QPainter*, QWidget const*, int)
+  _ZN13QPEDecoration17np1000PaintButtonEP8QPainterPK7QWidgetN13QWSDecoration6RegionEi  | QPEDecoration::np1000PaintButton(QPainter*, QWidget const*, QWSDecoration::Region, int)
+  _ZN14QPEApplication12inputMethodsEP7QWidget  | QPEApplication::inputMethods(QWidget*)
+  _ZN14QPEApplication15setInputMethodsEP7QWidgett  | QPEApplication::setInputMethods(QWidget*, unsigned short)
+  _ZN14QPEApplication8exappDirEv  | QPEApplication::exappDir()
+  _ZN16NMCustomTiltebar14initMetaObjectEv  | NMCustomTiltebar::initMetaObject()
+  _ZN16NMCustomTiltebar16SetCustomButtonsEj  | NMCustomTiltebar::SetCustomButtons(unsigned int)
+  _ZN16NMCustomTiltebar16staticMetaObjectEv  | NMCustomTiltebar::staticMetaObject()
+  _ZN16NMCustomTiltebar2trEPKc  | NMCustomTiltebar::tr(char const*)
+  _ZN16NMCustomTiltebar2trEPKcS1_  | NMCustomTiltebar::tr(char const*, char const*)
+  _ZN16NMCustomTiltebar7metaObjE  | NMCustomTiltebar::metaObj
+  _ZN16NMCustomTiltebarC1EP7QWidgetPKcj  | _ZN16NMCustomTiltebarC1EP7QWidgetPKcj
+  _ZN16NMCustomTiltebarC2EP7QWidgetPKcj  | _ZN16NMCustomTiltebarC2EP7QWidgetPKcj
+  _ZN16NMCustomTiltebarD0Ev  | _ZN16NMCustomTiltebarD0Ev
+  _ZN16NMCustomTiltebarD1Ev  | _ZN16NMCustomTiltebarD1Ev
+  _ZN16NMCustomTiltebarD2Ev  | _ZN16NMCustomTiltebarD2Ev
+  _ZN23NMTitleButtonsInterface12GetButtonTipEN25WindowDecorationInterface6ButtonE  | _ZN23NMTitleButtonsInterface12GetButtonTipEN25WindowDecorationInterface6ButtonE
+  _ZN23NMTitleButtonsInterface13ButtonClickedEN25WindowDecorationInterface6ButtonE  | _ZN23NMTitleButtonsInterface13ButtonClickedEN25WindowDecorationInterface6ButtonE
+  _ZN23NMTitleButtonsInterface14GetButtonWidthEN25WindowDecorationInterface6ButtonE  | _ZN23NMTitleButtonsInterface14GetButtonWidthEN25WindowDecorationInterface6ButtonE
+  _ZN23NMTitleButtonsInterface14IsTitleVisibleEv  | _ZN23NMTitleButtonsInterface14IsTitleVisibleEv
+  _ZN23NMTitleButtonsInterface15SetTitleVisibleEb  | _ZN23NMTitleButtonsInterface15SetTitleVisibleEb
+  _ZN23NMTitleButtonsInterface16SetCustomButtonsEj  | _ZN23NMTitleButtonsInterface16SetCustomButtonsEj
+  _ZN23NMTitleButtonsInterface22GetButtonIntervalWidthEN25WindowDecorationInterface6ButtonE  | _ZN23NMTitleButtonsInterface22GetButtonIntervalWidthEN25WindowDecorationInterface6ButtonE
+  _ZN23NMTitleButtonsInterfaceC1Ev  | _ZN23NMTitleButtonsInterfaceC1Ev
+  _ZN23NMTitleButtonsInterfaceC2Ev  | _ZN23NMTitleButtonsInterfaceC2Ev
+  _ZN23NMTitleButtonsInterfaceD0Ev  | _ZN23NMTitleButtonsInterfaceD0Ev
+  _ZN23NMTitleButtonsInterfaceD1Ev  | _ZN23NMTitleButtonsInterfaceD1Ev
+  _ZN23NMTitleButtonsInterfaceD2Ev  | _ZN23NMTitleButtonsInterfaceD2Ev
+  _ZN6AppLnk10setOrgTypeERK7QString  | _ZN6AppLnk10setOrgTypeERK7QString
+  _ZN6AppLnk14originalPixmapEv  | _ZN6AppLnk14originalPixmapEv
+  _ZN6Global12exappExecuteERK7QStringS2_  | _ZN6Global12exappExecuteERK7QStringS2_
+  _ZN6Global13CloseLEDLightEv  | _ZN6Global13CloseLEDLightEv
+  _ZN6Global14getDesktopModeEv  | _ZN6Global14getDesktopModeEv
+  _ZN6Global15setInputMethodsEt  | _ZN6Global15setInputMethodsEt
+  _ZN6Global16Np1000_getSdSizeER7QStringS1_  | _ZN6Global16Np1000_getSdSizeER7QStringS1_
+  _ZN6Global16Np1000_getSdSizeERdS0_  | _ZN6Global16Np1000_getSdSizeERdS0_
+  _ZN6Global16OpenLEDLight_OneEi  | _ZN6Global16OpenLEDLight_OneEi
+  _ZN6Global16setFileTypeToAppERK11QStringListRK7QStringb  | _ZN6Global16setFileTypeToAppERK11QStringListRK7QStringb
+  _ZN6Global18OpenLEDLight_CycleEi  | _ZN6Global18OpenLEDLight_CycleEi
+  _ZN6Global18showInputMethodNewEv  | _ZN6Global18showInputMethodNewEv
+  _ZN6Global20Np1000_getDeviceInfoER7QStringS1_S1_S1_  | _ZN6Global20Np1000_getDeviceInfoER7QStringS1_S1_S1_
+  _ZN6Global20Np1000_mmc_fat_checkEv  | _ZN6Global20Np1000_mmc_fat_checkEv
+  _ZN6Global20Np1000_version_checkEv  | _ZN6Global20Np1000_version_checkEv
+  _ZN6Global21Np1000_getUsrDiskSizeER7QStringS1_  | _ZN6Global21Np1000_getUsrDiskSizeER7QStringS1_
+  _ZN6Global21Np1000_getUsrDiskSizeERdS0_  | _ZN6Global21Np1000_getUsrDiskSizeERdS0_
+  _ZN6Global23getDesktopBackgroupModeEv  | _ZN6Global23getDesktopBackgroupModeEv
+  _ZN6Global23setDesktopBackgroupModeEi  | _ZN6Global23setDesktopBackgroupModeEi
+  _ZN6Global24setDefaultBlueStormStyleEv  | _ZN6Global24setDefaultBlueStormStyleEv
+  _ZN6Global25Np1000_restartScreenSaverEv  | _ZN6Global25Np1000_restartScreenSaverEv
+  _ZN6Global25getDesktopBackgroupPixmapEv  | _ZN6Global25getDesktopBackgroupPixmapEv
+  _ZN6Global25setDesktopBackgroupPixmapERK7QPixmap  | _ZN6Global25setDesktopBackgroupPixmapERK7QPixmap
+  _ZN6Global9xxExecuteERK7QStringS2_  | _ZN6Global9xxExecuteERK7QStringS2_
+  _ZN6QCacheI6QImageE10deleteItemEPv  | _ZN6QCacheI6QImageE10deleteItemEPv
+  _ZN6QCacheI6QImageE5clearEv  | _ZN6QCacheI6QImageE5clearEv
+  _ZN6QCacheI6QImageED0Ev  | _ZN6QCacheI6QImageED0Ev
+  _ZN6QCacheI6QImageED1Ev  | _ZN6QCacheI6QImageED1Ev
+  _ZN8MimeType15apps2FolderNameEv  | _ZN8MimeType15apps2FolderNameEv
+  _ZN9AppLnkSet18typeOriginalPixmapERK7QString  | _ZN9AppLnkSet18typeOriginalPixmapERK7QString
+  _ZN9NMQDialog14initMetaObjectEv  | _ZN9NMQDialog14initMetaObjectEv
+  _ZN9NMQDialog16staticMetaObjectEv  | _ZN9NMQDialog16staticMetaObjectEv
+  _ZN9NMQDialog2trEPKc  | _ZN9NMQDialog2trEPKc
+  _ZN9NMQDialog2trEPKcS1_  | _ZN9NMQDialog2trEPKcS1_
+  _ZN9NMQDialog4execEb  | _ZN9NMQDialog4execEb
+  _ZN9NMQDialog5eventEP6QEvent  | _ZN9NMQDialog5eventEP6QEvent
+  _ZN9NMQDialog7metaObjE  | _ZN9NMQDialog7metaObjE
+  _ZN9NMQDialogC1EP7QWidgetPKcbjb  | _ZN9NMQDialogC1EP7QWidgetPKcbjb
+  _ZN9NMQDialogC2EP7QWidgetPKcbjb  | _ZN9NMQDialogC2EP7QWidgetPKcbjb
+  _ZN9NMQDialogD0Ev  | _ZN9NMQDialogD0Ev
+  _ZN9NMQDialogD1Ev  | _ZN9NMQDialogD1Ev
+  _ZN9NMQDialogD2Ev  | _ZN9NMQDialogD2Ev
+  _ZN9NMQWidget14initMetaObjectEv  | _ZN9NMQWidget14initMetaObjectEv
+  _ZN9NMQWidget16staticMetaObjectEv  | _ZN9NMQWidget16staticMetaObjectEv
+  _ZN9NMQWidget2trEPKc  | _ZN9NMQWidget2trEPKc
+  _ZN9NMQWidget2trEPKcS1_  | _ZN9NMQWidget2trEPKcS1_
+  _ZN9NMQWidget5eventEP6QEvent  | _ZN9NMQWidget5eventEP6QEvent
+  _ZN9NMQWidget7metaObjE  | _ZN9NMQWidget7metaObjE
+  _ZN9NMQWidgetC1EP7QWidgetPKcjb  | _ZN9NMQWidgetC1EP7QWidgetPKcjb
+  _ZN9NMQWidgetC2EP7QWidgetPKcjb  | _ZN9NMQWidgetC2EP7QWidgetPKcjb
+  _ZN9NMQWidgetD0Ev  | _ZN9NMQWidgetD0Ev
+  _ZN9NMQWidgetD1Ev  | _ZN9NMQWidgetD1Ev
+  _ZN9NMQWidgetD2Ev  | _ZN9NMQWidgetD2Ev
+  _ZNK13NMQMainWindow10metaObjectEv  | _ZNK13NMQMainWindow10metaObjectEv
+  _ZNK13NMQMainWindow9classNameEv  | _ZNK13NMQMainWindow9classNameEv
+  _ZNK13NMQMessageBox10metaObjectEv  | _ZNK13NMQMessageBox10metaObjectEv
+  _ZNK13NMQMessageBox9classNameEv  | _ZNK13NMQMessageBox9classNameEv
+  _ZNK16NMCustomTiltebar10drawButtonEP25WindowDecorationInterfaceNS0_6ButtonEP8QPainterPKNS0_10WindowDataEiiiiN9QWSButton5StateE  | _ZNK16NMCustomTiltebar10drawButtonEP25WindowDecorationInterfaceNS0_6ButtonEP8QPainterPKNS0_10WindowDataEiiiiN9QWSButton5StateE
+  _ZNK16NMCustomTiltebar10metaObjectEv  | _ZNK16NMCustomTiltebar10metaObjectEv
+  _ZNK16NMCustomTiltebar16GetCustomButtonsEv  | _ZNK16NMCustomTiltebar16GetCustomButtonsEv
+  _ZNK16NMCustomTiltebar9classNameEv  | _ZNK16NMCustomTiltebar9classNameEv
+  _ZNK23NMTitleButtonsInterface10drawButtonEP25WindowDecorationInterfaceNS0_6ButtonEP8QPainterPKNS0_10WindowDataEiiiiN9QWSButton5StateE  | _ZNK23NMTitleButtonsInterface10drawButtonEP25WindowDecorationInterfaceNS0_6ButtonEP8QPainterPKNS0_10WindowDataEiiiiN9QWSButton5StateE
+  _ZNK23NMTitleButtonsInterface14GetButtonImageEN25WindowDecorationInterface6ButtonEi  | _ZNK23NMTitleButtonsInterface14GetButtonImageEN25WindowDecorationInterface6ButtonEi
+  _ZNK23NMTitleButtonsInterface16GetCustomButtonsEv  | _ZNK23NMTitleButtonsInterface16GetCustomButtonsEv
+  _ZNK23NMTitleButtonsInterface17GetButtonImageSrcEN25WindowDecorationInterface6ButtonEi  | _ZNK23NMTitleButtonsInterface17GetButtonImageSrcEN25WindowDecorationInterface6ButtonEi
+  _ZNK6AppLnk7orgTypeEv  | _ZNK6AppLnk7orgTypeEv
+  _ZNK6QCacheI6QImageE5countEv  | _ZNK6QCacheI6QImageE5countEv
+  _ZNK9NMQDialog10metaObjectEv  | _ZNK9NMQDialog10metaObjectEv
+  _ZNK9NMQDialog9classNameEv  | _ZNK9NMQDialog9classNameEv
+  _ZNK9NMQWidget10metaObjectEv  | _ZNK9NMQWidget10metaObjectEv
+  _ZNK9NMQWidget9classNameEv  | _ZNK9NMQWidget9classNameEv
+  _ZTV13NMQMainWindow  | _ZTV13NMQMainWindow
+  _ZTV13NMQMessageBox  | _ZTV13NMQMessageBox
+  _ZTV16NMCustomTiltebar  | _ZTV16NMCustomTiltebar
+  _ZTV23NMTitleButtonsInterface  | _ZTV23NMTitleButtonsInterface
+  _ZTV6QCacheI6QImageE  | _ZTV6QCacheI6QImageE
+  _ZTV9NMQDialog  | _ZTV9NMQDialog
+  _ZTV9NMQWidget  | _ZTV9NMQWidget
+  _ZThn156_N9NMQWidgetD0Ev  | _ZThn156_N9NMQWidgetD0Ev
+  _ZThn156_N9NMQWidgetD1Ev  | _ZThn156_N9NMQWidgetD1Ev
+  _ZThn160_N13NMQMainWindowD0Ev  | _ZThn160_N13NMQMainWindowD0Ev
+  _ZThn160_N13NMQMainWindowD1Ev  | _ZThn160_N13NMQMainWindowD1Ev
+  _ZThn168_N9NMQDialogD0Ev  | _ZThn168_N9NMQDialogD0Ev
+  _ZThn168_N9NMQDialogD1Ev  | _ZThn168_N9NMQDialogD1Ev
+  _ZThn184_N13NMQMessageBoxD0Ev  | _ZThn184_N13NMQMessageBoxD0Ev
+  _ZThn184_N13NMQMessageBoxD1Ev  | _ZThn184_N13NMQMessageBoxD1Ev
+  _ZThn36_N13NMQMainWindowD0Ev  | _ZThn36_N13NMQMainWindowD0Ev
+  _ZThn36_N13NMQMainWindowD1Ev  | _ZThn36_N13NMQMainWindowD1Ev
+  _ZThn36_N13NMQMessageBoxD0Ev  | _ZThn36_N13NMQMessageBoxD0Ev
+  _ZThn36_N13NMQMessageBoxD1Ev  | _ZThn36_N13NMQMessageBoxD1Ev
+  _ZThn36_N16NMCustomTiltebarD0Ev  | _ZThn36_N16NMCustomTiltebarD0Ev
+  _ZThn36_N16NMCustomTiltebarD1Ev  | _ZThn36_N16NMCustomTiltebarD1Ev
+  _ZThn36_N9NMQDialogD0Ev  | _ZThn36_N9NMQDialogD0Ev
+  _ZThn36_N9NMQDialogD1Ev  | _ZThn36_N9NMQDialogD1Ev
+  _ZThn36_N9NMQWidgetD0Ev  | _ZThn36_N9NMQWidgetD0Ev
+  _ZThn36_N9NMQWidgetD1Ev  | _ZThn36_N9NMQWidgetD1Ev
+
+== local-only:
+  _ZGVZN41_GLOBAL__N_resource.cpp_00000000_9F9D98F916qembed_findImageEPKcE5dummy  | guard variable for (anonymous namespace)::qembed_findImage(char const*)::dummy
+  _ZN10FindDialog10setUseDateEb  | FindDialog::setUseDate(bool)
+  _ZN10FindDialog12slotNotFoundEv  | FindDialog::slotNotFound()
+  _ZN10FindDialog14initMetaObjectEv  | FindDialog::initMetaObject()
+  _ZN10FindDialog14slotWrapAroundEv  | FindDialog::slotWrapAround()
+  _ZN10FindDialog16staticMetaObjectEv  | FindDialog::staticMetaObject()
+  _ZN10FindDialog17signalFindClickedERK7QStringRK5QDatebbi  | FindDialog::signalFindClicked(QString const&, QDate const&, bool, bool, int)
+  _ZN10FindDialog17signalFindClickedERK7QStringbbi  | FindDialog::signalFindClicked(QString const&, bool, bool, int)
+  _ZN10FindDialog2trEPKc  | FindDialog::tr(char const*)
+  _ZN10FindDialog2trEPKcS1_  | FindDialog::tr(char const*, char const*)
+  _ZN10FindDialog7metaObjE  | FindDialog::metaObj
+  _ZN10FindDialog7setDateERK5QDate  | FindDialog::setDate(QDate const&)
+  _ZN10FindDialogC1ERK7QStringP7QWidgetPKcb  | FindDialog::FindDialog(QString const&, QWidget*, char const*, bool)
+  _ZN10FindDialogC2ERK7QStringP7QWidgetPKcb  | FindDialog::FindDialog(QString const&, QWidget*, char const*, bool)
+  _ZN10FindDialogD0Ev  | FindDialog::~FindDialog()
+  _ZN10FindDialogD1Ev  | FindDialog::~FindDialog()
+  _ZN10FindDialogD2Ev  | FindDialog::~FindDialog()
+  _ZN10FindWidget10setUseDateEb  | FindWidget::setUseDate(bool)
+  _ZN10FindWidget12slotNotFoundEv  | FindWidget::slotNotFound()
+  _ZN10FindWidget14initMetaObjectEv  | FindWidget::initMetaObject()
+  _ZN10FindWidget14slotWrapAroundEv  | FindWidget::slotWrapAround()
+  _ZN10FindWidget15slotDateChangedEiii  | FindWidget::slotDateChanged(int, int, int)
+  _ZN10FindWidget15slotFindClickedEv  | FindWidget::slotFindClicked()
+  _ZN10FindWidget16staticMetaObjectEv  | FindWidget::staticMetaObject()
+  _ZN10FindWidget17signalFindClickedERK7QStringRK5QDatebbi  | FindWidget::signalFindClicked(QString const&, QDate const&, bool, bool, int)
+  _ZN10FindWidget17signalFindClickedERK7QStringbbi  | FindWidget::signalFindClicked(QString const&, bool, bool, int)
+  _ZN10FindWidget2trEPKc  | FindWidget::tr(char const*)
+  _ZN10FindWidget2trEPKcS1_  | FindWidget::tr(char const*, char const*)
+  _ZN10FindWidget7metaObjE  | FindWidget::metaObj
+  _ZN10FindWidget7setDateERK5QDate  | FindWidget::setDate(QDate const&)
+  _ZN10FindWidgetC1ERK7QStringP7QWidgetPKc  | FindWidget::FindWidget(QString const&, QWidget*, char const*)
+  _ZN10FindWidgetC2ERK7QStringP7QWidgetPKc  | FindWidget::FindWidget(QString const&, QWidget*, char const*)
+  _ZN10FindWidgetD0Ev  | FindWidget::~FindWidget()
+  _ZN10FindWidgetD1Ev  | FindWidget::~FindWidget()
+  _ZN10FindWidgetD2Ev  | FindWidget::~FindWidget()
+  _ZN13AppLnkPrivateD1Ev  | AppLnkPrivate::~AppLnkPrivate()
+  _ZN14FindWidgetBase14initMetaObjectEv  | FindWidgetBase::initMetaObject()
+  _ZN14FindWidgetBase16staticMetaObjectEv  | FindWidgetBase::staticMetaObject()
+  _ZN14FindWidgetBase2trEPKc  | FindWidgetBase::tr(char const*)
+  _ZN14FindWidgetBase2trEPKcS1_  | FindWidgetBase::tr(char const*, char const*)
+  _ZN14FindWidgetBase7metaObjE  | _ZN14FindWidgetBase7metaObjE
+  _ZN14FindWidgetBaseC1EP7QWidgetPKcj  | _ZN14FindWidgetBaseC1EP7QWidgetPKcj
+  _ZN14FindWidgetBaseC2EP7QWidgetPKcj  | _ZN14FindWidgetBaseC2EP7QWidgetPKcj
+  _ZN14FindWidgetBaseD0Ev  | _ZN14FindWidgetBaseD0Ev
+  _ZN14FindWidgetBaseD1Ev  | _ZN14FindWidgetBaseD1Ev
+  _ZN14FindWidgetBaseD2Ev  | _ZN14FindWidgetBaseD2Ev
+  _ZN41_GLOBAL__N_resource.cpp_00000000_9F9D98F916qembed_findImageEPKc  | _ZN41_GLOBAL__N_resource.cpp_00000000_9F9D98F916qembed_findImageEPKc
+  _ZN4QMapI7QStringS0_EC1Ev  | _ZN4QMapI7QStringS0_EC1Ev
+  _ZNK10FindDialog10metaObjectEv  | _ZNK10FindDialog10metaObjectEv
+  _ZNK10FindDialog8findTextEv  | _ZNK10FindDialog8findTextEv
+  _ZNK10FindDialog9classNameEv  | _ZNK10FindDialog9classNameEv
+  _ZNK10FindWidget10metaObjectEv  | _ZNK10FindWidget10metaObjectEv
+  _ZNK10FindWidget8findTextEv  | _ZNK10FindWidget8findTextEv
+  _ZNK10FindWidget9classNameEv  | _ZNK10FindWidget9classNameEv
+  _ZNK14FindWidgetBase10metaObjectEv  | _ZNK14FindWidgetBase10metaObjectEv
+  _ZNK14FindWidgetBase9classNameEv  | _ZNK14FindWidgetBase9classNameEv
+  _ZTV10FindDialog  | _ZTV10FindDialog
+  _ZTV10FindWidget  | _ZTV10FindWidget
+  _ZTV14FindWidgetBase  | _ZTV14FindWidgetBase
+  _ZThn36_N10FindDialogD0Ev  | _ZThn36_N10FindDialogD0Ev
+  _ZThn36_N10FindDialogD1Ev  | _ZThn36_N10FindDialogD1Ev
+  _ZThn36_N10FindWidgetD0Ev  | _ZThn36_N10FindWidgetD0Ev
+  _ZThn36_N10FindWidgetD1Ev  | _ZThn36_N10FindWidgetD1Ev
+  _ZThn36_N14FindWidgetBaseD0Ev  | _ZThn36_N14FindWidgetBaseD0Ev
+  _ZThn36_N14FindWidgetBaseD1Ev  | _ZThn36_N14FindWidgetBaseD1Ev
+  _ZZN41_GLOBAL__N_resource.cpp_00000000_9F9D98F916qembed_findImageEPKcE5dummy  | _ZZN41_GLOBAL__N_resource.cpp_00000000_9F9D98F916qembed_findImageEPKcE5dummy

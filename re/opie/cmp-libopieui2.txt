@@ -1,0 +1,19 @@
+libopieui2.so.1.9.1: vendor-only 2 local-only 2 size-diff 8 same-size 1188
+
+== size-diff (ours-vendor, top 80):
+     +448 _ZN4Opie2Ui13OFileSelectorC2ERK7QStringP7QWidgetPKcbb  | Opie::Ui::OFileSelector::OFileSelector(QString const&, QWidget*, char const*, bool, bool)
+     +172 _ZN4Opie2Ui8Internal21OFileViewFileListViewC2EP7QWidgetRK7QStringPNS0_13OFileSelectorE  | Opie::Ui::Internal::OFileViewFileListView::OFileViewFileListView(QWidget*, QString const&, Opie::Ui::OFileSelector*)
+      +16 _ZN11QMapPrivateI7QString11QStringListE4copyEP8QMapNodeIS0_S1_E  | QMapPrivate<QString, QStringList>::copy(QMapNode<QString, QStringList>*)
+      -12 _ZN4Opie2Ui8Internal17ODocumentFileView6widgetEP7QWidget  | Opie::Ui::Internal::ODocumentFileView::widget(QWidget*)
+       -8 _ZNK4Opie2Ui12OWidgetStack2idEP7QWidget  | Opie::Ui::OWidgetStack::id(QWidget*) const
+       -4 _ZN4Opie2Ui8Internal12FontListItemD0Ev  | Opie::Ui::Internal::FontListItem::~FontListItem()
+       +4 _ZN4Opie2Ui16OKeyConfigWidgetD2Ev  | Opie::Ui::OKeyConfigWidget::~OKeyConfigWidget()
+       -4 _ZN4Opie2Ui12OImageEffect8oilPaintER6QImagei  | Opie::Ui::OImageEffect::oilPaint(QImage&, int)
+
+== vendor-only:
+  _ZN57_GLOBAL__N_fileselector_ofiledialog.cpp_00000000_085F7A4011lastUsedDirERK7QString  | (anonymous namespace)::lastUsedDir(QString const&)
+  _ZN57_GLOBAL__N_fileselector_ofiledialog.cpp_00000000_085F7A4011saveLastDirERK7QStringS2_  | (anonymous namespace)::saveLastDir(QString const&, QString const&)
+
+== local-only:
+  _ZN57_GLOBAL__N_fileselector_ofiledialog.cpp_00000000_CE1F0EFB11lastUsedDirERK7QString  | (anonymous namespace)::lastUsedDir(QString const&)
+  _ZN57_GLOBAL__N_fileselector_ofiledialog.cpp_00000000_CE1F0EFB11saveLastDirERK7QStringS2_  | (anonymous namespace)::saveLastDir(QString const&, QString const&)

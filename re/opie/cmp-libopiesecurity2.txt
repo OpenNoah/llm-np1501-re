@@ -1,0 +1,7 @@
+libopiesecurity2.so.0.0.2: vendor-only 0 local-only 0 size-diff 0 same-size 65
+
+== size-diff (ours-vendor, top 80):
+
+== vendor-only:
+
+== local-only:

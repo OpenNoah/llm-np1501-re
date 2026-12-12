@@ -88,3 +88,98 @@ authoritative for np1500/1501 exact source.
    themselves — document)
 4. qpe binary: link against vendor .so inputs; diff/iterate
 5. NP1300 ui ipk (2008) = app-level comparison data (same app family)
+
+---
+
+## Opie phase BEGUN — window PINNED + all 6 libs built (2026-12-12)
+
+### Fork commit pin (evidence chain, newest first)
+Vendor libs = opie source state in **[589bf9e74 2005-03-25 15:15, 73ee07a3d
+2005-03-31 19:02)** — 12 commits, ZERO touch libopie2//library/core/launcher
+⇒ any commit in the range yields identical lib sources (bin/qpe too).
+- LOWER: library/version.h QPE_VERSION "1.1.9-snapshot"→"1.2.0" @589bf9e74;
+  vendor bin/qpe has bare "1.2.0", NO "1.1.9"/"snapshot" strings anywhere.
+- UPPER: 73ee07a3d flips QPE_VERSION → "1.2.0-snapshot" (vendor lacks it).
+- Earlier narrowing (all verified against vendor dynsym/strings):
+  * opiecore2 VERSION 1.9.3: ≥10e016065 (02-01), <acd70fee2 (05-19)
+  * opieui2 VERSION 1.9.1: ≥362b33ded (02-07), <112148471 (05-17)
+  * OResource ABSENT in vendor libopiecore2 ⇒ <5c5fb4f4c (04-05)
+  * OAbstractMobileDevice symbols PRESENT ⇒ ≥8e76aa592 (02-17)
+  * Zaurus::filter(int,int,int,bool,bool) PRESENT ⇒ ≥2734180a8 (03-13)
+  * readHingeSensor() CONST (_ZNK...Ev) ⇒ ≥12c72f676 (03-12)
+  * OImageScrollView::setIntensity/Intensity/apply_gamma PRESENT ⇒ ≥37485bff6
+    (03-22 22:15, opiemm2 interface add)
+  * "/dev/mmcblk" string PRESENT ⇒ ≥805367d9d (03-01)
+  * OLD "Using the Embedix HAL" string (not "2.4 Embedix") ⇒ <b9fde98da (03-31)
+  * e6a37839f "application name is not equal" string: NOT a valid bound —
+    oapplicationfactory.h template only instantiated in standard opie apps
+    (absent from this education-device firmware).
+- libqpe VERSION: library/library.pro TARGET=qpe VERSION=1.5.0.1 hardcoded
+  since 091d77479 (2002); qmake 3-component parse → libqpe.so.1.5.0 = vendor ✓
+  (no vendor mod needed).
+- Vendor rpaths: opie libs RPATH /home/log/gui/np1500/source/{qt-2.3.10,
+  opie-1.2.0}/lib; libqpe+bin/qpe RPATH /home/np1500/source/... (DIFFERENT
+  tree — matches note 02: qpe built in /home/np1500/source). Build dir
+  "opie-1.2.0" ✓ consistent with QPE_VERSION 1.2.0.
+
+### Build mechanics (opie-vendor worktree @589bf9e74+fixes)
+- Worktree: ../opie-vendor (main opie tree's 25 user trims untouched).
+  gitignored artifacts covered by new .gitignore.
+- Host tools needed: kconfig conf (patched: valid_stdin=1 for non-tty),
+  opie's own qmake (builds clean with g++ -std=gnu++98 -fpermissive),
+  QTDIR/bin/uic — MISSING from our trimmed qt tree; built host uic from
+  pristine qt-embedded-2.3.10-free (download.qt.io/archive/qt/2/) —
+  scripts/build-host-uic.sh + re/opie/uic-stub-list.txt. Pristine-tree
+  host-compat patch: src/tools/qvaluestack.h pop() (modern gcc overload
+  resolution). uic needs: -no-pie (ignore-all PLT), real qAddPostRoutine
+  (pristine has it only in qapplication_qws.cpp), 236 asm abort-stubs for
+  dangling GUI/X11 symbols (NEVER stub _Znwm/_ZdlPv/libstdc++ or _ZTV/_ZTI).
+- Qt side: qt-2.3.10/include/freetype/ = device-rootfs freetype2 headers +
+  ft2build.h + direct-include shim (freetype.h → defines FT_FREETYPE_H →
+  freetype-real.h). Needed by opie oimagescrollview/opieexif via
+  qfontfactoryttf_qws.h. FT_Bitmap_Size 16B = true 2.x layout (ime44 ✓).
+- Config: def-configs/opie (x86) edited: TARGET_X86=y KEPT (generic target;
+  no MIPS choice exists — vendor-style), SPECFILE="qws/linux-mips-g++"
+  (mipsel-linux-g++ -DQWS -fno-exceptions -fno-rtti -O2 — matches vendor Qt
+  flags). GOTCHA: 'conf -s' prompt cascade RESETS SPECFILE to default — set
+  it after sync; also feed 'yes ""' (non-tty abort otherwise).
+- Build: make gen.pro/.depends → per-dir qmake Makefile → make -C <dir>
+  PLATFORM=x86-linux (PLATFORM must be passed or .obj// paths break).
+  Interpackage deps: build library/ (libqpe) FIRST.
+- Host uic + freetype shim + oversatileview.h fwd-decl (see opie-vendor
+  ac54820aa) were the only build blockers.
+
+### First vendor-mod found during build
+- library/qpedecoration_qws.cpp: QWhatsThis::enterWhatsThisMode() 0-arg →
+  (1, 0) — our/vendor Qt has the 2-arg vendor signature (moveStep +
+  conditional event filter, "// np1501 vendor:" markers in qwhatsthis.cpp).
+  Vendor libqpe call site whatsThisTimeout @0x7d214: a0=1 (li delay slot),
+  a1=0. Committed opie-vendor 37fefcd96. Site 2 (QPEDecoration::help
+  WStyle_ContextHelp, block @0x818f8) assumed (1,0); build-diff to confirm.
+
+### Baseline comparison (scripts/opie-compare.py, dynsym-based — vendor stripped)
+| lib | v-only | l-only | sz-diff | same | file Δ (ours-vendor) |
+|---|---|---|---|---|---|
+| libqpe.so.1.5.0 | 153 | 66 | 113 | 1831 | +143,907 |
+| libopiecore2.so.1.9.3 | 9 | 0 | 36 | 794 | +77,709 |
+| libopiemm2.so.1.9.0 | 0 | 0 | 1 | 199 | +30,032 |
+| libopiepim2.so.1.8.6 | 22 | 22 | 16 | 1202 | +109,892 |
+| libopieui2.so.1.9.1 | 2 | 2 | 8 | 1188 | +135,997 |
+| libopiesecurity2.so.0.0.2 | 0 | 0 | 0 | 65 | +16,722 |
+TOTAL 186/90/174/5279. File Δ mostly un-stripped symtab/debug (vendor stripped).
+- opiesecurity2 = symbol-exact already. opiemm2 = 1 diff
+  (rotate_into_data −28). opieui2 v/l-only = GLOBAL__N uid artifact
+  (fileselector lastUsedDir/saveLastDir — C.n-class noise, converges in
+  byte-exact phase); real diffs: OFileSelector ctor +448, OFileViewFileListView
+  ctor +172 (vendor mods — d650ae5a1 icon-scaling is PRE-window, in-tree).
+- libqpe v-only 153: NMQMainWindow/NMQMessageBox/... (noahmobile!),
+  Np1000_getDiskSize, getNp1000BattryPower, StorageInfo::fileSystemOf_disk
+  = vendor device additions. l-only 66: FindDialog/FindWidget REMOVED by
+  vendor entirely (no symbols, no "FindDialog" string in vendor libqpe).
+- Details: re/opie/cmp-<lib>.txt, vend-<lib>.nm/.und.
+
+### Next
+1. bin/qpe (core/launcher/server.pro) — link inputs: vendor libnm*/etc from
+   rootfs; diff vs vendor bin/qpe.
+2. Per-lib RE of the sz-diffs (Ghidra + build-diff loop, libqte methodology).
+3. Byte-exact phase: strip, rpath fakes (/home/log/gui/...), DWARF surgery.
