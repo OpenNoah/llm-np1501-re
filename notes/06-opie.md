@@ -1482,3 +1482,100 @@ QPEManager::eventFilter −1444, Config cluster (setGroup +1120 inlining
   (E) helpbrowser block duplicated ×2 (source copy-paste or macro —
   match gcc duplication); (F) IM block replacing vanilla
   inputMethodDict/hide/show block. Then build-diff loop.
+
+## Round 17: qwsEventFilter vendor source WRITTEN + first build-diff (−8804 → −12 B)
+
+### Source written (opie-vendor @ working tree, this round)
+Full vendor qwsEventFilter reconstructed from round-16/16b decode + this
+session's verifications; compiled clean, first build: **2815 insns vs
+vendor 2818 (−12 B; was −8804)**. gp re-derived: **0x1D2720** (frame −456
+vs vendor −496).
+
+### New decode facts established this session
+- **F33/F30/Escape blocks REMOVED by vendor** (constants 0x1050/0x104d/
+  0x1000 absent from vendor qwsEventFilter; our vanilla build has them).
+- Key block = seq detector (GuiServer+press only) + device-key gate;
+  device gate: Key_Menu OR (F1..F20 minus F5/F9/F10); !active → TRUE;
+  winId mismatch → TRUE; F-block always ends TRUE (both kbgrabbed and
+  !kbgrabbed, all sub-paths).
+- **Popup-close loop is NOT vanilla** — fixed-point guard. Vendor shape:
+  close(s1); LOOP: s0=reload; if(!s0||!isPopup) exit; close(s0);
+  if(s0==s1) exit; s1=s0 (bne delay slot); LOOP. Only source form that
+  produces check→close→cmp order =
+  `if(active&&isPopup){active->close(); prev=active; while((active=
+  activeWindow())&&isPopup()){active->close(); if(active==prev)break;
+  prev=active;}}`. Written + rebuilt this round.
+- **IM block**: gate = `inputMethodDict` (TU static, .bss, adjacent to
+  seq counter: counter @anchor−1848, dict @anchor−1844). Structure:
+  `if(get_focus && type()!=GuiServer){ if(dict){ m=inputMethodHint(find(
+  e->window())); if(inputMethods(find(e->window()))) Global::
+  setInputMethods(inputMethods(find(e->window()))); if(m==AlwaysOn)
+  showInputMethodNew(); else {QByteArray+QDataStream(IO_WriteOnly)<<0xffaa;
+  QCopChannel::send("QPE/TaskBar","hideInputMethod(unsigned short)",data);}
+  } else { same with 0xffab } }`. THREE QWidget::find calls (hint +
+  condition + arg) — source calls find inline each time (no CSE possible
+  across calls; vendor re-finds ✓ matches).
+- `isNull()` = `unicode()==0` where `unicode() { return d ? d->unicode :
+  &QChar::null; }` → the d==0 guard in helpbrowser checks = inline
+  isNull() ternary. QStringData: ref@0, unicode@4.
+- **execTopic init = default QString ctor** `d(shared_null ?
+  shared_null : makeSharedNull()); d->ref();` — matches the imported
+  shared_null slot + ref++ + makeSharedNull-noise pattern exactly.
+- QObject::name() returns **const char*** (topic build = fromLatin1 call);
+  QApplication::argv() inline → [qApp+40]=app_argv; operator+(QString,
+  const char*) = tmp+=fromLatin1 ✓ topic1 = argv0+"-"+name+".html"
+  (3 operator+ inlines: copy ctor + fromLatin1 + operator+= each).
+- QValueList::begin()/end() NON-const **detach()** (count>1 → deep copy)
+  → source must use QStringList::Iterator (not ConstIterator) to get the
+  two detach blocks (90330/91478 vendor).
+- QChar::latin1() = `rw ? 0 : cl` ✓ (srl 8 / beqz / store-0-or-cl pattern
+  identical in our build).
+- QKeyEvent build = 100% vanilla (inline ctor: vptr@292, type@296, txt
+  copy-ctor@304, ascii char@312...; KeyPress=6/KeyRelease=7 via
+  slti+6). which-chain vanilla; **notify = qApp->notify(which,&qke)**
+  (vtable[17], a0=qApp/a1=which/a2=&qke) replacing static sendEvent;
+  return used: true→cleanup+TRUE; false→F11&press→(non-GuiServer?
+  helpbrowser#2:deviceButton) else deviceButton.
+- deviceButton payload = vanilla bitfield reads (`int(is_press)` →
+  andi 1; `int(is_auto_repeat)` → srl 1+andi 1); channel **"QPE/Desktop"**.
+- helpbrowser block (×2 literal copies in source):
+  `QString execTopic; QStringList paths=Global::helpPath(); QString name=
+  QString(qApp->argv()[0])+"-"+active->name()+".html";
+  for(Iterator it=paths.begin();it!=paths.end();++it)
+  if(QFile::exists(*it+"/"+name)){execTopic=name;break;}
+  if(execTopic.isNull()){name=QString(qApp->argv()[0])+".html";
+  for(...){if(exists){execTopic=name;break;}}}
+  if(!execTopic.isNull())Global::execute("helpbrowser",execTopic);
+  return TRUE;`
+  (L1-hit & L3-exit share execute site in vendor copy#1 via gcc block
+  placement; copy#2 separate — same source, different placement.)
+- Seq detector: clamp `if(pos>=9)pos=0`; match → pos++ (store in bne
+  delay); pos==9 → QCopEnvelope("QPE/Application/test","raise()") ctor+
+  dtor (no payload) → pos=0 (sw in b-gate delay) → falls into device gate
+  (Menu completes seq AND triggers deviceButton). Mismatch → pos=0 → gate.
+- Strings verified in vendor .rodata: 0x1802E0=".html" 0x1802E8="-"
+  0x1802EC="helpbrowser" 0x180C0C="/" 0x180F54="QPE/Application/test"
+  0x180F6C="hideInputMethod(unsigned short)" 0x180F8C="QPE/Desktop"
+  0x180F98="deviceButton(int,int,int)" 0x15D334="QPE/TaskBar"
+  0x15D7A8="raise()"; seq table @0x181300 = {Up,Up,Down,Down,Left,Left,
+  Right,Right,Menu} (0x1013×2,0x1015×2,0x1012×2,0x1014×2,0x1055).
+- IO_WriteOnly=0x0002 ✓ (QDataStream(QByteArray byval, mode));
+  InputMethodHint {Normal=0,AlwaysOff=1,AlwaysOn=2}; ds<<0xffaa/0xffab
+  = operator<<(int) (lsEi) — literal int, NOT short.
+- Global::helpPath/execute/setInputMethods/showInputMethodNew/inputMethods
+  all exist in our tree at right signatures; vendor calls inputMethodHint
+  @0x8a140 / inputMethods @0x8a574 via abs-address slots (local statics).
+
+### Tooling
+- NEW: np1501/scripts/diff-fn-sem.py — semantic function diff (opdis.py
+  streams; gp-slot operands folded into resolved stub-symbol names; branch
+  targets → idxN; <sym+off> stripped) — cuts the layout noise that made
+  diff-fn.py useless across libs.
+
+### Remaining diffs after first build (pre-popup-fix) — to re-check post-rebuild
+- Frame 456 vs 496 (−40 B stack) — likely resolves with popup-loop fix /
+  helpbrowser slot layout.
+- Block placement: seq-action inline-vs-far (vendor 8fdc4 after IM; ours
+  8e6a0) — gcc block-order, may shift.
+- helpbrowser region alignment scrambled in difflib (V[1604-2645] hunks) —
+  re-diff after rebuild.
