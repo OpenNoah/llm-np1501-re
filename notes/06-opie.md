@@ -985,23 +985,31 @@ Vendor (@0x474d8, 0x19a8) vs ours (@0x47418, 0x1860):
 - operator+(QString,const char*) = _ZN7QStringpLE... weak symbol W in
   libqpe @0x49780 (vendor) — called 8× in vendor helpPath.
 
-### LINK ANOMALY (convergence-phase material!)
-Our helpPath's qpeDir call slot is ZERO (jalr→0 latent crash if help()
-runs): helpPath gp (prologue: 0x190000-30680+0x47418) = 0x1CFC20; its
-qpeDir slot = gp-23516 = 0x1CA044 = 0x0 (no reloc). But the FILLED
-qpeDir slot (0x8bd68) sits at 0x1CA064 — consistent with gp=0x1CFC40
-(t9 = 0x47438 = helpPath+0x20!). The new(12) slot reads correctly with
-gp=0x1CFC20 (0x1C8B58 = 0x123028 stub) — so the linker placed THIS
-function's slots 0x20 off (or dropped this reference). VENDOR is
-consistent: gp=0x1D4730 (0x190000-11688+0x474d8), qpeDir slot
-gp-23504 = 0x1CEB54 = 0x8d068 filled ✓. Our .got: 642 zero slots of
-3083 (vendor: 650) — same pattern class, but ours includes CALL slots
-at least for helpPath. gp values differ per function in OUR build
-(region 0x1CFCC0 slot-verified; helpPath 0x1CFC20; old-build drawButton
-0x1CD720) vs vendor's CONSTANT 0x1D4730 everywhere — investigate the
-link (ld flags/version, -mabicalls handling) before byte-exact phase:
-gp-relative immediates will differ library-wide otherwise. (Shape diffs
-never showed this: diff-fn normalizes gp operands.)
+### ~~LINK ANOMALY~~ → RESOLVED IN ROUND 12: NOT AN ANOMALY (arithmetic error)
+Round 11 claimed our libqpe used per-function gp values and that
+helpPath's qpeDir slot was zero (jalr→0). WRONG on both counts:
+- Arithmetic: helpPath prologue 0x190000-30680+0x47418 = **0x1CFC40**
+  (round 11 wrote 0x1CFC20 — subtraction slip). With the correct gp,
+  the qpeDir slot gp-23516 = 0x1CA064 = 0x8bd68 FILLED ✓, and the
+  second call slot gp-23488 = 0x1CA080 = 0xbf184 filled ✓. The "zero
+  slot" at 0x1CA044 is just an unrelated unused slot.
+- Library-wide rescan (script: parse every function's first
+  lui/addiu/addu gp triple, gp = lui+addiu+funcaddr):
+  OURS = **constant 0x1CFC40 for all 1937 functions**; VENDOR =
+  **constant 0x1D4730 for 1721/1725** (the 4 outliers are parser
+  artifacts: e.g. paintWindowIcon@0x7c698 is a 2-insn `jr ra` thunk —
+  the parser paired the NEXT function's triple with the thunk's label;
+  nextVObject has no gp prologue at all). Same scheme both sides.
+- The zero .got slots (ours 642/3083, vendor 650) are normal: import
+  slots for symbols resolved by DYNAMIC relocs at load time (plus
+  padding) — static file content 0 is expected in a PIC .so. The
+  earlier "jalr→0 latent crash" claim was based on the wrong gp.
+- Root cause of the bogus per-function gp readings: the old opdis.py
+  `gp += lo` bug (fixed in 527276c) + the hand-arithmetic slip.
+CONVERGENCE NOTE: nothing to fix in the link; gp-relative immediates
+will still differ vendor-vs-ours (different .got layout) but that is
+normal layout divergence, resolved in the byte-exact phase like all
+other section-layout diffs.
 
 ### Session state
 opie-vendor: getDiskSize+helper (803870d2c parent chain), paintButton
@@ -1014,3 +1022,71 @@ QPEDecoration::paint −1620, AppLnkPrivate ctor −1596, eventFilter
 −1444, Config::setGroup +1120, help −800, getStatus −796, parse −792,
 AppLnk ctor +660, QMapPrivate::clear −616, ... + helpPath −328 (parked
 above), region residual −1320 (parked: GIW DCE + zeroing loop + layout).
+
+## Round 12: gp anomaly RETRACTED + helpPath SIZE-EXACT (@2b5845925)
+
+### gp "link anomaly" — arithmetic error, retracted
+Library-wide rescan of every function's first gp triple (gp = lui+addiu+funcaddr):
+OURS = constant **0x1CFC40** for all 1937 functions; VENDOR = constant
+**0x1D4730** for 1721/1725 (4 outliers = parser artifacts: 2-insn `jr ra`
+thunks pairing the NEXT function's triple, e.g. paintWindowIcon@0x7c698 →
+np1000_titleButtons@0x7c6a0's triple; nextVObject has no gp prologue).
+helpPath gp = 0x190000−30680+0x47418 = **0x1CFC40** (round 11 wrote
+0x1CFC20 — subtraction slip). At the correct gp both call slots are FILLED
+(0x1CA064=0x8bd68=qpeDir, 0x1CA080=0xbf184). The zero .got slots (ours
+642/vendor 650) are import/lazy slots — normal. Root cause of bogus
+readings: old opdis.py `+= lo` bug (fixed 527276c) + hand-arithmetic slip.
+NOTHING to fix in the link. Round-11 section above struck through.
+
+### helpPath decode complete → SIZE-EXACT 1639=1639 insns (first try)
+Both round-11 "blockers" were misreads:
+- "corrupted string ion @0x15d7ec": it's the TAIL of the intact
+  "Could not start the application "@0x15d7d0 (0x15d7ec = +28). String
+  pool 0x15d780-0x15d830 fully intact; "/html"@0x15d81c = TAIL-SHARED
+  from "/help/en/html"@0x15d814 (linker string-tail merging — legitimate).
+- "zero slot jalr→0": −25212(gp)=0x1CE4B4 is the QString **shared-null
+  holder** — beqz-guarded lazy init: 0 → makeSharedNull() trampoline
+  (@48d60+, several: each beqz target calls makeSharedNull and jumps
+  back into the flow). languageList()@0x44860 loads the same slot.
+Vendor helpPath structure (gp 0x1D4730):
+- prologue: qpeDir() sret→temp@sp+64=[92]; **exappDir() sret→sp+68=[96]**
+  (0x8f22c = exappDir, already in our tree since the NP1000 round);
+  new(12)×2 sentinel + shared-null refcount++ ; languageList() sret→sp+72.
+- loop head 476f8; langs count<2 → small-list append path; iterator s7
+  (node+4 advance); lang = *it copy → temp@sp+76=[100] (47800 ctor from s7+8).
+- isEmpty gate = lang.d[12] (len) != 0 (47818 lw v0,12(a0); bnez→build).
+- NON-EMPTY body builds TWO entries (both vanilla-shaped):
+  t1=qpeDir+"/help/" (operator+ sret sp+52=[80]); t2=QString(t1) sp+56=[84]
+  (inlined operator+(QString,QString)=copy); t2+=lang (operator+=);
+  t3=operator+(t2,"/html"@0x15d81c tail) sp+60=[104]; path+=t3 (QValueList
+  append, ~t3 ~t2 ~t1). THEN vendor pair: t4=**exappDir**+"/help/" sp+40;
+  t5=copy sp+44=[88]; t5+=lang; t6=operator+(t5,"/html") sp+48=[108];
+  path+=t6; ~t6 ~t5 ~t4.
+- loop tail: ~lang (converges with empty-case at 47828), s7=s7->next... 
+  (47f78 lw a0,76(sp); b 47828), advance 47868, b 476f8.
+- post-loop (47f90+): "/pics", "/help/html", "/help/en/html", "/docs"
+  — all qpeDir-based, vanilla. String sites: 4788c/47c00 "/help/",
+  478d8/47c5c "/html"(tail), 47fa8 "/pics", 48250 "/help/html",
+  484f8 "/help/en/html", 487a0 "/docs".
+Source change (global.cpp): `QString exappDir = QPEApplication::exappDir();`
+up-front + `path += exappDir + "/help/" + lang + "/html";` after the
+qpeDir entry inside the !isEmpty() gate. → 1639=1639 insns EXACT, first
+try; residual 154 hunks ALL layout: gp slot addrs (vendor .got vs ours)
+and string-pool immediates (vendor base 0x160000, ours different pool
+addr — same regs/insns). cmp: sz-diff 109→106, same 1988→1991.
+
+### Notes on tooling
+- opdis.py slot annotations `; =0x...` + my const-tracking scan resolved
+  every string ref: parse `lw vX,off(gp) ; =CONST` then `addiu aY,vX,-N`.
+- diff-fn.py normalizes gp operands but shows raw gp[0x...] slot addrs —
+  expect V>/L> gp[] pairs as layout noise in vendor-vs-ours diffs.
+
+### Session state
+opie-vendor: ...→ea9522160 (windowData)→**2b5845925** (helpPath exact).
+cmp: v-only 0 / l-only 6 / sz-diff **106** / same **1991**.
+Backlog next: help −800 (2 QFile::exists sites @0x81444/0x815a8 vendor;
+enterWhatsThisMode(1,0)/leaveWhatsThisMode @0x818f8/0x81944; helpPath via
+slot @0x8113c), then qwsEventFilter −8804, StorageInfo::update +3064,
+findPixmap −2280, hasSd −1788, paint −1620, AppLnkPrivate −1596,
+eventFilter −1444, setGroup +1120, ... + parked residuals (region −1320,
+drawArea +12, getDiskSize −40, setFileTypeToApp −8).
