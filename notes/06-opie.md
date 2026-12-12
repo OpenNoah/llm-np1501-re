@@ -714,3 +714,47 @@ phase). l-only 6 = pre-existing visibility artifacts (resource.cpp
 qembed_findImage anon-namespace trio + guard + dummy, ConfigPrivate C2,
 QMap<QString,QString> ctor + QMapPrivate D1) — vendor has them local/
 inlined; ours exports. Convergence-phase items.
+
+## Round 7: paintButton vendor rewrite — SIZE-EXACT 0x5d0 FIRST TRY (@4da1c5ece)
+
+### Structure (decoded from vendor 0x83b48 0x5d0; ours was 0x468 vanilla)
+paintButton = np1000PaintButton structure + VANILLA tail:
+- same 106-case switch on Region-11, own gp-relative jump table @0x180668;
+- same NMTBI dispatch (nm && ExtraA<=b<Maximize) — NMTBI::drawButton is a
+  DIRECT call (GOT-prefilled, const member: _ZNK23NMTitleButtonsInterface
+  10drawButtonEP25WindowDecorationInterfaceNS0_6ButtonEP8QPainterPKNS0_
+  10WindowDataEiiiiN9QWSButton5StateE), NOT a vtable call;
+- same np1000-special Close (lbu w[48] -> b=20, li in the delay slot);
+- same ExtraOK stale-mask artifact + QDialog/QMessageBox/QWizard checks +
+  second helper call;
+- BUT both drawButton paths use VANILLA coords: (brect.x(), brect.y(),
+  brect.width(), brect.height(), state) — NO titleHeight+brect.y() (NP),
+  NO +1s, NO nm+1 garbage width;
+- the vanilla flicker-clip logic is KEPT (NP dropped it): oldClip =
+  clipRegion(); setClipRegion(QRect(brect.x(), tbr.y(), brect.width(),
+  tbr.height())); ... setClipRegion(oldClip). The clip QRegion is built
+  via QRegion(const QRect&, RegionType=0=Replace).
+- QWidget::rect() = QRect(0,0,crect.width(),crect.height()) — 0-BASED —
+  so tbr.y() folds to -titleHeight (a bare negu s2,s6) and tbr.height()
+  = titleHeight; tbr.left()/width() dead, eliminated.
+- gcc computes the clip-rect width in the QRegion-ctor jalr delay slot
+  (s2 = a3+1 AFTER the rect is stored) and reuses it as the drawButton
+  width arg on both paths.
+- PB frame 200 vs NP 176 (+24 = oldClip QRegion + clip QRect).
+
+### Jump-table verification (method note!)
+Switch dispatch: `sll v0,idx,2; lw v1,slot(gp)=0x180000; addiu v1,v1,off;
+addu v0,v0,v1; lw a0,0(v0); addu a0,a0,gp; jr a0` — **table entries are
+gp-RELATIVE** (target = gp + entry). Verify with gp = lui<<16 + addiu +
+funcaddr (t9 = own address at entry). CAUTION: recompute that hex
+carefully — a 0x200 slip in gp_o (0x1CD520 vs correct 0x1CD720) made
+every entry look 0x200 off. Cross-check gp via the dispatch lw slot:
+gp - 32724 must land inside .got. With gp_o=0x1CD720: vendor table
+@0x180668 vs ours @0x1797d4 — **all 106 entries MATCH** normalized
+(rel targets: 0x4a0 Close-block, 0xcc inline Help li s8,2, 0x3f8 default,
+...).
+
+### Result
+0x5d0 size-exact first try; 369=369 insns; 40 balanced 1:1 replace hunks
+(GOT slots / .rodata immediates / reg renames s3<->s4 only); zero call
+diffs; table identical. cmp: sz-diff 112->111, same 1985->1986, v-only 0.
