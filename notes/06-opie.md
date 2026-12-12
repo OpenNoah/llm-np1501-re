@@ -1693,3 +1693,51 @@ Member fn: a0=this(s3), a1=painter(s6), a2=widget(s4). Vendor paint():
 NOT yet mapped: exact vanilla-tail interleave, vtable[18] identity,
 =0x7e0a0, the s1 switch case bodies (823b4-8253c), "noah" usage, the
 windowData-twice structure. Full decode session needed — PARKED.
+
+## Round 21: QPEManager/title-bar rework cluster — SURVEY (not started)
+
+### QPEManager class layout CHANGED by vendor (ctor/dtor member maps)
+Current members: decoration@36, active(QGuardedPtr)@40, helpState@44,
+pressTime(QTime)@48, wtTimer(QTimer*), inWhatsThis(bit), whatsThis
+(QGuardedPtr).
+
+Vendor ctor @0x7d618 (0x160) inits: QObject(parent,0); decoration@36;
+active QGuardedPtr@40; helpState@44=0; +48/+52/+56 = 0 (3 ints —
+pressTime QTime?); QGuardedPtr@64; QGuardedPtr@68; QString-ish@72
+(makeSharedNull); **QTimer(QObject*,char*) NAMED ctor** (vanilla:
+unnamed `new QTimer(this)`).
+
+Vendor dtor @0x15152c (0x110) destroys: **QString@72** (deleteSelf+
+deref), QGuardedPtr@68 (deref vtable[1]), active QGuardedPtr@40, then
+QObject::~QObject. NO QTimer delete → vendor wtTimer likely inline
+member or differently managed.
+
+=> vendor QPEManager grew (QString member @72, restructured timer/
+QGuardedPtrs). Class-layout change → affects ctor/dtor (compiler-gen)
++ ALL member-using fns (eventFilter −1444, drawTitle −48,
+pointInQpeRegion −332, whatsThisTimeout +392, updateActive). This is
+the title-bar/NMTBI rework cluster (same feature as paint −1620:
+title_bar_bg.png pre-render + NMTBI strip). Member PURPOSES not yet
+identified (need usage analysis across eventFilter/drawTitle/paint).
+RISKY: sizeof(QPEManager) change affects allocation sites. PARKED
+pending full-cluster decode session.
+
+### eventFilter survey (−1444, vendor 745 vs ours 384 insns)
+WHATSTHIS_MODE IS defined (qpedecoration_qws.cpp:49) in BOTH builds —
+not the delta. Vendor calls: tr@0x1513fc ×6, local helpers 0x7c9f4 ×7
+(QRegion::contains-based), 0x7c848 ×5 + 0x7cfac ×1 (QPainter+topData+
+QRegion draw helpers), findRev/mid (substring extract), fromLatin1+
+operator++latin1, QCopEnvelope ctor@0x87fe0/dtor@0x89560 + QCString×2 +
+QGArray dtor×2 (QCop send), QSignal ctor/connect/activate/dtor (the
+needsOk/accept hack), inherits ×3, QTime::currentTime, QRect::contains,
+QTimer stop×3/start, isMaximized. Vendor does NOT call QWhatsThis::
+inWhatsThisMode/leaveWhatsThisMode (replaced by local helpers?). Full
+decode session needed; entangled with QPEManager class rework.
+
+### State after round 21
+libqpe sz-diff 99 / same 1998. Closures this session: qwsEventFilter
+−8804→+4 (functional), StorageInfo::update +3064→0 EXACT, findPixmap
+−2280→0 EXACT. paint decode-partial. Remaining big items all complex
+clusters: title-bar rework (paint/eventFilter/QPEManager ctor/dtor/
+drawTitle/pointInQpeRegion/whatsThisTimeout), AppLnkPrivate −1596
+cluster, Config cluster, hasSd/region parked.
