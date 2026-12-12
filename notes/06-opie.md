@@ -251,3 +251,74 @@ GenuineIntel cluster + inst() + odNp1000Debug + dtor group ALL size-EXACT.
   (taskChanged — not in any upstream branch) + reloadNp1000_light +
   np1000_init_mount_usb_mmc + LIBS (no opieui2/opiesecurity/qrsync;
   + nm/nmdesktopbase/nmturnon/recorder/madplayer/freetype/pthread).
+
+---
+
+## Opie RE round 2 — libqpe Find* removal + lib triage verdicts (2026-12-12)
+
+### Triage verdicts (all four non-core libs = VANILLA upstream)
+- libopiesecurity2: 0/0/0/65 SYMBOL-EXACT.
+- libopiemm2: 0/0/1/199 — rotate_into_data −28 = loop-peeling + regalloc
+  (V574-583 = 3 peeled loop preheaders; +1 QImage::create call site).
+- libopieui2: 2/2/8 — v/l-only = GLOBAL__N uid artifact (fileselector
+  lastUsedDir/saveLastDir); all 8 sz-diffs codegen: OFileSelector ctor
+  +448 = inlining coin-flips (ours 15× makeSharedNull call sites vs vendor
+  13, same semantics; vendor placed 6 blocks out-of-line at func end),
+  OFileViewFileListView ctor +172 same family; widget/id/FontListItem/
+  oilPaint/OKeyConfigWidget D2/QMap copy = slot noise or regalloc.
+- libopiepim2: 22/22/16 — v/l-only = 100% GLOBAL__N uid artifacts (4
+  files: otodoaccessxml, opimrecurrencewidget, odatebookaccessbackend{,_xml}
+  — same functions, different anon-ns hashes); 16 sz-diffs codegen
+  (VCard::replace +128 = QList/QMap node-inlining; TodoAccessXML::load
+  −36 = scheduling + vendor strstrlen call-site shape).
+⇒ **Vendor mods concentrate in libqpe + opiecore only.**
+
+### libqpe: FindDialog/FindWidget/FindWidgetBase REMOVED (opie-vendor fa10f2028)
+Vendor libqpe: zero Find* symbols AND zero Find* strings (moc/slot refs);
+no vendor lib/qpe imports them; family self-contained in library/.
+Removed from .pro (HEADERS/SOURCES/INTERFACES) + files deleted.
+l-only 66 → 5: 3 resource.cpp GLOBAL__N uid + AppLnkPrivate::~D1 +
+QMap<QString,QString>::QMap C1 (AppLnk-related, RE pending).
+Build gotcha: stale .pro timestamp → Makefile self-regen ran SYSTEM Qt6
+qmake (PATH) → Qt6 include paths + Qt6-style .moc. Fix: rm Makefile/.moc/
+.obj, regen via top-level make library/Makefile, mkdir .moc/x86-linux.
+
+### libqpe vendor-only inventory (153 — the big RE target)
+- NMQ* noahmobile classes (vtables + MI thunks _ZThn36_/+156/160/168/184):
+  NMQMainWindow(QWidget*,char*,uint,bool), NMQMessageBox (2 ctors incl.
+  (QString&,QString&,QMessageBox::Icon,int,int,int,QWidget*,char*,bool,uint,bool)),
+  NMQDialog(QWidget*,char*,bool,bool,bool)+exec(bool), NMQWidget(QWidget*,char*,bool,bool),
+  NMCustomTiltebar [sic](QWidget*,char*,uint)+Set/GetCustomButtons+drawButton,
+  NMTitleButtonsInterface (GetButtonTip/Width/IntervalWidth/Image/ImageSrc,
+  Is/SetTitleVisible, ButtonClicked, SetCustomButtons, drawButton).
+  xLab headers: nmqmainwindow.h nmqdialog.h nmqmessagebox.h nmqwidget.h
+  nmcustomtitlebar.h nmtitlebuttonsinterface.h (+nmfilebrowser, nmfilerename,
+  nmqiconviewitem, nmfilebrowser-icons) = API skeleton.
+- Global:: NP1000 extensions (~20): CloseLEDLight, OpenLEDLight_One/Cycle,
+  getDesktopMode, get/setDesktopBackgroupMode [sic], get/setDesktopBackgroupPixmap
+  [sic], setInputMethods(ushort), showInputMethodNew, Np1000_getSdSize ×2
+  (QString&,QString& / double&,double&), Np1000_getUsrDiskSize ×2,
+  Np1000_getDeviceInfo(QString&×4), Np1000_mmc_fat_check, Np1000_version_check,
+  Np1000_restartScreenSaver, setDefaultBlueStormStyle, setFileTypeToApp,
+  xxExecute; + free fns Np1000_getDiskSize(QString&×4), getNp1000BattryPower(int&).
+- StorageInfo::fileSystemOf_disk(QString const&).
+- QPEDecoration::buttonRect/paintWindowIcon/np1000PaintButton (NP1000
+  decoration buttons) + region −9496/qwsEventFilter −8804 (vendor MUCH
+  larger — NP1000 key/decoration handling).
+- QPEApplication::inputMethods(QWidget*)/setInputMethods(QWidget*,ushort)/exappDir().
+- AppLnk::orgType/setOrgType/originalPixmap + AppLnkSet::typeOriginalPixmap
+  + MimeType::apps2FolderName (apps2 folder = vendor's apps/ dir?).
+- QCache<QImage> instantiation (vtable+dtor+clear+count+deleteItem) —
+  vendor uses QCache<QImage> somewhere (image cache).
+- ConfigPrivate::ConfigPrivate() v-only (we have it non-exported? check).
+- Big sz-diffs: Categories D1 +5156 (ours!), StorageInfo::update +3064,
+  Resource::findPixmap −2280, StorageInfo::hasSd −1788, QPEDecoration::paint
+  −1620, AppLnkPrivate C1 −1596, QPEManager::eventFilter −1444, AppLnk C1
+  +1396/+1336, AppLnk operator= −1308, drawArea −936, help −800,
+  PowerStatusManager::getStatus −796, updateCatListFromArray +776...
+
+### Status
+- opiecore2 0/0/11/828 ✓ (all vendor mods reproduced, codegen parked)
+- libqpe 153/5/113/1831 — Find* done; NMQ*/Global::NP1000/decoration = RE pending
+- opieui2/opiemm2/opiepim2/opiesecurity2 ✓ vanilla (codegen/uid parked)
+- bin/qpe not yet built (needs NMQ* + vendor nm*/recorder/madplayer .so link inputs)
