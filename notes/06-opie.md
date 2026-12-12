@@ -886,3 +886,71 @@ against the vendor binary regardless.
 region() decode IN PROGRESS — 30 bodies, delay-slot capture pattern now
 understood. NOT yet written. Deferred in favor of smaller targets if
 time runs out (help −800, helpPath −328, windowData +112 next).
+
+## Round 10: region() rewrite — semantically complete, −9496 → −1320 (@803870d2c)
+
+### The delay-slot CAPTURE pattern (THE key to this whole function)
+`jalr updateActive` @846c8 followed by `move s0,v0` @846cc — the move IS
+the delay slot → s0 = nm (helper result) captured BEFORE the callee.
+Same everywhere: Close `lw rect.x2; ...; jalr helper; subu s1,v0,a1`
+(subu = delay slot → left = rect.right()-closeWidth, NOT nm-closeWidth).
+**Check delay slots before concluding a value is garbage.**
+
+### NMTBI vtable map (NMTitleButtonsInterface does NOT inherit WDI)
+D1@0 D0@4 GetButtonImageSrc@8 GetButtonImage@12 ButtonClicked@16
+**GetButtonWidth@20** **GetButtonIntervalWidth@24** GetButtonTip@28.
+The prologue's "metric 4..18" calls = GetButtonWidth(ExtraA..ExtraO
+BUTTON ids) — not WDI metrics. GetCustomButtons/SetCustomButtons/
+SetTitleVisible/IsTitleVisible/drawButton = non-virtual (direct calls).
+
+### Prologue (vendor)
+nm=helper(w) [delay-capture across updateActive]; WindowData+windowData;
+wdiface metrics: th[504] ok[500] close[496] help[492] + DEAD
+metric(MinimizeWidth) call + grab[488] + extraW[0..14]=[440..384]
+(ExtraAWidth..ExtraOWidth); if nm: pass1 extraW[i] = GetButtonWidth(
+ExtraA+i) if >0 (DOUBLE CALL — guard+store, gcc can't CSE), pass2
+rawW[0..10]=[484..444] = GetButtonWidth(ExtraA..ExtraK) unguarded;
+DEAD GetButtonIntervalWidth(ExtraK..N) clamp cascade → s7/s8/s2/s1
+(NEVER read — vendor RE remnant); else: rawW+iv zeroed [444..484]+sregs.
+QRegion() default-ctor to sret; switch(type) sltiu-117 + table @0x1809B8.
+
+### Bodies
+- Borders (Top/Left/Right/Bottom/TopLeft/TopRight/BottomLeft/BottomRight)
+  + All: PURE VANILLA (mask/boundingRect/grab math; All = isMaximized ?
+  QWSDefaultDecoration::region : mask-rect).
+- Minimize: needsOk logic DROPPED → empty; shares cleanup+return body
+  with Menu.
+- Title/Close/Maximize: vanilla math + `if (!nm2 && needsOk()) adjust`
+  (nm2 = per-body helper re-call, delay-captured). needsOk() =
+  wstate&WState_Reserved1 || QDialog&&!QMessageBox&&!QWizard — the
+  chain IS inlined needsOk. Maximize keeps QDialog + desktop>350 gates.
+  Vendor's inherits string copies @0x1801C0/C8/D4 CORRUPTED ("en area."//
+  "/1accept()") — intended trio intact @0x1800C0/C8/D4 (used in ours).
+- Help: `&&` gate (vendor changed ||→&&): helpExists() &&
+  testWFlags(WStyle_ContextHelp=0x4000); x = rect.right()-helpWidth
+  [-okWidth chain]; rect(x-closeWidth, rect.top()-th, helpWidth, th).
+- ExtraA..O (101..115, k=0..14): iff nm && GetCustomButtons() > k:
+  x = rect.right()-extraW[k] (delay-capture); needsOk-chain -okWidth;
+  helpExists&&ContextHelp -helpWidth; x1 = x - close - Σ(i<k)extraW[i] -
+  Σ(i≤min(k,10))rawW[i] (rawW SATURATES at 11: ExtraO = 14 extraW + 11
+  rawW subs, verified); rect(x1, rect.top()-th, extraW[k], th);
+  QRegion(QRect, Rectangle=0).
+- ExtraOK (116): INVERTED: only when helper==0 (non-NMQ) && needsOk() &&
+  rect.left()+th < rect.right()-close; rect(right-close, rect.top()-th,
+  closeWidth, th).
+
+### Residuals (−1320, parked)
+- Our gcc DCEs the dead GIW clamps (keeps 4 calls, drops clamp branches
+  + s-reg stores + else-zeroing of them) — vendor kept them. ~−90.
+- Our gcc loop-ifies the else rawW zeroing (vendor: explicit stores).
+- Body/chain placement noise (vendor chains cold-scattered @0x871xx;
+  ours clustered; per-chain lui v1,0x1 vs delay-slot capture).
+- All LIVE paths call-verified (ExtraB 1:1 incl. capture; ExtraC formula
+  via accumulation; ExtraO saturation; ExtraOK inversion).
+- NOTE: our libqpe gp changed after relink (region gp_o=0x1CFCC0; table
+  slot @0x1C7CF0=0x180000, helper slot @0x1C7D00=0x80000) — ALWAYS
+  re-derive gp/slots after each rebuild; opdis annotations from a stale
+  build mislead.
+
+cmp after round 10: v-only 0 / l-only 6 / sz-diff 110 / same 1987.
+Next: help (−800), helpPath (−328), windowData (+112).
