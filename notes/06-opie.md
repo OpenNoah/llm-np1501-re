@@ -1428,3 +1428,57 @@ QPEManager::eventFilter −1444, Config cluster (setGroup +1120 inlining
 - Backlog next: finish qwsEventFilter tail decode → write source;
   or paint −1620 (triaged), AppLnkPrivate −1596, eventFilter −1444,
   findPixmap −2280, StorageInfo::update +3064, Config cluster.
+
+### Round 16b: qwsEventFilter tail gaps closed (decode ~95%)
+- **Sequence action detail**: match → `counter = idx+1` (sw in bne delay
+  slot); if idx+1==9 (Key_Menu completed seq) → QCopEnvelope
+  ("QPE/Application/test","raise()") NO payload (ctor→dtor direct),
+  then counter=0 (sw zero in `b 8f8ac` delay slot) and the key FALLS
+  INTO the device-key/F-range check. Mismatch → counter=0 → F-range.
+- **setInputMethods path** (8fc74): if inputMethods(w) != 0 →
+  re-find + `Global::setInputMethods((ushort)inputMethods(w))`
+  (QPEApplication::inputMethods = ushort id from s_inputMethods QPtrDict;
+  Global::setInputMethods(ushort) exists in our global.h ✓) → then
+  `b 8f5fc` falls into the m==AlwaysOn check (showInputMethodNew or
+  0xffaa QCop). So setInputMethods is an EXTRA action, not exclusive.
+- **showInputMethodNew path** (8feb8): call → `b 8f3fc` TAIL
+  (QApplication::qwsEventFilter) — skips everything after.
+- **helpbrowser loop topology** (4 exists loops, 2 execute sites):
+  - copy #1 (F11 press via !kbgrabbed @8ffec): loop1 exists(item+"/"+
+    topic1) @90600 → hit: @160=topic1 → execute#1 @90714 ("helpbrowser",
+    topic1) → cleanup → return TRUE @90938. List-end @906d4: @160 =
+    stale null-sentinel → unicode null → **fallback @91318**.
+  - fallback: topic2 = QString(argv[0]) + ".html" (NO "-name"!) →
+    @440=topic2 → re-detach helpPath list @91478 → loop3 exists @91758
+    → hit @917f8: operator=(@160, topic2) → **jump back to 906f4**
+    (shared execute#1 site) → return TRUE.
+  - copy #2 (F11 press via kbgrabbed+notify-false @90960): topic1 same
+    build @90980; helpPath#2 @90c84; loop2 exists @90f74 → hit →
+    execute#2 @91088 = execute("helpbrowser", @164=topic); its
+    fallback → loop4 exists @91cc0 (item+"/"+topic2, @448=item buf);
+    fallback list-end @91d8c → @164 null/unicode-null → 91068/910e0 →
+    STILL reaches execute#2 region (91068: "helpbrowser" QString ctor →
+    91088 execute with a1=sp+164) — i.e. copy #2 appears to execute
+    UNCONDITIONALLY at fallback end (verify in build-diff).
+  - 91318-fallback topic2 build: QString(argv[0]) @91318 (qApp slot
+    0x1CD108 → [qApp+40]=app_argv → argv[0]) + fromLatin1(".html"
+    @0x1802E0) + plE → operator=(@440).
+  - makeSharedNull retries (91db4/91dd0/91df4/91e18...) = QString
+    null-sentinel codegen when shared-null slot == 0 — noise, ignore.
+- **Vendor .bss globals** (accessed via link-time pointer slot
+  @0x1CC73C = 0x1D0000 anchor): gate int @0x1CF7B4, seq counter int
+  @0x1CF7B8. Gate semantics: !=0 → full IM logic (find/hint/
+  methods/setInputMethods/showNew/0xffaa); ==0 → plain QCop hide
+  0xffab. Possibly inputMethodDict (vanilla gate) — unresolved;
+  vanilla skips block when dict==0, vendor sends 0xffab instead.
+- IM block position: runs on focus ACQUIRE (get_focus==1 after
+  8f550 merge; modal-raise path merges via 8f78c b 8f550). Focus
+  LOSS = vanilla popup-close loop only (close(bool)=vtbl51 verified
+  in BOTH libs; WType_Popup=0x4 @w+60; winId cmp @w+52).
+- Source plan (next session): write vendor qwsEventFilter into
+  opie-vendor/library/qpeapplication.cpp as: (A) seq detector statics
+  + GuiServer branch; (B) narrowed device-key range + Menu; (C)
+  notify-instead-of-sendEvent + retcode use; (D) QPE/Desktop channel;
+  (E) helpbrowser block duplicated ×2 (source copy-paste or macro —
+  match gcc duplication); (F) IM block replacing vanilla
+  inputMethodDict/hide/show block. Then build-diff loop.
