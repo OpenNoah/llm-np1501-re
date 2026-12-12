@@ -819,3 +819,70 @@ PARKED per residuals policy.
   HighlightedText=13.
 - AlignVCenter = 0x20 = 32.
 - cmp: v-only 0 / l-only 6 / sz-diff 110 / same 1987.
+
+## Round 9 (in progress): region() decode — the DELAY-SLOT CAPTURE insight
+
+### s0 mystery SOLVED
+Vendor region() prologue: `jalr helper(w)` @846a8, then updateActive setup,
+`jalr updateActive` @846c8 with **`move s0,v0` in its DELAY SLOT** @846cc —
+the delay slot executes BEFORE the callee → s0 = the HELPER's result (nm),
+captured before updateActive clobbers v0. NOT a residual! Same trick in
+every body (Close: `jalr helper` @85c18 with `subu s1,v0,a1` in the delay
+slot → s1 = rect.right() - closeWidth computed with the PRE-call v0 =
+rect.x2 — the "dead load" @85c08 was rect.right(), and s1 = nm-closeWidth
+was WRONG: it is rect.right()-closeWidth ✓ vanilla).
+
+**Lesson (again, louder): ALWAYS check whether the suspicious instruction
+after a jalr is its delay slot. The vendor gcc LOVES delay-slot captures.**
+
+### Helper strings INTACT (corrects round-5 note wording)
+The 0x7C6A0 sniff helper references 0x1801E0/1EC/1F8/208 = "NMQWidget"/
+"NMQDialog"/"NMQMessageBox"/"NMQMainWindow" — INTACT → the helper WORKS
+in the vendor (returns w+156/168/184/160 for NMQ* widgets, else 0). The
+round-5 "corruption" claim applies to OTHER string copies (the QDialog/
+QMessageBox/QWizard trio referenced at 0x1810C0/C8/D4 = "ool)"/
+"setDateFormat(DateFormat)"/"t(DateFormat)" — corrupted). The INTACT trio
+lives at 0x1800C0/C8/D4. np1000PaintButton/paintButton remain verified
+against the vendor binary regardless.
+
+### region() structure (vendor 0x84654, 0x3518; ours vanilla 0x1000)
+- sret ABI: QRegion returned via hidden a0 (this toolchain returns
+  non-POD classes in memory — same family of quirks as double-in-GPRs).
+  Params: a0=sret, a1=this, a2=w, a3=r, [16]=type.
+- Prologue: nm=helper(w) [delay-slot-captured to s0 across updateActive];
+  updateActive([this+24]=qpeManager); WindowData wd (QPalette default-ctor
+  @364, caption shared-null init, rect fields from r); windowData(w,&wd);
+  wdiface->metric(0,5,6,7,10,...,24,25) → [504],[500],[496],[492],...
+  (th, okWidth, closeWidth, helpWidth, ..., ExtraNWidth@388, ExtraOWidth@384);
+  QRegion() default-ctor to sret; **switch(type-11? NO — switch(type):
+  sltiu-117 + 117-entry gp-relative table @0x1809B8**).
+- Default path (86 of 117 types: 0,14,17..100): cleanup (caption
+  deleteSelf + ~QPalette) + QWSDefaultDecoration::region(sret=sp+32, this,
+  w, r, type) + QRegion::operator=.
+- Custom bodies: types 1..13,16 + (12,15 SHARED = cleanup+EMPTY return —
+  vendor DROPPED the vanilla Minimize needsOk logic!) + 101..116 (ExtraA..O,
+  ExtraOK). Type 16 = QPERegion::Help (=LastRegion+1).
+- s0(=nm) gate at 84a00: if nm==0 → zero [444..484]+s7/s8/s2/s1 → dispatch;
+  else nm->vtable-slot5(4,5,6,7..., &wd) with `blez` guards → [440],[436],
+  [432],... (DOUBLE-CALL pattern: call→blez skip→call again→store — the
+  source apparently guards with a second call; slot5 of NMTBI's vtable).
+- Body 101 (0x85de0): if(!nm)→empty; nm->GetCustomButtons()@0x13e248;
+  if(<=0)→empty; helper(w) again (delay-slot capture s0=nm-[440]);
+  if(!nm)→87130 needsOk/inherits chain; else: helpExists?(this) &&
+  (w[60]&0x4000) → s0 -= helpWidth; rect build with [484],[496],[504]...
+- Close body (type 11): left = rect.right()-closeWidth [delay-slot];
+  nm=helper; if(!nm){ if(wstate&0x10000) left-=okWidth; else
+  inherits-chain(0x1801C0/C8/D4 = CORRUPTED "en area."//"/"1accept()" —
+  intended trio presumably QDialog/QMessageBox/QWizard; intact copy at
+  0x1800C0/C8/D4) → keep left unless (A && !B && !C); } region=QRect(left,
+  rect.top()-th, closeWidth, th) via QRegion(QRect,0).
+- Region enum: None=0,All=1,Title=2,Top=3,Bottom=4,Left=5,Right=6,TopLeft=7,
+  TopRight=8,BottomLeft=9,BottomRight=10,Close=11,Minimize=12,Maximize=13,
+  Normalize=14,Menu=15,UserDefined=100; QPERegion: Help=16,ExtraA..O=101..
+  115,ExtraOK=116. Table custom: 1,2,3,4,5,6,7,8,9,10,11,(12,15),13,16,
+  101..116.
+
+### Status
+region() decode IN PROGRESS — 30 bodies, delay-slot capture pattern now
+understood. NOT yet written. Deferred in favor of smaller targets if
+time runs out (help −800, helpPath −328, windowData +112 next).
