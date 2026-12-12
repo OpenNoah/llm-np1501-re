@@ -1,0 +1,33 @@
+section                                 A                  B
+.MIPS.stubs                         0xc70              0xc70
+.bss                               0x2d30             0x2d30
+.comment                           0x113a             0x113a
+.ctors                               0x68               0x68
+.data                               0x8a0              0x8a0
+.data.rel.ro                      0x14e50            0x14e50
+.debug_abbrev                        0x20               0x20
+.debug_aranges                       0x58               0x58
+.debug_info                          0xd8               0xd8
+.debug_line                         0x15b              0x15b
+.dtors                               0x4c               0x4c
+.dynamic                            0x110              0x110
+.dynstr                           0x62232            0x62232
+.dynsym                           0x30dd0            0x30dd0
+.eh_frame                             0x4                0x4
+.fini                                0x58               0x58
+.gnu.version                       0x61ba             0x61ba
+.gnu.version_r                       0x90               0x90
+.got                               0x9b7c             0x9b7c
+.hash                             0x143c0            0x143c0
+.init                                0xa4               0xa4
+.jcr                                  0x4                0x4
+.mdebug.abi32                         0x0                0x0
+.pdr                              0x62780            0x62780
+.reginfo                             0x18               0x18
+.rel.dyn                          0x219e8            0x219e8
+.rodata                           0x80d08            0x80cf8   <<<
+.shstrtab                           0x119              0x119
+.strtab                           0x70090            0x70090
+.symtab                           0x382b0            0x382b0
+.text                            0x396b90           0x396d00   <<<
+NULL                                  0x0                0x0

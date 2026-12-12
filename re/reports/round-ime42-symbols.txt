@@ -1,0 +1,148 @@
+vendor-only: 99  local-only: 99  size-diff: 74
+common same-size: 13553
+
+== vendor-only (first 40):
+  _ZZ17getProcessedGlyphR6QGlyphS0_bE5C.179 [8]
+  _ZZ9writeTermPKciE5C.417 [16]
+  _ZZN10QClipboard16staticMetaObjectEvE5C.451 [8]
+  _ZZN10QDnsSocket16staticMetaObjectEvE6C.1648 [8]
+  _ZZN10QLCDNumber16staticMetaObjectEvE5C.747 [8]
+  _ZZN10QPopupMenu16staticMetaObjectEvE5C.867 [8]
+  _ZZN10QScrollBar16staticMetaObjectEvE5C.790 [8]
+  _ZZN10QStatusBar16staticMetaObjectEvE6C.1234 [8]
+  _ZZN10QTabDialog16staticMetaObjectEvE6C.1441 [8]
+  _ZZN10QTabWidget16staticMetaObjectEvE6C.1293 [8]
+  _ZZN10QTableView16staticMetaObjectEvE5C.887 [8]
+  _ZZN10QVNCServer16staticMetaObjectEvE6C.1946 [8]
+  _ZZN10QWSManager16staticMetaObjectEvE6C.1918 [8]
+  _ZZN10QWellArray16staticMetaObjectEvE5C.254 [8]
+  _ZZN11QCanvasView16staticMetaObjectEvE6C.1470 [8]
+  _ZZN11QCopChannel16staticMetaObjectEvE6C.1759 [8]
+  _ZZN11QMainWindow16staticMetaObjectEvE5C.830 [8]
+  _ZZN11QMessageBox16staticMetaObjectEvE6C.1434 [8]
+  _ZZN11QPushButton16staticMetaObjectEvE5C.920 [8]
+  _ZZN11QScrollView16staticMetaObjectEvE5C.805 [8]
+  _ZZN11QToolButton16staticMetaObjectEvE6C.1351 [8]
+  _ZZN12QActionGroup16staticMetaObjectEvE5C.576 [8]
+  _ZZN12QApplication16staticMetaObjectEvE5C.532 [8]
+  _ZZN12QButtonGroup16staticMetaObjectEvE5C.662 [8]
+  _ZZN12QColorPicker16staticMetaObjectEvE5C.277 [8]
+  _ZZN12QColorShower16staticMetaObjectEvE5C.309 [8]
+  _ZZN12QProgressBar16staticMetaObjectEvE5C.911 [8]
+  _ZZN12QTableHeader16staticMetaObjectEvE6C.1741 [8]
+  _ZZN12QTextBrowser16staticMetaObjectEvE6C.1319 [8]
+  _ZZN12QWidgetStack16staticMetaObjectEvE6C.1412 [8]
+  _ZZN13QServerSocket16staticMetaObjectEvE6C.1633 [8]
+  _ZZN13QSignalMapper16staticMetaObjectEvE5C.472 [8]
+  _ZZN13QToolTipGroup16staticMetaObjectEvE6C.1366 [8]
+  _ZZN14QLinuxFbScreen10initDeviceEvE5C.424 [16]
+  _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1253 [8]
+  _ZZN14QWSSoundClient16staticMetaObjectEvE6C.1791 [8]
+  _ZZN15QColorShowLabel16staticMetaObjectEvE5C.325 [8]
+  _ZZN15QSocketNotifier16staticMetaObjectEvE5C.506 [8]
+  _ZZN15QWSMouseHandler16staticMetaObjectEvE6C.1926 [8]
+  _ZZN16QWhatsThisButton16staticMetaObjectEvE5C.235 [8]
+
+== local-only (first 40):
+  _ZZ17getProcessedGlyphR6QGlyphS0_bE5C.180 [8]
+  _ZZ9writeTermPKciE5C.418 [16]
+  _ZZN10QClipboard16staticMetaObjectEvE5C.453 [8]
+  _ZZN10QDnsSocket16staticMetaObjectEvE6C.1651 [8]
+  _ZZN10QLCDNumber16staticMetaObjectEvE5C.756 [8]
+  _ZZN10QPopupMenu16staticMetaObjectEvE5C.881 [8]
+  _ZZN10QScrollBar16staticMetaObjectEvE5C.799 [8]
+  _ZZN10QStatusBar16staticMetaObjectEvE6C.1237 [8]
+  _ZZN10QTabDialog16staticMetaObjectEvE6C.1449 [8]
+  _ZZN10QTabWidget16staticMetaObjectEvE6C.1296 [8]
+  _ZZN10QTableView16staticMetaObjectEvE5C.893 [8]
+  _ZZN10QVNCServer16staticMetaObjectEvE6C.1949 [8]
+  _ZZN10QWSManager16staticMetaObjectEvE6C.1920 [8]
+  _ZZN10QWellArray16staticMetaObjectEvE5C.255 [8]
+  _ZZN11QCanvasView16staticMetaObjectEvE6C.1472 [8]
+  _ZZN11QCopChannel16staticMetaObjectEvE6C.1760 [8]
+  _ZZN11QMainWindow16staticMetaObjectEvE5C.843 [8]
+  _ZZN11QMessageBox16staticMetaObjectEvE6C.1435 [8]
+  _ZZN11QPushButton16staticMetaObjectEvE5C.923 [8]
+  _ZZN11QScrollView16staticMetaObjectEvE5C.817 [8]
+  _ZZN11QToolButton16staticMetaObjectEvE6C.1360 [8]
+  _ZZN12QActionGroup16staticMetaObjectEvE5C.579 [8]
+  _ZZN12QApplication16staticMetaObjectEvE5C.537 [8]
+  _ZZN12QButtonGroup16staticMetaObjectEvE5C.669 [8]
+  _ZZN12QColorPicker16staticMetaObjectEvE5C.279 [8]
+  _ZZN12QColorShower16staticMetaObjectEvE5C.313 [8]
+  _ZZN12QProgressBar16staticMetaObjectEvE5C.914 [8]
+  _ZZN12QTableHeader16staticMetaObjectEvE6C.1747 [8]
+  _ZZN12QTextBrowser16staticMetaObjectEvE6C.1326 [8]
+  _ZZN12QWidgetStack16staticMetaObjectEvE6C.1416 [8]
+  _ZZN13QServerSocket16staticMetaObjectEvE6C.1634 [8]
+  _ZZN13QSignalMapper16staticMetaObjectEvE5C.476 [8]
+  _ZZN13QToolTipGroup16staticMetaObjectEvE6C.1370 [8]
+  _ZZN14QLinuxFbScreen10initDeviceEvE5C.427 [16]
+  _ZZN14QMultiLineEdit16staticMetaObjectEvE6C.1280 [8]
+  _ZZN14QWSSoundClient16staticMetaObjectEvE6C.1796 [8]
+  _ZZN15QColorShowLabel16staticMetaObjectEvE5C.326 [8]
+  _ZZN15QSocketNotifier16staticMetaObjectEvE5C.507 [8]
+  _ZZN15QWSMouseHandler16staticMetaObjectEvE6C.1927 [8]
+  _ZZN16QWhatsThisButton16staticMetaObjectEvE5C.236 [8]
+
+== size differences (first 60, by |delta|):
+  _ZN18QMimeSourceFactory16setExtensionTypeERK7QStringPKc: vendor 0x11f0 local 0x128c delta +0x9c
+  _ZN14QMultiLineEdit9paintCellEP8QPainterii: vendor 0xe38 local 0xec0 delta +0x88
+  _ZN10QGlyphTree7balanceERPS_RiS2_: vendor 0x850 local 0x8b8 delta +0x68
+  _ZN9QWSServer14sendMouseEventERK6QPointi: vendor 0x3a0 local 0x3e0 delta +0x40
+  _ZN4QDir14readDirEntriesERK7QStringii: vendor 0x1288 local 0x12ac delta +0x24
+  _ZN9QWSServer23sendMaxWindowRectEventsEv: vendor 0x798 local 0x7b8 delta +0x20
+  _ZN9QWSServerD0Ev: vendor 0x91c local 0x8fc delta -0x20
+  _ZN9QWSServerD1Ev: vendor 0x900 local 0x8e0 delta -0x20
+  _ZN4QMapIiP9QWSClientEixERKi: vendor 0xd08 local 0xd24 delta +0x1c
+  _ZN14QFontFactoryFT3getERK8QFontDefP9QDiskFont: vendor 0x318 local 0x300 delta -0x18
+  _ZN27QNP1000TPanelHandlerPrivate13readMouseDataEv: vendor 0x5e8 local 0x600 delta +0x18
+  _ZN9QLineEdit14imComposeEventEP8QIMEvent: vendor 0x26c local 0x258 delta -0x14
+  _ZN10QGfxRasterILi24ELi0EE8fillRectEiiii: vendor 0xb10 local 0xb24 delta +0x14
+  _ZN10QGfxRasterILi16ELi0EE8fillRectEiiii: vendor 0x1134 local 0x1148 delta +0x14
+  _ZN8QGVector4sortEv: vendor 0x110 local 0x124 delta +0x14
+  _Z20qt_fb_bitmapToRegionRK7QBitmap: vendor 0x34c local 0x360 delta +0x14
+  _ZN11QTranslator7squeezeENS_8SaveModeE: vendor 0x24d4 local 0x24e4 delta +0x10
+  _ZN6QTable10paintFocusEP8QPainterRK5QRect: vendor 0x27c local 0x26c delta -0x10
+  _ZN20QXmlNamespaceSupportD2Ev: vendor 0x318 local 0x328 delta +0x10
+  _ZN20QXmlNamespaceSupportD1Ev: vendor 0x318 local 0x328 delta +0x10
+  _ZN11QToolLayout11layoutItemsERK5QRectb: vendor 0x138c local 0x137c delta -0x10
+  _ZN8QListBox10insertItemEPK12QListBoxItemS2_: vendor 0x254 local 0x264 delta +0x10
+  _ZN9QLineEdit19slotCursorPosChangeEv: vendor 0x51c local 0x52c delta +0x10
+  _ZNK9QGbkCodec9toUnicodeEPKci: vendor 0x32c local 0x320 delta -0xc
+  _ZN17QValueListPrivateI7QStringE14derefAndDeleteEv: vendor 0x110 local 0x104 delta -0xc
+  _ZN9QLineEdit7setTextERK7QString: vendor 0x4ac local 0x4a0 delta -0xc
+  _ZN9QLineEdit14validateAndSetERK7QStringiii: vendor 0x848 local 0x854 delta +0xc
+  _ZN9QListViewD0Ev: vendor 0x2b0 local 0x2bc delta +0xc
+  _ZN7QWidget5eventEP6QEvent: vendor 0x91c local 0x914 delta -0x8
+  _ZN9QWSServer22sendKeyEventUnfilteredEiiibb: vendor 0x5e0 local 0x5e8 delta +0x8
+  _ZN23QCalibratedMouseHandler16writeCalibrationEv: vendor 0x320 local 0x318 delta -0x8
+  _ZN12QApplication17removePostedEventEP6QEvent: vendor 0x124 local 0x11c delta -0x8
+  _ZN10QGfxRasterILi16ELi0EE16drawMidThickLineEiiii: vendor 0x1df0 local 0x1de8 delta -0x8
+  _ZN16QXmlSimpleReader5parseERK15QXmlInputSource: vendor 0x3c4 local 0x3cc delta +0x8
+  _ZN10QPopupMenu10updateSizeEv: vendor 0xe30 local 0xe28 delta -0x8
+  _ZN13QWindowsStyle19popupMenuItemHeightEbP9QMenuItemRK12QFontMetrics: vendor 0x1ec local 0x1e4 delta -0x8
+  _ZN15QRenderedFontFT6renderE5QChar: vendor 0x588 local 0x590 delta +0x8
+  _ZN13QWindowsStyle17drawPopupMenuItemEP8QPainterbiiP9QMenuItemRK8QPalettebbiiii: vendor 0xed0 local 0xec8 delta -0x8
+  _ZN14QMultiLineEdit19slotCursorPosChangeEii: vendor 0x4c8 local 0x4d0 delta +0x8
+  _ZN14QXmlAttributesD1Ev: vendor 0x374 local 0x36c delta -0x8
+  _ZN6QImage12invertPixelsEb: vendor 0xdc local 0xd4 delta -0x8
+  _ZN22QMimeSourceFactoryDataD1Ev: vendor 0xefc local 0xf04 delta +0x8
+  _ZNK7QTabBar10paintLabelEP8QPainterRK5QRectP4QTabb: vendor 0x4ac local 0x4a4 delta -0x8
+  _ZN21QGfxTransformedRasterILi16ELi0EE12processSpansEiP6QPointPi: vendor 0x1150 local 0x1148 delta -0x8
+  _ZNK7QSlider8sizeHintEv: vendor 0x234 local 0x230 delta -0x4
+  _ZN9QLineEditD2Ev: vendor 0x478 local 0x474 delta -0x4
+  _ZNK11QScrollView8sizeHintEv: vendor 0x270 local 0x26c delta -0x4
+  _ZNK13QFontDatabase6stylesERK7QStringS2_: vendor 0x41c local 0x418 delta -0x4
+  _ZN10QGfxRasterILi1ELi0EE8drawLineEiiii: vendor 0x1904 local 0x1900 delta -0x4
+  _ZN9QLineEdit14mouseMoveEventEP11QMouseEvent: vendor 0x1d0 local 0x1d4 delta +0x4
+  _ZN14QMultiLineEdit8wrapLineEii: vendor 0xe6c local 0xe70 delta +0x4
+  _ZN9QLineEdit11qcopReceiveERK8QCStringRK6QArrayIcE: vendor 0x1a4 local 0x1a0 delta -0x4
+  _ZN12QTextBrowserD0Ev: vendor 0x4f4 local 0x4f8 delta +0x4
+  _ZNK7QPixmap15graphicsContextEb: vendor 0x73c local 0x740 delta +0x4
+  _ZN16QVNCScreenCursor3setERK6QImageii: vendor 0x200 local 0x204 delta +0x4
+  _ZN14QMultiLineEdit8recalcIMEv: vendor 0x37c local 0x380 delta +0x4
+  _ZN7QString14asciiToUnicodeEPKcPjj: vendor 0x168 local 0x16c delta +0x4
+  _ZN14QMultiLineEdit11qcopReceiveERK8QCStringRK6QArrayIcE: vendor 0x1a4 local 0x1a0 delta -0x4
+  _ZN4QDirD2Ev: vendor 0x290 local 0x28c delta -0x4
+  _ZN15QSessionManagerD0Ev: vendor 0x358 local 0x35c delta +0x4
