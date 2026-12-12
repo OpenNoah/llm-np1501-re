@@ -84,3 +84,70 @@ PROGRESSDIALOG. All gates verified vanilla (decls+regs+defs spanned).
 Vendor (Δ −31,415): remaining Δ is dominated by vendor additions not yet
 rebuilt (IME code, doKey rewrite, iconview/qrichtext/qxml edits, vendor-only
 symbols) — we are missing ~more than we carry extra.
+
+## MT (libqte-mt) build — round mt0/mt1 (2026-12-12)
+
+Vendor ships BOTH libraries (ProgFS/qt-2.3.10/lib/):
+- libqte.so.2.3.10 (6,342,115 B) — identical to opt/ copy
+- libqte-mt.so.2.3.10 (6,369,248 B), SONAME libqte-mt.so.2,
+  NEEDED libpthread FIRST (then libm, libz, libjpeg, libc)
+Vendor MT = same tree/source as non-MT (verified: drawFrame 0x484,
+fillQueue 0x874, paintCell 0xe38, sendMouseEvent 0x3a0 all identical
+sizes between vendor libqte and libqte-mt).
+
+### Build mechanics (NO reconfigure needed)
+src/Makefile (configure output, gitignored) carries the thread pass:
+TARGET=qte$(QT_THREAD_SUFFIX); CXX=$(SYSCONF_CXX) $(QT_CXX_MT);
+LFLAGS += $(QT_LFLAGS_MT). The configure-generated src-mt.mk does:
+  cd src; make 'QT_THREAD_SUFFIX=-mt' \
+    'QT_LFLAGS_MT=$(SYSCONF_LFLAGS_THREAD) $(SYSCONF_LIBS_THREAD)' \
+    'QT_CXX_MT=$(SYSCONF_CXXFLAGS_THREAD) -DQT_THREAD_SUPPORT' \
+    'QT_C_MT=$(SYSCONF_CFLAGS_THREAD) -DQT_THREAD_SUPPORT'
+configs/linux-mips-g++-shared: SYSCONF_CFLAGS_THREAD=-D_REENTRANT,
+SYSCONF_CXXFLAGS_THREAD=-D_REENTRANT, SYSCONF_LIBS_THREAD=-lpthread,
+SYSCONF_LFLAGS_THREAD=(empty).
+Tree: qt-2.3.10-mt = git repo, ff-merged to qt-2.3.10 HEAD (852947c),
+commit dd5695f records the -thread configure-noah.sh.
+
+### Build gotchas hit (all resolved)
+1. bin/moc (host x86-64, gitignored) must exist → cp from main tree.
+2. src/Makefile, src/moc/Makefile, src/3rdparty/zlib/Makefile are
+   gitignored generated files → cp from main tree (paths are $(QTDIR)-
+   relative, no sed needed).
+3. ABORTED first build left a 23-byte stub src/allmoc.cpp
+   (`#include "kernel/qt.h"`) with fresh mtime → make considered it
+   current → allmoc.o linked stub → 851 metaobject symbols missing
+   (initMetaObject/staticMetaObject/tr/_GLOBAL__I*). Fix:
+   `git checkout src/allmoc.cpp && rm src/allmoc.o` + relink.
+   (allmoc.cpp IS tracked in git — 590 KB moc output.)
+4. freetype .o + moc/ host-tool .o absent in mt tree = EXPECTED
+   (FT_OBJECTS removed from QT_MODULE_OBJ; moc binary committed).
+
+### MT vendor libraries internals (for RE tooling)
+- MT lib gp = 0x544F90 (non-MT: 0x540660); PLTGOT/.got = 0x53cfa0;
+  .MIPS.stubs = 0x465e10..0x466a80; .rodata 0x466ae0 (vaddr==off);
+  .data.rel.ro vaddr=off+0x40000. Stub mechanism identical
+  (lw t9,[gp-32752]; move t7,ra; jalr t9; li t8,<dynsym-idx>).
+- /tmp/opencode/dynnames-mt.json = MT dynsym names for stub decode.
+- MT dynsym count 12495 vs non-MT 12379.
+
+### mt1 status (first full MT comparison)
+- same-size 13652, size-diff 73, v-only/l-only 100/100.
+- vs non-MT parked-69: 15 non-MT diffs RESOLVED in MT by cgraph luck
+  (sendMaxWindowRectEvents +32, QWSServer D0/D1 −32×2, QMap[] +28,
+  fillRect<24> +20, layoutItems −16, …), 19 MT-unique small diffs,
+  10 flipped deltas (±4-40 cgraph shifts).
+- Biggest MT-unique: QFont::insertSubstitution +224 — vendor MT is
+  SMALLER than vendor non-MT (3808 vs 4032) with fewer call sites
+  (operator< 6v8, makeSharedNull 18v20, QString= 12v13, delete 0v1);
+  our MT ≡ our non-MT (4032, calls identical). Same source+defines,
+  different duplication decisions → vendor MT build used different
+  codegen inputs (toolchain state); parked with setExtensionType +156
+  as inlined-QMap/codegen category.
+- Our nonMT-vs-MT: 34 functions change; vendor: 40; overlap only 20 —
+  the _REENTRANT inlining coin-flips differ; NOT semantic.
+
+### Vendor MT-only symbols (83): QThread/QMutex/QWaitCond/QSemaphore
+core (76) + QApplication::lock/locked/unlock + QRMutexPrivate dtor/type
++ start_thread — all from vanilla qthread_p.h/qthread_unix.cpp/
+qapplication.cpp QT_THREAD_SUPPORT blocks present in our tree ✓.
