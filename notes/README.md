@@ -14,7 +14,7 @@ compiled output matches byte-for-byte.
 | [03-toolchain.md](03-toolchain.md) | Ingenic toolchain provenance, prebuilt ground truth, native tc412 rebuild (DONE) |
 | [04-qt-build-config.md](04-qt-build-config.md) | vendor libqte build config evidence, configure invocation, link inputs, FILE-symbol comparison, **MT (libqte-mt) build mechanics + mt1 status** |
 | [05-qt-customizations.md](05-qt-customizations.md) | vendor source-edit inventory (per file) + round log 1a→ime45 |
-| [06-opie.md](06-opie.md) | opie repo dating, vendor snapshot window (pinned [589bf9e74,73ee07a3d)), vendor headers, runOpie lineage, nm* libs, **opie RE rounds 1-11 (libqpe vendor rewrites, ABI/delay-slot findings, link anomaly, backlog)** |
+| [06-opie.md](06-opie.md) | opie repo dating, vendor snapshot window (pinned [589bf9e74,73ee07a3d)), vendor headers, runOpie lineage, nm* libs, **opie RE rounds 1-12 (libqpe vendor rewrites, ABI/delay-slot findings, gp correction, backlog)** |
 | [07-vendor-archives.md](07-vendor-archives.md) | NAS inventory: Ingenic FTP backups, xLab archives, NP1300-sys container |
 | [08-ime-architecture.md](08-ime-architecture.md) | vendor IME subsystem end-to-end (QPE/IME, InputClass, KeyBD plugins, widget integration) |
 | [09-re-tooling.md](09-re-tooling.md) | Ghidra setup, scripts, ELF/GOT address facts, .MIPS.stubs resolver + callcmp2, diff methodology, C.n uid artifact, traps |
@@ -22,18 +22,22 @@ compiled output matches byte-for-byte.
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
 evidence chain + define list (authoritative for the qconfig reconstruction).
 
-## Status (opie round 11, 2026-12-12)
-- **libqpe.so.1.5.0 rebuild: v-only 0 / l-only 6 / size-diff 109 /
-  same-size 1988** (was v-only 4 at opie round 5 start). File size
-  1720596 vendor vs 1906734 ours (+186138 — .rodata/.got layout,
+## Status (opie round 13, 2026-12-12)
+- **libqpe.so.1.5.0 rebuild: v-only 0 / l-only 6 / size-diff 105 /
+  same-size 1992** (was v-only 4 at opie round 5 start). File size
+  1720596 vendor vs 1907910 ours (+187314 — .rodata/.got layout,
   convergence-phase). This session's SIZE-EXACT additions:
   QPEDecoration::paintButton 0x5d0 (table verified), WDI::drawButton
   0x240 (+ minimizeImage 5th IMAGE_METHOD), WDI::metric 0x1d0,
   windowData 0x198 (vendor removed whatsThis caption branch),
-  np1000_diskSizeOf helper 0x1d0. Big rewrites landed: region
+  np1000_diskSizeOf helper 0x1d0, helpPath 1639 insns (vendor adds
+  exappDir up-front + 2nd per-language help entry), help 886 insns
+  (vendor adds 2nd candidate "<widgetname>.html" + per-iteration
+  exists fallback). Big rewrites landed: region
   (−9496→−1320 parked: our gcc DCEs vendor's dead GIW clamp cascade),
-  drawArea TitleText ellipsis rewrite (+12 parked), Np1000_getDiskSize
-  free fn (helper exact, body −40 parked), setFileTypeToApp (−8 parked).
+  drawArea TitleText ellipsis rewrite (+12 parked),
+  Np1000_getDiskSize free fn (helper exact, body −40 parked),
+  setFileTypeToApp (−8 parked).
 - **Cross-cutting ABI/RE findings** (06 rounds 6-11): doubles passed as
   GPR word pairs (32-bit FP regs, even-aligned pairs); stack args start
   at 16(sp_call); non-POD classes returned via sret (a0) — region/
@@ -42,16 +46,20 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   a value garbage); corrupted vendor string refs (use intended strings,
   document); NMTBI vtable: slot5=GetButtonWidth slot6=GetButtonInterval-
   Width (NMTBI does NOT inherit WDI).
-- **⚠ LINK ANOMALY (convergence-critical, 06 round 11)**: vendor uses a
-  CONSTANT gp (0x1D4730) library-wide; OUR builds show per-function gp
-  values, and our helpPath's qpeDir GOT slot is ZERO (jalr→0 latent
-  crash; slots 0x20-misplaced vs baked gp; no HI16/LO16 relocs exist —
-  immediates baked at assembly). Our .got: 642 zero slots (vendor 650).
-  Shape diffs never caught this (diff-fn normalizes gp operands).
-  Investigate link flags/ld before byte-exact phase.
-- Remaining big vendor rewrites (06 backlog): help −800 (2 exists
-  sites), helpPath −328 (parked: vendor exappDir entry + corrupted
-  suffix "ion "), qwsEventFilter −8804, StorageInfo::update +3064,
+- **gp/link "anomaly" from round 11 — RETRACTED (round 12)**: it was a
+  hand-arithmetic slip (helpPath gp = 0x190000−30680+0x47418 =
+  **0x1CFC40**, not 0x1CFC20) plus the old opdis.py `+= lo` bug (fixed
+  in 527276c). Library-wide rescan: our libqpe uses a CONSTANT gp
+  0x1CFC40 for all 1937 functions, vendor a constant 0x1D4730 for
+  1721/1725 (4 = parser artifacts, e.g. `jr ra` thunks) — same scheme.
+  helpPath's slots are FILLED at the correct gp; the zero .got slots
+  (ours 642 / vendor 650) are import slots filled by dynamic relocs at
+  load time — normal for PIC .so. Nothing to fix in the link; gp
+  immediates differ only via .got layout (byte-exact phase work).
+- Remaining big vendor rewrites (06 backlog): ~~help −800~~ DONE
+  size-exact (round 13), ~~helpPath −328~~ DONE size-exact (round 12;
+  "corrupted suffix" was a misread — string pool intact, "/html" is
+  tail-shared), then qwsEventFilter −8804, StorageInfo::update +3064,
   Resource::findPixmap −2280, hasSd −1788, QPEDecoration::paint −1620,
   AppLnkPrivate ctor −1596, eventFilter −1444, Config::setGroup +1120,
   ... then bin/qpe round, then convergence.
@@ -66,12 +74,12 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
 - MT build mechanics + gotchas + vendor-MT-lib internals: 04 (bottom)
   and 09.
 - Next: finish libqpe vendor rewrites (06 backlog above), bin/qpe build
-  round, then byte-exact convergence (gp/link anomaly FIRST, cgraph
+  round, then byte-exact convergence (cgraph
   residuals, .debug_* surgery, build-path fakes, C.n uid convergence),
   then apps/plugins documentation pass.
 - Git: qt-2.3.10@852947c (ime45), qt-2.3.10-mt@dd5695f,
-  np1501@a0b1a4d (notes, reports, scripts),
-  opie-vendor@ea9522160 (detached HEAD; vendor-mods ledger)
+  np1501@527276c+ (notes, reports, scripts),
+  opie-vendor@9c35b200c (detached HEAD; vendor-mods ledger)
 
 ### Qt phase (done — through round mt1)
 - **libqte.so.2.3.10 rebuild: 6,342,115 B = vendor file size EXACT**
@@ -114,14 +122,12 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
 5. **opie libs + qpe** (06): fork pinned @589bf9e74 window (opie-vendor
    tree); libs all built (libqpe.so.1.5.0 + opie2 family, versions/
    NEEDED/SONAME exact); libqpe vendor RE IN PROGRESS: v-only 0 /
-   size-diff 109 / same 1988; next: help −800, helpPath −328 (parked:
-   corrupted suffix), qwsEventFilter −8804, StorageInfo::update +3064,
-   findPixmap −2280, hasSd −1788, paint −1620, ... then bin/qpe round
+   size-diff 105 / same 1992; done size-exact this session: paintButton,
+   WDI drawButton/metric, windowData, helpPath, help; next:
+   qwsEventFilter −8804, StorageInfo::update +3064, findPixmap −2280,
+   hasSd −1788, paint −1620, ... then bin/qpe round
 6. libqte-mt: build+validate DONE (mt0/mt1); remaining MT-unique diffs
    (insertSubstitution +224 etc.) parked with the codegen set
 7. byte-exact libqte+mt (layout, strings, DWARF surgery, mirror paths,
-   cgraph convergence) — **FIRST: the libqpe gp/link anomaly (06 round
-   11): vendor constant gp 0x1D4730 vs our per-function gp + helpPath
-   zero qpeDir slot; shape diffs normalize gp away so this is invisible
-   until byte-diff**
+   cgraph convergence)
 8. document non-reproducible vendor-only apps

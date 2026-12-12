@@ -1090,3 +1090,70 @@ slot @0x8113c), then qwsEventFilter −8804, StorageInfo::update +3064,
 findPixmap −2280, hasSd −1788, paint −1620, AppLnkPrivate −1596,
 eventFilter −1444, setGroup +1120, ... + parked residuals (region −1320,
 drawArea +12, getDiskSize −40, setFileTypeToApp −8).
+
+## Round 13: help() SIZE-EXACT (@9c35b200c) + QValueList/name() ABI findings
+
+### help (+800 → 886=886 insns EXACT, first try)
+Vendor QPEDecoration::help(@0x80c90, 0xde4) = vanilla + TWO additions:
+1. Second candidate built right after localHelpFile (before helpPath()):
+   `QString localHelpFile2 = QString(w->name()) + ".html"` — the BARE
+   widget name, no argv0 prefix, no '-'. Codegen: name() → QString(const
+   char*) ctor sret temp → copy-ctor (operator+ idiom) → += fromLatin1
+   (".html") → both temps freed.
+2. Inside the helpPath loop, after the vanilla exists check:
+   `if (QFile::exists(*it + "/" + localHelpFile2)) { hf = localHelpFile2; break; }`
+   — second path construction (copy *it, += "/", copy, += [128]) + exists
+   + own hit path (operator= hf←variant2, fall into execute).
+Both hit paths → Global::execute("helpbrowser", hf) (execute takes
+const QString& → "helpbrowser" built via QString(const char*) ctor).
+Residual 104 hunks ALL layout: gp slot addrs + string immediates (our
+pool: '-'@0x17bc44, '.html'@0x17bc1c, '/'@0x17c5fc, 'helpbrowser'@
+0x17bc48 — same strings, tail-anchored at 0x180000 base like vendor).
+
+### name() ABI: const char* return + DELAY-SLOT CAPTURE across ctor
+QObject::name() = `const char *name() const` (qobject.h:78) — returns
+the C-string in v0 ([this+8], or shared "" static if null). The caller
+pattern: `jalr copy-ctor; move s1,v0` — the copy-ctor CLOBBERS v0 (=
+new refcount) but the DELAY SLOT captures v0 BEFORE the call → s1 =
+name()'s char*, fed to fromLatin1(s1,-1). Same master-key trick as
+region/helpPath. (Both builds identical here.)
+
+### QValueList internals (Qt 2.3.10, qvaluelist.h — template instantiated in libqpe)
+- Node = {next@0, prev@4, data@8} = 12 bytes (new(12)).
+- QValueListPrivate : QShared = {ref@0, node@4 (sentinel, self-linked,
+  data=shared_null w/ ref++), nodes@8 (count)}.
+- QValueList copy-ctor is SHALLOW (sh = l.sh; sh->ref()).
+- **begin()/end() NON-const call detach()**: ref!=1 → deep copy via
+  QValueListPrivate copy-ctor (new private+sentinel, walk-copy elements).
+  That's the "mechanism" blocks after `QStringList x = f();` (begin's
+  detach) and at EVERY loop-condition check (end's detach on the back
+  edge — `for (ConstIterator it=l.begin(); it!=l.end(); ++it)` over a
+  non-const l). Common case ref==1 → mechanism is a no-op branch.
+- ++it = node = node->next ([node+0]).
+
+### leaveWhatsThisMode default arg
+`static void leaveWhatsThisMode(const QString& = QString::null,
+const QPoint& pos = QCursor::pos())` — vanilla 1-arg source compiles
+with a QCursor::pos() call (both builds) — NOT a vendor mod.
+
+### gp shifts EVERY relink (constant per build, library-wide)
+0x1CFC40 (pre-helpPath) → 0x1CFD90 (post-helpPath) → 0x1D00B0
+(post-help). ALWAYS re-derive from the prologue after a rebuild:
+gp = lui+addiu+funcaddr; help() = 0x150000−5028+0x81454. Wrong gp →
+garbage slot annotations (chased phantom hideEvent relocs for ~20 min).
+
+### Ingenic stub mechanism (decoded)
+stub = {lw t9,[gp−32752]; move t7,ra; jalr t9; li t8,idx}: ALL stubs
+read the SAME slot = DT_PLTGOT (= .got start; 0 in-file, filled at
+load); t8 = dynsym index for the resolver; t7 = return addr. Vendor
+.got: ZERO relocs (5728 REL32 all in .data/.data.rel.ro) — same in
+ours. String-base anchors live in .got slots (vendor) holding 0x180000.
+
+### Session state
+opie-vendor: →2b5845925 (helpPath)→**9c35b200c** (help).
+cmp: v-only 0 / l-only 6 / sz-diff **105** / same **1992**.
+Backlog next: qwsEventFilter −8804, StorageInfo::update +3064,
+Resource::findPixmap −2280, hasSd −1788, paint −1620, AppLnkPrivate
+−1596, eventFilter −1444, setGroup +1120, ConfigCache::find −888,
+getStatus −796, parse −792... + parked residuals (region −1320,
+drawArea +12, getDiskSize −40, setFileTypeToApp −8).
