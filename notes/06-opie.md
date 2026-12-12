@@ -1741,3 +1741,47 @@ libqpe sz-diff 99 / same 1998. Closures this session: qwsEventFilter
 clusters: title-bar rework (paint/eventFilter/QPEManager ctor/dtor/
 drawTitle/pointInQpeRegion/whatsThisTimeout), AppLnkPrivate −1596
 cluster, Config cluster, hasSd/region parked.
+
+## Round 22: pointInQpeRegion CLOSED size-exact; whatsThisTimeout decoded; QPEManager class layout pinned
+
+### pointInQpeRegion (−332 → 0 SIZE-EXACT, 178/178 insns, 1 gp-anchor hunk)
+@0x7c9f4 (vendor) — the "=0x7c9f4 ×7" helper in eventFilter. Vendor adds
+Minimize + NMTBI hardware-strip region checks before the generic loop:
+  Help(16=LastRegion+1) → Minimize(12) → ExtraOK(116) → ExtraA..ExtraO
+  (101..115 asc, i!=ExtraOK) → LastRegion..Title(15..2 desc) → None(0).
+Region enum (qwsdecoration_qws.h.rej + qpedecoration_qws.h QPERegion):
+  None=0,All=1,Title=2,...,Close=11,Minimize=12,Maximize=13,Normalize=14,
+  Menu=15,LastRegion=15,UserDefined=100; Help=16; ExtraA=101..ExtraO=115;
+  ExtraOK=116. Source written, build-diff: 178/178, size-exact.
+
+### QGuardedPtr layout RESOLVED (qguardedptr.h)
+QGuardedPtrPrivate : QObject(36B) + QShared(count@36) + **obj@40** = 44B
+(new(44) in ctor ✓). `object()` is INLINE (qguardedptr.h:153) → returns
+[priev+40]. QGuardedPtr<T>{ QGuardedPtrPrivate* priv }. operator T*() =
+(T*)priv->object() = **[[this+40]+40]** for active@40. This is the
+drawTitle(active) deref in whatsThisTimeout.
+
+### QPEManager class layout PINNED (ctor @0x7d618 / dtor @0x15152c)
+decoration@36, active(QGuardedPtr)@40, helpState@44, pressTime(QTime=12B)
+@48-59, wtTimer@60, inWhatsThis(bit)@64, whatsThis(QGuardedPtr)@68,
+**NEW QString whatsThisText@72** (vendor addition). QTime=12B confirmed
+(whatsThis@68 ⇒ 48+12+4+4). Vendor ctor: QObject(parent,0); two
+new(44)+QGuardedPtrPrivate(0) for active@40/whatsThis@68; helpState@44=0;
+pressTime +48/52/56=0 (QTime default); **[this+64] &= ~2** (clears bit 1
+= inWhatsThis FALSE ⇒ vendor has an EXTRA bitfield at +64 bit 0 — not yet
+identified); QString@72 makeSharedNull; QTimer(this,0) (name=0 = vanilla
+default); connect. Vendor dtor: destroys QString@72 + QGuardedPtr@68 +
+active@40, then QObject::~QObject.
+
+### whatsThisTimeout (+392 → decoded, source written)
+@0x7d1f4 (vendor, 0x94=37 insns) — ENTIRE inWhatsThis/wtTimer/pressTime
+toggle state machine REPLACED by unconditional:
+  QWhatsThis::enterWhatsThisMode(1, 0);          // (bool,int)=(1,0)
+  QWhatsThis::leaveWhatsThisMode( whatsThisText ); // pos default = QCursor::pos()
+  drawTitle( active );                            // [[this+40]+40]
+Binary order: enter(7d214) → QCursor::pos(7d230, leave's default arg) →
+leave(7d248, a0=this+72, a1=pos) → drawTitle(7d25c). Added QString
+whatsThisText@72 member to QPEManager (qpedecoration_qws.h) so the dtor
+destroys it + ctor default-constructs it (moves ctor/dtor toward vendor).
+Build+diff in progress. OPEN: ctor &= ~2 extra bitfield; eventFilter
+(−1444) + drawTitle (−48) + ctor/dtor exact match still pending.
