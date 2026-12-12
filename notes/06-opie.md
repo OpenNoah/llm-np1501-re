@@ -1645,3 +1645,27 @@ Vendor = vanilla structure with a rewritten device model:
 update(): /proc/mounts + 4-check filter + 7-branch chain exactly as above.
 isCF() left defined (now unused — unused statics not emitted; vendor fn
 has no fopen). Build+diff in progress.
+
+## Round 19: Resource::findPixmap (−2280) — DECODED, source written
+
+### Vendor decode (libqpe @0x79ae0, 0x16b4 = 1453 insns vs ours 883)
+Vendor findPixmap = vanilla + two additions:
+1. **".bmp" check inserted between .png and .xpm** (dir1 = qpeDir/pics):
+   fromLatin1 order 79c98 ".png", 79e50 ".bmp", 7a0e8 ".xpm"; QFile
+   checks 79db0/79f6c/7a204.
+2. **exappDir fallback block** after the dir1 no-extension check:
+   `picsPath = QPEApplication::exappDir() + "pics/";` then .png/.bmp/.xpm
+   checks ONLY (no extension loop, no no-extension check). exappDir =
+   local fn @0x8f22c (= qpeDir@0x8d068 + "/extendapps/program/" @0x180EF8
+   — matches our exappDir()). opie_imageExtensions = 0x78e40; qpeDir =
+   0x8d068 (getenv).
+- Dir1 no-ext return path @7b044: return picsPath+pix ([544]+[604=pix]) ✓
+  vanilla. Dir2 xpm hit @7b0ac: return f ([548]). Dir2 miss → fallthrough
+  → return QString().
+- Call-site guards: 7a24c bnez s1 (xpm exists → shared return-f block);
+  7a7f8 bnez s1 (dir1 no-ext exists → 7b044; else → 7a800 exappDir/dir2).
+- 8 QFile ctor/exists/dtor pairs total (ours 4).
+
+### Source written (resource.cpp, this round)
+findPixmap: .bmp inserted + exappDir fallback block (png/bmp/xpm only).
+Build+diff in progress.
