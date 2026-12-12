@@ -185,7 +185,9 @@ def main():
                 mark = 'L>' if j1 <= k < j2 else '  '
                 print('   %s L%-4d %s' % (mark, k, fl[k]))
             shown += 1
-            if shown >= 40:
+            import os
+            maxh = int(os.environ.get('DIFFFN_MAXHUNKS', '40'))
+            if shown >= maxh:
                 print('   ... (more diffs)')
                 break
 

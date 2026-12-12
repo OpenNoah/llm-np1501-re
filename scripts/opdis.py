@@ -49,24 +49,28 @@ def main():
         return None
     # gp determination: disasm first instructions at lo; find lui gp + addiu gp;
     # gp = (lui<<16) + addiu + t9, t9 = lo (own-address convention)
-    rr = subprocess.run([O+'objdump', '-d', '--start-address=%#x' % lo,
-                         '--stop-address=%#x' % (lo+16), f], capture_output=True, text=True).stdout
     gp = None
-    lines = rr.splitlines()
-    for i, line in enumerate(lines):
-        m = re.search(r'l?lui\s+gp,0x([0-9a-f]+)', line)
-        if m:
-            gp = int(m.group(1), 16) << 16
-            for j in range(i+1, min(i+3, len(lines))):
-                m2 = re.search(r'addiu\s+gp,gp,(-?\d+)', lines[j])
-                if m2:
-                    gp += int(m2.group(1)) & 0xffffffff
-                    break
-            break
+    if len(sys.argv) > 4:
+        gp = int(sys.argv[4], 0)  # explicit FINAL gp value (no += lo)
+    else:
+        rr = subprocess.run([O+'objdump', '-d', '--start-address=%#x' % lo,
+                             '--stop-address=%#x' % (lo+16), f], capture_output=True, text=True).stdout
+        lines = rr.splitlines()
+        for i, line in enumerate(lines):
+            m = re.search(r'l?lui\s+gp,0x([0-9a-f]+)', line)
+            if m:
+                gp = int(m.group(1), 16) << 16
+                for j in range(i+1, min(i+3, len(lines))):
+                    m2 = re.search(r'addiu\s+gp,gp,(-?\d+)', lines[j])
+                    if m2:
+                        gp += int(m2.group(1)) & 0xffffffff
+                        break
+                break
     if gp is None:
         sys.exit('gp not found')
-    # t9 = own-address convention: gp_final = base + lo
-    gp += lo
+    # t9 = own-address convention: gp_final = base + lo (auto path only)
+    if len(sys.argv) <= 4:
+        gp += lo
     rr = subprocess.run([O+'objdump', '-d', '--start-address=%#x' % lo,
                          '--stop-address=%#x' % hi, f], capture_output=True, text=True).stdout
     for line in rr.splitlines():
