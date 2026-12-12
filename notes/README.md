@@ -22,22 +22,25 @@ compiled output matches byte-for-byte.
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
 evidence chain + define list (authoritative for the qconfig reconstruction).
 
-## Status (opie round 13, 2026-12-12)
-- **libqpe.so.1.5.0 rebuild: v-only 0 / l-only 6 / size-diff 105 /
-  same-size 1992** (was v-only 4 at opie round 5 start). File size
-  1720596 vendor vs 1907910 ours (+187314 — .rodata/.got layout,
-  convergence-phase). This session's SIZE-EXACT additions:
-  QPEDecoration::paintButton 0x5d0 (table verified), WDI::drawButton
-  0x240 (+ minimizeImage 5th IMAGE_METHOD), WDI::metric 0x1d0,
-  windowData 0x198 (vendor removed whatsThis caption branch),
-  np1000_diskSizeOf helper 0x1d0, helpPath 1639 insns (vendor adds
-  exappDir up-front + 2nd per-language help entry), help 886 insns
-  (vendor adds 2nd candidate "<widgetname>.html" + per-iteration
-  exists fallback). Big rewrites landed: region
-  (−9496→−1320 parked: our gcc DCEs vendor's dead GIW clamp cascade),
-  drawArea TitleText ellipsis rewrite (+12 parked),
-  Np1000_getDiskSize free fn (helper exact, body −40 parked),
-  setFileTypeToApp (−8 parked).
+## Status (opie round 15, 2026-12-12)
+- **libqpe.so.1.5.0 rebuild: v-only 0 / l-only 6 / size-diff 100 /
+  same-size 1997** (was v-only 4 at opie round 5 start). File size
+  1720596 vendor vs 1907766 ours (+187170 — .rodata/.got layout,
+  convergence-phase). SIZE-EXACT additions this session:
+  QPEDecoration::paintButton 0x5d0, WDI::drawButton 0x240, WDI::metric
+  0x1d0, windowData 0x198, np1000_diskSizeOf 0x1d0, helpPath 1639
+  (exappDir 2nd per-language entry), help 886 (2nd candidate
+  &lt;widgetname&gt;.html + exists fallback), QPEApplication::eventFilter
+  360 (debug printf removed), StorageInfo::hasMmc 13 (single tail
+  deviceTab("/dev/mmcblk0")), getTitleHeight 109 (IsTitleVisible gate),
+  PowerStatusManager ctors 24 (fopen("/proc/apm") probe removed).
+  Major rewrites landed: region (−1320 parked), drawArea (+12 parked),
+  Np1000_getDiskSize (−40 parked), setFileTypeToApp (−8 parked),
+  getNp1000BattryPower SEMANTIC fix (charging not ioctl-return; −5
+  parked), minimize vendor rewrite reproduced (−2 block-order parked;
+  synthetic KeyPress(Key_Enter) for QMessageBox, titleButtons→help,
+  needsOk→QSignal/accept split), hasSd fully decoded but parked
+  (fclose-ret gate + dead p3 block unrecoverable).
 - **Cross-cutting ABI/RE findings** (06 rounds 6-11): doubles passed as
   GPR word pairs (32-bit FP regs, even-aligned pairs); stack args start
   at 16(sp_call); non-POD classes returned via sret (a0) — region/
@@ -56,12 +59,11 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   (ours 642 / vendor 650) are import slots filled by dynamic relocs at
   load time — normal for PIC .so. Nothing to fix in the link; gp
   immediates differ only via .got layout (byte-exact phase work).
-- Remaining big vendor rewrites (06 backlog): ~~help −800~~ DONE
-  size-exact (round 13), ~~helpPath −328~~ DONE size-exact (round 12;
-  "corrupted suffix" was a misread — string pool intact, "/html" is
-  tail-shared), then qwsEventFilter −8804, StorageInfo::update +3064,
-  Resource::findPixmap −2280, hasSd −1788, QPEDecoration::paint −1620,
-  AppLnkPrivate ctor −1596, eventFilter −1444, Config::setGroup +1120,
+- Remaining big vendor rewrites (06 backlog): qwsEventFilter −8804,
+  StorageInfo::update +3064 (entangled with hasSd glob), findPixmap
+  −2280, paint −1620 (vendor +570-insn late block: QPainter/QImage-file
+  draw + NMTBI), AppLnkPrivate −1596, QPEManager::eventFilter −1444,
+  Config cluster (setGroup +1120 QMap-inlining + parse −792 + …),
   ... then bin/qpe round, then convergence.
 - Tooling breakthroughs (09): .MIPS.stubs dynsym-index resolver →
   callcmp2.py exact call diffs; jalrscan2.py; replica-compile technique;
@@ -78,8 +80,8 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   residuals, .debug_* surgery, build-path fakes, C.n uid convergence),
   then apps/plugins documentation pass.
 - Git: qt-2.3.10@852947c (ime45), qt-2.3.10-mt@dd5695f,
-  np1501@527276c+ (notes, reports, scripts),
-  opie-vendor@9c35b200c (detached HEAD; vendor-mods ledger)
+  np1501@dffd257 (notes, reports, scripts),
+  opie-vendor@44940c9e3 (detached HEAD; vendor-mods ledger)
 
 ### Qt phase (done — through round mt1)
 - **libqte.so.2.3.10 rebuild: 6,342,115 B = vendor file size EXACT**
@@ -122,10 +124,11 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
 5. **opie libs + qpe** (06): fork pinned @589bf9e74 window (opie-vendor
    tree); libs all built (libqpe.so.1.5.0 + opie2 family, versions/
    NEEDED/SONAME exact); libqpe vendor RE IN PROGRESS: v-only 0 /
-   size-diff 105 / same 1992; done size-exact this session: paintButton,
-   WDI drawButton/metric, windowData, helpPath, help; next:
-   qwsEventFilter −8804, StorageInfo::update +3064, findPixmap −2280,
-   hasSd −1788, paint −1620, ... then bin/qpe round
+   size-diff 100 / same 1997; size-exact so far: paintButton, WDI
+   drawButton/metric, windowData, helpPath, help, eventFilter, hasMmc,
+   getTitleHeight, PSM ctors; next: qwsEventFilter −8804,
+   StorageInfo::update +3064, findPixmap −2280, paint −1620, ... then
+   bin/qpe round
 6. libqte-mt: build+validate DONE (mt0/mt1); remaining MT-unique diffs
    (insertSubstitution +224 etc.) parked with the codegen set
 7. byte-exact libqte+mt (layout, strings, DWARF surgery, mirror paths,
