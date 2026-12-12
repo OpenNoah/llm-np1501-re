@@ -1601,3 +1601,47 @@ vs vendor −496).
 - qpeapplication.o residual size-diffs (known, pre-existing): applyStyle
   +72, systemMessage −32, raiseAppropriateWindow +188, tryQuit +28,
   exappDir +8, ctor ×2 −16, qwsEventFilter +4.
+
+## Round 18: StorageInfo::update (+3064) — FULLY DECODED, source written
+
+### Vendor decode (libqpe @0xe9dc8, 2190 insns vs ours 2956)
+Vendor = vanilla structure with a rewritten device model:
+1. **setmntent("/proc/mounts", "r")** — NOT /etc/mtab (string @0x1821C0).
+2. **Filter** (4 checks vs vanilla 8): `fs.left(7)=="/dev/hd" ||
+   fs.left(8)=="/dev/mtd" || fs.left(10)=="/dev/ssfdc" ||
+   fs.startsWith("/dev/mmc")`. Dropped: /dev/sd, /dev/mmcd, /dev/mmc/
+   part1, tmpfs, /dev/mmcblk, /dev/root. startsWith("/dev/mmc")
+   subsumes mmcd/mmcblk/mmc-part1. **left(10)=="/dev/ssfdc" is the
+   vendor's own off-by-one — 10 chars can never equal an 11-char string
+   → DEAD check** (reproduced as-is; appears twice: filter + chain).
+3. **Chain** (7 branches vs vanilla 12): hda1→tr("Hard Disk"); hd(7)→
+   tr("Hard Disk")+" "+disk; mtdblock1||humanname==mtdblock/1→tr("Internal
+   Storage") [vanilla humanname-quirk KEPT]; mtdblock/(14)→tr("Internal
+   Storage")+" "+disk; mtdblock(13)→same; **left(10)=="ssfdc"→tr("UsrDisk")
+   [dead]**; **startsWith("/dev/mmc")→tr("SD Card")+removable=TRUE**.
+   Dropped: isCF (NO fopen anywhere in vendor fn), mmcd→SD, mmc/part1→
+   MMC, sd→SCSI, mtdblock6, root, tmpfs. Vanilla survivors keep relative
+   order; ssfdc/mmc appended last.
+4. Everything else VANILLA: mntfp==0 skip-loop (e9f3c→eaefc), n++/append/
+   found-check(QGListIterator over mFileSystems, (*i)->disk() inlined =
+   [fs+0] since FileSystem has NO vptr, fsdisk@0)/rebuild flag, rebuild||
+   n!=count decision (eaf14: count=[this+60], eaf20: bne→rebuild),
+   mFileSystems.clear()+3-parallel-iterator rebuild loop, disksChanged()
+   emission after loop (eac38→eb6cc: StorageInfo::disksChanged @0x1531b4),
+   else-branch FileSystem::update loop (@0xe8f90 = statfs-based).
+5. **removable init**: `bool removable = FALSE` COMPILED INTO THE LAST
+   CHECK'S BRANCH DELAY SLOT (ebe0c: beqz s0,ead24 / ebe10: move s1,zero
+   delay) — covers no-match path; identical trick in our build (e9ca0/
+   e9ca4). NOT a vendor bug. (Vendor strings cluster: 0x1821D0 "/dev/hd",
+   0x1821D8 "/dev/mtd", 0x1821E4 "/dev/ssfdc", 0x1821F0 "/dev/mmc",
+   0x1821FC "/dev/hda1", 0x182208 "Hard Disk", 0x182214 "/dev/mtdblock/1",
+   0x182224 "Internal Storage", 0x182238 "/dev/mtdblock", 0x182248
+   "UsrDisk", 0x182250 "SD Card", 0x182258 "/dev/mtdblock/", 0x182E48 " ".)
+6. tr() = local fn @0x153400 (ours: 0x151100); FileSystem ctor local
+   (vendor 0xe9024, new(32); ours 0xe68d4); FileSystem::update vendor
+   0xe8f90 (statfs).
+
+### Source written (storage.cpp, this round)
+update(): /proc/mounts + 4-check filter + 7-branch chain exactly as above.
+isCF() left defined (now unused — unused statics not emitted; vendor fn
+has no fopen). Build+diff in progress.
