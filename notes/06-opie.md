@@ -419,3 +419,298 @@ paintWindowIcon(0x8=empty!)/np1000PaintButton(106-case switch btn-11 +
 QObject::inherits ×3), QPEApplication::inputMethods/setInputMethods/exappDir,
 AppLnk orgType/originalPixmap/setOrgType, AppLnkSet::typeOriginalPixmap,
 MimeType::apps2FolderName.
+
+## Round 4 — xx/exappExecute + AppLnk cluster + GOT-slot runtime mystery
+
+### Global::xxExecute / exappExecute (COMMITTED opie-vendor@eb9f7c296)
+- Both 0x220, 136 insns, instruction-identical to Global::execute (verified
+  by normalized diff: only the two string addiu offsets + gp anchor differ).
+- qcop messages: xxExecute: "xxExecute(QString)" / **"xxEexecute(QString,QString)"**
+  (vendor typo — extra E in the 2-arg message, preserved verbatim);
+  exappExecute: "exappExecute(QString)"/"exappExecute(QString,QString)".
+- Channel "QPE/System" unchanged. Both size-EXACT after build.
+
+### Vendor AppLnk layout (decoded from setter tail-call offsets)
+Setters are 0x1c tail-calls `operator=` to member: setName@4, setExec@40,
+setType@44, **setOrgType@48**, setComment@56, setFile@60, setLinkFile@64.
+=> vendor inserted `QString mOrgType` between mType and mRotation:
+   mName@4, mPixmap@8(16B), mBigPixmap@24(16B), mExec@40, mType@44,
+   mOrgType@48, mRotation@52, mComment@56, mFile@60, mLinkFile@64,
+   mIconFile@68, mMimeTypes@72, mMimeTypeIcons@76, mId@80, d@84, sizeof=88.
+- Confirmed independently: originalPixmap loads via Resource::loadImage(this+68)
+  = mIconFile; AppLnk() default ctor stores vtable@0, mName.d@4, QPixmap ctors
+  @8/@24 (16B each — QPixmap = QPaintDevice(12B: vptr+2) + data@12).
+- sizeof(QPixmap)=16 in vendor Qt (NOT 4) — QPaintDevice base carries the extra
+  12 bytes; `lw v,12(pix)` = pix.data.
+
+### AppLnkPrivate / AppLnkImagePrivate
+- AppLnkPrivate layout identical ours/vendor: {QStringList mCatList@0 (4B:
+  QStringList = QValueList<QString> = {QValueListPrivate*}), QArray<int> mCat@4
+  (8B: vptr+shd), QMap<int,QPixmap> mPixmaps@12} = 16B. (Earlier "mPixmaps@8"
+  guess was wrong; QList is NOT the QGList-based one.)
+- QStringList = QValueList<QString>: QValueListPrivate = {QShared count@0,
+  Node* node@4, int nodes@8} (12B); Node = {next@0, prev@4, data@8} (12B),
+  self-linked, data = QString() -> shared_null attach + ref++ (inline QString()
+  ctor: `d(shared_null ? shared_null : makeSharedNull()); d->ref();`).
+- AppLnkImagePrivate vendor adds `QPixmap *Original` @12 (sizeof 12->16):
+  inlined ctor in findChildren @0xbca98: new(16), IconName = arg, Small=0,
+  Big=0, **Original=0** (third zero-store).
+  **Vendor leak**: QDict<AppLnkImagePrivate>::deleteItem @0xc2fa8 deletes only
+  Small/Big (D0 vtable[1] calls) + ~QString(IconName) + operator delete(item)
+  — Original NOT deleted. Reproduced (dtor unchanged).
+  vtable[1] = D0 deleting destructor (no separate operator delete after).
+
+### New functions decoded (all size-exact targets)
+- AppLnk::orgType() const @0xb37e0 (0x74): **vendor qDebug trace left in**:
+  `qDebug("#%s#\n", "QString AppLnk::orgType() const");` then `return mOrgType;`
+  (copy-ctor from this+48 into sret).
+- AppLnk::setOrgType @0xb30e0 (0x1c): tail-call `mOrgType = t`.
+- AppLnk::originalPixmap @0xb52a4 (0x108):
+  `if (d->mPixmaps[2].isNull()) { QImage img = Resource::loadImage(mIconFile);
+   d->mPixmaps[2].convertFromImage(img); } return d->mPixmaps[2];`
+  3 operator[] calls (check/convert/return); isNull() inlines to data@12 + w@4
+  checks; convertFromImage(img, Auto=0); ~QImage at scope end.
+- AppLnkSet::typeOriginalPixmap @0xb3a40 (0x190): find via inlined
+  QDict<AppLnkImagePrivate>::find(t) = QGDict::look_string(d, &t, 0, 0)
+  (QDict : QGDict! a0 = d = &typPix@0; AppLnkSet::d @ this+40 because
+  QList<AppLnk> mApps = 32B QGList). Body:
+  `if (!alip) return QPixmap();
+   if (!alip->Original) { QImage img = Resource::loadImage(alip->IconName);
+     if (img.isNull()) img = Resource::loadImage(alip->IconName);   // vendor
+     alip->Original = new QPixmap; alip->Original->convertFromImage(img); }
+   return *alip->Original;`
+  The double-load on isNull() (data->bits==0, read unguarded — matches inline
+  `QImage::isNull() { return data->bits == 0; }`) is a vendor quirk, preserved.
+- MimeType::apps2FolderName @0x4c794 (0x128): exact copy of appsFolderName
+  (which is size-exact "same") with `qpeDir() + "apps2"`.
+
+### No internal callers
+orgType/setOrgType/originalPixmap/apps2FolderName have NO callers inside
+libqpe (no prefilled GOT slots, no direct jal) and bin/qpe imports only
+typeOriginalPixmap among the new set — dead-ish exports; still must match.
+
+### GOT-slot runtime mystery (IMPORTANT toolchain finding)
+- Cross-DSO DATA references (QString::shared_null etc.) end up as **zero .got
+  slots with NO dynamic reloc** in BOTH vendor and our builds (vendor .got
+  0x1cc740-0x1cf674: 650 zero slots, ZERO relocs into .got; ours: 652/0).
+  ld 2.17 + gcc 4.1.2 simply drop them; applnk.o shows R_MIPS_GOT16
+  _ZN7QString11shared_nullE but the linked .so has slot=0, no reloc.
+- Qt's own qstring.h: "No safe way to pre-init shared_null on ALL
+  compilers/linkers." — known issue family.
+- Consequence (static reading): inline QString() ctor derefs slot -> v0=0 ->
+  `lw v1,0(v0)` reads absolute 0; QString dtor's `d != shared_null` compare
+  reads *0. Straight-line in AppLnkPrivate ctor + apps2FolderName dtor paths.
+- Function refs are FINE: local funcs + imported funcs via prefilled .got slots
+  -> .MIPS.stubs -> common dispatcher [0x1cc770]=0x159f10 (absolute, no
+  relocs — same scheme in our build; works because... see below).
+- **qemu-mipsel EMPIRICAL TEST**: vendor bin/qpe runs under
+  `qemu-mipsel -L fullrootfs` with vendor glibc 2.3.6 — prints its banner,
+  executes libqpe config code ("could not open for writing `/Settings/...'"
+  = libqpe config.cpp:692 qWarning), reaches device probing (touch/keyboard).
+  So the vendor stack genuinely executes at runtime; our build (same
+  toolchain+source patterns) has identical slot semantics. Static shape
+  matching is the correct bar; do NOT "fix" zero slots.
+- cmp-report convention: diff = ours - vendor (negative = vendor bigger).
+  Report lists only top-80 sz-diffs (findChildren -4 hidden below cutoff;
+  vendor 0xae0 vs ours 0xadc pre-mOrgType).
+
+### Status after AppLnk cluster commit
+libqpe: v-only 12 / l-only 7 / sz-diff 114 (pre-cluster rebuild) / same 1971.
+Remaining v-only 12: Np1000_getDiskSize(QString&x4) 0x5a0,
+QPEDecoration::buttonRect/paintWindowIcon(0x8 empty)/np1000PaintButton(0x53c),
+Np1000_restartScreenSaver 0x37c, Global::setFileTypeToApp 0x6d4,
+setDefaultBlueStormStyle 0x580, + AppLnk-cluster leftovers being written now.
+
+## Round 5 — WDI enum extensions + np1000PaintButton decode
+
+### WDI header (opie-vendor/library/windowdecorationinterface.h)
+Extended to xLab np1501-confirmed enums — evidence from vendor binary:
+- WDI::metric jumps on **sltiu-26** (@0x7dda8) → Metric = 26 values:
+  xLab layout inserts **MinimizeWidth=9 BEFORE CornerGrabSize (9→10)** +
+  ExtraAWidth..ExtraOWidth (11..25).
+- WDI::drawButton jumps on **sltiu-20** (@0x7f9e8) → Button = 20 values:
+  {OK=0, Close=1, Help=2, Minimize=3, ExtraA=4..ExtraO=18, Maximize=19}
+  (Maximize moved 3→19, Minimize inserted at 3).
+- Current metric sizes: ours 0x1d0 = vendor 0x1d0 (coincidence; vendor has
+  26-entry table), drawButton ours 0x214 vs vendor 0x240 (−44, backlog),
+  drawArea −936 (backlog), mask same 0x238.
+- QObject : public Qt in this tree → unqualified WState_* enumerators only
+  resolve inside QWidget descendants (DecorHackWidget ok); QPEDecoration
+  members need Qt:: qualification.
+
+### qt_vendor_reserved IDENTIFIED (was TODO from Qt phase)
+QWidget@48 low byte read by decoration code: np1000PaintButton/paintButton
+Close-case reads ((char*)w)[48] — vestigial (both branch arms converge on
+the same drawButton call).
+
+### QPEDecoration vtable deltas (vendor 0x5c=23 slots vs ours-pre 0x54=21)
+1. buttonRect — vendor QPEDecoration override (base slot 3, was
+   QWSDecoration::buttonRect) — DONE size-exact 0xb8:
+   `return region(w, w->rect(), r).boundingRect();` (w->rect() == inline
+   QRect(0,0,crect.width(),crect.height()); crect@76; region = vtable[3]).
+2. np1000PaintButton — NEW virtual, vtable slot 19 (BEFORE help!) →
+   declaration must precede help in class body.
+3. paintWindowIcon — NEW virtual, LAST slot (after help) — DONE 0x8 empty
+   stub; xLab header line 76 declares it virtual protected.
+QPERegion enum extended per xLab: Help=LastRegion+1(16), ExtraA..ExtraO =
+UserDefined+1..+15 (101..115), ExtraMin/ExtraMax/ExtraOK aliases (116).
+
+### np1000PaintButton (@0x84118, 0x53c) full decode
+Signature: void (QPainter*, const QWidget*, Region, int state).
+Entry: s1=this, s8=painter, s2=w, s6=Region; nm = helper(w) → [sp+124].
+Switch on Region−11, 106-entry table @0x180810 (gp-relative entries):
+- 11 Close→b=1, 12 Minimize→b=3, 13 Maximize→b=19, 16 (QPERegion::Help)→b=2
+- 101..115 ExtraA..O → b=4..18 (each: li s3,N; b common)
+- 14..100 (gaps) → epilogue (return)
+- 116 ExtraOK: nm? { !helpExists()→return; b=2 } : {
+    widget_state & v1(stale reg!) → bnez→common with b UNINITIALIZED
+    (vendor artifact); else b=0; inherits("QDialog"?)&&... chain:
+    !QDialog||QMessageBox||QWizard → helpExists path (b=2 or return);
+    else b=0 (second li s3,0) }
+Common (841e8): WindowData wd (rect=QRect() {0,0,-1,-1}, palette=QPalette(),
+caption=QString() via shared_null slot) → windowData(w,wd) →
+titleHeight = wdiface->metric(TitleHeight,&wd) [vtable[5]; QUnknownInterface
+= 3 slots: queryInterface/addRef/release] → brect = region(w,w->rect(),type)
+.boundingRect() → cg = w->palette().active() → setPen(HighlightedText=13 /
+Text=6 per wd.flags&Active=4) → oldClip = painter->clipRegion() (copy from
+painter+40; NO setClipRegion at all — vendor dropped flicker logic, keeps
+oldClip dead) → wdiface->drawArea(Title,painter,&wd) [vtable[6]] →
+branch: nm && 4<=b<19 → NMTBI path @84558:
+    nm->drawButton(wdiface, b, painter, &wd, brect.x1, titleHeight+brect.y1,
+    **nm+1** (uninitialized-int artifact!), brect.height()+1, state)
+    [DEAD in vendor: helper strings corrupted → nm always 0]
+  else b==1(Close): lbu w+48; beqz→A; b→A (vestigial)
+  else path A @843b0: wdiface->drawButton(b, painter, &wd, brect.x1,
+    titleHeight+brect.y1, brect.width()+1, brect.height()+1, state)
+    [vtable[7]]
+Cleanup: ~QRegion(oldClip) @84404; ~wd.caption (deref+shared_null compare+
+deleteSelf) @84414; ~QPalette(wd.palette) @84460; epilogue @84474.
+NOTE y = titleHeight + brect.y() (NOT vanilla brect.y()); w/h have +1.
+
+### Helper @0x7c6a0 (static, vendor position: right after paintWindowIcon)
+Class-sniff via QObject::inherits → NMTBI second-base offsets:
+  "NMQWidget"→w+156, "NMQDialog"→w+168, "NMQMessageBox"→w+184,
+  "NMQMainWindow"→w+160, else 0.
+**Vendor .rodata corruption**: all 4 inherits strings (+ all 3 tail-chain
+strings @0x1810C0/C8/D4) point mid-string into the qcop name table
+("eOrQuit()" etc.) → always false → helper always 0 → NMTBI path dead.
+Real class names recovered from NMTBI base offsets (prior session:
+NMTBI second base @156/160/168/184 in NMQ*). Our build uses real names
+(path C becomes LIVE here — with the nm+1 garbage arg, matching vendor
+statics).
+paintButton (vendor 0x5d0, +380 vs ours) = SAME rewrite (same helper,
+same 106-case table @0x180668, same artifacts incl. lui v1,0x1 dead) —
+backlog sz-diff; source pattern shared.
+
+---
+
+## Round 5 completion (opie-vendor @aa464652b)
+
+### np1000PaintButton ACCEPTED at 0x534 (−2)
+gcc 4.1.2 live-range bug: CSEs the path-C `height()` subu BELOW its branch.
+Dead export (no callers in libqpe/qpe/libnm*); path C dead in vendor anyway.
+asm barriers don't defeat the CSE. Documented in code.
+
+### Np1000_restartScreenSaver ACCEPTED at 0x380 (+4)
+Scheduler artifact: vendor filled the i1-clamp delay slot with the ms[0]
+store; ours emits nop. Two source reorderings tried, no effect. In code.
+
+### setDefaultBlueStormStyle SIZE-EXACT 0x580 FIRST TRY
+Config("qpe",User)/setGroup("Appearance")/9 writeEntries: Decoration=
+libbluestorm.so, LeftHand=false, Style=libtheme.so, rotatedir=0,
+TimeForeColor=FFFFFF, DesktopTabRed/Green/BlueValue=255. Vendor .rodata
+has the 8th key corrupted ("alue" — mid-string inherit from the qcop table);
+used the intended "DesktopTabBlueValue", corruption documented.
+
+### setFileTypeToApp (0x6cc vs 0x6d4, −8 PARKED)
+Uninitialized-tp UB reproduced: `QString* tp;` assigned only in the b-branch;
+else-branch passes the STALE s6+8 as readEntryDirect key AND the second
+lower() source (call-verified identical arg values both sides).
+QStringList copy+detach CONFIRMED in vendor: copy = unconditional d->ref++
+(421cc), then begin() detach (`sltiu ref,2; bnez skip` → ref−−, new(12)×2).
+Our gcc merges the ref++ into the detach check (same R+1<2 condition,
+same net stores) — allocation noise only. −8 parked.
+
+### WDI enums CONFIRMED for np1501 by vendor binary
+windowdecorationinterface.h extended to xLab enums (Button 20 / Metric 26).
+Evidence: WDI::metric sltiu-26 @0x7dda8, WDI::drawButton sltiu-20 @0x7f9e8.
+Metric inserts MinimizeWidth=9 before CornerGrabSize (9→10); Button:
+OK=0,Close=1,Help=2,Minimize=3,ExtraA..ExtraO=4..18,Maximize=19.
+
+### qt_vendor_reserved
+QWidget@48; np1000PaintButton/paintButton read its low byte (lbu) —
+the "np1000 special" flag. WState_Reserved1=0x10000 in qnamespace.h.
+
+### Delay-slot lessons (this round)
+Vendor `li s3,20`, `sw a0,44(sp)`, `move s3,zero`, `andi s8,a2,0xff` etc.
+sit in delay slots — ALWAYS recheck before declaring code dead. The
+"discard" results (Suspend read, H's bool return) are real: stored/dropped.
+
+## Round 6: Np1000_getDiskSize + the double-passing ABI
+
+### ABI FINDING (toolchain-wide, vendor+ours identical)
+This o32 variant has 32-BIT FP REGISTERS: a double spans an EVEN-ALIGNED
+FP register PAIR (cvt.d.w $f20,$f0 writes f20/f21; cvt.d.w $f2 writes
+f2/f3). Doubles are passed to callees as TWO GPR WORDS: `mfc1 a2,$f20`
+(low) + `mfc1 a3,$f21` (high). Stack arguments start at **16(sp_call)**
+(not 0!): arg(double,int,char,int) with sret → a0=sret, a1=this,
+a2/a3=double words, [16]=int, [20]=char, [24]=int. libqte's arg() reads
+72/76/80(sp) with its 56-byte frame = 16/20/24(sp_call) ✓. Our gcc 4.1.2
+emits the same convention (f0/f1 pair + mfc1 a2/a3 + 16/20/24 stores) —
+consistent everywhere, no action needed.
+
+### Np1000_getDiskSize (free fn, vendor 0x41c20 0x5a0; ours 0x40664 0x578, −40 PARKED)
+- xLab global.h declares a Global MEMBER (bool, under QTOPIA_INTERNAL_
+  LANGLIST) — but the vendor np1501 symbol is _Z18Np1000_getDiskSize...
+  (FREE, no N6Global). xLab not authoritative; np1501 = free function.
+  Return type indistinguishable (li v0,1); used int. NO vendor binary
+  imports it — dead export, reproduced for completeness.
+- Param 1 (a0) NEVER written: dies unsave'd in the prologue (41c74
+  move a0,s2 overwrites it). Params 2/3/4 = the three output QStrings.
+- Helper np1000_diskSizeOf (static, vendor 0x41a50 0x1d0; ours 0x40494
+  **SIZE-EXACT 0x1d0**):
+    const FileSystem* fs = si.fileSystemOf_disk(disk);  // temp QString(disk)
+    if (!fs) { total=avail=used=0; return false; }      // 41be8 zeroes all 3
+    k = blk/1024        (truncating idiom bltz→+1023→sra; NEGATIVE blkSize
+                         takes blkSize+1023 first)
+    d = 1024/blk        (checked div, break trap on 0)
+    if (k==0) { if (d!=0) k=1; else d=1; }   // (0,0) arm: k STAYS 0
+    else if (d==0) d=1;
+    total = k*totalBlks/d   (mult+mflo, checked div)
+    avail = k*availBlks/d
+    used  = total - avail   (total RELOADED from memory — 41b94)
+    return true
+  FileSystem has NO vtable: fsdisk@0 fspath@4 humanname@8 blkSize@12
+  totalBlks@16 availBlks@20 — direct member loads. For power-of-two
+  blkSize the clamped formula == totalBlks*blkSize/1024 (KB).
+  (k==0 && d==0) is UNREACHABLE (k==0 needs |blk|<1024, d==0 needs
+  |blk|>1024) but emitted verbatim.
+- Caller: StorageInfo si (sp+136); si.update(); SIX helper calls
+  mtdblock0..4 + ssfdc1 (device strings @0x15d610-0x15d65c via the
+  0x160000-base GOT idiom); bool results discarded (stored to 16(sp)
+  then dropped). Aggregates (each x/1024 = truncating idiom, then
+  int→double→"%1".arg(x,0,'f',2)):
+    q2 = (total(mtd0)+total(mtd1)+total(mtd2)+total(mtd3))/1024
+    q3 = (total(mtd4)+total(ssfdc1))/1024
+    q4 = (avail(mtd4)+avail(ssfdc1))/1024
+  return 1 always. avail/used of mtd0..3 computed but never aggregated.
+- ~StorageInfo inlined tail (vendor 420dc / ours 40b0c) — IDENTICAL shape
+  in both builds: si.vptr=StorageInfoVtable+8, QList.vptr=QListVtable+8,
+  **jalr t9 with t9 = ZERO GOT SLOT** (the known vendor-broken-slot
+  pattern — OUR build reproduces it: 652 vs 650 zero slots), QGListD2Ev
+  (&si+36), QObjectD2Ev(si). 6 deleteSelf sites each side. 3 clamp cold
+  blocks (+1023) + 6/5 null-check cold blocks (vendor 6, ours 5 — one
+  merged; placement noise).
+- −40 = allocation noise: vendor keeps the double in callee-saved f20/f21
+  (swc1/lwc1 ×4, 256-byte frame) and spills params 3/4 to 264/268(sp);
+  ours uses caller-saved f0/f2 (240-byte frame) and keeps params in
+  s4/s5/s6. Call-verified semantic-equal. PARKED per codegen-residuals
+  policy.
+
+### MILESTONE: v-only = 0
+cmp report after round 5+6: v-only 0 / l-only 6 / sz-diff 112 / same 1985.
+File 1720596 vs 1895719 (+175123 — .rodata layout/alignment, convergence
+phase). l-only 6 = pre-existing visibility artifacts (resource.cpp
+qembed_findImage anon-namespace trio + guard + dummy, ConfigPrivate C2,
+QMap<QString,QString> ctor + QMapPrivate D1) — vendor has them local/
+inlined; ours exports. Convergence-phase items.
