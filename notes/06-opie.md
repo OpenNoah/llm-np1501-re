@@ -1157,3 +1157,93 @@ Resource::findPixmap −2280, hasSd −1788, paint −1620, AppLnkPrivate
 −1596, eventFilter −1444, setGroup +1120, ConfigCache::find −888,
 getStatus −796, parse −792... + parked residuals (region −1320,
 drawArea +12, getDiskSize −40, setFileTypeToApp −8).
+
+## Round 14: five more size-exact + two semantic fixes + parks
+
+### SIZE-EXACT closures (this batch)
+- **QPEApplication::eventFilter 360=360** (@2c5fa35d1): vendor REMOVED
+  the debug `printf("Send ButtonRelease\n")` (→puts in ours; gcc converts
+  printf(const\+\n) to puts) from the rightpressed postEvent block.
+  Vendor .rodata lacks the string entirely.
+- **StorageInfo::hasMmc 13=13** (@9a183a12c): vendor replaced the vanilla
+  two-check body with ONE tail call `return deviceTab("/dev/mmcblk0")`
+  (mmcblk0 world; the string is tail-shared with hasSd's fallback).
+- **QPEDecoration::getTitleHeight 109=109** (@164470ead): vendor adds
+  `nm = np1000_titleButtons(w)` FIRST, then
+  `if (th > 0 && nm && !nm->IsTitleVisible()) th = 0;` — IsTitleVisible =
+  NMTitleButtonsInterface::IsTitleVisible() (lbu bHasTitle@40, 12B fn
+  @0x13e26c). Calls via slot-0x80000-anchor+addiu (linker trick for far
+  local calls — BOTH builds use it). WindowData default-inits visible:
+  rect=(0,0,-1,-1), QPalette ctor, caption=shared-null; flags/reserved
+  uninitialized (windowData fills them).
+- **PowerStatusManager::PowerStatusManager 24=24 (C1+C2)** (@dff0c9b8e):
+  vendor REMOVED the fopen("/proc/apm") probe; stores haveProcApm=FALSE
+  explicitly (sb zero into .bss @0x1CFAEC — the byte BEFORE hasSd's glob).
+- **getNp1000BattryPower SEMANTIC FIX** (@24309c31a, 68v73 — −5 parked):
+  round-3/5 reconstruction was WRONG: the vendor discards the ioctl
+  RETURN and branches on the POINTER ARG: `ioctl(fd,3,&charging)` →
+  charging drives the strikes logic (charging==0 → strikes=0,power=0;
+  charging!=1 → power=0; charging==1 → strikes++ then
+  power=(strikes==5)?charging:0 via if/else). volts/charging zeroed
+  BEFORE open (decls up front). Vendor codegen detail: `li v0,5` sits in
+  the beqz DELAY SLOT of the strikes<5 test → the >=5 path ALSO compares
+  vs 5 at the merged block (cross-jump merge of both if/else arms).
+  Residual −5: reg-role swap (vendor charging=v1/strikes=a0; ours
+  a0/v1) + unmerged >=5 block. Ternary source shape → 75 (gcc flag-
+  simplifies ?charging:0 when charging==1 proven); if/else → 73. PARKED.
+
+### hasSd DECODED but PARKED (−1788)
+Vendor hasSd(@0xe93d4, 460 insns) = C-style /proc/partitions parser:
+memset(buf[250],0)+memset(name[100],0); fopen("/proc/partitions","r");
+fgets loop: count++; skip count-1<8; stop count>=15; sscanf(buf,
+" %d %d %d %[^\n ]", &maj,&min,&blocks,name); strcmp(name,"mmcblk0") →
+glob[0]=blocks + EXTRA fgets (next line feeds the following sscanf
+without count++ — the p1 line); else strncmp(name,"mmcblk0",7) →
+strcmp chain p1..p5 → glob[1..5]=blocks. fclose. CHECK PHASE (glob =
+.bss struct @0x1CFAF0, 6 words, written ONLY by hasSd):
+glob[1]>=2 → sd="/dev/mmcblk0p1"; glob[1]==1&&glob[5] → p5;
+glob[2]!=0: [fclose-ret != 0] → (==1&&glob[5] ? p5 : FALSE) else sd=p2;
+glob[3]!=0: [stale slti=1 → ALWAYS taken] → (==1&&glob[5] ? p5 : FALSE),
+p3 ctor block PROBABLY DEAD; glob[4]==0 → sd="/dev/mmcblk0" (bare);
+==1&&glob[5] → p5; >=2 → p4. Return = !sd.isNull() && !sd.isEmpty()
+(d->unicode!=0 && d->len>0 — QString(const char*) = internalAsciiTo-
+Unicode → unicode!=0 ✓ so assigned paths return TRUE, null sd FALSE).
+PARK REASONS: (1) the e9720 gate branches on the STALE v0 = fopen/
+fclose RETURN VALUE (no sane source produces that; likely vendor quirk/
+uninit), (2) the glob[3] gate uses stale slti=1 → p3 block dead. Both
+are unrecoverable-with-confidence source shapes. Parse loop + strings
++ glob semantics fully documented here for a later pass.
+
+### PARKED (triaged, not started)
+- **Config cluster** (setGroup +1120, parse −792, removeGroup +384,
+  write +260, read +192, removeGroup(QString) +152, ctors −108):
+  setGroup diff = vendor CALLS weak QMapPrivate<QString,QMap<QString,
+  QString> >::insert (520B, exists in BOTH libs at vendor 0xaf7b4 /
+  ours 0xab7e0) while ours INLINES it (+rebalance/clear/QString()×14).
+  Same qmap.h (clean tree), same toolchain → inlining-context difference;
+  whole cluster differs → config.cpp source-level vendor changes likely.
+  Needs a full vendor config.cpp decode session.
+- **QPEDecoration::paint −1620** (v 713 vs l 308): vendor REWRITE —
+  late block V[143:713] (+570 insns): QPainter ctor ×2, QImage ctor
+  (QString,char*) + QImage dtors ×2, QPixmap ctor, QString build
+  (ctor+fromLatin1+operator+), qpeDir call, NMTBI method @0x13e248,
+  windowData called TWICE, QRegion dtors ×4 — draws a background/logo
+  image + NMTBI strip in paint(). Full decode session needed.
+- **qwsEventFilter −8804** (v 2815 vs l 614), **StorageInfo::update
+  +3064** (v 2187 vs l 2953; entangled with hasSd glob?),
+  **QPEManager::eventFilter −1444**, **AppLnkPrivate −1596**,
+  **findPixmap −2280** — not yet triaged.
+
+### Tooling/insight notes
+- diff-fn "idxNNN" branch targets = ABSOLUTE instruction indices (not
+  the displayed context V-numbers) — decode against the raw objdump.
+- DELAY-SLOT CAPTURE struck again (getNp1000BattryPower: li v0,5 in
+  beqz's delay slot feeds the merged >=5 comparison).
+- gcc converts printf("...\n") → puts (eventFilter).
+- Slot-0x80000-anchor+addiu call form for far local calls (both builds).
+
+### Session state
+opie-vendor: →ea9522160→2b5845925 (helpPath)→9c35b200c (help)→
+2c5fa35d1 (eventFilter)→9a183a12c (hasMmc)→164470ead (getTitleHeight)→
+dff0c9b8e (PSM ctor)→24309c31a (getNp1000BattryPower semantic fix).
+cmp: v-only 0 / l-only 6 / sz-diff see latest / same 1995+.
