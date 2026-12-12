@@ -1579,3 +1579,25 @@ vs vendor −496).
   8e6a0) — gcc block-order, may shift.
 - helpbrowser region alignment scrambled in difflib (V[1604-2645] hunks) —
   re-diff after rebuild.
+
+### Round 17 continued: source committed +4B; report corruption explained
+- opie-vendor @**a73a556e3**: qwsEventFilter vendor source committed.
+  Build: **2819 insns vs vendor 2818 (+4 B)**; frame 456 vs 496 (−40).
+  Popup-loop fixed-point form CONFIRMED by rebuild (8dc2c-8dcd4 == vendor
+  8f4a0-8f550 shape: close-first, reload/check/close/bne-prev delay-slot).
+- Remaining diffs = block placement + slot offsets (440↔404 etc.) + reg
+  assignment (v1↔a0) + 1 insn + frame — convergence-phase items. All
+  landmark structures verified present (4×exists, 2×helpPath, 2×execute,
+  seq detector/action, IM 0xffaa/0xffab, device gate, popup loop).
+- **cmp report corruption FOUND**: opie-compare.py writes re/opie/cmp-*.txt
+  itself AND prints summary to stdout — redirecting stdout to the same file
+  (`> re/opie/...txt`) collides with the tool's own open() → corrupted
+  interleaved report (old committed report had joined lines; "100 sz-diff"
+  header unreliable). Correct usage: run WITHOUT redirect; tool writes the
+  file. Clean current report: **sz-diff 101 / same 1996 / v-only 0 / l-only
+  6**; qwsEventFilter +4 (below top-80 display window). The 100→101
+  "regression" was the corrupted old report, not a real flip — verified
+  qpeapplication.o has exactly the 8 known size-diffs.
+- qpeapplication.o residual size-diffs (known, pre-existing): applyStyle
+  +72, systemMessage −32, raiseAppropriateWindow +188, tryQuit +28,
+  exappDir +8, ctor ×2 −16, qwsEventFilter +4.
