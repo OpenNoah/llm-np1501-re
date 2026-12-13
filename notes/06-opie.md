@@ -4001,3 +4001,79 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - libqpe: done barring dynamic zero-slot resolution. bin/qpe: scoped,
   blocked on a broken snapshot + vendor-only deps; a dedicated multi-session
   effort starting with speculative snapshot repair. No source change 27s-27u.
+
+## Round 27v: paint title-block pen-color RESOLVED — the "zero-slot" was Qt::white
+### 27r correction: the slot-address "anomaly" was a gp arithmetic error
+- 27r claimed the pen slot = 0x1CCEBC (=0x15c930, "QPalette::setColor stub
+  dereferenced as a QColor — ANOMALY, needs qemu"). WRONG: 27r's gp was off
+  by 0x100. Authoritative: raw word @0x82058 = 0x8f82868c → lw v0,
+  −31092(gp), gp=0x1D4730 (verified: all ~60 t9 call-slots in paint resolve
+  cleanly into .MIPS.stubs) → slot = **0x1CCDBC = a clean ZERO slot**. The
+  "function-stub-as-QColor" anomaly was an artifact and dissolves.
+### Mechanism decoded statically (no qemu needed — 27r's blocker retired)
+- Slot 0x1ccdbc: read from 9 functions (paint 0x82058, ImageEdit::setPixmap
+  0x78818, DayItemMonth::setType 0x65678, QPEStyle::drawPopupMenuItem
+  0x9f550/0x9fc94, LightStyle::drawPopupMenuItem 0xa4660/0xa4dd0, +2 style
+  fns 0x145378/0x146edc), WRITTEN by none (no sw w/ imm 0x868c in .text).
+- .got has ZERO relocs (relocs span 0x0..0x1cc72c; .data ends exactly at
+  .got 0x1cc740). The static-0 is the toolchain's IMPORTED-DATA placeholder
+  — the "device loader fills it" story (27r) was never needed for
+  codegen/byte-identity.
+- IDENTITY PROOF (process of elimination): vendor ImageEdit::setPixmap's
+  only color reference is `buffer.fill(white)` (imageedit.cpp:81) and it
+  loads THE SAME slot (imm 0x868c @ same gp). Both libs import
+  _ZN2Qt5whiteE / _ZN2Qt5blackE (nm -D; no unmangled global white exists).
+  Qt::white = `QT_STATIC_CONST QColor & white` — a QColor& STATIC MEMBER of
+  class Qt (qnamespace.h:48-55, Qt is a CLASS in 2.3.10) → reference
+  member → the toolchain's GOT DOUBLE-INDIRECTION (lw v0,GOT[ref];
+  lw a1,0(v0)). OUR build reproduces the identical pattern for the same
+  source: vendor setPixmap 0x78818 vs ours 0x78958 (byte-shape identical,
+  imm −31092 vs −31096 = 4B got-index shift).
+- Vendor setPixmap prologue = our exact PIC model (lui/addiu/addu gp,gp,t9;
+  per-fn base chosen so base+funcaddr = the lib gp: vendor 0x1D4730,
+  ours 0x1D38F0 new build).
+### paint title block — full vendor decode (0x8201c-0x821a0)
+- Stub→symbol via `li t8,<idx>` + dynsym: QColorGroup::brush called with
+  a1=**12** (active, 0x8202c) / **10** (else, 0x82340). qpalette.h:70
+  ColorRole { Foreground,Button,Light,Midlight,Dark,Mid,Text,BrightText,
+  ButtonText,Base,Background,Shadow,**Highlight=12**,**Background=10**,
+  HighlightedText } → the vendor's immediates ARE Highlight/Background —
+  UNCHANGED from vanilla. QBrush is 4B (1 data ptr) → returned in v0, no
+  hidden ptr; a0=cg, a1=role confirmed.
+- QPen(white,0,SolidLine) = `titlePen = Qt::white` via the implicit
+  converting ctor (qpen.h:53: width=0, style=SolidLine defaults) — temp
+  QPen@sp+48 + operator= + ~QPen (0x82058-0x820a0). Same for BOTH branches
+  (gcc merged the identical assignments into one post-if/else block).
+- Then: QPainter::setPen(titlePen) 0x820b4; QString "noah" (rodata+1068 =
+  0x18042C, verified bytes) @sp+44; QFont::QFont(QString,int,int,bool)
+  ("noah",16,**50=QFont::Normal**, FALSE via `sw zero,16(sp)` — 5th arg on
+  stack per o32) @sp+88; QFont::setWeight(**75=Bold**) 0x82150;
+  QPainter::setFont 0x82168; drawArea(TitleText=2) 0x82198.
+- **drawArea calls in vendor paint: EXACTLY TWO** (vtable slot 24 =
+  `lw t9,24(v0)`): Border (0x81fc0, a1=0) + TitleText (0x82198, a1=2).
+  **NO drawArea(Title)** — the image pipeline replaces the title area.
+  Our source had the vanilla drawArea(Title) → removed.
+- Tail re-confirmed: paintWindowIcon (vtable+80) + paintButton(12=Minimize)
+  + paintButton(116=ExtraOK), state=0 via sw zero,16(sp).
+### Source change (qpedecoration_qws.cpp, paint title block)
+- `titlePen = cg.color(HighlightedText/Text)` → `titlePen = Qt::white`
+  (both branches; gcc merges → single QPen(white) block, matching vendor).
+- REMOVED `wdiface->drawArea( Title, painter, &wd )`.
+### Result
+- paint 2312 → 2224 B (vendor 2864). Title block STRUCTURALLY CONVERGED:
+  semantic diff (correct gp 0x1D38F0) shows matching symbol annotations
+  (brush/QPen ctor/setPen/QBrush ctor) in the title region; residual hunks
+  there = frame-offset (sp+148v152, sp+44v40), regalloc (s5/s6/s7 vs
+  s0/s2/s5), 4B got-index imms (−31092v−31096), scheduler nops — all
+  codegen-state artifacts. cmp unchanged 55/2042 (paint already in sz-diff).
+- Remaining paint residual ≈ strip cascade (vendor's scattered 15-case
+  unrolled np1000PaintButton cascade w/ per-iter slti gates vs our compact
+  loop) + the frame-size delta (488v480) cascade + regalloc/scheduling.
+  NEXT hypothesis for the cascade: vendor loop had a CONSTANT trip count
+  (for k=1..15 with inner `if (k<=npbuttons)`) → gcc fully unrolled; ours
+  (`k<=npbuttons && k<=15`, data-dependent trip) didn't. Testable.
+### Tooling notes
+- readelf in mipseltools-gcc412-lnx26 is OLD: no --dyn-syms (use nm -D).
+- gp derivation CONFIRMED: gp = lui_imm+addiu_imm+funcaddr (t9 = callee
+  addr at entry); per-fn bases differ so that base+funcaddr = lib gp
+  (ours: paint 0x153FE4+0x7F90C = setPixmap 0x15B00C+0x788E4 = 0x1D38F0).
