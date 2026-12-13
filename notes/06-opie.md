@@ -1909,3 +1909,25 @@ epilogue, complex). Then paint −1620, AppLnkPrivate −1596, Config.
   findRev/mid substring, QCop send). SOURCE = next session (fill tails
   8362c/8328c/83328/83038 + case bodies 8350c/8359c/8360c tr texts +
   0x80000-anchor fns, then write).
+
+### Round 25 addendum 2 — eventFilter tails resolved (logic map COMPLETE)
+- **8328c** (Release helpState!=0) = VANILLA Release: wtTimer->stop,
+  drawButton@0x7c848(this,w,16=Help,0), helpState@[44]=0, then
+  pointInQpeRegion (Help→decoration->help). [vendor gate: helpState!=0
+  vs vanilla helpState&Clicked]
+- **83328** (Move helpState&2) = VANILLA Move: pointInQpeRegion,
+  ==16(Help)→8358c else helpState@[44]=0, drawButton on change.
+- **83038** (Release region==12/Minimize) = NMTBI: QString ctor +
+  findRev(QChar='/'@47, int=-1, bool=1) + mid → last path-component
+  extract (desktop-file/app-name parse for the QCop send).
+- **8362c** (inherits-gate target) = tr@0x1513fc + operator= (s6) —
+  whats-this text assignment.
+- Net: vendor eventFilter = VANILLA helpState Press/Release/Move/
+  whats-this (intact at 8328c/83328/83388) + np1501 NMTBI feature
+  layered on the helpState==0 / region-tracking paths (+48/+52/+56,
+  Extra-region press/move/release dispatch, findRev/mid path extract,
+  QCop send, inherits QDialog/QMessageBox/QWizard gate).
+- SOURCE PLAN (next session): keep vanilla switch structure; layer the
+  NMTBI region-tracking into Press (contains-true non-Help), Move and
+  Release (helpState==0 paths); fill case bodies 8350c/8359c/8360c tr
+  texts + 0x80000-anchor fns + tails 8371c/8358c as needed.
