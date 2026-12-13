@@ -3109,3 +3109,48 @@ Source is now semantically exact; the delta is allocation/scheduling:
 AppLnk cluster re-verify, Np1000_getDiskSize −40, getUsrDiskSize(QString)
 −12, getSdSize(QString) −12, TrieList::equal +64, tryQuit +28,
 editEvent −40, drawTitle −48, drawButton −40, hasSd −28, getStatus −20.
+
+## Round 26y: tryQuit CONVERGED; hasSd selection CONVERGED (+8 parked)
+### QPEApplication::tryQuit — CONVERGED (0x47c exact, 287=287 insns, 0 real)
+- Vendor REMOVED the vanilla `if (activeModalWidget()) return;` early-out
+  (vendor codegen has NO activeModalWidget call; exactly −28 bytes).
+  Everything else identical: QCopEnvelope("QPE/System","closing(QString)")
+  (QCString temporaries + 3-arg ctor), e << d->appName (appName@d+44),
+  keep_running bit6@d+20 → qpe_main_widget@d+48 check, desktop(),
+  351-size check, processEvents(), quit().
+- Fix: delete the activeModalWidget check (qpeapplication.cpp:2262).
+### StorageInfo::hasSd — selection CONVERGED to vendor shape (+8 parked)
+- Vendor selection (e9578+) = SAME !=0-chain as mmc_fat_check:
+  if (pX != 0) { pX>=2 → x=pXstr; else if (pX==1 && p5) → x=p5str; }
+  chain p1..p4; all-zero → x="/dev/mmcblk0". The pX==1 gate produces
+  `li v0,1; bne v1,v0,RETURN` onecheck (e9784) — IDENTICAL codegen to
+  our new onechecks after restructuring (was: flat >=2/==1 chain, and
+  p1<0 fell through to p2 checks instead of returning).
+- Init: `major = 0; minor = 0; blocks = 0;` as SEPARATE statements
+  (vendor stores 72,76,80 in order; chained `a=b=c=0` stores blocks
+  first — 80,76,72 — mismatch). Fixed.
+- Return: `x.unicode() && x.length() > 0` — Qt2 QStringData =
+  {count@0, unicode@4, ascii@8, len@12}; unicode() = d?d->unicode:
+  &QChar::null. Vendor return block: `d==0||unicode → s0=(0<len)
+  else s0=0` with the len computation as a SEPARATE block (e9714)
+  shared by 3 edges + deleteSelf tail reloads x.d/bnez/falls through
+  to it. OUR gcc inlines len and branches with opposite polarity
+  (beqz unicode → dtor) leaving STALE s0 (=count) when x is null —
+  returns true where vendor returns false (rare: pX==1&&p5==0 /
+  pX<0). Tried: `!= 0` form and `if(unicode()==0) return 0;` form —
+  both normalize to the same codegen. PARKED at +8 bytes.
+- Cold path (p1..p5 strcmp chain): vendor preloads blocks into s4
+  BEFORE each strcmp and stores via `b [ds: sw s4,N(s7)]`; ours loads
+  v0 AFTER — same count, scheduling coin-flip ×5 sites. PARKED.
+- Parse loop: IDENTICAL to vendor except branch targets ✓ (the
+  while+count++ structure was already right; no second-fgets here,
+  unlike mmc_fat_check).
+### Result
+- cmp sz-diff 66→65, same 2031→2032 (tryQuit exact).
+- hasSd −28→+8, 16 residual hunks all layout-level.
+### NEXT: paint −1620 / region −1320 (QPEDecoration), AppLnk cluster,
+labels +28, drawTitle −48, editEvent −40, drawButton −40,
+getDiskSize −40, TrieList::equal +64, getStatus −20, ctor −16×2,
+the −12 group (getUsrDiskSize(QString), getSdSize(QString),
+Process::exec, MimeType::extension, drawArea, DayItemMonth ×2, Task),
+~40 small.
