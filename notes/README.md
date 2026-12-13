@@ -22,13 +22,35 @@ compiled output matches byte-for-byte.
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
 evidence chain + define list (authoritative for the qconfig reconstruction).
 
-## Status (opie round 27a, 2026-12-13)
-- **libqpe.so.1.5.0 rebuild: v-only 0 / l-only 3 / size-diff 63 /
-  same-size 2034** (round 26e start: ~99 sz-diff → 63 now). File size
-  1720596 vendor vs 1922052 ours (+201456 — .rodata/.got layout,
+## Status (opie round 27f, 2026-12-13)
+- **libqpe.so.1.5.0 rebuild: v-only 0 / l-only 3 / size-diff 55 /
+  same-size 2042** (round 26e start: ~99 sz-diff → 55 now; 27c full
+  rebuild corrected a stale-.o baseline 60→57). File size 1720596
+  vendor vs 1922052 ours (+201456 — .rodata/.got layout,
   convergence-phase). gp: vendor constant 0x1D4730, ours 0x1D3730
   (round 26h — vendor build root /home/np1500/source discovered;
   per-rebuild/per-function ±4 rounding differences are normal).
+- **Round 27b-27f**: MimeType::extension CONVERGED (27b — named-local
+  extensions() temp); **STALE-.o TRAP found + full rebuild (27c)** —
+  library/.obj had .o older-than-source from reverted experiments, so
+  make skipped them; the DayItemMonth family was already vendor-exact
+  (stale artifacts) while loadFile −200/Contact(QMap) −212/QMap::insert
+  −12 were MASKED. **Process rule: rm .obj + full make before every
+  cmp.** QMap-inline-chain family DECODED+PARKED (27d — loadFile's
+  mystery QMap = Record::setUid→UidGen::store→QMap<int,bool>::insert
+  header-inline chain; vendor expands the 3-arg insert at both
+  insertSingle sites, we tail-merge; our OWN TUs instantiate
+  QMap<int,QString>::insert differently — event/task 0x4d4 vs contact
+  0x740, identical preprocessed source — gcc template-body inlining is
+  TU-dependent; vendor's kept variant 0x4e0 is a 4th). **QPEApplication
+  ctor CONVERGED (27e)** — vendor hardcodes QFont("unifont",16,Normal,
+  FALSE,Unicode) via the 5-arg CharSet overload + NAMED QFont local
+  (stack-slot temp + out-of-line ~QFont) instead of config
+  d->fontFamily/fontSize; C1/C2 0xfc0 exact. Mediums parked (27e/27f):
+  editEvent −40, drawTitle −48, drawButton −40, getDiskSize −40,
+  Process::exec −12, Task(QMap) +12, AppLnk::pixmap −36, TrieList::equal
+  +64 — all codegen-state (block placement / regalloc / inlining),
+  source structurally exact.
 - Rounds 26-27a closures (size+semantic exact via diff-fn-sem noise
   filter unless noted): QPEManager::eventFilter vendor rewrite (26/26c,
   residual −8 parked as scheduling noise — same class as
@@ -69,14 +91,18 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   variants identical), QPEManager::eventFilter −8, removeLru −8.
 - Remaining big vendor rewrites (06 backlog): **paint −1620 / region
   −1320 (QPEDecoration np1000 rendering — biggest)**, **AppLnk cluster
-  (C2(QString) +764, C1(QString) −404, C1(AppLnk const&) +540,
-  operator= +360, updateCatListFromArray −284, dtors −168..−172,
-  isPreloaded −172, execute −176, pixmap −36 — mostly inlining
-  variance, re-verify)**, Np1000_getDiskSize −40, TrieList::equal +64,
-  drawTitle −48, editEvent −40, drawButton −40, getStatus −20,
-  QPEApplication ctor −16×2, the ±12 group (MimeType::extension —
-  vendor likely inlines extensions() into extension(); Process::exec,
-  drawArea, DayItemMonth setEvents/D1, Task), ~40 small (±4..−16).
+  (~13 fn: C2(QString) +764, C1(QString) −404, C1(AppLnk const&) +540,
+  C2(AppLnk const&) −80, operator= +360, updateCatListFromArray −284,
+  dtors D1 −168/D0/D2 −172, isPreloaded −172, execute −176, pixmap −36,
+  setIcon +4, setPreloaded +8, AppLnkSet dtors +8 — vendor rewrites /
+  inlining variance; D2 decode shows vendor inlines ~AppLnkPrivate
+  with a QGArray dtor + inlined QValueList destroy loop vs our 2×
+  derefAndDelete — RE-VERIFY data model first)**. DONE since 27a:
+  MimeType::extension (27b), QPEApplication ctor −16×2 (27e),
+  DayItemMonth family (27c rebuild — were stale artifacts). PARKED
+  codegen-state: getDiskSize −40, TrieList::equal +64, drawTitle −48,
+  editEvent −40, drawButton −40, Process::exec −12, Task(QMap) +12,
+  drawArea +12, getStatus −20, + the ±4..−16 smalls.
 - **ABI/RE findings added this stretch**: member function with
   CLASS-TYPE return: a0 = hidden sret, a1 = this, a2+ = args (proven
   with abitest.cpp — decodes the 3-arg QValueList::append call in
@@ -94,8 +120,8 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   annotates vendor GOT slots (static values); zero slots = runtime
   fill. Standalone .o experiment loop (30 s) + mini .so link for
   diffing uncommitted sources.
-- Git: opie-vendor@04914dcd1 (vendor-mods ledger; rounds through 26z),
-  np1501@0fb9ad1 (notes rounds 26e-27a, reports, scripts),
+- Git: opie-vendor@672f82aad (vendor-mods ledger; rounds through 27e),
+  np1501@9eaff38+ (notes rounds 26e-27f, reports, scripts),
   qt-2.3.10@852947c (ime45), qt-2.3.10-mt@dd5695f. Nothing pushed.
 
 ### Qt phase (done — through round mt1)
@@ -139,12 +165,12 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
 5. **opie libs + qpe** (06): fork pinned @589bf9e74 window (opie-vendor
    tree); libs all built (libqpe.so.1.5.0 + opie2 family, versions/
    NEEDED/SONAME exact); libqpe vendor RE IN PROGRESS: v-only 0 /
-   size-diff 63 / same 2034; rounds 26-27a converged eventFilter,
-   Config TU, Np1000 cluster (mmc_fat_check/getSdSize/tryQuit/
-   getUsrDiskSize), languageList/invoke/timerEvent/raiseAppropriate-
-   Window/applyStyle/systemMessage; next: paint −1620 / region −1320
-   (QPEDecoration), AppLnk cluster re-verify, the ±12 group, then
-   bin/qpe round
+   size-diff 55 / same 2042; rounds 26-27f converged eventFilter,
+   Config TU, Np1000 cluster, languageList/invoke/timerEvent/raise-
+   AppropriateWindow/applyStyle/systemMessage, MimeType::extension,
+   QPEApplication ctor (unifont font); next: AppLnk cluster (re-verify
+   data model first — D2 decode shows ~AppLnkPrivate inline variance),
+   then paint −1620 / region −1320 (QPEDecoration), then bin/qpe round
 6. libqte-mt: build+validate DONE (mt0/mt1); remaining MT-unique diffs
    (insertSubstitution +224 etc.) parked with the codegen set
 7. byte-exact libqte+mt (layout, strings, DWARF surgery, mirror paths,
