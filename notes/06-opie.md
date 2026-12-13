@@ -3180,3 +3180,43 @@ Process::exec, MimeType::extension, drawArea, DayItemMonth ×2, Task),
 getDiskSize −40, TrieList::equal +64, getStatus −20, QPEApplication
 ctor −16×2, remaining −12 group (Process::exec, MimeType::extension,
 drawArea +12, DayItemMonth +12×2, Task +12), paint/region, AppLnk.
+
+## Round 27a: CategoryGroup::labels +28 PARKED (coin-flip) + sret ABI proven
+### labels() investigation (Categories::labels in library/backend/categories.cpp)
+- Vendor 0xf4118 (0x1b8) vs ours 0xf30e8 (0x1d4) — +28 = 7 insns.
+- Everything matches through the loop body; the ONLY real difference is
+  the tail: the vendor merges the final QMapIterator::inc() check into
+  ONE block via a1 (set early: DS `move a1,s0` @f41ec), our gcc
+  duplicates the check block (f3254 path B + f3288 path A) and uses
+  `move v1,s0` late (DS @f3234). Pure register-allocation/scheduling
+  coin-flip inside the inlined inc().
+- Source variants tried (all IDENTICAL codegen, 0x1d4): `labels.append(*it)`,
+  `it++` instead of `++it`, iterator declaration hoisted out of the for,
+  while-loop with explicit ++it. Reverted to vanilla.
+- The sibling labels(catids) overload MATCHES the vendor (0x218) — the
+  duplication is specific to labels()'s allocation state.
+### ABI finding (proven with /tmp/opencode/abitest.cpp)
+- Member function with CLASS-TYPE return (sret): **a0 = hidden sret
+  pointer, a1 = this, a2+ = declared args** (NOT a0=this!). Verified:
+  `S T::foo(int,int) const` (S=12B) — [a0] written (result), [a1] read
+  (m_id), a2/a3 = args.
+- This decodes the labels() append call: append returns Iterator
+  (class type → sret): a0 = sp+24 (caller temp for the discarded
+  Iterator), a1 = s3 = &labels (== sret object, NRV), a2 = s0+16 =
+  &mapnode->data (the QString x). append's codegen: [a1] = sh (detach
+  ref check), copy source = a2 ✓. a0 unused inside append.
+- Qt2 layout facts confirmed: QValueListPrivate<T> = QShared{ref@0} +
+  node@4 + nodes@8 = 12 B (the two new(12) calls: sh + dummy Node);
+  QValueListNode<QString> = {next@0, prev@4, data@8}; QMapNodeBase =
+  {left@0, right@4, parent@8, color@12}, QMapNode data@16 key@20 →
+  a2 = s0+16 = &node->data ✓; iterator inc() = right/left walk +
+  parent walk (the tail code).
+- QStringData (Qt 2.3.10) = QShared{count@0} + unicode@4 + ascii@8 +
+  len@12 + maxl/dirtyascii@16 — unicode() = d?d->unicode:&QChar::null;
+  length() inline = d->len. (Used in hasSd round 26y decode.)
+### Status
+- cmp unchanged: sz-diff 63, same 2034. labels stays +28 PARKED.
+### NEXT: MimeType::extension −12 (vendor 0x503e4/0x2e0, ours
+0x504d8/0x2d4 — source: extensions().first(); vendor likely inlines
+extensions()), then Process::exec −12, drawArea +12, DayItemMonth
++12×2, Task +12, then paint/region/AppLnk.
