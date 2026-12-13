@@ -2975,3 +2975,61 @@ cmp sz-diff 76→69, same 2021→2028.
 ### NEXT: Np1000_getSdSize(double&) +64 / Np1000_mmc_fat_check +60
 (ours BIGGER — check), TrieList::equal +64, systemMessage −32,
 tryQuit +28, AppLnk cluster (inlining variance), paint/region.
+
+## Round 26v (PARKED analysis): Np1000_getSdSize +64 / Np1000_mmc_fat_check +60
+### Difference found (NOT yet fixed — needs restructure decision)
+- OUR mmc_fat_check (global.cpp:605, `void np1000_mmc_fat_check(QString&
+  disk)` + asm-label): 6× `disk = "/dev/..."` → QString::operator=(char
+  const*) [_ZN7QStringaSEPKc, qstring.h:370 "deep copy"]. disk IS
+  pre-constructed in getSdSize (`QString disk;` → shared_null + ref +
+  makeSharedNull branch @0x40090).
+- VENDOR mmc_fat_check (@0x3d290): 6× QString::QString(char const*)
+  [C1 ctor] constructed AT s5 = a0 (disk) — 3d2d8 `move s5,a0` saves the
+  caller's a0, each site C1-constructs at s5 and `move v0,s5` returns it.
+  Vendor getSdSize does NOT pre-construct disk (no shared_null init) —
+  consistent with mmc_fat_check CONSTRUCTING disk via the sret.
+- INTERPRETATION: vendor's Np1000_mmc_fat_checkEv is likely
+  `QString np1000_mmc_fat_check()` (return-by-value, sret=a0=caller's
+  disk), caller `disk = np1000_mmc_fat_check()` with gcc's direct-
+  construction-into-disk optimization (makes `QString disk;` dead →
+  eliminated). Our QString&+operator= reproduction differs.
+- COMPLICATION: the source's if/else-if/else fall-through (p1!=0 &&
+  p1<2 && p5==0 leaves disk unassigned→shared_null) is awkward for a
+  pure return-by-value rewrite (needs a fall-through return). Uncertain
+  whether the vendor source is return-by-value or QString& with in-place
+  construction. PARKED — needs more investigation / a build experiment.
+### NOT a diff for other np1000 funcs: getUsrDiskSize (QString overload)
+−12, getDiskSize −40 are separate (will revisit).
+
+## Round 26w (CONVERGED): QPEApplication::systemMessage −32
+### Decode
+- Vendor has 12 type() calls vs source's 11. Semantic diff V[714:722]
+  (8 insns) was a vendor-only block. Its dispatch entry: strcmp chain
+  @0x940b8 → 0x94628; msg string slot 0x180000+4324 = 0x1810E4 =
+  "setVolume(int,int)". So the EXTRA type() belongs to the
+  setVolume(int,int) handler.
+- Vendor block @0x94628: type() call, `li v1,2; bne v0,v1,93ba8`
+  (≠GuiServer → cleanup), then stream>>t(sp+48), stream>>v(sp+44),
+  direct call 0x8C4A0 = static setVolume(int,int) (two-step addr:
+  lw t9,[slot]=0x90000; addiu t9,-15200 — far-from-gp static), then
+  emit volumeChanged(muted): lw a1,[0x1CF8C0]; sltu a1,zero,a1
+  (int→bool for volumeChanged(bool) signal) via stub 0x1518a8.
+### Fix (qpeapplication.cpp:1624)
+    else if ( msg == "setVolume(int,int)" ) {
+        if ( type() == GuiServer ) {
+            int t, v;
+            stream >> t >> v;
+            setVolume( t, v );
+            emit volumeChanged( muted );
+        }
+    }
+### Result
+- systemMessage 0x140c→0x142c = vendor-exact; semantic diff 1291=1291
+  insns, 0 real hunks (80 raw hunks all gp-offset/string-base/idx noise;
+  −1852/−5980 & −1856/−5984 pairs = equivalent addiu-via-different-s0,
+  both → 0x1CF8BC/0x1CF8C0 — known noise).
+- cmp sz-diff 69→68, same 2028→2029.
+### NEXT: Np1000 return-by-value experiment (getSdSize +64 / mmc_fat_check
++60, parked 26v), then paint −1620 / region −1320, AppLnk cluster,
+tryQuit +28, Np1000_getDiskSize −40, editEvent −40, drawTitle −48,
+drawButton −40, hasSd −28, getStatus −20, ~50 small.
