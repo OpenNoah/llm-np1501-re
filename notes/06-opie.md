@@ -3605,3 +3605,68 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - QPEDecoration::paint −1620 (vendor 0x81a74/0xb30=2864 vs ours 0x7f90c/
   0x4dc=1244 — the largest genuine vendor rewrite; np1000 title_bar_bg/
   logo + NMTBI strip). Full decode session.
+
+## Round 27l: QPEDecoration::paint −1620 FULL DECODE (np1000 title render) + region triage
+### region −1320 — CONFIRMED PARKED (codegen)
+- Call-multiset (vendor 0x84654/0x3518 vs ours 0x84344/0x2ff0) IDENTICAL
+  except resolution noise (nearest-sym '?' mislabels + data addrs). The
+  −1320 is block-placement/inlining variance accumulated in a 13.5 KB fn.
+  No genuine rewrite. PARKED (confirms the earlier note).
+### paint −1620 — GENUINE vendor rewrite (the LAST big libqpe one)
+- vendor 0x81a74/0xb30=2864 (713 insns) vs ours 0x7f90c/0x4dc=1244 (308).
+  Ours is still VANILLA paint(). Vendor ADDED the np1000 title-bar render.
+- Ordered call sequence (73 calls) decoded; structure:
+  1. QPalette palette; (local uses widget->palette().active(); vendor builds
+     a local QPalette — QPaletteC1Ev/D1Ev present in BOTH).
+  2. nm = np1000_titleButtons(widget)  [@0x7c6a0, the 0x80000-anchor+addiu
+     far-call form]; if (nm) s1 = NMTitleButtonsInterface-helper(nm) [@0x13e248].
+  3. **title-bar background image**: path = QPEApplication::qpeDir() [@0x8d068]
+     + QString::fromLatin1("pics/np1000/system/title/title_bar_bg.png", -1)
+     [string @0x180400, READABLE]. QImage img(path, 0) [QImage(QString,char*)].
+  4. QPixmap pm; pm.convertFromImage( img.smoothScale(320, ?), 0 )  [a2=320
+     =li a2,320; target width]. ~QImage temp.
+  5. **2nd QPainter on the pixmap**: QPainter p2(&pm) [QPainter(QPaintDevice*)].
+     NMTBI button strip: a 15-case switch on s1 (slti s1,2..s1,15) dispatching
+     vtable-slot-18 (`lw t9,72(v0)`) virtual calls with a1=p2, a2=widget,
+     a3 = button IDs 101,102,16,11,... (NMTitleButtonsInterface::drawButton
+     family). p2.end().  [DEAD at runtime: nm==0 because np1000_titleButtons'
+     inherits strings are corrupted in vendor .rodata -> the blez s1 skips it,
+     but the code is compiled in.]
+  6. painter->drawPixmap(0, y, pm, ...) [drawPixmap(int,int,QPixmap const&,
+     int,int,int,int,int); composites the bg+p2-drawn strip].
+  7. flicker-clip (VANILLA, kept): oldClip=clipRegion(); setClipRegion(oldClip
+     - QRegion(tbr)); ... setClipRegion(oldClip). QRegion ctor×2/op-/dtor×3.
+  8. title brush/pen: QBrush(); QPen(); cg.brush(Highlight/Background);
+     QPen(QColor,uint,PenStyle); setPen. (vendor does NOT call QColorGroup::
+     color() — local does ×2 for the pen; vendor's pen color source differs.)
+  9. **title font**: vendor replaces `QFont f(QApplication::font()); f.setWeight
+     (Bold)` with QFont("noah", 16, 50, FALSE) [QFont(QString,int,int,bool);
+     family string @0x18042C = "noah", READABLE; a2=16 pointSize, a3=50=
+     QFont::Normal] + setWeight(...). Vendor does NOT call QApplication::font()
+     (local does). setFont(f).
+  10. drawArea(TitleText) [vanilla tail, virtual via wdiface].
+  11. Cleanups: ~QPainter(p2), ~QPixmap, ~QImage, QStringData::deleteSelf ×5,
+      ~QPalette.
+- NMTitleButtonsInterface IS in-tree (library/nmtitlebuttonsinterface.h):
+  drawButton(WDI*,Button,QPainter*,WD*,x,y,w,h,state), GetCustomButtons(),
+  SetCustomButtons(uint), GetButtonImage/Src/Width/IntervalWidth/Tip,
+  ButtonClicked; members dwCustomButtons/bHasTitle/isTaskBarVisible. Already
+  used in qpedecoration_qws.cpp (np1000_titleButtons @203, qwsEventFilter).
+### Strings: BOTH READABLE (no corruption for these)
+- "pics/np1000/system/title/title_bar_bg.png" @0x180400.
+- "noah" @0x18042C (font family).
+### Reconstruction assessment
+- FEASIBLE (NMTBI iface in-tree, strings readable, flow decoded) but LARGE:
+  ~570 insns = image pipeline + 2nd QPainter + the 15-case NMTBI virtual-
+  dispatch switch (dead-at-runtime but compiled) + drawPixmap + noah font +
+  the pen-color source change. Byte-exact also needs the NMTBI switch's exact
+  button-ID/dispatch order + smoothScale height arg + drawPixmap params.
+- DEFERRED as a focused session (rushed 570-insn render reconstruction is
+  high-risk). This decode is the spec for it.
+### Status
+- cmp unchanged 55/2042. region confirmed parked. paint = last big genuine
+  libqpe rewrite; everything else ≥12 is parked inlining/codegen.
+### NEXT (priority)
+- paint() source reconstruction from this decode (image pipeline + NMTBI strip
+  + noah font), then rebuild+diff. OR pivot to bin/qpe round (640532 B,
+  1591 dynsym, unprocessed) if paint is judged too large for the value.
