@@ -4461,3 +4461,36 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   BatteryMeter; Launcher.cpp (createGUI/np1000 methods); server.pro/server.
   cpp mods (exclude FTP/rsync/inputmethods/QProcess/PackageHandler/tab UI,
   link nm*). Build+compare each against the vendor qpe.
+
+### 27y reconstruction PROGRESS (build+compare loop working)
+- **Build+compare loop ESTABLISHED**: NMQShutDown wired into the qpe build
+  (server.pro HEADERS+SOURCES); reconstruct → rebuild → compare my compiled
+  fn vs vendor via qpe-resolve.py. Proven: NMQShutDown ctor call order
+  matched the vendor after an installEventFilter-order fix.
+- **NMQShutDown reconstructed** (opie-vendor 6cd3424b/25d492c8/23cdab27/
+  ca1492608): ctor (installEventFilter→image load→QLabel m_label@168→
+  QTimer+connect→countdown=10, done=0), timeout (10-step countdown scale:
+  loop cells 1..9, highlight cell==m_countdown w/ colourGroup colours,
+  m_label->setText, ODevice notify, m_countdown--), hide (QCop
+  NP1000_shutdown(int)+timer stop), eventFilter (eats QEvent types 2-7).
+  RE-FINE left: timer interval, exact colourGroup roles, eventFilter
+  vtable+160 virtual, ODevice method, initial-HTML, member offsets.
+- **nm* libs linked** (opie-vendor 98f29733): copied vendor libnm.so.1 +
+  libnmturnon.so.1 (binary-only, from rootfs) into the Qt lib dir + added
+  -lnm -lnmturnon to server.pro. Toolchain is --as-needed (they enter NEEDED
+  once a reconstructed class uses them). Vendor qpe NEEDs libnmturnon/
+  libnmdesktopbase/libnm/librecorder/libmadplayer — the rest as classes land.
+- **NMQPowerOff RE started**: eventFilter = `return false` (trivial, 8B);
+  hide = tail-call via GOT (28B); timeout = QTimer::stop + a local fn (184B);
+  ctor 688B; execAutoStart(QDateTime) 1356B (anonymous-ns static).
+- **KEY CORRECTION**: the NMMessageDialog::information ×3 calls are in
+  **ServerApplication::apmTimeout()** (0x466690), NOT NMQPowerOff — the nm*
+  power-warning dialog lives in ServerApplication (APM = power management
+  timeout → warning dialog). So nm* integration ties to ServerApplication
+  reconstruction, not (only) NMQPowerOff.
+- STILL AHEAD: NMQPowerOff ctor/execAutoStart + source; ServerApplication
+  (+5 np1000 methods incl. apmTimeout's NMMessageDialog use); ChargeWidget/
+  BatteryStatus/BatteryMeter; Launcher.cpp (52 methods); server.pro/server.cpp
+  restructure (exclude FTP/rsync/inputmethods/QProcess/PackageHandler/tab UI,
+  drop opieui2/opiesecurity2/libcrypt, add nm*/pthread/dl to match vendor
+  NEEDED). MULTI-SESSION marathon.
