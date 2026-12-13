@@ -3731,3 +3731,51 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 ### NEXT
 - paint() source reconstruction (focused build-and-diff session) — the ONLY
   remaining libqpe convergence work. OR pivot to bin/qpe round.
+
+## Round 27o: paint() RECONSTRUCTION STARTED — −1620 → −672 (first draft)
+- Reconstructed QPEDecoration::paint() np1000 title-bar render from the
+  27l/27m decode. FIRST DRAFT captures:
+  * title-bar background image: qpeDir() + "pics/np1000/system/title/
+    title_bar_bg.png" -> QImage(path,0) -> smoothScale(320, titleHeight)
+    -> QPixmap::convertFromImage(scaled, 0).
+  * 2nd QPainter on the pixmap + NMTBI strip: np1000PaintButton(&p2,
+    widget, (Region)(100+k), 0) for k=1..min(npbuttons,15) (ExtraA..ExtraO
+    = regions 101..115), npbuttons = np1000_titleButtons(widget)->
+    GetCustomButtons().
+  * painter->drawPixmap(0, rect.top()-titleHeight, bgpm)  [7-arg form;
+    3-arg call compiles identically — sx/sy/sw/sh defaults 0,0,-1,-1].
+  * title font: QFont("noah", 16, QFont::Normal, FALSE) + setWeight(Bold)
+    (replaces vanilla QApplication::font()); string @0x18042C = "noah".
+- RESULT: paint −1620 -> −672 (948 bytes, 59% of the gap). cmp 55/2042.
+- VTABLE INDEXING FIX (key): the code loads `lw t9,OFF(v0)` with
+  v0 = *this = vptr = _ZTV+8 (points at the FIRST method; offset-to-top
+  and typeinfo are at vptr[-2]/[-1]). So strip `lw t9,72(v0)` -> _ZTV+80
+  = np1000PaintButton (confirmed via reloc: _ZN13QPEDecoration
+  17np1000PaintButtonEP8QPainterPK7QWidgetN13QWSDecoration6RegionEi).
+  Tail `lw t9,80(v0)` -> _ZTV+88 = paintWindowIcon(painter,widget,
+  titleHeight); `lw t9,36(v0)` -> _ZTV+44 = paintButton(painter,widget,
+  region,state). (Earlier 27l/27m "vtable[18]/[9]" labels were off by the
+  +8 vptr base — corrected here.)
+- Region enum (qwsdecoration_qws.h): None=0..BottomRight=10, Close=11,
+  Minimize=12, Maximize=13, Normalize=14, Menu=15, UserDefined=100.
+  So ExtraA..ExtraO = 101..115, ExtraOK = 116. Region 16 (also in the
+  strip) is np1000-custom (not in the base enum).
+- REMAINING −672 (next refinement):
+  * vendor strip is a SCATTERED 15-case cascade (V[571:700]=129 insns,
+    case bodies at 0x82344-0x82558 branch-back) vs my compact loop
+    (~24 insns) — need the source shape that compiles to the cascade
+    (15 explicit `if (npbuttons>=k)` ifs? a switch?), plus strip regions
+    11 (Close) + 16.
+  * tail calls NOT yet added: paintWindowIcon(painter,widget,titleHeight),
+    paintButton(painter,widget,Minimize=12,0), paintButton(...,ExtraOK=
+    116,0) — vendor tail replaces the vanilla paintButton(Help) with these.
+  * image-pipeline detail V[140:159] (19 insns) — smoothScale/convertFrom
+    Image arg setup differs.
+  * pen color: vendor uses QPen(QColor-from-global,0,SolidLine) not
+    cg.color() (zero-slot global); + a local QPalette in the prologue.
+- Build clean (no new warnings; npbuttons now used). Full rebuild + cmp.
+### Status
+- cmp 55/2042. paint −672 (was −1620). Source committed.
+### NEXT
+- Refine paint(): match the strip cascade structure + add tail calls
+  (paintWindowIcon/paintButton 12/116) + pen-color/QPalette + image detail.
