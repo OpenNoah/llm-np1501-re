@@ -1,4 +1,4 @@
-libqpe.so.1.5.0: vendor-only 0 local-only 3 size-diff 57 same-size 2040
+libqpe.so.1.5.0: vendor-only 0 local-only 3 size-diff 55 same-size 2042
 
 == size-diff (ours-vendor, top 80):
     -1620 _ZN13QPEDecoration5paintEP8QPainterPK7QWidget  | QPEDecoration::paint(QPainter*, QWidget const*)
@@ -11,53 +11,51 @@ libqpe.so.1.5.0: vendor-only 0 local-only 3 size-diff 57 same-size 2040
      -212 _ZN7ContactC2ERK4QMapIi7QStringE  | Contact::Contact(QMap<int, QString> const&)
      -200 _ZN10DateBookDB8loadFileERK7QString  | DateBookDB::loadFile(QString const&)
      -176 _ZNK6AppLnk7executeEv  | AppLnk::execute() const
-     -172 _ZNK6AppLnk11isPreloadedEv  | AppLnk::isPreloaded() const
      -172 _ZN6AppLnkD2Ev  | AppLnk::~AppLnk()
+     -172 _ZNK6AppLnk11isPreloadedEv  | AppLnk::isPreloaded() const
      -172 _ZN6AppLnkD0Ev  | AppLnk::~AppLnk()
      -168 _ZN6AppLnkD1Ev  | AppLnk::~AppLnk()
       +96 _ZN6Global20Np1000_mmc_fat_checkEv  | Global::Np1000_mmc_fat_check()
       -80 _ZN6AppLnkC2ERKS_  | AppLnk::AppLnk(AppLnk const&)
       +64 _ZN8TrieList5equalERS_  | TrieList::equal(TrieList&)
       -48 _ZN10QPEManager9drawTitleEP7QWidget  | QPEManager::drawTitle(QWidget*)
+      -40 _Z18Np1000_getDiskSizeR7QStringS0_S0_S0_  | Np1000_getDiskSize(QString&, QString&, QString&, QString&)
       -40 _ZN10DateBookDB9editEventERK5EventRS0_  | DateBookDB::editEvent(Event const&, Event&)
       -40 _ZNK23NMTitleButtonsInterface10drawButtonEP25WindowDecorationInterfaceNS0_6ButtonEP8QPainterPKNS0_10WindowDataEiiiiN9QWSButton5StateE  | NMTitleButtonsInterface::drawButton(WindowDecorationInterface*, WindowDecorationInterface::Button, QPainter*, WindowDecorationInterface::WindowData const*, int, int, int, int, QWSButton::State) const
-      -40 _Z18Np1000_getDiskSizeR7QStringS0_S0_S0_  | Np1000_getDiskSize(QString&, QString&, QString&, QString&)
       -36 _ZNK6AppLnk6pixmapEii  | AppLnk::pixmap(int, int) const
       +28 _ZNK13CategoryGroup6labelsEv  | CategoryGroup::labels() const
       -20 _ZN18PowerStatusManager9getStatusEv  | PowerStatusManager::getStatus()
-      -16 _ZN14QPEApplicationC1ERiPPcN12QApplication4TypeE  | QPEApplication::QPEApplication(int&, char**, QApplication::Type)
-      -16 _ZN14QPEApplicationC2ERiPPcN12QApplication4TypeE  | QPEApplication::QPEApplication(int&, char**, QApplication::Type)
       -12 _ZN7Process4execERK6QArrayIcERS1_P11QStringList  | Process::exec(QArray<char> const&, QArray<char>&, QStringList*)
       +12 _ZNK25WindowDecorationInterface8drawAreaENS_4AreaEP8QPainterPKNS_10WindowDataE  | WindowDecorationInterface::drawArea(WindowDecorationInterface::Area, QPainter*, WindowDecorationInterface::WindowData const*) const
       -12 _ZN4QMapIi7QStringE6insertERKiRKS0_  | QMap<int, QString>::insert(int const&, QString const&)
-       +8 _ZN4QMapIi7QPixmapEixERKi  | QMap<int, QPixmap>::operator[](int const&)
-       +8 _ZN9AppLnkSetD1Ev  | AppLnkSet::~AppLnkSet()
-       -8 _ZN10QPEManager11eventFilterEP7QObjectP6QEvent  | QPEManager::eventFilter(QObject*, QEvent*)
-       -8 _ZN13QPEDecoration17np1000PaintButtonEP8QPainterPK7QWidgetN13QWSDecoration6RegionEi  | QPEDecoration::np1000PaintButton(QPainter*, QWidget const*, QWSDecoration::Region, int)
-       -8 _ZN9TypeCombo6rereadER9DocLnkSetRK7QString  | TypeCombo::reread(DocLnkSet&, QString const&)
-       +8 _ZN14QPEApplication8exappDirEv  | QPEApplication::exappDir()
-       +8 _ZN13NetworkServer15examineNetworksEb  | NetworkServer::examineNetworks(bool)
-       -8 _ZN6Qtopia6Record4dumpERK4QMapIi7QStringE  | Qtopia::Record::dump(QMap<int, QString> const&)
-       -8 _ZN13QPEDecoration8minimizeEP7QWidget  | QPEDecoration::minimize(QWidget*)
        -8 _ZN11ConfigCache9removeLruEv  | ConfigCache::removeLru()
+       -8 _ZN6Qtopia6Record4dumpERK4QMapIi7QStringE  | Qtopia::Record::dump(QMap<int, QString> const&)
        -8 _ZN6Global16setFileTypeToAppERK11QStringListRK7QStringb  | Global::setFileTypeToApp(QStringList const&, QString const&, bool)
-       +8 _ZN9AppLnkSetD2Ev  | AppLnkSet::~AppLnkSet()
-       -8 _ZN18DateBookMonthTableD1Ev  | DateBookMonthTable::~DateBookMonthTable()
-       +8 _ZN11StorageInfo5hasSdEv  | StorageInfo::hasSd()
        +8 _ZN6AppLnk12setPreloadedEb  | AppLnk::setPreloaded(bool)
-       +4 _ZNK9AppLnkSet13typeBigPixmapERK7QString  | AppLnkSet::typeBigPixmap(QString const&) const
+       -8 _ZN9TypeCombo6rereadER9DocLnkSetRK7QString  | TypeCombo::reread(DocLnkSet&, QString const&)
+       +8 _ZN4QMapIi7QPixmapEixERKi  | QMap<int, QPixmap>::operator[](int const&)
+       +8 _ZN9AppLnkSetD2Ev  | AppLnkSet::~AppLnkSet()
+       +8 _ZN13NetworkServer15examineNetworksEb  | NetworkServer::examineNetworks(bool)
+       -8 _ZN10QPEManager11eventFilterEP7QObjectP6QEvent  | QPEManager::eventFilter(QObject*, QEvent*)
+       -8 _ZN13QPEDecoration8minimizeEP7QWidget  | QPEDecoration::minimize(QWidget*)
+       -8 _ZN18DateBookMonthTableD1Ev  | DateBookMonthTable::~DateBookMonthTable()
+       -8 _ZN13QPEDecoration17np1000PaintButtonEP8QPainterPK7QWidgetN13QWSDecoration6RegionEi  | QPEDecoration::np1000PaintButton(QPainter*, QWidget const*, QWSDecoration::Region, int)
+       +8 _ZN9AppLnkSetD1Ev  | AppLnkSet::~AppLnkSet()
+       +8 _ZN14QPEApplication8exappDirEv  | QPEApplication::exappDir()
+       +8 _ZN11StorageInfo5hasSdEv  | StorageInfo::hasSd()
        +4 _ZN12DayItemMonthD2Ev  | DayItemMonth::~DayItemMonth()
-       -4 _ZN18DateBookMonthTableD0Ev  | DateBookMonthTable::~DateBookMonthTable()
-       +4 _ZN14QPEApplication14qwsEventFilterEP8QWSEvent  | QPEApplication::qwsEventFilter(QWSEvent*)
-       -4 _ZN11AlarmServer10initializeEv  | AlarmServer::initialize()
-       -4 _ZN7TZComboD0Ev  | TZCombo::~TZCombo()
-       +4 _ZNK13QPEDecoration10helpExistsEv  | QPEDecoration::helpExists() const
+       +4 _ZNK9AppLnkSet13typeBigPixmapERK7QString  | AppLnkSet::typeBigPixmap(QString const&) const
        -4 _ZN18QPEApplicationData14loadTextCodecsEv  | QPEApplicationData::loadTextCodecs()
-       +4 _ZN6AppLnk7setIconERK7QString  | AppLnk::setIcon(QString const&)
-       -4 _ZN9TypeComboD0Ev  | TypeCombo::~TypeCombo()
+       +4 _ZN14QPEApplication14qwsEventFilterEP8QWSEvent  | QPEApplication::qwsEventFilter(QWSEvent*)
        +4 _ZN6Global25Np1000_restartScreenSaverEv  | Global::Np1000_restartScreenSaver()
        +4 _ZN12QDawgPrivateC1EP5QTrie  | QDawgPrivate::QDawgPrivate(QTrie*)
+       +4 _ZNK13QPEDecoration10helpExistsEv  | QPEDecoration::helpExists() const
+       -4 _ZN18DateBookMonthTableD0Ev  | DateBookMonthTable::~DateBookMonthTable()
+       -4 _ZN7TZComboD0Ev  | TZCombo::~TZCombo()
+       +4 _ZN6AppLnk7setIconERK7QString  | AppLnk::setIcon(QString const&)
        -4 _ZN9DocLnkSetC2ERK7QStringS2_  | DocLnkSet::DocLnkSet(QString const&, QString const&)
+       -4 _ZN9TypeComboD0Ev  | TypeCombo::~TypeCombo()
+       -4 _ZN11AlarmServer10initializeEv  | AlarmServer::initialize()
 
 == vendor-only:
 

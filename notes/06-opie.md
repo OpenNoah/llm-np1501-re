@@ -3331,3 +3331,52 @@ QPEApplication ctor −16×2, then paint/region/AppLnk.
 ### NEXT: mediums — drawTitle −48, editEvent −40 (DateBookDB, same TU as loadFile),
 drawButton −40, Np1000_getDiskSize −40, pixmap −36, getStatus −20, QPEApp ctor
 −16x2, TrieList::equal +64.
+
+## Round 27e: QPEApplication ctor CONVERGED (−16 → 0) + mediums parked
+### QPEApplication::QPEApplication (C1/C2) — vendor font customization
+- Vendor ctor @0x94f2c (0xfc0) vs ours 0xfb0 (−16). Decode: the ctor's
+  `setFont( QFont( d->fontFamily, d->fontSize ) )` (config-driven
+  "Vera"/10 via QCString→QByteArray→QString + 4-arg QFont(QString,int))
+  is REPLACED by a HARDCODED font:
+      QFont font( "unifont", 16, QFont::Normal, FALSE, QFont::Unicode );
+      setFont( font );
+  Codegen evidence: QString(const char*) ctor on rodata "unifont"
+  (pool+4512) + the 5-arg QFont(const QString&,int,int,bool,CharSet)
+  overload (CharSet=Unicode=22, weight=Normal=50, pointSize=16, italic
+  =FALSE) — distinct from vanilla's 4-arg overload. Our libqpe had NO
+  "unifont" string at all.
+- The NAMED QFont local (not a call temp) is essential: it reproduces
+  the vendor's stack-slot QFont temp (`lw a0,N(sp)` for setFont) +
+  out-of-line ~QFont at the function tail. Single-expression form gave
+  0xfb8 (−8, QFont temp in s1 + inline dtor); named local gives 0xfc0.
+- Result: C1+C2 **0xfc0 exact, 1008=1008 insns, semantic-exact** (all
+  residual hunks = gp/symbol-annotation/branch-target noise).
+  cmp: **sz-diff 55, same 2042** (was 57/2040).
+### Mediums PARKED (codegen-state, source structurally exact)
+- editEvent −40 (DateBookDB): the eventList.find() scan loop (per-node
+  Event::operator== call + bnez) duplicated by vendor (tree-ch) vs
+  shared by us; reg swaps (s0/s1). Source exact.
+- drawTitle −48 (QPEManager): epilogue-sharing coin-flip — vendor
+  inlines QPainter::~QPainter + epilogue at the last exit (13 insns),
+  we jump to a shared block (2 insns); reg swaps (s1/s2/s3). Source
+  (8 straight calls) exact.
+- drawButton −40 (NMTitleButtonsInterface): block-placement variance in
+  the clamp/centering math (vendor merges two drawImage clamp blocks,
+  we split; srl/sra /2 magic-divide sequences reordered). Source exact.
+- Np1000_getDiskSize −40 (re-verified): vendor q2 computes sum/1024 +
+  mtc1 BEFORE the QString temp with cvt.d.w in the ctor DELAY SLOT
+  (double in callee-saved f20/f21 → swc1/lwc1 prologue), while q3/q4
+  use normal flow + f2/f3 — pressure-driven heterogeneity. Tried
+  local-int/local-double (both 0x598, −8) and q2-only-local (0x590,
+  −16); none reproduces the vendor's q2 delay-slot+f20/f21 shape.
+  Reverted to original inline form (−40, parked round 6).
+### Status
+- cmp: **sz-diff 55, same 2042**. Parked-this-round: editEvent, drawTitle,
+  drawButton, getDiskSize. Converged this session: MimeType::extension
+  (27b), QPEApplication ctor (27e); DayItemMonth family resolved by the
+  27c full rebuild (were stale-.o artifacts).
+### NEXT: remaining mediums — AppLnk::pixmap −36, getStatus −20 (parked
+26g), TrieList::equal +64; then the big-ticket vendor rewrites: paint
+−1620, region −1320, AppLnk cluster (C2(QString) +764, C1(QString)
+−404, C1(AppLnk const&) +540, operator= +360, updateCatListFromArray
+−284, dtors −168..−172, isPreloaded −172, execute −176, C2 copy −92).
