@@ -2825,3 +2825,39 @@ upstream 2.3.10 layout already puts app_argv@40 (QObject is 36 bytes:
 bitfield@4 + 7 pointers). Both libs agree; no libqte diff needed.
 ### NEXT: Global::invoke −124, timerEvent −144, raiseAppropriateWindow +188,
 then paint −1620 / region −1320; AppLnk +764/−404 source diffs.
+
+## Round 26r: Global::invoke −124 DECODED — busy(QString) vendor customization
+### Vendor flow (libqpe.so.1.5.0 @0x460f0, 0x13e8)
+- Our unnamed temporary `QCopEnvelope("QPE/System","busy()")` (dtor
+  immediately after ctor) becomes a NAMED `env` at sp+220 with the
+  message **"busy(QString)"**@0x15D7B0 (vendor string table) instead of
+  "busy()".
+- Then `env << QString(args[0])`: codegen = QString::QString(char const*)
+  stub (−30316, C1) on [s3]=args[0] → temp sp+84 →
+  operator<<(QDataStream&,QString const&) (stub −31620, qstring.cpp:14969
+  free function) → temp destroyed right after (deleteSelf path).
+  NOT QDataStream::operator<<(const char*) (libqte@0x125630, out-of-line,
+  writes Q_UINT32 len + rawbytes — different wire format; a single call).
+- env is FUNCTION-SCOPE: its dtor (QCopEnvelope::~QCopEnvelope
+  @0x89560, slot −32168(gp)) sits at 0x46c98 = the if(success)/else
+  merge point (if-branch falls through after the inlined
+  StartingAppList::add(list[0]) QValueList machinery; else-branch
+  QMessageBox::warning@0x46f40 cleanup jumps back via 0x4709c/0x470d0).
+  Reverse-destruction: env dtor BEFORE QStrList ~QGList@0x46ce8
+  (slist constructed earlier). Child path (_exit) never reaches it.
+- Early-return paths (isRegistered raise() / isStarting) are BEFORE env's
+  declaration — no dtor there (only 2 dtor sites in vendor invoke:
+  0x464d8 raise-env, 0x46c98 busy-env; ours had 0x4450c + 0x449cc).
+### Fix (opie-vendor global.cpp)
+```cpp
+QCopEnvelope env( "QPE/System", "busy(QString)" );
+env << QString( args[0] );
+```
+### Result
+invoke size 0x136c → **0x13e8 = vendor-exact**; frame 344→352 matches;
+diff-fn-sem 52 hunks ALL constant noise (gp/string/stack offsets),
+**0 real hunks**. cmp: sz-diff 74→73, same 2023→2024.
+Commit opie-vendor@7a15bb20c.
+### NEXT: TimerReceiverObject::timerEvent −144 (vendor 0x274 @0xdcb70,
+ours 0x1e4; alarmserver.cpp:272), raiseAppropriateWindow +188, paint
+−1620 / region −1320.
