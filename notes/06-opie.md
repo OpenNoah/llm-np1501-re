@@ -2939,3 +2939,39 @@ s4,s0; s0,a1 vs a1,s0 — identical). cmp sz-diff 72→70, same
 AppLnk cluster (+764/−404/+540/−92/+360/−284/−176/−172×3/−168),
 applyStyle +72, exappDir +8, setDocument/etc. NEXT: AppLnk cluster
 source diffs, then paint/region.
+
+## Round 26u: QPEApplication::applyStyle +72 DECODED — FontSize default = 16
+### Vendor (@0x8dd74, 0x129c; ours was 0x12e4)
+Vanilla opie (Michael Lauer 2004-06-25, commit 77911f0c5):
+```cpp
+QString ff = config.readEntry( "FontFamily", font().family() );
+int fs = config.readNumEntry( "FontSize", font().pointSize() );
+```
+calls font() TWICE (family() + pointSize()). The VENDOR's codegen calls
+font() ONCE (for family()) and has NO QFont::pointSize() call — the
+FontSize default is the CONSTANT 16:
+```
+8ec20: QString("FontSize")@0x180E28 -> s0
+8ec3c: a0=s4(config); 8ec40: t9=0xaaca4(=Config::readNumEntry)
+8ec44: a1=s0(key); 8ec48: jalr; 8ec4c(delay): li a2,16 (0x24060010)
+```
+readNumEntry(const QString&key, int deflt): a0=this, a1=key, a2=deflt=16.
+(QFont::pointSize is NON-inline, qfont.h:128 — so vanilla's
+font().pointSize() = font() call + pointSize() call + QFontD1, the extra
+~72 bytes. FontFamily still uses font().family() in both.)
+NOTE: QPEApplicationData ctor separately reads FontSize with deflt 10
+(commit 77911f0c5) — different function, not affected.
+### Fix (opie-vendor qpeapplication.cpp:1494)
+`config.readNumEntry( "FontSize", font().pointSize() )` →
+`config.readNumEntry( "FontSize", 16 )`
+### Result
+applyStyle 0x12e4 → **0x129c = vendor-exact**; diff-fn-sem 1191=1191
+insns, 69 hunks ALL constant noise (deleteSelf misalignment/string
+offsets/gp), **0 real**. cmp sz-diff 70→69, same 2027→2028.
+Commit opie-vendor@d9b4f8613.
+### SESSION TALLY (rounds 26q-26u): languageList, invoke, timerEvent,
+raiseAppropriateWindow, applyStyle ALL converged size+semantic exact.
+cmp sz-diff 76→69, same 2021→2028.
+### NEXT: Np1000_getSdSize(double&) +64 / Np1000_mmc_fat_check +60
+(ours BIGGER — check), TrieList::equal +64, systemMessage −32,
+tryQuit +28, AppLnk cluster (inlining variance), paint/region.
