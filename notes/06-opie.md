@@ -2672,3 +2672,48 @@ copy-related, write, removeGroup, hasKey, setGroup bodies.
 NEXT: semantic-diff write/removeGroup()/hasKey for real content deltas;
 the ordering fingerprint (30s standalone compile) is now a fast iteration
 tool for candidate source fixes.
+
+## Round 26o: Config::write VENDOR CUSTOMIZATION DECODED + ENTIRE config.cpp TU CONVERGED
+
+### The vendor write() customizations (config.cpp source diffs)
+1. **!changed guard** (new, vendor @0xae778):
+   `if (!changed) { qWarning("not modify of the file :%s",
+   filename.local8Bit().data()); return; }` — np1500 skip-rewrite-when-
+   unchanged customization. Evidence: lbu changed@20; bnez main; local8Bit
+   (sret &tmp@sp+108, &filename); qWarning(fmt@0x181534, tmp.shd[4]);
+   ~QCString(tmp); return.
+2. **rename line**: vendor `rename(strNewFile.local8Bit().data(),
+   filename.local8Bit().data())` — NOT operator const char* (=latin1())
+   as ours. Proof: the two QCString sret temporaries (sp+92/sp+84) are
+   destroyed AFTER the rename call (aef64 ~q1, aef7c ~q2 — reverse creation
+   order) — an inlined operator-const-char* would destroy each temp
+   immediately. Also library-wide latin1 census: ours 128 vs vendor 126
+   (delta exactly the 2 rename sites) ⇒ operator const char* UNCHANGED in
+   the vendor's qstring.h; only the write() source lines differ.
+### KEY Qt2 ABI facts decoded en route
+- **QString::local8Bit() returns QCString** (qstring.h:510) — 8-byte class
+  {QGArray vptr@0, array_data* shd@4} (QGArray has VIRTUAL newData/
+  deleteData ⇒ vptr!) ⇒ sret convention (a0=buffer, a1=this, returns a0).
+  libqte local8Bit @0x13df94 confirmed: uses a0+a1, returns a0.
+- QCString = QByteArray = QArray<char> = QGArray = {vptr, shd} 8B.
+  array_data = QShared{count@0} + {data@4, len@8}.
+- QCString::length() = qstrlen(data()) — explains the strlen-based
+  writeBlock length in BOTH libs (not a diff).
+- QString::data() = latin1() (qstring.h:534); operator const char* =
+  latin1() (qstring.h:514) — that's how `rename(strNewFile, filename)`
+  compiles in OUR build (latin1×2 + rename).
+- Zero-got-slot calls (no relocs!): UNDEF imports (QFile::open/writeBlock/
+  close, ...) — resolved at runtime; static analysis must treat slot==0
+  as "runtime import", NOT as jump-to-0. (The old dynaddr[0] lookup gave
+  junk names like QScrollView::moveChil.)
+### Result
+write: 586/586 insns SEMANTIC EXACT (51 hunks = gp constants only).
+**cmp: sz-diff 99→76, same 1997→2021, v-only 0, l-only 3** — the in-class
+ctor + write fixes flipped the ENTIRE config.cpp TU: setGroup, find,
+ConfigCache::{ctor,insert,remove,removeLru}, removeGroup×2, readListEntry
+const, groupList, read, writeEntryCrypt, writeEntry, ConfigC1/C2 — ALL now
+byte-identical except removeLru −8 = scheduling noise (±2 insns, same
+calls, register-allocation variance — parked).
+### NEXT: fresh sz-diff top list; candidates: paint −1620, region −1320,
+AppLnk op +332/execute −176/D0D2 −172/setPreloaded −160/AppLnkSetD1 −168,
+l-only qembed ×3 (resource.cpp).
