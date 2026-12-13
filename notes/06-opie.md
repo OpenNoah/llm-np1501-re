@@ -1785,3 +1785,55 @@ whatsThisText@72 member to QPEManager (qpedecoration_qws.h) so the dtor
 destroys it + ctor default-constructs it (moves ctor/dtor toward vendor).
 Build+diff in progress. OPEN: ctor &= ~2 extra bitfield; eventFilter
 (−1444) + drawTitle (−48) + ctor/dtor exact match still pending.
+
+## Round 23: QPEManager::eventFilter (−1444) DECODE MAP + ctor member-layout finding
+
+### Vendor eventFilter dispatch (@0x82cc0, 745 insns vs ours 384)
+switch(e->type()@[e+4]) < 8 via jump table @0x180648 (gp-rel): types
+0/1/4/6/7→82dbc(default), 2=Press(82dfc), 3=Release(82ecc), 5=Move
+(82d38). QEvent::Type: MouseButtonPress=2, Release=3, MouseMove=5.
+
+### Vendor Press case (82dfc) — DELAY-SLOT CAPTURE key
+- QTime::currentTime() called (82dfc) but result DISCARDED (overwritten
+  at 82e18 without store) → **pressTime removed / dead call**.
+- pointInQpeRegion(this,w,p) → v0 → **[this+56] = inRegion** (82e3c).
+- QRect::contains (w->geometry().contains(p), a0=s2+76) → v0; s4 =
+  **pointInQpeRegion result captured in the contains-jalr DELAY SLOT**
+  (82e58 move s4,v0 executes pre-call) → s4 = region (NOT the bool).
+- beqz v0(!contains)→83388 (whats-this path). contains-true:
+  - s4==16(Help)→834e4; s4∈[101,115](ExtraA..ExtraO): **[this+52]=3**
+    (82e88), **[this+48]=s4** (82e90), drawButton@0x7c848(this,w,s4,3),
+    return 1.
+- Vendor Release (82ecc): QTimer::stop ×N...; Move (82d38): helpState&2
+  (Clicked) gate, +48/+52 redraw-state machine (compare current region
+  vs +48, set +52, draw on change).
+
+### ctor/dtor/whatsThisTimeout are SIZE-EXACT but OFFSET-SHIFTED −8
+- Vendor ctor zeroes +44(helpState)/+48/+52/+56; ours +44/+48(pressTime).
+  Vendor has **12 bytes (48-59) of zero-init state** where we have
+  pressTime(QTime,4B). → wtTimer: vendor@60 vs ours@52 (+8 shift).
+- Consequence: our whatsThisTimeout/dtor are size-exact (37/37, 68/68)
+  but read QString@64 vs vendor@72, active@40 (same) — the −8 offset is
+  operand-noise in the diffs, NOT true convergence.
+- **pressTime is WRITE-ONLY in vanilla** (only `pressTime=currentTime()`
+  at qpedecoration_qws.cpp:208, never read) → vendor dropped it; the
+  currentTime() call is dead code retained.
+- FIX (pending): replace `QTime pressTime` with the eventFilter's
+  zero-init state members so +48/+52/+56 exist and wtTimer/whatsThis/
+  whatsThisText shift +8 to vendor offsets. Member TYPE/identity needs
+  the full eventFilter decode (QSignal@82fcc, findRev/mid@83064,
+  inherits×3@83800, QCop blocks not yet mapped).
+
+### NOT yet mapped (eventFilter remainder)
+whats-this block (83388), Help(834e4), QSignal ctor/connect/activate/
+dtor (82fcc-8301c), findRev(83064)/mid(83090) substring, inherits×3
+(83800/83820/83840), QCopEnvelope send, drawTitle@0x7cfac call, the
+834e4/83388/82dbc tails. Full decode session required.
+
+### State after round 23
+libqpe sz-diff 96 / same 2001. This session closed: qwsEventFilter
+(−8804→+4 functional), StorageInfo::update (+3064→0), findPixmap
+(−2280→0), pointInQpeRegion (−332→0), whatsThisTimeout (+392→0),
+QPEManager dtor (−80→0), ctor (−64→−8). Remaining cluster: eventFilter
+−1444 (map done, source pending), ctor −8 (member-layout blocked),
+drawTitle −48, paint −1620, AppLnkPrivate −1596, Config cluster.
