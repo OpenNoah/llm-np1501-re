@@ -3154,3 +3154,29 @@ getDiskSize −40, TrieList::equal +64, getStatus −20, ctor −16×2,
 the −12 group (getUsrDiskSize(QString), getSdSize(QString),
 Process::exec, MimeType::extension, drawArea, DayItemMonth ×2, Task),
 ~40 small.
+
+## Round 26z: Np1000_getSdSize(QString&) + getUsrDiskSize(QString&) CONVERGED
+### Decode (both were −12)
+- Vendor computes the MB conversion BEFORE the QString("%1") temporary:
+  prologue saves f20/f21 (swc1 @417c0/417c4), then after the
+  getSdSize/getUsrDiskSize(d&) call: lwc1 const-hi→f0, lwc1 t.lo→f20,
+  lwc1 const-lo→f1, lwc1 t.hi→f21, mul.d f20 (BEFORE the C1("%1")
+  call — result must survive it in callee-saved f20/f21), then C1,
+  then arg(double, 0, 'f', 2) with mfc1 a2/a3 from f20/f21.
+- Ours (inline division in the arg expression): C1 first, then mul
+  into caller-saved f0/f1 → no f20/f21 saves → 12 bytes smaller.
+- Fix (global.cpp, both overloads): bind the division to locals:
+    double td = t / (1024.0 * 1024.0);
+    total = QString("%1").arg(td, 0, 'f', 2);
+    double fd = f / (1024.0 * 1024.0);
+    freeSize = QString("%1").arg(fd, 0, 'f', 2);
+  → gcc keeps td in f20/f21 across C1 exactly like the vendor.
+  Block 2 reloads f from sp+64/68 and re-multiplies into f20/f21 —
+  matches vendor 418f8-4190c instruction-for-instruction.
+### Result
+- Both 0x2c0 EXACT, 176=176 insns, 0 real hunks each.
+- cmp sz-diff 65→63, same 2032→2034.
+### NEXT: labels +28, drawTitle −48, editEvent −40, drawButton −40,
+getDiskSize −40, TrieList::equal +64, getStatus −20, QPEApplication
+ctor −16×2, remaining −12 group (Process::exec, MimeType::extension,
+drawArea +12, DayItemMonth +12×2, Task +12), paint/region, AppLnk.
