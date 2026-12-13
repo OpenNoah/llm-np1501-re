@@ -3850,3 +3850,43 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - libqpe is effectively done except paint's blocked/variance residuals.
   Pivot to bin/qpe round (640532 B, 1591 dynsym) OR attempt the zero-slot
   pen-color global resolution (dynamic/qemu) to finish the title block.
+
+## Round 27r: zero-slot runtime-fill mechanism — INVESTIGATED, stays blocked
+### The mechanism (decoded)
+- .got has ZERO relocations in BOTH vendor and our rebuild. The 5728
+  R_MIPS_REL32 relocs span .data.rel.ro + .data only (vendor 0x1c5004-
+  0x1cc72c; ours ends 0x1cb93c, just before .got 0x1cb950). PLTGOT=0x1cc740.
+- Ingenic STUB mechanism (.MIPS.stubs 0x159fb0+0x3130): each stub is
+    lw t9,-32752(gp)   ; t9 = PLTGOT[0] resolver (_dl_runtime_resolve)
+    move t7,ra
+    jalr t9            ; call resolver
+    li t8,<dynsym_idx> ; symbol index in the delay slot
+  -> lazy function resolution. The resolver fills the GOT slot + jumps.
+- Imported DATA symbols (e.g. QString::shared_null, UNDEF in both libs)
+  have GOT slots that are statically 0 (e.g. 0x1CE4B4=0) with NO reloc —
+  filled at RUNTIME by the device's loader (the unresolved mechanism).
+### paint pen-color specifically
+- The title-block pen is QPen([GOT[0x1CCEBC]], 0, SolidLine). GOT[0x1CCEBC]
+  statically = 0x15c930 = the lazy stub for QPalette::setColor (symidx 1006)
+  — a FUNCTION stub in a slot the code dereferences as a QColor. So the
+  pen-color global is runtime-filled by the loader (static value is a
+  placeholder); NOT statically resolvable. (ANOMALY: opdis.py reports this
+  slot `=0x0` while a raw read gives 0x15c930 — opdis slot-read bug to
+  revisit; the raw hexdump is authoritative.)
+- Conclusion: the title block's pen-color (and the local QPalette) need the
+  runtime-filled global — only resolvable via dynamic analysis (qemu run of
+  the vendor lib + read the filled slot) or by guessing the np1000 title
+  color. Title block stays BLOCKED; paint stays −552.
+### Strategic decision
+- libqpe is effectively converged: 55 sz-diff / 2042 same; the only genuine
+  rewrite left (paint) is −552 with its remainder BLOCKED (zero-slot pen
+  color) or codegen-variance (strip cascade ~420B). Everything else ≥8 is
+  parked inlining/codegen (27n sweep: 0 hidden real diffs).
+- PIVOT to the bin/qpe round (main executable, 640532 B, 1591 dynsym,
+  unprocessed) — the natural next phase ("bin/qpe after libqpe converges"),
+  with clearer convergence potential than the blocked paint tail.
+### Status
+- cmp 55/2042. paint −552 (committed 27p). No source change this round.
+### NEXT
+- bin/qpe round: symbol/dynsym survey, vendor-customization triage (it
+  imports Global::Np1000_mmc_fat_check — np1000 lineage confirmed).
