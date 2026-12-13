@@ -2471,3 +2471,42 @@ cmp: sz-diff 93, same 2004 (AppLnkPrivate ctor left the sz-diff list?
 — recheck; getNp1000 already out). NEXT: AppLnk C2(QString) RE
 (64-insn vendor block @V272), or Config cluster (setGroup +1120 call
 profile: ours new×17/QString()×14 vs vendor new×6/QString()×5).
+
+## Round 26k: AppLnk(QString) ctor — mOrgType vendor read DECODED+ADDED
+
+### The vendor customization (call-profile + string forensics)
+Vendor AppLnk::AppLnk(const QString&) C2 (@0xbe9b0, 0x1824) reads "Type"
+TWICE: mType@44 = readEntry("Type",null) AND **mOrgType@48 =
+readEntry("Type",null)** — added to our source after the mType line.
+Evidence: two `sw rX,32(node)` key stores (node+32 = key; QMapNode<int,
+QPixmap>=36B: base16+QPixmap16+key@32); second read's operator= target
+= [272(sp)] = s8+48 = mOrgType (setOrgType: addiu a0,a0,48 confirms).
+Readoverload resolution decoded: 1-arg readEntry calls bind the CONST
+overload (only it has `= QString::null` default — config.h:69 vs :78);
+2-arg calls bind non-const. Both libs: const×1 ("Exec") ✓.
+QString::operator=(const QString&) is sret-convention: (sret, this, key,
+deflt) — a0=return-buffer!
+
+### Results
+C2 +616→+764 (nm: ours 0x1b20 vs vendor 0x1824), C1 −364→−404. Call
+profiles NOW MATCH: readEntry 7+const1, QString(char*) 15, operator= 12,
+makeSharedNull 22, new 32, QString-copy 7. Remaining diff = gcc
+INLINING VARIANCE: our gcc inlines QValueListPrivate<QString>::
+derefAndDelete (out-of-line W copy 0x180 both libs, semantic 96/96
+match) at the readListEntry cleanup sites + the unused `QStringList sl`
+dead-local destruction (skip path), vendor gcc calls it. C2/C1 asymmetry
+(vendor C1=C2+952: C1 inlines list cleanup w/ 15 operator delete; ours
+C1<C2) = same variance, opposite direction. Alignment-noise heavy
+function — auto-diff unreliable; call-profile matching is the tool.
+
+### Vendor C2 structure fully mapped (for the record)
+sl dead-local: constructed early (new(12) rep + new(16) sentinel node),
+destroyed ONLY on the file.isNull() skip path (vendor: derefAndDelete
+call @bed3c; ours: inlined node-destroy loop). isNull()=unicode()==0 —
+ascii-only strings count as null! The check: data==0→body (dead path),
+unicode!=0→body, else skip. Member init order: this@76 (mMimeTypeIcons)
+etc. via shared_null ref-dance; this@84=d stored under data!=0.
+
+### NEXT: Config::setGroup (+1120) — largest single + item. Call
+profile: ours new×17/QString()×14 vs vendor new×6/QString()×5 —
+investigate whether vendor setGroup differs structurally.
