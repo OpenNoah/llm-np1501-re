@@ -3446,3 +3446,36 @@ drawButton −40, Np1000_getDiskSize −40, pixmap −36, getStatus −20, QPEAp
 - cmp unchanged: sz-diff 55, same 2042.
 ### NEXT: AppLnk cluster per-function source comparison (start with
 C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
+
+## Round 27h: small-residual survey — confirmed codegen-state
+- QPEApp ctor (−16, 27e) was the ONE real small residual found so far
+  (vendor hardcoded unifont font). Surveyed the ±4..−12 smalls for more:
+- exappDir −8 (vendor 0x128 vs ours 0x130): regalloc coin-flip — our
+  gcc saves/restores an EXTRA callee-saved s2 for the
+  `qpeDir() + QString::fromLatin1(...)` concat (sw s2 + lw s2 = the
+  +2 insns); vendor uses s0/s1 only. Source (qpeapplication.cpp:1343,
+  one-line concat) trivially exact. PARKED.
+- Pattern confirmed: the small residuals (±4..−16) are gcc
+  block-placement / regalloc / template-cleanup-inlining coin-flips
+  (same family as 27a-27g), NOT source diffs — EXCEPT where a vendor
+  region hides a real customization (the ctor font; cf. systemMessage
+  GuiServer guard 26w, applyStyle FontSize 26u found earlier by decode).
+- Remaining real-candidate smalls in vendor regions (worth a decode if
+  the cluster/paint work doesn't surface them): helpExists −4,
+  Np1000_restartScreenSaver +4, setFileTypeToApp −8, loadTextCodecs
+  −4, AlarmServer::initialize +4. (exappDir now parked.)
+### Session total (27b-27h)
+- CONVERGED: MimeType::extension (27b), QPEApplication ctor C1/C2 (27e).
+- BASELINE FIXED: stale-.o trap (27c) — full rebuild, 60→57; DayItemMonth
+  family were stale artifacts; loadFile/Contact/insert unmasked.
+- DECODED+PARKED (families): QMap-inline chain (27d), AppLnk cluster
+  template-cleanup-inlining (27g), mediums editEvent/drawTitle/drawButton/
+  getDiskSize/Process::exec/Task/pixmap/TrieList::equal (27e/27f),
+  exappDir (27h).
+- cmp: **sz-diff 55, same 2042** (v-only 0, l-only 3).
+### NEXT (major efforts remaining)
+- AppLnk cluster per-function source comparison (C2(QString) +764 first
+  — may hide a real diff beneath the inlining noise).
+- QPEDecoration::paint −1620 (570-insn vendor rewrite: np1000
+  title_bar_bg/logo image + NMTBI strip in paint — full decode session).
+- QPEDecoration::region −1320 (parked codegen).
