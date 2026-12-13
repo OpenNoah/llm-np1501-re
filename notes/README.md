@@ -14,7 +14,7 @@ compiled output matches byte-for-byte.
 | [03-toolchain.md](03-toolchain.md) | Ingenic toolchain provenance, prebuilt ground truth, native tc412 rebuild (DONE) |
 | [04-qt-build-config.md](04-qt-build-config.md) | vendor libqte build config evidence, configure invocation, link inputs, FILE-symbol comparison, **MT (libqte-mt) build mechanics + mt1 status** |
 | [05-qt-customizations.md](05-qt-customizations.md) | vendor source-edit inventory (per file) + round log 1a→ime45 |
-| [06-opie.md](06-opie.md) | opie repo dating, vendor snapshot window (pinned [589bf9e74,73ee07a3d)), vendor headers, runOpie lineage, nm* libs, **opie RE rounds 1-20 (libqpe vendor rewrites incl. qwsEventFilter/StorageInfo::update/findPixmap closures, ABI/delay-slot findings, gp correction, backlog)** |
+| [06-opie.md](06-opie.md) | opie repo dating, vendor snapshot window (pinned [589bf9e74,73ee07a3d)), vendor headers, runOpie lineage, nm* libs, **opie RE rounds 1-27a (libqpe vendor rewrites: qwsEventFilter/StorageInfo closures, eventFilter, Config TU, Np1000 cluster, QPEApplication customizations; ABI/delay-slot/gp findings; backlog)** |
 | [07-vendor-archives.md](07-vendor-archives.md) | NAS inventory: Ingenic FTP backups, xLab archives, NP1300-sys container |
 | [08-ime-architecture.md](08-ime-architecture.md) | vendor IME subsystem end-to-end (QPE/IME, InputClass, KeyBD plugins, widget integration) |
 | [09-re-tooling.md](09-re-tooling.md) | Ghidra setup, scripts, ELF/GOT address facts, .MIPS.stubs resolver + callcmp2, diff methodology, C.n uid artifact, traps |
@@ -22,89 +22,81 @@ compiled output matches byte-for-byte.
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
 evidence chain + define list (authoritative for the qconfig reconstruction).
 
-## Status (opie round 20, 2026-12-12)
-- **libqpe.so.1.5.0 rebuild: v-only 0 / l-only 6 / size-diff 99 /
-  same-size 1998** (was v-only 4 at opie round 5 start). File size
-  1720596 vendor vs 1915902 ours (+195306 — .rodata/.got layout,
-  convergence-phase). Round 17-20 closures: **qwsEventFilter −8804→+4**
-  (functionally complete: seq-detector Up×2..Menu→QCop test/raise, device
-  gate F1-F20−F5/F9/F10+Menu, notify-vs-sendEvent, F11→helpbrowser ×2
-  copies, QPE/Desktop channel, fixed-point popup loop, IM block
-  0xffaa/0xffab; residual +4B/+1-insn+frame = convergence);
-  **StorageInfo::update +3064→0 SIZE-EXACT** (/proc/mounts, 4-check
-  filter w/ dead left(10)==ssfdc off-by-one, 7-branch chain UsrDisk+SD
-  Card, isCF gone, removable-init-in-delay-slot); **findPixmap −2280→0
-  SIZE-EXACT** (.bmp between png/xpm + exappDir/pics fallback png/bmp/
-  xpm-only). paint −1620 decode PARTIAL + PARKED (title_bar_bg.png
-  pre-render: np1000_titleButtons→NMTBI@0x13e248→switch-on-result,
-  QImage+smoothScale(320,h)+QPixmap+nested QPainter+vtable[18] buttons
-  +drawPixmap blit; "noah" string; =0x7e0a0 ×2). eventFilter −1444
-  surveyed (745 vs 384 insns; tr×6, local helpers 0x7c9f4×7/0x7c848×5/
-  0x7cfac, findRev/mid substring, QCop, QSignal) — complex, not started.
-  SIZE-EXACT additions earlier rounds:
-  QPEDecoration::paintButton 0x5d0, WDI::drawButton 0x240, WDI::metric
-  0x1d0, windowData 0x198, np1000_diskSizeOf 0x1d0, helpPath 1639
-  (exappDir 2nd per-language entry), help 886 (2nd candidate
-  &lt;widgetname&gt;.html + exists fallback), QPEApplication::eventFilter
-  360 (debug printf removed), StorageInfo::hasMmc 13 (single tail
-  deviceTab("/dev/mmcblk0")), getTitleHeight 109 (IsTitleVisible gate),
-  PowerStatusManager ctors 24 (fopen("/proc/apm") probe removed).
-  Major rewrites landed: region (−1320 parked), drawArea (+12 parked),
-  Np1000_getDiskSize (−40 parked), setFileTypeToApp (−8 parked),
-  getNp1000BattryPower SEMANTIC fix (charging not ioctl-return; −5
-  parked), minimize vendor rewrite reproduced (−2 block-order parked;
-  synthetic KeyPress(Key_Enter) for QMessageBox, titleButtons→help,
-  needsOk→QSignal/accept split), hasSd fully decoded but parked
-  (fclose-ret gate + dead p3 block unrecoverable).
-- **Cross-cutting ABI/RE findings** (06 rounds 6-11): doubles passed as
-  GPR word pairs (32-bit FP regs, even-aligned pairs); stack args start
-  at 16(sp_call); non-POD classes returned via sret (a0) — region/
-  caption/palette; DELAY-SLOT CAPTURES everywhere (vendor gcc parks
-  value computations in jalr delay slots — always check before calling
-  a value garbage); corrupted vendor string refs (use intended strings,
-  document); NMTBI vtable: slot5=GetButtonWidth slot6=GetButtonInterval-
-  Width (NMTBI does NOT inherit WDI).
-- **gp/link "anomaly" from round 11 — RETRACTED (round 12)**: it was a
-  hand-arithmetic slip (helpPath gp = 0x190000−30680+0x47418 =
-  **0x1CFC40**, not 0x1CFC20) plus the old opdis.py `+= lo` bug (fixed
-  in 527276c). Library-wide rescan: our libqpe uses a CONSTANT gp
-  0x1CFC40 for all 1937 functions, vendor a constant 0x1D4730 for
-  1721/1725 (4 = parser artifacts, e.g. `jr ra` thunks) — same scheme.
-  helpPath's slots are FILLED at the correct gp; the zero .got slots
-  (ours 642 / vendor 650) are import slots filled by dynamic relocs at
-  load time — normal for PIC .so. Nothing to fix in the link; gp
-  immediates differ only via .got layout (byte-exact phase work).
-- Remaining big vendor rewrites (06 backlog): paint −1620 (decode
-  partial, parked), AppLnkPrivate −1596 (cluster: AppLnk ctor +660 /
-  copy +520 / operator= +332 / dtors +180..168 suggest data-model
-  change), QPEManager::eventFilter −1444 (surveyed), Config cluster
-  (setGroup +1120 QMap-inlining + parse −792 + …), hasSd −1788 (parked,
-  check-phase unrecoverable), region −1320 (parked codegen),
-  ... then bin/qpe round, then convergence.
-- Tooling: **diff-fn-sem.py** (round 17) — semantic fn diff (opdis
-  streams, gp-slot operands folded into resolved stub-symbol names,
-  branch targets → idxN) — cuts the layout noise diff-fn.py can't
-  normalize across libs. **opie-compare.py GOTCHA**: the tool writes
-  re/opie/cmp-*.txt ITSELF — never redirect its stdout to the same file
-  (collision corrupts the report; found round 17).
-- Tooling breakthroughs (09): .MIPS.stubs dynsym-index resolver →
-  callcmp2.py exact call diffs; jalrscan2.py; replica-compile technique;
-  GOT16+LO16 local-call form. opie-compare.py + diff-fn.py (normalized
-  shape diffs) drove this round.
-- Runtime-correctness fix (ime44): freetype.h FT_Bitmap_Size completed
-  to the 16-byte freetype-2.x layout (device runs libfreetype 2.3.x;
-  vendor stride-16 proof) — our old 4-byte struct would mis-scan
-  available_sizes[] on device.
-- MT build mechanics + gotchas + vendor-MT-lib internals: 04 (bottom)
-  and 09.
-- Next: finish libqpe vendor rewrites (06 backlog above), bin/qpe build
-  round, then byte-exact convergence (cgraph
-  residuals, .debug_* surgery, build-path fakes, C.n uid convergence),
-  then apps/plugins documentation pass.
-- Git: qt-2.3.10@852947c (ime45), qt-2.3.10-mt@dd5695f,
-  np1501@da2dfd4 (notes rounds 16b-20, reports, scripts),
-  opie-vendor@a3142ad1e (detached HEAD; vendor-mods ledger;
-  qwsEventFilter + StorageInfo::update + findPixmap rewrites)
+## Status (opie round 27a, 2026-12-13)
+- **libqpe.so.1.5.0 rebuild: v-only 0 / l-only 3 / size-diff 63 /
+  same-size 2034** (round 26e start: ~99 sz-diff → 63 now). File size
+  1720596 vendor vs 1922052 ours (+201456 — .rodata/.got layout,
+  convergence-phase). gp: vendor constant 0x1D4730, ours 0x1D3730
+  (round 26h — vendor build root /home/np1500/source discovered;
+  per-rebuild/per-function ±4 rounding differences are normal).
+- Rounds 26-27a closures (size+semantic exact via diff-fn-sem noise
+  filter unless noted): QPEManager::eventFilter vendor rewrite (26/26c,
+  residual −8 parked as scheduling noise — same class as
+  ConfigCache::removeLru −8); power cluster (26g: getStatus −796→−20
+  parked, getNp1000BattryPower 0); AppLnkPrivate ctor (26j); AppLnk
+  mOrgType vendor copies (26k/26p); ConfigPrivate in-class + Config
+  cluster + **entire config.cpp TU converged** (26l-26o — ordering
+  fingerprint, flags exonerated); Global::languageList QPELANG
+  customization (26q); Global::invoke busy(QString) (26r);
+  TimerReceiverObject::timerEvent exitCharge() (26s);
+  raiseAppropriateWindow 3 vendor customizations (26t); applyStyle
+  FontSize=16 (26u); **systemMessage setVolume GuiServer guard (26w —
+  vendor has 12 type() calls vs 11)**; **Np1000_mmc_fat_check decoded
+  as QString-returning static member + getSdSize(d&) CONVERGED (26x)**;
+  **tryQuit CONVERGED (26y — vendor deleted the activeModalWidget
+  early-out)**; hasSd selection restructured to vendor !=0-chain (+8
+  parked); **getSdSize/getUsrDiskSize(QString&) CONVERGED (26z —
+  vendor computes the MB division into f20/f21 BEFORE the QString
+  temp: bind division to locals td/fd)**.
+- Np1000 cluster findings (26x/26y): mmc_fat_check = `QString
+  Global::Np1000_mmc_fat_check()` (return type unmangled → natural
+  symbol; bin/qpe imports it). Vendor C1-constructs the result at the
+  sret and **falls off the end without a final return** (unconstructed
+  result on pX<0 / pX==1&&p5==0 paths — caller reads stack garbage;
+  reproduced by omitting the return, gcc warns). Selection tail:
+  !=0-chain p1..p4, pX>=2 → pX-string, pX==1&&p5 → p5-string, else
+  nothing; all-zero → /dev/mmcblk0. hasSd uses the SAME shape.
+  getSdSize(d&): `QString disk = Np1000_mmc_fat_check();` (NRV — no
+  default construction, matching vendor).
+- PARKED (gcc codegen coin-flips, source structurally exact): mmc_fat
+  +96 (tree-ch loop-header-copying duplicates the check block for the
+  goto; constant hoisting → sret spill; DS-fill artifacts — proven via
+  -fdump-tree-all that t45.ch does the copy; -fno-tree-ch/-Os share
+  the check but change layout), hasSd +8 (return-block polarity /
+  separate-len-block / cold-path carrier; stale-s0 quirk returns count
+  instead of 0 when x null — rare case), labels +28 (inlined
+  QMapIterator::inc() tail merge via a1 vs duplication; 4 source
+  variants identical), QPEManager::eventFilter −8, removeLru −8.
+- Remaining big vendor rewrites (06 backlog): **paint −1620 / region
+  −1320 (QPEDecoration np1000 rendering — biggest)**, **AppLnk cluster
+  (C2(QString) +764, C1(QString) −404, C1(AppLnk const&) +540,
+  operator= +360, updateCatListFromArray −284, dtors −168..−172,
+  isPreloaded −172, execute −176, pixmap −36 — mostly inlining
+  variance, re-verify)**, Np1000_getDiskSize −40, TrieList::equal +64,
+  drawTitle −48, editEvent −40, drawButton −40, getStatus −20,
+  QPEApplication ctor −16×2, the ±12 group (MimeType::extension —
+  vendor likely inlines extensions() into extension(); Process::exec,
+  drawArea, DayItemMonth setEvents/D1, Task), ~40 small (±4..−16).
+- **ABI/RE findings added this stretch**: member function with
+  CLASS-TYPE return: a0 = hidden sret, a1 = this, a2+ = args (proven
+  with abitest.cpp — decodes the 3-arg QValueList::append call in
+  labels()). QStringData = {count@0, unicode@4, ascii@8, len@12};
+  unicode() = d?d->unicode:&QChar::null; length() = d->len inline.
+  QValueListPrivate<T> = 12 B {ref,node,nodes}; QValueListNode =
+  {next,prev,data}; QMapNode data@16. Doubles: t/(1024*1024) folds to
+  mul-by-reciprocal; vendor may compute it before the QString temp
+  (callee-saved f20/f21 + prologue swc1). tree-ch ("loop header
+  copying", -O2 on / -Os off) duplicates multi-predecessor-PHI blocks
+  — expect check-block duplication at -O2 for goto-into-loop shapes.
+- Tooling: diff-fn-sem.py semantic fn diff + the noise filter
+  (normalize gp/sp offsets→N, idx→idxN, addiu/li imms→N; remainder =
+  real) — used for every convergence claim this stretch. opdis.py
+  annotates vendor GOT slots (static values); zero slots = runtime
+  fill. Standalone .o experiment loop (30 s) + mini .so link for
+  diffing uncommitted sources.
+- Git: opie-vendor@04914dcd1 (vendor-mods ledger; rounds through 26z),
+  np1501@0fb9ad1 (notes rounds 26e-27a, reports, scripts),
+  qt-2.3.10@852947c (ime45), qt-2.3.10-mt@dd5695f. Nothing pushed.
 
 ### Qt phase (done — through round mt1)
 - **libqte.so.2.3.10 rebuild: 6,342,115 B = vendor file size EXACT**
@@ -147,12 +139,12 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
 5. **opie libs + qpe** (06): fork pinned @589bf9e74 window (opie-vendor
    tree); libs all built (libqpe.so.1.5.0 + opie2 family, versions/
    NEEDED/SONAME exact); libqpe vendor RE IN PROGRESS: v-only 0 /
-   size-diff 99 / same 1998; size-exact so far: paintButton, WDI
-   drawButton/metric, windowData, helpPath, help, eventFilter, hasMmc,
-   getTitleHeight, PSM ctors, **StorageInfo::update, findPixmap**;
-   qwsEventFilter functionally complete (+4 residual); next: paint
-   −1620 (decode partial), eventFilter −1444, AppLnkPrivate −1596
-   cluster, ... then bin/qpe round
+   size-diff 63 / same 2034; rounds 26-27a converged eventFilter,
+   Config TU, Np1000 cluster (mmc_fat_check/getSdSize/tryQuit/
+   getUsrDiskSize), languageList/invoke/timerEvent/raiseAppropriate-
+   Window/applyStyle/systemMessage; next: paint −1620 / region −1320
+   (QPEDecoration), AppLnk cluster re-verify, the ±12 group, then
+   bin/qpe round
 6. libqte-mt: build+validate DONE (mt0/mt1); remaining MT-unique diffs
    (insertSubstitution +224 etc.) parked with the codegen set
 7. byte-exact libqte+mt (layout, strings, DWARF surgery, mirror paths,

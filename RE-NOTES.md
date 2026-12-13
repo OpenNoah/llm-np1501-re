@@ -4,7 +4,7 @@
 (was: 561-line session log; full history preserved in git @5dc9566).
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
-status dashboard (round 1h), constraints, plan.
+status dashboard (opie round 27a), constraints, plan.
 
 Topic files:
 - [notes/01-environment.md](notes/01-environment.md) — host, trees, CPU
