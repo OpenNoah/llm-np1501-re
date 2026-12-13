@@ -23,6 +23,21 @@ Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-r
 evidence chain + define list (authoritative for the qconfig reconstruction).
 
 ## Status (opie round 27y, 2026-12-13)
+- **Round 27y — bin/qpe RECONSTRUCTION underway** (build+compare loop
+  proven). **NMQShutDown** (1st vendor class) reconstructed + wired into the
+  qpe build + verified vs vendor (ctor call-order matched after an
+  installEventFilter-order fix): ctor (QLabel m_label@168 + QTimer +
+  countdown=10), timeout (10-step countdown-scale renderer), hide (QCop
+  NP1000_shutdown(int)), eventFilter (eats QEvent 2-7). **nm\* libs linked**
+  (vendor libnm + libnmturnon copied in + -lnm -lnmturnon; --as-needed so
+  NEEDED lands as users appear). **NMQPowerOff** ctor decoded (QDialog
+  full-screen power-off: qpeDir()+poweroff.png + QLabel + QTimer +
+  showFullScreen). **KEY CORRECTION**: NMMessageDialog::information×3 live in
+  **ServerApplication::apmTimeout**, NOT NMQPowerOff. Still ahead: NMQPowerOff
+  execAutoStart/timeout, ServerApplication (+5 np1000), ChargeWidget/
+  BatteryStatus/BatteryMeter, Launcher.cpp (52 methods), server.pro restructure
+  (drop opieui2/opiesecurity2/libcrypt, add nm*/pthread/dl). MULTI-WEEK
+  marathon; byte-exact ceiling uncertain (codegen residual). (06 round 27y.)
 - **Round 27y — bin/qpe RE STARTED.** Built the RE toolchain + target spec:
   **scripts/qpe-resolve.py** (resolves stripped-binary GOT-slot calls via
   .MIPS.stubs→.dynsym) + full vendor catalog (465 T / 813 U syms; 33-class
@@ -316,6 +331,9 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
    bin/qpe byte-exact = RE the entire vendor core/launcher from the
    stripped binary (no source baseline) — MAJOR multi-session front,
    ≥ libqpe's effort. A working baseline exists if pursued (06 27x).
+   **27y: IN PROGRESS** — build+compare loop proven; NMQShutDown
+   reconstructed + wired; nm* libs linked; NMQPowerOff ctor decoded
+   (see Status above). (06 27y.)
 6. libqte-mt: build+validate DONE (mt0/mt1); remaining MT-unique diffs
    (insertSubstitution +224 etc.) parked with the codegen set
 7. byte-exact libqte+mt (layout, strings, DWARF surgery, mirror paths,
