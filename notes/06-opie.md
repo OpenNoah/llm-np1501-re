@@ -2104,3 +2104,42 @@ or an unrelated construct. One-instruction noise for now.
   needs identical block order (downstream of the above scheduling).
 - libqte QWidget ctor: vendor `sb zero,48` @C1+0xb0; our ctor store
   placement still to verify after the bool change (rebuild libqte).
+
+## Round 26d: pressTime RESOLVED — the "+56 state int" is the write-only QTime
+
+### The insight
+The +56 store (82e3c `sw v0,56(s1)`, delay slot of the pointInQpeRegion
+call A) captures the PRE-A v0. The pre-A v0 = the `lw v0,176(sp)` dead
+load = the currentTime sret-buffer value. So +56 = **pressTime (QTime)**,
+written by `pressTime = QTime::currentTime()` — NOT a 3rd state int, and
+the currentTime call is NOT dead. gcc scheduled the pressTime store into
+A's delay slot (the value, QTime, was already in v0 from the reload).
+
+### Source fixes (opie-vendor @ae308f8b6)
+- qpedecoration_qws.h: `int np1501_evState2;` → `QTime pressTime;`
+  (layout identical — QTime = 4B). ctor: dropped np1501_evState2(0)
+  (pressTime default-constructs → ds=0 → still `sw zero,56`, ctor stays
+  0x160 size-exact).
+- eventFilter Press: `QTime t = QTime::currentTime();` →
+  `pressTime = QTime::currentTime();`; removed `np1501_evState2 = inRegion;`
+  (inRegion is register-only → s4).
+- Result: the `lw v0,184(sp)` sret reload NOW APPEARS (matches vendor
+  `lw v0,176(sp)`), and the pressTime store lands in A's delay slot
+  (matches vendor `sw v0,56` @82e3c). eventFilter −12 → **−8 bytes**
+  (743 vs 745 insns). Press case preamble BYTE-matches the vendor now.
+
+### Remaining eventFilter residual (−8, convergence)
+Multiset diff (branch targets/offsets normalized): only
+- frame size vendor 216 vs ours 224 (+8) → all sp offsets shift;
+- ONE extra `sw zero,44(s1)` (helpState=0: ours 5 sites vs vendor 4 —
+  gcc ds-duplication in the Close-case path);
+- regalloc `move a0,s0` (V) vs `move a0,s3` (L) ×2;
+- anchor/string/GOT offsets (library-layout, expected);
+- block ORDER differs (case-body blocks placed differently).
+No semantic diffs left. Press case + Release/Move NMTBI logic all match.
+
+### libqte QWidget ctor (qt-2.3.10 @6aea536)
+qt_vendor_reserved int→public bool: our ctor NOW emits `sb zero,48`
+(matches vendor op). Ctor 312/312 insns, size-exact 0x4e0. RESIDUAL:
+store POSITION — vendor idx 44 (in the ds of the f(this+100) call),
+ours idx 105 (in the member-init group 60/48/52/56). Scheduling only.
