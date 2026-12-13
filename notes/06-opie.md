@@ -3843,6 +3843,12 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   0x82344-0x82558) vs our compact loop — codegen-state variance (the parked
   family); not source-matchable without the exact unroll trigger.
 ### paint status
+> **[SUPERSEDED by 27v/27w]** The "zero-slot BLOCKED" pen-color was
+> **Qt::white** (statically resolvable by source identity — 27v); the
+> "strip cascade codegen variance" was **15 explicit gated calls**
+> (source-matchable — 27w). paint converged −552 → +48, structurally exact.
+> The 27q experiments above removed drawArea(Title) WITHOUT the white-pen
+> fix (hence WORSE −596/−612); 27v did BOTH together → convergence.
 - −1620 (27l) → −552 (27p): 66% of the gap closed. Committed. Remaining
   −552 = strip cascade (codegen variance) + title-block pen-color (zero-slot
   BLOCKED) + image-pipeline detail. libqpe otherwise converged.
@@ -3852,6 +3858,23 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   pen-color global resolution (dynamic/qemu) to finish the title block.
 
 ## Round 27r: zero-slot runtime-fill mechanism — INVESTIGATED, stays blocked
+
+> **⚠ SUPERSEDED — see round 27v; this round's KEY conclusion is WRONG.**
+> The pen-color slot is **0x1CCDBC**, NOT 0x1CCEBC (27r's gp was off by
+> 0x100; the "0x15c930 = QPalette::setColor stub dereferenced as a QColor"
+> anomaly was an artifact and dissolves). The global is **Qt::white**
+> (`_ZN2Qt5whiteE` — a `QColor&` static member of class Qt, accessed via
+> the toolchain's imported-reference GOT double-indirection `lw v0,GOT[ref];
+> lw a1,0(v0)`). It IS statically resolvable — by SOURCE IDENTITY (vendor
+> ImageEdit::setPixmap `buffer.fill(white)` loads the SAME slot; our build
+> already reproduces the pattern, 0x78958 v vendor 0x78818) — **NOT blocked,
+> NO qemu/dynamic analysis needed.** The "runtime-fill by the device's
+> loader" is a toolchain imported-data detail irrelevant to codegen/byte-
+> identity. paint title block CONVERGED in 27v; strip cascade resolved 27w.
+> (The .got-zero-relocs + imported-data-placeholder facts below remain
+> correct; only "NOT statically resolvable / stays blocked / needs qemu"
+> is superseded.)
+
 ### The mechanism (decoded)
 - .got has ZERO relocations in BOTH vendor and our rebuild. The 5728
   R_MIPS_REL32 relocs span .data.rel.ro + .data only (vendor 0x1c5004-
@@ -4120,3 +4143,26 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - These are the same class as the parked families (±4..−40 codegen state),
   but the 8B frame delta amplifies the hunk count. Next: investigate the
   frame delta + image-pipeline construction for a source-level cause.
+
+### 27w addendum: frame-delta + residual-hunk investigation → CONVERGED
+- Investigated the 8B frame delta + the two large local-only hunks. Both
+  are **difflib alignment artifacts + gcc allocator/scheduler state**, NOT
+  source diffs:
+  * local-only "gate chain" hunk (L208-231) = our contiguous slti/beqz
+    chain vs the vendor's chain (which intersperses `move a0,s3` — the
+    scheduler's this-ptr-setup placement). Source identical (15 explicit
+    calls); only a0-setup scheduling differs.
+  * local-only "cleanup" hunk (L276-304) = our ~QPixmap/~QImage/
+    QString-deleteSelf block vs the vendor's (matched elsewhere; difflib
+    misaligned it against the vendor's 3-insn computation).
+  * frame delta: vendor wd@sp+124 (frame 488) vs ours wd@sp+128 (frame
+    480); widget reg s4 v s5; &npp s2 v s0; spills 440/436 v 432/428. The
+    early region is the SAME structure (both default-construct `WindowData
+    wd`: rect={0,0,-1,-1}, QPalette ctor @wd+16, shared_null-based caption
+    @wd+20 w/ refcount++, then the windowData call) — only the allocator's
+    slot/register choices differ.
+- **VERDICT: no source lever. paint is structurally CONVERGED** (every
+  vendor customization reproduced; residual = allocator/codegen state, the
+  same parked class). **libqpe effectively DONE** (55 sz-diff all codegen-
+  state; 27n-verified no real diffs). NEXT frontier = **bin/qpe** (major,
+  blocked: core/launcher snapshot repair + vendor-only nm* deps — 27s-27u).
