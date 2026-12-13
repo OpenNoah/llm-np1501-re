@@ -1890,3 +1890,22 @@ libqpe sz-diff 100→94, same 1997→2003. CLOSED: qwsEventFilter
 QPEManager dtor (−80→0), QPEManager ctor C1/C2 (−64→0). Remaining
 QPEManager: eventFilter −1452 (mapped), drawTitle −48 (null-check +
 epilogue, complex). Then paint −1620, AppLnkPrivate −1596, Config.
+
+### Round 25 addendum — eventFilter map COMPLETE
+- **default (82dbc)** = `return QObject::eventFilter(o,e)` (imported
+  f(this,o,e) via GOT slot =0x0; jr ra) — matches vanilla tail
+  (`default: break;` → `return QObject::eventFilter(o,e)`).
+- **Help block (834e4)** (Press inRegion==16): helpState@[44]=3
+  (Clicked|MouseOver — v0=3 via the 82e6c beq DELAY SLOT li v0,3),
+  drawButton@0x7c848(this,w,16,3), return 1. **NO wtTimer->start** —
+  vendor dropped the vanilla WHATSTHIS_MODE `wtTimer->start(400,TRUE)`.
+- Vanilla eventFilter confirmed: switch{Press/Release/Move/default},
+  tail `return QObject::eventFilter(o,e)`. drawButton/drawTitle use
+  `((TLWidget*)w)->topExtra()->decor_allocated_region` + internalGfx
+  + setClipRegion(region(All)) [+ drawTitle adds paint + paintButton×4].
+- eventFilter = vanilla structure + np1501 NMTBI feature (region
+  tracking +48/+52/+56, Extra-region press/move/release dispatch,
+  inherits QDialog/QMessageBox/QWizard gate, QSignal needsOk hack,
+  findRev/mid substring, QCop send). SOURCE = next session (fill tails
+  8362c/8328c/83328/83038 + case bodies 8350c/8359c/8360c tr texts +
+  0x80000-anchor fns, then write).
