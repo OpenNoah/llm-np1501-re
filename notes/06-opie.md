@@ -2577,3 +2577,62 @@ multilang=TRUE→l teardown).
 ### NEXT: rebuild with in-class ctor → re-diff parse/setGroup/write/
 removeGroup; then ConfigCache::find (−888) which likely holds more vendor
 customization; then the parked items.
+
+## Round 26m: ConfigPrivate ctor IN-CLASS = parse CONVERGED; Config cluster inlining variance mapped
+
+### The fix (opie-vendor@486aa2d1b)
+Moved `ConfigPrivate() { multilang = FALSE; }` INTO the class (config.cpp).
+Result: **Config::parse 867/867 insns, semantically EXACT** (45 residual
+hunks = pure gp-offset/string-base link constants). Vendor proof: parse's
+three `if (!d) d = new ConfigPrivate;` sites compile to new(16) + QString()
++ QGArray()@+4 + sb zero,12 + d->[4]=slot(-25476)+8 INLINED, ctor symbol
+called ×0 from parse; weak out-of-line copy @0xaf748 (0x6c) still emitted
+for the other TUs... (same TU: called ×4 from member-init/temporary sites).
+ConfigPrivate = 16B {QString trfile@0, QCString trcontext@4 (QGArray 8B:
+v@0=slot+8 shared-empty, ...), bool multilang@12}.
+
+### ConfigCache::find (−536) DECODED — inlining variance, semantics exact
+Vendor find = our source exactly: m_cached.find (key@**node+52** —
+QMapNode<QString,ConfigData> = base16 + ConfigData@16 (36B: cfg@16
+ConfigGroupMap, priv@20 ConfigPrivate, mtime@36, size@40, used@44) +
+key@52 → node = **56B**) + end()-comparison detach + encodeName/__xstat(3)
++ mtime/size cmp + cfg copy + ConfigPrivate copy-ctor + gettimeofday.
+The −536 = vendor INLINES the end() detach copy-ctor (98-insn block:
+new12 SH'{1,oldcount,header} + new56 header node w/ fresh ConfigData
+(cfg=new12+new24 inner ConfigGroupMap, priv default inline, key QString)
++ copy() + min/max fixup loops) while we CALL
+QMap<QString,ConfigData>::detach. Our find grew 0x310→0x470 after the ctor
+fix (we inlined find's detach #1) — still calls #2.
+
+### The 4 vendor out-of-line ConfigPrivate() call sites (slot -23120(gp))
+1+2. ConfigCache::ConfigCache() ×2 (C1/C2 @0xa7a50/0xa7bd8, 0xfc each;
+ours 0x124 = **+40**): m_cached member-init → QMap ctor → header node →
+ConfigData → priv — CALL (vendor) vs INLINE (us).
+3. ConfigCache::insert @0xace08: the `ConfigPrivate priv = _priv ? *_priv
+: ConfigPrivate();` TERNARY temporary — CALL vs INLINE.
+4. QMapPrivate<QString,ConfigData>::copy @0xb1140 (0x280!): per-node
+`new Node` member-init — CALL (also: -29376(gp) = cfg-member ctor call).
+Pattern hypothesis: vendor's gcc inlines the inline-ctor at direct
+statement-level `new` sites (parse) but CALLS at member-init/temporary
+construction contexts. Our gcc 4.1.2 inlines EVERYWHERE (no out-of-line
+copy emitted at all → v-only symbol _ZN13ConfigPrivateC1Ev persists).
+
+### Config cluster state after ctor fix (cmp: sz-diff 99, same 1997,
+v-only 1 [ConfigPrivate ctor], l-only 4 [qembed×3, QMap<QString,QString>::
+QMap()]):
+parse 0 ✓ | setGroup −388 (vendor inlines find-detach, we call) |
+find −536 | ConfigCache() +40×2 | insert +476 | remove +300 | removeLru
++876 (was −8 pre-fix!) | readListEntry const −468 | groupList −232 |
+read +192 | writeEntryCrypt +152 | copy +148 | writeEntry −136 | write
+−112 (was +260!) | removeGroup() +384 | removeGroup(QString) +152 |
+ConfigC1/C2 −108×3 (stable — `git = groups.end()` detach variance?)
+ALL config.cpp-TU inlining variance both directions ⇒ likely ONE root
+cause (TU state or a flag). Plan: compile config.cpp standalone with
+flag variants, find the combo reproducing the vendor's inlining pattern
+across parse+setGroup+find+ConfigCache simultaneously; if none → hunt
+remaining source diffs (vendor may have local/static extra functions —
+invisible to dynsym cmp).
+### qWarning assert string reconfirms: /home/np1500/source/qt-2.3.10/
+include/qvaluelist.h:284 `ASSERT: "%s" in %s (%d)` / `i <= nodes` —
+QValueList::operator[] Q_ASSERT inlined in parse AND our find (both have
+qWarning×1).
