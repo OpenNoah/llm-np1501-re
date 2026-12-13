@@ -2183,3 +2183,82 @@ LightStyle::unPolish, mime_error_, Network::networkOnline, QPEApplication::
 stylusOperation/inputMethod*, NMTitleButtonsInterface ctor, PowerStatusManager,
 NMQDialog::exec, AppLnk::pixmap/bigPixmap, MimeType::*, lookupProp*, ...
 (full list /tmp/opencode/semdiff.txt)
+
+## Round 26f: normalization refinement + PSM/getStatus decode + 28-residual triage
+
+### Convergence measurement refinements (libqpe)
+Normalization must strip (layout-dependent operands):
+- `lui gp,0xNN` + `addiu gp,gp,N` anchors (0x-prefixed immediates!)
+- GOT-slot offsets `N(gp)`, sp offsets, branch targets
+- addiu string/rodata immediates
+- LARGE register-relative offsets (|N|>=1024: global-base accesses)
+Result: same-size 1908 → **SEMANTIC-identical 1880, still-different 28**
+(+94 size-diff). Of the 28, TWO are pure data-layout noise
+(registerMimeErrorHandler/mime_error_: `sw a0,-388(v0)` vs `sw a0,-8740(v0)`
+— both v0 = global base 0x1D0000; vendor mimeErrorHandler @0x1CFE8C vs ours
+@0x1CDDDC; converges when data layout converges). → 26 real code diffs.
+
+### fileoff threshold BUG (affects measurement scripts!)
+Second LOAD starts at vaddr **0x1C5000** (fileoff 0x185000), NOT 0x183000.
+vaddr 0x183000..0x1C4FF3 (.rodata tail, .eh_frame) have fileoff==vaddr.
+Only .ctors/.dtors/.jcr/.data.rel.ro/.data/.got/.bss are fileoff=vaddr-0x40000.
+(Code syms all < 0x160000, so the 294/1880 measurements were unaffected.)
+Sections: .text 0x3c230..0x159fb0; .MIPS.stubs 0x159fb0..0x15d0e0; .rodata
+0x15d140..0x184fd4; .data 0x1ca9b0..0x1cc740; .got 0x1cc740..0x1cf674;
+.bss 0x1cf680..0x1d04d0.
+
+### NMTitleButtonsInterface ctor (132B, scheduling noise — parked)
+Vendor vs ours: same 6 insns (sb@8=1 del_item, lw vtable2, sw@36=0
+dwCustomButtons, addiu, sw@4=vtable2+8, sb@40=1 bHasTitle) in DIFFERENT
+order + GOT slot positions. QCache facts learned:
+- QCache<T> : public QGCache (qt-2.3.10 src/tools/qcache.h); QGCache : QCollection
+- QCollection: vptr@0, del_item@4 (bool); setAutoDelete sets del_item
+- QGCache ctor = 5-arg `_ZN7QGCacheC2EijNS_7KeyTypeEbb` (maxCost,size,KeyType,
+  caseSensitive,copyKeys) — BOTH libs call (16,17,StringKey=0,TRUE,FALSE)
+  with stack args [16(sp)]=1,[20(sp)]=0 ✓ (source `: imagCache(16)`)
+- NMTitleButtonsInterface layout: vptr@0, QCache member@4..35 (vptr@4,
+  del_item@8, keytype@12, lru@16, dict@20, mCost@24, tCost@28, copyk@32),
+  dwCustomButtons@36, bHasTitle@40, isTaskBarVisible@44 (NOT ctor-init)
+- _ZTV6QCacheI6QImageE + _ZTV23NMTitleButtonsInterface vtables confirmed.
+
+### PowerStatusManager: sizeof=8 (REAL residual)
+readStatus `(void)new PowerStatusManager` → `li a0,8` vendor vs `li a0,1`
+ours (operator new confirmed via stub idx 1499=_Znwj). Vendor PSM class has
+an **8-byte member, never read/written anywhere in libqpe** (ctor doesn't
+init it; getStatus never saves `this`; no vendor-only fns touch it).
+PowerStatus = VANILLA 24-byte layout CONFIRMED (vendor PSM ctor stores
+{@0:0 ac=Offline, @4:32 bs=NotPresent, @8:32 bbs, @12:-1, @16:-1},
+sb haveProcApm=FALSE; our ctor byte-matches). getProcApmStatus 0x288 both,
+semantic match (dead code in vendor: nothing sets haveProcApm).
+ACTION: power.h needs an 8-byte placeholder member (type/name
+unrecoverable) to fix sizeof → readStatus diff.
+
+### Vendor getStatus RE (−796; @0xe8a74, 0x3b4) — DECODED OUTLINE
+Callees (GOT slots resolved): memset, getNp1000BattryPower×5, qsort×2,
+fopen/fclose/fscanf/strstr. Strings: "/proc/jz/udc"@0x1821A8, "r"@0x1830A4,
+"%s"@0x18161C, "INSERT"@0x1821B8. cmp fn @0xE86C0 (4 insns before
+getProcApmStatus): `return *(int*)a0 - *(int*)a1` (ascending).
+Globals: counter int@0x1CB8C0 (.data, INIT=-1), history int[16]@0x1CF9B8
+(.bss). Algorithm:
+1. memset(local16@sp+80, 0, 64); power@sp+24; volts[5]@sp+28..44
+2. 5× volts[i]=getNp1000BattryPower(power) (power clobbered each call)
+3. qsort(volts,5,4,cmp_asc); sum3=v[1]+v[2]+v[3] (middle 3)
+4. f=fopen("/proc/jz/udc","r"); if(f){fscanf(f,"%s",sp+48);fclose(f);
+   ps->ac = strstr(sp+48,"INSERT")?Online:Offline}
+5. f&&power==1 (jz-pw open failed) OR (f==0 && stale ac==Online && power==1):
+   counter=-1; ps={bs=64(!),pct=100,secs=-1,accurate=FALSE}; return.
+   (f==0 && ac!=Online → skips power check, straight to 6.)
+6. avg3=sum3/3 (0x55555556 magic); if counter==-1: fill history[0..15]=avg3,
+   then history[11..15]={3500,4000,3500,4000,3500}, history[-1]=avg3,
+   counter=1 (!); else if counter>=16: counter=0,history[0]=avg3,counter=1;
+   else history[counter]=avg3, counter++.
+7. copy history[1..15]→sp+84..144 (sp+80=0 sentinel); qsort(sp+80,16,4,cmp);
+   avg10 = (sum sp[96..132] (idx 4..13, trimmed))/10 (0x66666667 >>34 magic
+   with s2-sign correction — NOT the current-reading avg!)
+8. avg10 → (bs,pct): >=4001→(1,90); [3900,4001)→(1,80); [3750,3900)→(2,50);
+   [3600,3750)→(4,20); [3520,3600)→(8,10); <3520→(32,3)?? (e8cdc li a1,3 —
+   odd; e8e1c (32,0) appears unreachable — VERIFY)
+9. ps->bs@4, pct@12, secs@16=-1, accurate@20=FALSE (sb).
+OPEN: bs=64 enum value (vanilla max=NotPresent 0x20 — vendor enum extended?);
+history[-1] write semantics; [11..15] prefill purpose; e8cdc/e8e1c polarity.
+NOTE: getNp1000BattryPower +20 residual & getStatus −796 both await this RE.
