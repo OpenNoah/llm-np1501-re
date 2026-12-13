@@ -4394,3 +4394,19 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   reconstruct). Foundation laid (baseline build, catalog, qpe-resolve.py,
   createGUI/makeVisible/systemMessage decoded); full reconstruction is a
   sustained multi-session front.
+- **createGUI connect-wiring DECODED** (base-ptr 0x490000 + addiu string
+  refs): the vendor REPLACED the tree's tab connects (tb tabSelected→
+  showTab; tabs selected→viewSelected/clicked→select/rightPressed→
+  properties) with 7 np1000 connects:
+    QCop "QPE/System"        → systemMessage(QCString,QByteArray)
+    QCop "QPE/UpdateClock"   → clockMessage(QCString,QByteArray)
+    QCop "QPE/AlarmClockApplet"→ alarmClockMessage(QCString,QByteArray)
+    QCop "QPE/Card"          → cardMessage(QCString,QByteArray)
+    clickStatusIcon(int,int) → procStatusIconClicked(int,int)
+    setBatteryIcon(int)      → procBatteryValue(int)        [np1000 battery]
+    taskChanged(AppLnk&,int) → procTaskChanged(AppLnk&,int) [np1000 task]
+  + setCaption("Launcher") + QTimer::singleShot(0,makeVisible). The 4
+  QCopChannels match the 4 new'd in createGUI. showTab/viewSelected/select/
+  properties REMAIN as methods but are UNWIRED (vestigial — the tab UI is
+  gone). So the vendor launcher = status-bar (battery/clock/alarm/card
+  indicators) + RunningAppBar + desktop, driven by 4 QCop channels.
