@@ -2636,3 +2636,39 @@ invisible to dynsym cmp).
 include/qvaluelist.h:284 `ASSERT: "%s" in %s (%d)` / `i <= nodes` —
 QValueList::operator[] Q_ASSERT inlined in parse AND our find (both have
 qWarning×1).
+
+## Round 26n: Config cluster ORDERING fingerprint — flags exonerated, source still differs
+
+### Flags experiment (config.cpp compiled standalone, /tmp/opencode/config-*.o)
+Baseline (-O2, current flags) sizes: parse 0xd8c ✓vendor, setGroup 0x48c,
+find 0x470, insert 0x9a4, removeLru 0x63c, ConfigCache() 0x124×2.
+-O3 / -O2 -finline-functions: IDENTICAL sizes. -Os / -fno-inline: way off
+(parse 0x674/0x754 vs vendor 0xd8c). ⇒ vendor flags = our -O2 baseline.
+⇒ remaining deltas = TU STATE (source), not flags.
+
+### Emission-order fingerprint (.o/.text function order)
+gcc 4.1 emits config.o functions in a scrambled-but-deterministic order
+(≈ template-instantiation/completion order, NOT source order). Compared
+side-by-side (vendor .text 0xa75c0+ vs our lib):
+- PRE-fix (out-of-line ctor) order is CLOSE to vendor: CC{ctor,instance}
+  early after hasGroup ✓, removeLru/timerEvent/find/remove adjacent ✓,
+  middle section readEntryDirect→readEntry→readListEntry→readBool→
+  readNum→readEntryCrypt IDENTICAL sequence ✓.
+- POST-fix (in-class ctor) order moved FURTHER (CC group to tail,
+  writeEntry cluster to front) — yet parse codegen became EXACT.
+- Vendor-specific order features: hasGroup+isValid FIRST; removeGroup()
+  after allGroups; writeEntryCrypt+removeGroupQ after clearGroup;
+  removeEntry+writeEntry×6+hasKeyC late-middle; setGroup between
+  Config×4 and write; ConfigPrivate ctor WEAK in late template group
+  (0xaf748) — confirms in-class/inline ctor (weak!) but ALSO called
+  (not inlined) at 4 sites: ConfigCache()×2 (member-init context),
+  insert ternary, QMapPrivate<QString,ConfigData>::copy node-init.
+- Our post-fix build emits NO out-of-line ctor (inlined everywhere).
+⇒ Vendor's gcc inlined the inline-ctor only at direct `new`-expression
+sites (parse×3) and called at member-init/temporary contexts. Our gcc
+inlines everywhere. Same rule should apply if surrounding code matched
+⇒ remaining source diffs exist in/near: ConfigCache ctor+instance+insert,
+copy-related, write, removeGroup, hasKey, setGroup bodies.
+NEXT: semantic-diff write/removeGroup()/hasKey for real content deltas;
+the ordering fingerprint (30s standalone compile) is now a fast iteration
+tool for candidate source fixes.
