@@ -3247,3 +3247,44 @@ QStringList*) — library/process.cpp; then drawArea +12, DayItemMonth
 setEvents/D1 +12, Task(QMap) +12, drawTitle −48, editEvent −40,
 drawButton −40, Np1000_getDiskSize −40, pixmap −36, getStatus −20,
 QPEApplication ctor −16×2, then paint/region/AppLnk.
+
+## Round 27c: STALE-.o TRAP FOUND + full rebuild (sz-diff 60 -> 57)
+### The trap
+- library/.obj/x86-linux/datebookmonth.o (mtime Dec 12 01:06) was built
+  from a DIFFERENT input state than the current source: fresh compile of
+  the same datebookmonth.cpp (same flags/includes) gives setEvents 0x130
+  (vendor-exact), but the stale .o had 0x13c. Forensics inconclusive
+  (.o deleted; headers all mtime Dec 12 00:33 bulk-touch, git clean;
+  Qt headers unchanged since; config.h content unchanged).
+- Consequence: the old cmp (sz-diff 60) mixed stale + fresh .o. The
+  DayItemMonth family (setEvents +12, D1 +12, clearEffEvents +8, D0 +8,
+  DateBookMonthTableD2 +8) were ALREADY vendor-exact — the "diffs" were
+  stale-artifacts. Conversely some real diffs were MASKED by stale .o:
+  DateBookDB::loadFile −200, Contact::Contact(QMap) −212,
+  QMap<int,QString>::insert −12, DateBookMonthTableD0 −4 are NEW in the
+  true baseline (old .o matched vendor by coincidence/staleness).
+  getEffectiveEvents −4 converged in the rebuild.
+### Process rule (MANDATORY from now on)
+- Before every cmp: full rebuild — `rm -f library/.obj/x86-linux/*.o &&
+  make -C library PLATFORM=x86-linux`. Never trust incremental builds
+  for cmp measurement (revert-after-experiment leaves .o newer than
+  source; make skips it).
+### State after full rebuild
+- **cmp: v-only 0 / l-only 3 / sz-diff 57 / same 2040** (true baseline).
+- Parked list unchanged (mmc_fat +96, hasSd +8, labels +28, eventFilter
+  −8, removeLru −8, drawArea +12, Process::exec −12 parked this round:
+  vendor out-of-lined the ~QStringList delete-loop for the grep result
+  (bne->body; b cont + move s0,s1) vs our beq->cont + 4-insn trampoline;
+  s3/s4 written/readden init swap; source variants named-temp/named-bool
+  both made it SMALLER (0x1a5c/0x1a4c) — parked), Task(QMap) +12
+  (scattered regalloc: vendor keeps `this` in s8, we stack-spill it;
+  all semantically identical — 775-insn function).
+- NEW WORK LIST (true diffs): loadFile −200 (datebookdb.cpp),
+  Contact(QMap) −212 (backend/contact.cpp), QMap::insert −12 (qmap.h
+  template), DateBookMonthTableD0 −4.
+### NEXT
+- loadFile −200 + Contact(QMap) −212 (same backend family as Task(QMap);
+  QMap<int,QString>-iterating constructors/loaders — likely one root
+  cause), then the mediums (drawTitle −48, editEvent −40, drawButton
+  −40, getDiskSize −40, pixmap −36, getStatus −20, QPEApp ctor −16x2),
+  then paint −1620 / region −1320 / AppLnk cluster.
