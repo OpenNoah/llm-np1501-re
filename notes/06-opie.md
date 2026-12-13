@@ -4427,3 +4427,37 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   (NMTurnonDisplay in makeVisible; NMQShutDown/NMQPowerOff) — NO tabs, NO
   TaskBar. A fundamentally different codebase from the tree's tabbed
   Launcher; RE-from-scratch confirmed.
+
+### 27y reconstruction STARTED (multi-session)
+- **Step 1 DONE — nm* headers** (opie-vendor@c0c3ec6fe): core/launcher/nm/
+  nmmessagedialog.h (NMMessageDialog : QDialog — full libnm surface; Icon/
+  Button enums best-effort) + nmturnondisplay.h (NMTurnonDisplay : QObject
+  singleton — instance/exec/showCarton/playMp3/...). Reconstructed from the
+  vendor libnm.so/libNMCommonWidget.so/libnmturnon.so export tables + qpe
+  imports. Syntax-checked clean. (include/ is gitignored → placed in
+  core/launcher/nm/, on the -I. include path.)
+- **nm* interface survey**: NMMessageDialog also has addButtons/addOKKey/
+  addCancelKey/confirm/warning/information×3/setTimer/setAutoDelete/
+  setIconImage/setImage/proc* slots (libnm.so). NMTurnonDisplay: instance/
+  exec/showCarton/gotoPlayCarton/playMp3/stopMp3/stopAll/showFile/showImage/
+  showMovie/showText/checkStatus/isDefaultStop/init + static `td`.
+  libnmturnon also has NMTurnonLabel (QLabel subclass). qpe's only observed
+  NMMessageDialog call = static information(QWidget*,QString,int,int,int)
+  ×3 in NMQPowerOff; NMTurnonDisplay::instance(bool)+exec in
+  Launcher::makeVisible.
+- **NMQShutDown RE'd** (np1000 auto-shutdown widget, QWidget+Q_OBJECT):
+  ctor(QWidget*,const char*,uint) — loads Resource image
+  "np1000/systemsettings/auto_turnoff.png" → QImage::smoothScale(320,240) →
+  QPixmap::convertFromImage(mode 0); installEventFilter(this). timeout() —
+  builds an HTML countdown: '<qt><table ><tr>' + '<td align=center>&nbsp;
+  %1</td>' + '<td bgcolor="%1" align="center"><font color="%2">&nbsp;%3
+  </font></td>' (QColor::name → bgcolor/font, QString::arg). hide() — emits
+  QCopEnvelope("QPE/System","NP1000_shutdown(int)") + QTimer::stop().
+  eventFilter — intercepts QEvent types 2-7 (MouseButtonPress..KeyRelease),
+  calls a virtual (vtable+160) + returns 1 (eaten); else returns 0.
+- **NEXT** (continuing): finish NMQShutDown (member layout + timer +
+  countdown logic) → write source; NMQPowerOff (uses NMMessageDialog::
+  information ×3 + execAutoStart(QDateTime)); ChargeWidget/BatteryStatus/
+  BatteryMeter; Launcher.cpp (createGUI/np1000 methods); server.pro/server.
+  cpp mods (exclude FTP/rsync/inputmethods/QProcess/PackageHandler/tab UI,
+  link nm*). Build+compare each against the vendor qpe.
