@@ -1931,3 +1931,77 @@ epilogue, complex). Then paint −1620, AppLnkPrivate −1596, Config.
   NMTBI region-tracking into Press (contains-true non-Help), Move and
   Release (helpState==0 paths); fill case bodies 8350c/8359c/8360c tr
   texts + 0x80000-anchor fns + tails 8371c/8358c as needed.
+
+## Round 26: eventFilter FULLY DECODED + SOURCE WRITTEN (vendor-bool-bug found)
+
+### GOT/stub scheme RESOLVED (runtime-verified via qemu -d in_asm)
+- Every .MIPS.stubs entry is IDENTICAL: `lw t9,-32752(gp); move t7,ra;
+  jalr t9; li t8,N` — all 786 stubs jump via [PLTGOT[0]] with t8 =
+  dynsym INDEX of the import.
+- .got slots hold the STUB address = the UNDEF symbol's st_value
+  (e.g. contains idx 1159 → stub 0x15c670). ZERO relocs in .got (both
+  libs). DT_PLTGOT=0x1cc740. At runtime PLTGOT[0] = a trampoline
+  (ld.so-side) that shuffles regs (a0=t8 index!, a1=t7 ra, a2=gp,
+  a3=ra), recomputes its own gp from t9, and tail-jumps the index-based
+  resolver. So slot annotations (symbol names / =0x…) are RELIABLE.
+- objdump "=0x…" vs symbol-name annotations both fine; qApp->argv()[0]
+  = `*[*[slot]+40]` (slot=&qApp cross-DSO broken→0; app_argv@40 —
+  probe-verified: app_argc=36 app_argv=40 quit_now=44 quit_code=48).
+
+### THE VENDOR BUG (s4 = contains-bool, not region!)
+- Press @82e38: pointInQpeRegion → stored to np1501_evState2@56 in the
+  CALL DELAY SLOT. @82e54: QRect::contains(&crect@w+76, &p, false) →
+  v0 → `move s4,v0` DELAY SLOT. ALL later region logic (switch 11/12/13
+  @833fc, ==16 @82e6c, [101,115] @82e74, !=11 @834b4, s4-97 @83444)
+  uses s4 = the CONTAINS BOOL. Our own build shows the same shape
+  (@0x8379c: s3=contains compared vs 16) — gcc keeps the out-of-line
+  call's result in a callee-saved reg; case bodies survive (not folded).
+- => At runtime: Press!contains → whatsThisText=""; default arm
+  GetButtonTip(-97); wtTimer->start(1200,1); clear states; region
+  checks dead; Press contains → straight to QObject::eventFilter.
+  state0/1 never set → Move/Release NMTBI state machine dead; live
+  NMTBI: Release Minimize (argv0-basename → QCop "QPE/Application/<prog>"
+  "hide()") + Release ExtraOK (QSignal accept hack) + DblClick/KeyPress/
+  KeyRelease → wtTimer->stop.
+
+### eventFilter structure (vendor, all blocks decoded)
+- Dispatch: jump table @0x180648: 0,1→default; 2→Press@82dfc; 3→
+  Release@82ecc; 4,6,7→stop+default@82eb0; 5→Move@82d38.
+- Press: dead currentTime; state2=pointInQpeRegion (ds store); inRegion=
+  contains (bool bug); !inRegion → whatsThisText=""; switch(inRegion){
+  Minimize:tr("Click to minimize this window."@0x18014C); Maximize:
+  isMaximized?tr("...movable."@0x18016C):tr("...all available screen
+  area."@0x180190); Close: np1000_titleButtons(w)||!needsOk(w) ?
+  (w->qt_vendor_reserved ? tr("Click to back to the prev window."
+  @0x18010C) : tr("Click to close this window."@0x180130)) :
+  tr("...discarding changes."@0x1800DC); default: nm&&
+  whatsThisText=nm->GetButtonTip((Button)(inRegion-97))}; if(inRegion!=
+  Close) wtTimer->start(1200,TRUE); helpState=state0=state1=0; FALL
+  THROUGH. ==Help→helpState=3+drawButton+ret1 (NO wtTimer->start —
+  vendor dropped vanilla 400ms start). [101,115]→state1=3,state0=
+  inRegion,drawButton,ret1.
+- Release: wtTimer->stop UNCONDITIONAL @82ecc (+dup inside vanilla
+  block); helpState&Clicked→vanilla block @8328c; state0&&(state1&2)→
+  drawTitle(w); state1=0; nm->ButtonClicked(state0-97); state0=0;
+  ret1; pointInQpeRegion==Minimize→argv0-basename QCop hide; ==
+  ExtraOK(116)→QSignal s;s.connect(w,SLOT(accept()));s.activate();ret1.
+- Move: vanilla helpState block AND THEN separate `if(state0)` NMTBI
+  block (NOT else!): oldState=state1; inRegion==state0→state1=3 else
+  0; changed→drawButton(w,state0,state1).
+- whats-this strings: 0x183144="" (whatsThisText init), tr helper =
+  QPEManager::tr@0x1513fc (ours byte-identical, 23/23 insns).
+- needsOk inlined: widget_state@56 & 0x10000 (WState_Reserved1) ||
+  inherits QDialog/QMessageBox/QWizard @0x1800C0/C8/D4 (CLEAN strings
+  here — unlike region()'s corrupted copies).
+
+### qt_vendor_reserved IDENTIFIED (qwidget.h fix)
+- w[48] BYTE: vendor libqte ctor `sb zero,48(s2)` @C1+0xb0 (delay slot);
+  libqpe eventFilter Close case `lbu v0,48(s2)`. OURS was `int` →
+  `sw zero,48` @C1+0x1a4 — CHANGED to public bool (layout unchanged;
+  ctor sb now matches; PLACEMENT diff C1+0xb0 vs 0x1a4 still open —
+  libqte ctor is 312 insns both, only the 48-store position differs).
+- QWidget layout probe: crect@76 ✓ (both builds), app_argv@40.
+
+### Source written (opie-vendor qpedecoration_qws.cpp + qwidget.h)
+- Full eventFilter replacement per above; fwd-decl np1000_titleButtons;
+  Qt side: qwidget.h qt_vendor_reserved → public bool. BUILD+VERIFY PENDING.
