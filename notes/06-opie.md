@@ -4277,3 +4277,87 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   runningappbar.h reconstructed, inputmethods.cpp ← 8f3ab70b6, server.pro
   -lfreetype). These are BASELINE REPAIRS (buildable in-tree launcher), NOT
   vendor-faithful source. bin/qpe itself is an untracked build artifact.
+
+## Round 27y: bin/qpe RE STARTED — vendor catalog + resolver tool + createGUI decode
+### RE tooling (committed np1501@43b7117)
+- **scripts/qpe-resolve.py** — call/data-ref resolver for the STRIPPED qpe.
+  Resolves `lw rt,off(gp)` GOT slots: imports via the **.MIPS.stubs**
+  mechanism (stub = `lw t9,PLTGOT(gp); move t7,ra; jalr t9; li
+  t8,<dynsym_idx>` → idx mapped by parsing **.dynsym** (16B Elf32_Sym) +
+  .dynstr directly — objdump -T alignment unreliable), direct exported-fn
+  calls (nearest-preceding dynsym), data refs. gp from the fn prologue
+  (lui/addiu/addu gp,gp,t9; t9=own addr) — same PIC model as libqpe.
+  Vendor qpe gp for createGUI = 0x4D9F30 (0x90000+0x1EB8+0x448078).
+### Vendor qpe target spec (nm -D; regenerate: `nm -D <qpe> | grep ' T '`)
+- **465 T / 813 U syms.** Class profile (T counts): Launcher 52,
+  ServerApplication 44, Server 31, AppLauncher 27, FirstUse 20, DocumentList
+  19, Calibrate 19, KeyFilter 15, QCopBridgePI 14, MediumMountSetting 14,
+  QCopBridge 13, BatteryStatus 13, RunningAppBar 12, ChargeWidget 12,
+  SyncDialog 11, OpieScreenSaver 11, DocumentListPrivate 11, ShutdownImpl 10,
+  QueuedRequestRunner 10, BatteryMeter 10, AppIcons 10, Opie 9, NMQShutDown 9,
+  NMQPowerOff 9, Mediadlg 9, LayoutManager 8, IrServer 6, ServerInterface 5,
+  FlatButton 4, DesktopPowerAlerter 4, CenteringDialog 4, QCopKeyRegister 3,
+  SysFileMonitor 2. Plus rsync (vendor does NOT link rsync — see excluded).
+- **Vendor-only classes** (absent from-tree, must be RE'd + written):
+  - **NMQPowerOff** (QWidget subclass): ctor(QWidget*,const char*,bool,uint),
+    timeout(), hide(), eventFilter(QObject*,QEvent*), ~×2, staticMetaObject/
+    initMetaObject, metaObj; + `(anonymous)::execAutoStart(QDateTime const&)`.
+  - **NMQShutDown** (QWidget subclass): ctor(QWidget*,const char*,uint),
+    timeout(), hide(), eventFilter, ~×2, staticMetaObject/initMetaObject,
+    metaObj.
+  - **ChargeWidget** (12 methods) — vendor-only charge UI.
+  - **BatteryStatus(13)/BatteryMeter(10)** — in-tree ONLY in
+    core/applets/batteryapplet (a SEPARATE applet); the vendor merged the
+    battery UI INTO qpe. (baseline has 0/0 in qpe.)
+- **nm* import surface** (from libnmturnon/libnmdesktopbase — vendor bins,
+  NO source/headers; headers must be reconstructed to link):
+  - NMMessageDialog: ctor(QWidget*,bool,const char*,uint), exec(), close(),
+    setIcon(Icon), setText(const QString&), setButton(Button,const
+    QString&,const QObject*,const char*), static information(QWidget*,
+    const QString&,int,int,int) + information(QWidget*,const QString&,
+    const QString&,const QString&,const QString&). Enums Icon/Button
+    (values UNKNOWN — need the nm* lib or the NMQ* call sites).
+  - NMTurnonDisplay: static instance(bool), exec().
+### np1000 vendor mods to the in-tree classes
+- **Launcher**: vendor 52 = tree Launcher (33, all shared incl.
+  showTab/viewSelected/select/properties) + **19 np1000 methods**:
+  alarmClockMessage, cardMessage, checkAlarmClock, clockMessage,
+  checkSdStatus(int), createIMEGUI/destroyIMEGUI, desktopLibFile/imeLibFile,
+  flashCurrentIcon, initStatusIcon, newDesktop(QWidget*),
+  procBatteryValue(int), procFirstStartUsb(), procStatusIconClicked(int,int),
+  procTaskChanged(const AppLnk&,int), procWifiTimeout(), resetWifiStatus(),
+  wifiWillStop(), typeAdded(5-arg variant).
+- **ServerApplication**: vendor 44 = tree (39 shared) + **5**: np1100_Shutdown,
+  powerChange, reloadNp1000_light, setListenModel, usbChange.
+- **RunningAppBar**: vendor has taskChanged(const AppLnk&,int) slot (+
+  procTaskChanged on Launcher) — taskChanged in NO upstream commit (vendor).
+  ctor QObject* (baseline QWidget*). applicationLaunched/Terminated are
+  PLAIN methods (no moc-sig string).
+### Excluded from the vendor build (ours-only; must be removed)
+- FTP server (transferserver.cpp: TransferServer/ServerPI/ServerDTP/
+  SyncAuthentication), rsync (QRsync + rs_* — vendor statically links
+  NOTHING; our baseline links rsync static), InputMethods/InputMethod
+  (inputmethods.cpp), QProcess/QProcessManager/QProcessPrivate (qprocess*.cpp),
+  PackageHandler (packageslave.cpp), and the ENTIRE tab UI: LauncherView(39)/
+  LauncherTabWidget(29)/LauncherIconView(38)/LauncherItem(10)/LauncherTabBar
+  (13)/LauncherThumbReceiver(10) (launcherview.cpp/launchertab.cpp).
+### createGUI RE (vendor 0x448078-0x448618, 1440B, 42 calls resolved)
+- The vendor Launcher::createGUI builds: **new RunningAppBar** + **new
+  BatteryMeter** + **Launcher::newDesktop ×2** + **4 QCopChannels** + **7
+  QObject::connect** + initStatusIcon + checkAlarmClock + desktopLibFile +
+  installEventFilter + QTimer::singleShot + tr(). **NO LauncherTabWidget /
+  LauncherView** (confirms the tab-less launcher). The vendor launcher UI =
+  RunningAppBar + BatteryMeter + desktop + status icon + QCop channels.
+### RE plan + scale (multi-session)
+- Critical path = the vendor **launcher.cpp** (different UI: tab-less,
+  newDesktop/status-icon/RunningAppBar/BatteryMeter based) + the 5
+  vendor-only classes + the np1000 methods (Launcher 19, ServerApplication
+  5) + nm* headers + server.pro/server.cpp mods (exclude subsystems, link
+  nm*). The ~360 shared symbols (Server/AppLauncher/FirstUse/DocumentList/
+  Calibrate/QCopBridge/... ) are presumably the in-tree versions (verify).
+- SCALE: reconstructing a fundamentally different launcher from a stripped
+  binary (internal calls nameless) — a MAJOR multi-session effort (≥ libqpe).
+  Byte-exact payoff uncertain (codegen-state residual, cf. libqpe paint).
+- NEXT: RE Launcher class structure (members; what replaces `tabs`), then
+  launcher.cpp reconstruction; vendor classes (NMQ*/Battery*/ChargeWidget);
+  nm* headers (enum values from the NMQ* call sites); server.pro/server.cpp.

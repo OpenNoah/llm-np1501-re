@@ -22,7 +22,24 @@ compiled output matches byte-for-byte.
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
 evidence chain + define list (authoritative for the qconfig reconstruction).
 
-## Status (opie round 27x, 2026-12-13)
+## Status (opie round 27y, 2026-12-13)
+- **Round 27y — bin/qpe RE STARTED.** Built the RE toolchain + target spec:
+  **scripts/qpe-resolve.py** (resolves stripped-binary GOT-slot calls via
+  .MIPS.stubs→.dynsym) + full vendor catalog (465 T / 813 U syms; 33-class
+  profile). Vendor-only classes to RE+write: **NMQPowerOff/NMQShutDown**
+  (QWidget power dialogs), **ChargeWidget**, **BatteryStatus/BatteryMeter**
+  (merged from the batteryapplet into qpe). np1000 mods: **Launcher +19**
+  methods (procBatteryValue/procWifi*/procFirstStartUsb/checkSdStatus/
+  createIMEGUI/status-icon/alarm-clock…), **ServerApplication +5**
+  (np1100_Shutdown/powerChange/reloadNp1000_light/setListenModel/usbChange),
+  RunningAppBar taskChanged. nm* import surface decoded (NMMessageDialog/
+  NMTurnonDisplay — headers to reconstruct; enum values unknown). Excluded
+  from vendor build: FTP/rsync/InputMethods/QProcess/PackageHandler + the
+  ENTIRE tab UI (LauncherView/TabWidget/IconView/Item/TabBar/ThumbReceiver).
+  **createGUI decoded** (0x448078): vendor launcher = RunningAppBar +
+  BatteryMeter + newDesktop×2 + 4 QCopChannels + status icon, NO tabs.
+  SCALE: MAJOR multi-session RE (≥ libqpe), byte-exact payoff uncertain.
+  (06 round 27y.)
 - **Round 27x — bin/qpe baseline BUILDS, but the pin is the WRONG base
   (feasibility verdict).** The 27t/27u "snapshot inconsistent, can't build"
   blocker is RESOLVED: the pin's core/launcher is bit-rotted (several .h
