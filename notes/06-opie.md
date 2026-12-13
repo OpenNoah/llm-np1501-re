@@ -2717,3 +2717,45 @@ calls, register-allocation variance — parked).
 ### NEXT: fresh sz-diff top list; candidates: paint −1620, region −1320,
 AppLnk op +332/execute −176/D0D2 −172/setPreloaded −160/AppLnkSetD1 −168,
 l-only qembed ×3 (resource.cpp).
+
+## Round 26p: AppLnk copy-ctor/operator= mOrgType MISSING — fixed; C1/C2 asymmetry mapped
+
+### The source diff (applnk.cpp)
+Vendor copy-ctor AND operator= copy mOrgType@48 (C2ERKS_ @0xb5ac8:
+operator=(&mOrgType,&copy.mOrgType) between mType@44 and mRotation@52;
+operator= @0xb8e08 same). OURS lacked the line in both. Added
+`mOrgType = copy.mOrgType;` after mType in both (opie-vendor commit
+following).
+
+### KEY C++ insight (explains the "phantom" 48-store)
+Copy-ctor has NO mem-init list → **all class-type members get
+default-constructed FIRST** (QString→shared_null.d store, QPixmap→
+QPixmap() call, QStringList→new(12) QValueListPrivate+sentinel cluster)
+BEFORE the body's operator= calls from &copy. The head's this[48] store
+(shared_null.d) = mOrgType default-init — NOT a copy. Real copies =
+the operator= calls (second half); their a1 sources SKIP copy+48 in
+ours (source lacked the line) — vendor's includes it.
+
+### Results after fix
+cmp: sz-diff 76→75, same 2021→2022. AppLnk cluster now:
+C2(QString) +764 | C1(QString) −404 | C1ERKS_ +540 | C2ERKS_ −92
+(was −116) | operator= +360 (was +332) | updateCatListFromArray −284 |
+execute −176 | D0/D2 −172, D1 −168 | isPreloaded −172 | pixmap −36 |
+AppLnkSetD2 +8 | setPreloaded +8 (was −160 — flipped by TU state!).
+C2ERKS_ residual −92 = **QString::makeSharedNull inlining variance**
+(560 vs 537 insns: vendor inlines makeSharedNull per member-null-path
+(+5×~4-5 sites), ours branches to one shared block) — exact insn-count
+match. C1ERKS_ (ours 0xadc vs vendor 0x8c0): our C1 inlines
+makeSharedNull blocks where C2 shares them; vendor C1≠C2 in CODE but
+equal in SIZE — gcc per-function layout variance, irreducible without
+matching exact TU state.
+### Destructors/isPreloaded/execute −172/−176 = QValueList<QString>
+destruction inlining (vendor inlines ~QValueListPrivate node loop +
+delete; ours calls QValueListPrivate<QString>::derefAndDelete
+@0x50b04/0x50cb4 0x180 both libs) — same variance family as AppLnk C2
+derefAndDelete (round 26k). ~AppLnk detail: vendor inlines member-76
+(mMimeTypeIcons) destruction, calls derefAndDelete for member-72; ours
+calls for both.
+### NEXT: languageList −476 (vendor bigger — check for real vendor
+customization), then Global::invoke −124, timerEvent −144, paint −1620,
+region −1320 clusters.
