@@ -3938,3 +3938,37 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   revisit paint's blocked title-block only if the zero-slot mechanism is
   resolved dynamically (qemu). Awaiting direction / will proceed on (a)
   as the larger-value frontier.
+
+## Round 27t: bin/qpe baseline build BLOCKED — core/launcher snapshot inconsistent
+- Attempted the upstream-qpe baseline build (make -C core/launcher
+  PLATFORM=x86-linux; the qmake Makefile targets ../../bin/qpe, links
+  -lqpe -lopiecore2 -lopieui2 -lopiesecurity2 -lqrsync -lqte — all built).
+- BUILD ERROR: server.cpp:334 `transferServer->authorizeConnections()` —
+  'class TransferServer' has no member 'authorizeConnections'.
+- ROOT CAUSE: the pinned core/launcher snapshot is INTERNALLY
+  INCONSISTENT. transferserver.h:28-37 declares TransferServer with only
+  {ctor, ~dtor, newConnection(int)} — NO authorizeConnections. Yet
+  transferserver.cpp:64 DEFINES `void TransferServer::authorizeConnections()`
+  and server.cpp:334 CALLS it (and qcopbridge has its own authorize-
+  Connections, fine). A member defined+called but never declared cannot
+  compile — so transferserver.cpp would fail too. The pinned window
+  [589bf9e74,73ee07a3d) caught an inconsistent state (or the .h decl is a
+  vendor mod absent from our snapshot).
+- IMPLICATION: the qpe baseline can't build until the snapshot is made
+  consistent (add the missing `void authorizeConnections();` decl to
+  transferserver.h, or source a consistent core/launcher). Whether that
+  decl is upstream-lost or a vendor mod is unresolved — and there may be
+  further inconsistencies behind it.
+### bin/qpe status (scoped, 27s + 27t)
+- MAJOR new front: (1) fix/resolve the core/launcher snapshot inconsistency,
+  (2) build the baseline qpe, (3) RE the vendor-only np1000 launcher mods
+  (displayLogo, np1000_init_mount_usb_mmc, reloadNp1000_light — absent
+  from-tree), (4) reconstruct vendor-only nm* headers (NMMessageDialog/
+  NMTurnonDisplay) from qpe import signatures, (5) link vendor nm* binaries.
+- Not started beyond scoping. libqpe (the stated goal) remains effectively
+  converged (27r): paint −552 is the only genuine residual, its tail
+  blocked on the zero-slot runtime-fill mechanism.
+### Decision point for next session
+- bin/qpe is a large, multi-session RE effort beginning with resolving the
+  core/launcher snapshot consistency. libqpe is done barring dynamic
+  (qemu) resolution of the zero-slot pen-color global.
