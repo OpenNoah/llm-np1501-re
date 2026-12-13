@@ -2861,3 +2861,41 @@ Commit opie-vendor@7a15bb20c.
 ### NEXT: TimerReceiverObject::timerEvent −144 (vendor 0x274 @0xdcb70,
 ours 0x1e4; alarmserver.cpp:272), raiseAppropriateWindow +188, paint
 −1620 / region −1320.
+
+## Round 26s: TimerReceiverObject::timerEvent −144 DECODED — exitCharge() vendor addition
+### Vendor flow (@0xdcb70, 0x274; ours was 0x1e4)
+- alarmserver.cpp timerEvent. Vendor adds an EXTRA empty
+  `QCopEnvelope("QPE/System","exitCharge()")` fired when the alarm goes
+  off. "exitCharge()"@0x181D84 (2nd string base 0x180000 +7556) is
+  referenced EXACTLY ONCE in the whole library.
+- Codegen proves construction/destruction ORDER:
+  * E1 = ("QPE/System","exitCharge()") @sp+64 (s7) constructed FIRST
+    (two QCString(char const*) temps, then 0x87fe0 ctor).
+  * E2 = (nearestTimerEvent->channel, ->message) @sp+104 (s5) constructed
+    SECOND (item+4=&channel, item+12=&message).
+  * E2 << fromUTC(item->UTCtime) << item->data (@20).
+  * ~E2 (dcd58, a0=s5) THEN ~E1 (dcd70, a0=s7) — reverse construction.
+  * THEN timerEventList.remove(item) (dcd88, a0=timerEventList@0x1cf934).
+- Both dtors BEFORE remove ⇒ the two envelopes share an INNER SCOPE that
+  closes before the remove (named vars in the due-block without braces
+  would destroy AFTER remove; a lone exitCharge temporary would destroy
+  adjacent to its ctor). Only the nested-block form matches.
+- Branch structure == our source (slt inverted: beqz→due path; not-due
+  path calls setNearestTimerEvent+return; NULL path resetTimer). saveState
+  (0xdc58c) on needSave. Frame 184 (vendor) vs 112 (ours) = more live
+  temps (E1,E2,2 QCString temps,QDateTime).
+### Fix (opie-vendor alarmserver.cpp:279)
+```cpp
+{
+    QCopEnvelope exitCharge( "QPE/System", "exitCharge()" );
+    QCopEnvelope e( nearestTimerEvent->channel, nearestTimerEvent->message );
+    e << TimeConversion::fromUTC( nearestTimerEvent->UTCtime )
+    << nearestTimerEvent->data;
+}
+```
+### Result
+timerEvent 0x1e4 → **0x274 = vendor-exact**; diff-fn-sem 157=157 insns,
+14 hunks ALL constant noise, **0 real**. cmp sz-diff 73→72, same
+2024→2025. Commit opie-vendor@883bba6db.
+### NEXT: raiseAppropriateWindow +188 (ours BIGGER: vendor 0x4ac @0x97478,
+ours 0x568), paint −1620, region −1320, AppLnk +764/−404.
