@@ -3558,3 +3558,50 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   loadTextCodecs −4, AlarmServer::initialize +4).
 - Then QPEDecoration::paint −1620 (570-insn np1000 vendor rewrite — the
   largest remaining genuine vendor customization; full decode session).
+
+## Round 27k: setFileTypeToApp readEntryDirect overload — REAL vendor source diff
+### Method insight (key)
+- The semantic-diff noise filter normalizes GOT-slot offsets (`lw t9,N(gp)`),
+  so it CANNOT see a const-vs-non-const overload binding (same instruction
+  shape, different slot). The CALL-MULTITSET comparison with EXACT unnamed-
+  target resolution (opdis `=0x...` -> nm dynsym/symtab) catches it. Applied
+  this to the vendor-region smalls.
+### setFileTypeToApp −8 (global.cpp:908)
+- Vendor calls `=0xa9d20` = Config::readEntryDirect **CONST** overload; ours
+  called `=0xa8ed0` = **non-const**. Exact addresses (not nearest-sym).
+- config.h: const overload has `deflt = QString::null` default (line 71);
+  non-const has NO default (line 80, "For compatibility"). On a non-const
+  `cfg` (setGroup/writeEntry force non-const): a 2-arg call ALWAYS binds
+  non-const; a 1-arg call binds CONST (only viable overload). Both overloads
+  are original opie (Chris Larson 2002, in the pinned window) and BOTH are
+  exported by the vendor lib — so the vendor's 1-arg-form source is the only
+  explanation for its const binding.
+- const readEntryDirect (config.cpp:1027) is a thin wrapper:
+  `return ((Config*)this)->readEntryDirect(key,deflt);` -> delegates to
+  non-const. Behavior identical; vendor call chain setFileTypeToApp->const->
+  non-const (2 calls), reproduced by the 1-arg form.
+- FIX: `cfg.readEntryDirect(*tp, QString::null)` -> `cfg.readEntryDirect(*tp)`.
+- VERIFIED (full rebuild): setFileTypeToApp now calls `=0xa9070` = CONST
+  readEntryDirect, out-of-line (not inlined) — matches the vendor's call
+  target + structure. Size unchanged (0x6cc); the −8 is a codegen block-
+  placement coin-flip (semantic diff shows v37l6 / v1l32 reorder hunks that
+  cancel). cmp unchanged: 55/2042.
+- readEntryDirect is called ONLY here in the library (grep). The broader
+  `readEntry(...,QString::null)` 2-arg sites (applnk ctors, qpeapplication
+  read_widget_rect [static, not in cmp], tzselect:115) are in already-classified
+  or non-cmp functions; tzselect:119 already uses the 1-arg form. Not chased.
+### AlarmServer::initialize −4 — PARKED (runtime-fill artifact)
+- Named-call set IDENTICAL (QFile/QDataStream/QGList::append/etc). Vendor's
+  applicationFileName call goes through a ZERO-filled GOT slot (`=0x0`, the
+  known runtime-fill blocker) so it's unnamed; `=0xe0000` is a mis-resolved
+  data ref (0xe0000 is mid-epilogue, not a symbol). local calls appFileName
+  (0x41b70) + setNearestTimerEvent (0xdaf6c), both exact. Not a source diff.
+### Other smalls re-confirmed codegen (call-multiset identical ex new/del)
+- Np1000_restartScreenSaver +4, helpExists +4, loadTextCodecs −4: only
+  data-addr resolution noise; named calls identical. PARKED.
+### Status
+- cmp: 55/2042 (unchanged). Source fix applied + rebuilt + verified.
+### NEXT
+- QPEDecoration::paint −1620 (vendor 0x81a74/0xb30=2864 vs ours 0x7f90c/
+  0x4dc=1244 — the largest genuine vendor rewrite; np1000 title_bar_bg/
+  logo + NMTBI strip). Full decode session.
