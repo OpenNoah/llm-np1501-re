@@ -3502,3 +3502,59 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - Remaining MAJOR efforts (each a focused multi-hour session): AppLnk
   cluster per-fn source comparison; QPEDecoration::paint −1620 (570-insn
   np1000 vendor rewrite); region −1320 (parked codegen).
+
+## Round 27j: AppLnk cluster DECISIVELY classified — compiler inlining state
+### Method: call-multiset comparison + unnamed-target resolution
+- For each cluster fn, extracted the full call multiset from both
+  binaries via opdis.py (per-fn explicit gp = module constant: vendor
+  0x1D4730, ours 0x1D3730 — confirmed identical across all fns). opdis's
+  AUTO-gp path is BUGGY (no sign-extension on negative addiu imm) — must
+  pass explicit gp. Then resolved unnamed `=0x...` .text/GOT targets via
+  nm (vendor stripped -> dynsym; ours full symtab) to recover the
+  Categories/categoryFileName/label/load/~Categories/~QString/detach calls
+  that go through zero-filled GOT slots (the runtime-fill blocker).
+- Compared multisets EXCLUDING operator new/delete (those are the cleanup-
+  inlining variable); a real source diff would change the NON-new/delete
+  op multiset.
+### Results (local−vendor size; + = ours larger)
+- C1(QString) −404, C2(QString) +764, C1(AppLnk const&) +540,
+  C2(AppLnk const&) −80, operator= +360, AppLnkPrivate ctor 0 (same 0x11fc):
+  **call-multiset IDENTICAL** (ex new/delete). Only operator-delete counts
+  + block placement differ -> pure inlining variance. (C2(QString): vendor
+  inlines away ALL 12 temp-delete cleanups; ours emits them. C1(QString):
+  vendor 15 deletes vs ours 9 — opposite direction => C1/C2 asymmetry.)
+- **updateCatListFromArray −284**: semantically IDENTICAL op set
+  (categoryFileName×1, Categories vtable×1, label×1, load×1, ~Categories×1,
+  QObject-ctor×1, msg_index×1, QString(const char*)×1, delete×1 all match).
+  Diff is purely cleanup-inlining placement:
+    ~QString out-of-line:  vendor 1  vs ours 3
+    QValueList<QString>::detach(): vendor 0 vs ours 1
+    operator new:  vendor 19 vs ours 16;  QString copy-ctor 3 vs 2;
+    makeSharedNull 8 vs 7.
+  => vendor INLINES ~QString×2 + detach + the `mCatList << cat.label(...)`
+  append (a 51-insn node-alloc/copy/insert block); we call them
+  out-of-line (18-insn block). Categories::label/load are OUT-OF-LINE
+  (categories.cpp:446/706) in BOTH — not the diff source. Source is the
+  standard upstream loop; no source lever.
+- C2(AppLnk const&) −80: only non-new/delete diff = QPixmap::~QPixmap
+  V10 vs L1 (QMap<int,QPixmap> copy cleanup inlining). Small, cleanup.
+- Vendor copy-ctor C1/C2 are BYTE-IDENTICAL size (both 0x8c0); ours differ
+  (0xadc/0x870) — vendor compiler emitted C1/C2 uniformly, gcc412 did not.
+### Conclusion
+- The ENTIRE AppLnk cluster (~13 fn) is **compiler inlining state** — the
+  SAME family as the QMap-inline chain (27d) and template-cleanup-inlining
+  (27g). Source is structurally exact (incl. the decoded mOrgType double-
+  read + slot-2 pixmap customizations). NO clean source lever (cleanup
+  inlining is not source-writable; cosmetic edits are banned). PARKED.
+- This RETIRES the "ctors may hide real diffs" concern: the per-fn
+  call-multiset proof shows no non-cleanup op differs anywhere in the
+  cluster. The only vendor customizations (mOrgType@48, pixmap slot 2)
+  are ALREADY in our source.
+### Status
+- cmp unchanged: sz-diff 55, same 2042 (v-only 0, l-only 3).
+### NEXT
+- Quick pass: vendor-region smalls that could hide real customs
+  (setFileTypeToApp −8, Np1000_restartScreenSaver +4, helpExists −4,
+  loadTextCodecs −4, AlarmServer::initialize +4).
+- Then QPEDecoration::paint −1620 (570-insn np1000 vendor rewrite — the
+  largest remaining genuine vendor customization; full decode session).
