@@ -3220,3 +3220,30 @@ drawArea +12, DayItemMonth +12×2, Task +12), paint/region, AppLnk.
 0x504d8/0x2d4 — source: extensions().first(); vendor likely inlines
 extensions()), then Process::exec −12, drawArea +12, DayItemMonth
 +12×2, Task +12, then paint/region/AppLnk.
+
+## Round 27b: MimeType::extension CONVERGED (−12 → 0, sz-diff 60)
+### Decode
+- Vendor 0x503e4 (0x2e0) vs ours 0x504d8 (0x2d4). Source was
+  `return extensions().first();` (library/mimetype.cpp).
+- Entry matched exactly (call extensions() with sret temp at sp+24,
+  detach check, new(12)+new(12) allocation, loop over the list copying
+  each QString). The −3 was the **empty-list exit path**: the vendor
+  routes it through an extra s1-register block (vendor 0x50690:
+  `bnez s1,...; nop; b 0x50648`) that our one-liner didn't generate.
+### Fix
+- Named-local form: `QStringList exts = extensions(); return
+  exts.first();` — the named temp changes the cleanup DAG (dtor
+  ordering of exts vs the returned copy) so gcc emits the vendor's
+  exit-path block. Result: **0x2e0 exact, 184=184 insns, 0 real hunks**
+  (remaining diff-fn-sem hunks are all branch-target noise from the
+  mini-.so link addresses; func-relative offsets verified identical).
+### Status
+- cmp: **sz-diff 60, same 2037** (was 63/2034).
+- Same-shape note for future: when a Qt container-returning one-liner
+  is −3/+3, the named-local form (`T x = f(); return x.g();`) often
+  fixes cleanup-DAG codegen without changing semantics.
+### NEXT: Process::exec −12 (QArray<char> const&, QArray<char>&,
+QStringList*) — library/process.cpp; then drawArea +12, DayItemMonth
+setEvents/D1 +12, Task(QMap) +12, drawTitle −48, editEvent −40,
+drawButton −40, Np1000_getDiskSize −40, pixmap −36, getStatus −20,
+QPEApplication ctor −16×2, then paint/region/AppLnk.
