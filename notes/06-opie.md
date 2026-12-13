@@ -2510,3 +2510,70 @@ etc. via shared_null ref-dance; this@84=d stored under data!=0.
 ### NEXT: Config::setGroup (+1120) — largest single + item. Call
 profile: ours new×17/QString()×14 vs vendor new×6/QString()×5 —
 investigate whether vendor setGroup differs structurally.
+
+## Round 26l: Config::setGroup FULLY DECODED + Config cluster source diffs found
+
+### Qt2 QMap internals (ground truth for this whole cluster)
+- QShared = {uint count}@0 (qshared.h). QMapNodeBase = {left,right,parent,color}
+  = 16B. **QMapNode<K,T> = {base16, T data@16, K key@20}** — VALUE BEFORE KEY
+  (matches AppLnk note: QMapNode<int,QPixmap> key@32). sizeof outer node
+  (K=QString,T=ConfigGroup=QMap<QString,QString>) = 24B.
+- QMapPrivate = {count@0, node_count@4, header@8} = **12B**. Header node = 24B.
+- **QMap::find/end/begin/insert ALL detach()** (qmap.h:522-552). detach =
+  `if (sh->count>1) {sh->deref(); sh = new QMapPrivate(sh);}` — the copy ctor
+  inlines tree copy via out-of-line QMapPrivate::copy + minimum/maximum
+  fixup loops. `it == groups.end()` therefore has a SIDE EFFECT (detach) and
+  the comparison result depends on whether detach copied (stale-header
+  semantics: found-iterator can be != new end() after a copy!).
+- QMapPrivate copy ctor detail: outer header node's data = fresh ConfigGroup()
+  (new 12B QMapPrivate + new 24B inner header + QString()×2 for inner header
+  key/data), key = QString() — that's the new(12)/new(24)/new(12)/new(24) +
+  QString×3 pattern in every inlined-detach block.
+- Delay-slot idiom everywhere: `jalr new; li a0,N` — the li executes BEFORE
+  the callee → call is new(N) although a0 at jalr time is stale. `move sX,v0`
+  delay slots capture PRE-call v0 (e.g. node_count copy = old value).
+- QString::QString() returns v0 = ref+1 (NOT this) — callers never rely on it;
+  object address comes from pre-call v0 in the delay slot.
+
+### setGroup (+1120) — semantics 100% matched; delta = inlining variance
+Vendor: find's detach INLINED (block1) + end()'s detach ×2 + insert()'s
+detach ×3 as OUT-OF-LINE QMap<QString,QMap<QString,QString>>::detach calls
+(0xb0218, 0x1e0 — identical size to ours @0xaf3e4) + sh->insert out-of-line
+(0xaf7b4) + inner-map cleanup via clear/~QMapPrivate/~QString×2/delete calls.
+Ours: ALL 3 detaches inlined (3× inlined copy-ctor blocks, copy() call ×3),
+insert machinery inlined (rebalance + inline cleanup). Delta ≈ 3×0x160-ish
+inlined blocks − vendor's call sequences ≈ +1120. Library-wide detach-call
+census: V30/L25 — diffs exactly in setGroup(3), removeGroup(QString)(1),
+write(1) — ALL config.cpp functions ⇒ TU-level inlining variance.
+Insert path decode (vendor ae3ec+): ConfigGroup() temp = new(12){1,0} +
+new(24) header w/ self-links+color0+parent0+QString×2; insert()'s detach;
+search loop; key<→out-of-line sh->insert (sret Iterator) / key==→replace:
+old-data deref+teardown, node->data = temp sh, temp deref (count 2→1 skip
+destroy); git = node; changed = TRUE via `sb v0,20(s6)` (changed@Config+20:
+groups@0 git@4 filename@8 lang@12 glang@16 changed@20 d@24 — QString = 4B).
+
+### parse (−792): REAL VENDOR SOURCE DIFF FOUND — ConfigPrivate ctor inline
+Vendor parse call profile: QGArray::QGArray ×3, QString() ×11, new ×11,
+ConfigPrivate::ConfigPrivate ×0. Ours: ctor call ×3, QString() ×2, new ×5.
+The three `if (!d) d = new ConfigPrivate;` sites (config.cpp:828/832/845)
+compile in vendor to: **new(16) + QString()@d+0 + QGArray()@d+4 +
+sb zero,12(d) + d->[4] = slot(-25476)+8** — the ctor INLINED (in-class
+definition → implicitly inline → eager inline). Weak out-of-line copy still
+emitted (@0xaf748, 0x6c, same body) and called ×4 from ConfigCache sites
+(ConfigCache()×2, insert×1, one more) — per-site inlining variance, normal.
+ACTION TAKEN: moved ConfigPrivate() definition into the class in config.cpp.
+ConfigPrivate = 16B {QString trfile@0, QCString trcontext@4 (QGArray 8B),
+bool multilang@12}.
+Remaining parse deltas after that: vendor inlines sh->insert at the
+groups.insert site (2 construction blocks + search + replace/new tails +
+rebalance) vs our out-of-line call — likely flips with the TU change (test);
+qWarning×1 both libs = QValueList operator[] Q_ASSERT(i<=nodes) @
+/home/np1500/source/qt-2.3.10/include/qvaluelist.h:284 (vendor path string
+reconfirms build root!). Group branch + kv branch + Translation branch +
+multilang branch all decode EXACTLY to our source (remove(0,1)/']'-strip/
+insert; find('='=61)/left/strip/mid/strip; "File"/"Context"/"Comment"
+operator==(QString,char*)×3; languageList→l[0]/l[1]→lang@+12/glang@+16→
+multilang=TRUE→l teardown).
+### NEXT: rebuild with in-class ctor → re-diff parse/setGroup/write/
+removeGroup; then ConfigCache::find (−888) which likely holds more vendor
+customization; then the parked items.
