@@ -2323,3 +2323,56 @@ order controls .bss placement — layout-convergence item.
 ### cmp regenerated: sz-diff 93 (was 94), same 2004 (was 2003), v-only 0,
 l-only 6. getNp1000BattryPower dropped off sz-diff; getStatus still on
 (−20).
+
+## Round 26h: gp mystery RESOLVED + vendor build-root discovery
+
+### gp is NOT a blocker (earlier +0x8020 scare was my error)
+- The V5 rebuild MOVED .got +0x30 (0x1CA970 → 0x1CA9A0; .data.rel.ro/.data
+  shifted too). I kept computing against the stale .got address.
+- Size-aware gp histogram (scan only within each function's size — earlier
+  "35 minority-gp functions" were false positives from short functions like
+  np1501_cmpInt whose 4-insn body has NO gp prologue):
+  vendor libqpe: 1718/1718 funcs gp = 0x1D4730 = .got(0x1CC740)+0x7FF0.
+  ours:           1931/1931 funcs gp = 0x1D2990 = .got(0x1CA9A0)+0x7FF0.
+  SAME FORMULA (.got+0x7FF0), single gp per lib. Stubs read .got slot 0
+  (`lw t9,-32752(gp)` → gp-0x7FF0 = slot 0) in BOTH libs — identical
+  scheme. Slot 0 static value 0 (runtime-filled by ld.so; no reloc —
+  same in both).
+- .got first 8 slots IDENTICAL both libs: [0]=0(tramp), [1]=0x80000000,
+  [2]=0x40000, [3]=0x1D0000(global base), [4]=.data base (layout-dep),
+  [5]=0x1C0000, [6]=0x160000, [7]=0x180000(rodata base).
+- Byte-exact prologues require got_o+funcaddr_o == got_v+funcaddr_v —
+  follows automatically once .text sizes AND data layout converge.
+
+### Vendor build root discovered (RPATH in .dynamic)
+Vendor libqpe RPATH = `/home/np1500/source/qt-2.3.10/lib:/home/np1500/source/opie-1.2.0/lib`
+(69 chars). OURS = /home/zhiyb/noah-re/... (70 chars, different content).
+→ vendor built from **opie-1.2.0** tree at /home/np1500/source/.
+→ LAYOUT ITEM: .dynstr RPATH string length/content shifts .dynstr and
+  everything after it. For byte-exact: build via symlinks
+  /home/np1500/source/{opie-1.2.0,qt-2.3.10} → our trees, and bake those
+  paths into mkspec/Makefile LFLAGS (rpath + rpath-link strings).
+Our DT_PLTGOT/.got/.data structure otherwise matches vendor scheme.
+
+### −8 batch triage
+- minimize (−8): same 3 inherits() checks, vendor places them in a separate
+  block (V160) reached via beqz; ours inlines them (L130-152). Block-layout
+  noise + polarity. PARKED.
+- removeLru (−8): structural divergence mid-function (loop shape); needs
+  full RE. Not started.
+
+### Config::setGroup (+1120) investigation started
+Source is tiny (find/insert/end on QMap<QString,ConfigGroup>) — the size is
+all inlined QMap template code. Vendor call profile: operator new ×6,
+operator delete ×3, **operator<(QString,QString) ×5** + internal helpers
+(0xaf3dc/0xb0218/0x75480 etc — vendor stripped, unnamable). Ours needs the
+same profile extraction (gp 0x1D2990 now). The +1120 suggests our inlined
+QMap<QString,...> instantiation differs structurally (extra branches /
+different helper inlining). NEXT: extract our call profile, compare hunk by
+hunk.
+
+### getStatus current state
+−20 (232 vs 237 insns), semantically converged. Residual: sum3 sunk to
+3 regs vs vendor's 1 (RA noise); vendor tail-duplicates avg3 block for
+f==NULL+ac!=Online path. Moving sum3 computation later made it +28 worse
+(tried, reverted).
