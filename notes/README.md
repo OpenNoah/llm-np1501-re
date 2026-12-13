@@ -22,14 +22,47 @@ compiled output matches byte-for-byte.
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
 evidence chain + define list (authoritative for the qconfig reconstruction).
 
-## Status (opie round 27n, 2026-12-13)
+## Status (opie round 27w, 2026-12-13)
 - **libqpe.so.1.5.0 rebuild: v-only 0 / l-only 3 / size-diff 55 /
   same-size 2042** (round 26e start: ~99 sz-diff → 55 now; 27c full
   rebuild corrected a stale-.o baseline 60→57). File size 1720596
-  vendor vs 1922106 ours (+201510 — .rodata/.got layout,
-  convergence-phase). gp: vendor constant 0x1D4730, ours 0x1D3730
-  (round 26h — vendor build root /home/np1500/source discovered;
-  per-rebuild/per-function ±4 rounding differences are normal).
+  vendor vs ~1923242 ours (+202646 — .rodata/.got layout,
+  convergence-phase). gp: vendor constant 0x1D4730, ours shifts per
+  rebuild (27v: 0x1D38F0; 27w: 0x1D3BA0) — derive per fn
+  lui_imm+addiu_imm+funcaddr (round 26h — vendor build root
+  /home/np1500/source discovered; ±4 rounding differences normal).
+- **Round 27v-27w — paint FULLY CONVERGED (the last genuine vendor
+  rewrite). The "blocked zero-slot" was never blocked:**
+  - **Zero-slot pen-color RESOLVED (27v)** — it was **Qt::white**
+    (`_ZN2Qt5whiteE`, a `QColor&` static member of class Qt → the
+    toolchain's imported-reference GOT double-indirection
+    `lw v0,GOT[ref]; lw a1,0(v0)`). 27r's "anomaly" (slot 0x1CCEBC =
+    QPalette::setColor stub) was a **gp-off-by-0x100 error**; the true
+    slot 0x1CCDBC is a clean zero-slot. PROOF: vendor
+    ImageEdit::setPixmap (`buffer.fill(white)`) loads the SAME slot;
+    our build already reproduces the pattern (0x78958 vs vendor
+    0x78818). No qemu/device-loader story needed — the static-0 is just
+    the imported-data placeholder; codegen is complete without it.
+  - **Title block converged (27v)** — `titlePen = Qt::white` (QPen
+    (white,0,SolidLine) via implicit converting ctor, qpen.h:53 defaults;
+    both branches, gcc merges) replaces `cg.color(HighlightedText/
+    Text)`; brush roles unchanged (Highlight=12/Background=10);
+    **drawArea(Title) REMOVED** (vendor paint has ONLY Border+TitleText
+    drawArea calls — the image pipeline replaces the title area).
+  - **Strip cascade RESOLVED (27w)** — the "scattered 15-case cascade =
+    codegen variance" verdict FALSIFIED: it's a SOURCE-FORM difference.
+    gcc 4.1.2 -O2 does NOT unroll a constant-trip loop w/ a virtual call
+    (both loop forms tested → rotated loop). The vendor's 17-call-site
+    cascade (k=1 `blez` inline, k=2 `slti 2`/bnez inline, k=3-15
+    `slti K`/beqz→scattered blocks) = **15 explicit `if(npbuttons>=K)`
+    calls** (standalone-verified: blez/slti+bnez/slti+beqz chain +
+    scattered blocks; .s slt-imm assembles to slti = vendor encoding).
+  - **Result: paint −552 → +48 B** (2912 vs vendor 2864; insns 728 vs
+    716; 17 np1000PaintButton + 2 paintButton sites = EXACT vendor
+    match). Remaining paint residual = 8B frame delta (sp−488 v −480)
+    cascading sp offsets + regalloc (s1/s2/s4 v s2/s0/s5) + image-pipeline
+    temp offsets — gcc allocator/scheduler state (same class as parked
+    families; 27n-verified no source lever).
 - **Round 27j-27n**: **setFileTypeToApp CONVERGED-target (27k)** — REAL
   vendor source diff found via a NEW method: call-multiset comparison +
   EXACT GOT-slot resolution (opdis `=0x...` -> nm), which catches
@@ -166,12 +199,18 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
 - Tooling: diff-fn-sem.py semantic fn diff + the noise filter
   (normalize gp/sp offsets→N, idx→idxN, addiu/li imms→N; remainder =
   real) — used for every convergence claim this stretch. opdis.py
-  annotates vendor GOT slots (static values); zero slots = runtime
-  fill. Standalone .o experiment loop (30 s) + mini .so link for
-  diffing uncommitted sources.
-- Git: opie-vendor@1dcf59b25 (vendor-mods ledger; rounds through 27k),
-  np1501@6335f3d (notes rounds 26e-27n, reports, scripts),
-  qt-2.3.10@852947c (ime45), qt-2.3.10-mt@dd5695f. Nothing pushed.
+  annotates vendor GOT slots (static values); zero slots = imported
+  data/reference placeholders (27v: the paint "zero-slot pen-color"
+  was Qt::white — statically 0, resolved by source identity, NOT a
+  runtime-fill mystery). gp = lui_imm+addiu_imm+funcaddr (t9 = callee
+  addr at entry). readelf in mipseltools-gcc412-lnx26 is OLD (no
+  --dyn-syms; use nm -D). Standalone .o/.s experiment loop (30 s) +
+  mini .so link for diffing uncommitted sources (27w: proved gcc
+  won't unroll the strip loop, explicit calls needed).
+- Git: opie-vendor@5c98a722e (vendor-mods ledger; rounds through 27w;
+  detached HEAD as before), np1501@8ac4e5c (notes rounds 26e-27w,
+  reports, scripts), qt-2.3.10@852947c (ime45), qt-2.3.10-mt@dd5695f.
+  Nothing pushed.
 
 ### Qt phase (done — through round mt1)
 - **libqte.so.2.3.10 rebuild: 6,342,115 B = vendor file size EXACT**
@@ -213,17 +252,23 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
 4. ~~IME group + doKey + remaining file groups~~ DONE (rounds ime1–45, 05/08)
 5. **opie libs + qpe** (06): fork pinned @589bf9e74 window (opie-vendor
    tree); libs all built (libqpe.so.1.5.0 + opie2 family, versions/
-   NEEDED/SONAME exact); libqpe vendor RE NEARLY DONE: v-only 0 /
+   NEEDED/SONAME exact); libqpe vendor RE **DONE through 27w**: v-only 0 /
    size-diff 55 / same 2042; rounds 26-27n converged eventFilter,
    Config TU, Np1000 cluster, languageList/invoke/timerEvent/raise-
    AppropriateWindow/applyStyle/systemMessage, MimeType::extension,
    QPEApplication ctor (unifont font), setFileTypeToApp (const
    readEntryDirect binding). AppLnk cluster CLOSED (27j, inlining
-   variance); paint −1620 DECODED (27l/27m, np1000 title render — last
-   genuine rewrite, reconstruction deferred); region −1320 + all ~40
+   variance). **paint FULLY CONVERGED (27v-27w)** — the last genuine
+   rewrite: zero-slot pen-color was Qt::white (27v), title block
+   (white pen + no drawArea(Title)) + strip cascade (15 explicit gated
+   calls, NOT codegen variance) reconstructed; paint −552→+48 B,
+   17+2 call sites exact; residual = 8B frame delta + regalloc + temp
+   offsets (allocator state, no source lever). region −1320 + all ~40
    other size-diffs 27n-swept to codegen/inlining variance (0 real
-   diffs). Remaining libqpe work = paint reconstruction only; then
-   bin/qpe round
+   diffs). **libqpe effectively converged** (55 sz-diff all codegen-
+   state; no source-fixable diffs remain). NEXT = bin/qpe round (major,
+   blocked: core/launcher snapshot inconsistent + vendor-only nm* deps
+   + np1000 launcher mods absent from-tree — see 06 rounds 27s-27u).
 6. libqte-mt: build+validate DONE (mt0/mt1); remaining MT-unique diffs
    (insertSubstitution +224 etc.) parked with the codegen set
 7. byte-exact libqte+mt (layout, strings, DWARF surgery, mirror paths,
