@@ -14,7 +14,7 @@ compiled output matches byte-for-byte.
 | [03-toolchain.md](03-toolchain.md) | Ingenic toolchain provenance, prebuilt ground truth, native tc412 rebuild (DONE) |
 | [04-qt-build-config.md](04-qt-build-config.md) | vendor libqte build config evidence, configure invocation, link inputs, FILE-symbol comparison, **MT (libqte-mt) build mechanics + mt1 status** |
 | [05-qt-customizations.md](05-qt-customizations.md) | vendor source-edit inventory (per file) + round log 1a→ime45 |
-| [06-opie.md](06-opie.md) | opie repo dating, vendor snapshot window (pinned [589bf9e74,73ee07a3d)), vendor headers, runOpie lineage, nm* libs, **opie RE rounds 1-27i (libqpe vendor rewrites: qwsEventFilter/StorageInfo closures, eventFilter, Config TU, Np1000 cluster, QPEApplication customizations, MimeType/QPEApp-ctor convergences; stale-.o trap; QMap/AppLnk inlining-variance families; ABI/delay-slot/gp findings; backlog)** |
+| [06-opie.md](06-opie.md) | opie repo dating, vendor snapshot window (pinned [589bf9e74,73ee07a3d)), vendor headers, runOpie lineage, nm* libs, **opie RE rounds 1-27n (libqpe vendor rewrites: qwsEventFilter/StorageInfo closures, eventFilter, Config TU, Np1000 cluster, QPEApplication customizations, MimeType/QPEApp-ctor/setFileTypeToApp convergences; stale-.o trap; QMap/AppLnk inlining-variance families; call-multiset+exact-slot method; paint np1000-title-render full decode; ABI/delay-slot/gp findings; backlog)** |
 | [07-vendor-archives.md](07-vendor-archives.md) | NAS inventory: Ingenic FTP backups, xLab archives, NP1300-sys container |
 | [08-ime-architecture.md](08-ime-architecture.md) | vendor IME subsystem end-to-end (QPE/IME, InputClass, KeyBD plugins, widget integration) |
 | [09-re-tooling.md](09-re-tooling.md) | Ghidra setup, scripts, ELF/GOT address facts, .MIPS.stubs resolver + callcmp2, diff methodology, C.n uid artifact, traps |
@@ -22,14 +22,44 @@ compiled output matches byte-for-byte.
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
 evidence chain + define list (authoritative for the qconfig reconstruction).
 
-## Status (opie round 27i, 2026-12-13)
+## Status (opie round 27n, 2026-12-13)
 - **libqpe.so.1.5.0 rebuild: v-only 0 / l-only 3 / size-diff 55 /
   same-size 2042** (round 26e start: ~99 sz-diff → 55 now; 27c full
   rebuild corrected a stale-.o baseline 60→57). File size 1720596
-  vendor vs 1922052 ours (+201456 — .rodata/.got layout,
+  vendor vs 1922106 ours (+201510 — .rodata/.got layout,
   convergence-phase). gp: vendor constant 0x1D4730, ours 0x1D3730
   (round 26h — vendor build root /home/np1500/source discovered;
   per-rebuild/per-function ±4 rounding differences are normal).
+- **Round 27j-27n**: **setFileTypeToApp CONVERGED-target (27k)** — REAL
+  vendor source diff found via a NEW method: call-multiset comparison +
+  EXACT GOT-slot resolution (opdis `=0x...` -> nm), which catches
+  const-vs-non-const overload bindings the semantic-diff noise filter
+  HIDES (it normalizes slot offsets). Vendor setFileTypeToApp calls the
+  CONST readEntryDirect (1-arg form — only overload with a
+  `=QString::null` default; const impl is a thin wrapper delegating to
+  non-const); ours bound non-const via the explicit 2-arg form. Fixed to
+  `readEntryDirect(*tp)`; verified post-rebuild it now calls const
+  out-of-line like the vendor (size-neutral; residual −8 is a block
+  coin-flip). **AppLnk cluster DECISIVELY classified (27j)** — full
+  call-multiset (ex new/delete) IDENTICAL across C1/C2(QString),
+  C1(AppLnk const&), operator=, AppLnkPrivate ctor; updateCatList
+  diff = cleanup-inlining placement (vendor inlines ~QString×2+detach+
+  the `mCatList<<label` append, we call out-of-line). Pure inlining
+  variance; retired the "ctors may hide real diffs" concern. **paint
+  −1620 FULLY DECODED (27l/27m)** — the np1000 title-bar render:
+  `qpeDir()+"pics/np1000/system/title/title_bar_bg.png"` → QImage →
+  `smoothScale(320, titleHeight-metric)` → QPixmap::convertFromImage →
+  2nd QPainter + a 15-case NMTBI virtual-dispatch strip (dead at runtime,
+  corrupted inherits strings) → `drawPixmap(0,−titleHeight,…)`; title
+  font switched from QApplication::font() to `QFont("noah",16,Normal,
+  FALSE)`. Both strings READABLE; the `=0x0` slots are imported
+  QString::shared_null (cleanup-only, not a render blocker). **region
+  −1320 PARKED (27l)** — call-multiset identical, codegen in a 13.5KB
+  fn. **Parked-family sweep (27n)** — batch call-multiset across all
+  ~40 remaining size-diff fns: **0 real diffs**, confirming codegen/
+  inlining variance; setFileTypeToApp was the LAST hidden real diff.
+  **libqpe is now converged EXCEPT paint** (last genuine vendor rewrite,
+  fully specced, reconstruction deferred as a focused session).
 - **Round 27g-27i**: AppLnk cluster SURVEYED (27g) — data model
   confirmed complete (mOrgType@48..d@84, sizeof 88); dtors +
   isPreloaded show vendor inlines the QStringList/QValueList destroy
@@ -102,24 +132,26 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   instead of 0 when x null — rare case), labels +28 (inlined
   QMapIterator::inc() tail merge via a1 vs duplication; 4 source
   variants identical), QPEManager::eventFilter −8, removeLru −8.
-- Remaining big vendor rewrites (06 backlog): **paint −1620 / region
-  −1320 (QPEDecoration np1000 rendering — biggest)**, **AppLnk cluster
-  (~13 fn: C2(QString) +764, C1(QString) −404, C1(AppLnk const&) +540,
-  C2(AppLnk const&) −80, operator= +360, updateCatListFromArray −284,
-  dtors D1 −168/D0/D2 −172, isPreloaded −172, execute −176, pixmap −36,
-  setIcon +4, setPreloaded +8, AppLnkSet dtors +8 — vendor rewrites /
-  inlining variance; D2+isPreloaded decode (27g): vendor inlines
-  ~AppLnkPrivate with a QGArray dtor + inlined QValueList destroy loop
-  vs our out-of-line derefAndDelete; data model CONFIRMED complete;
-  C1/C2 asymmetry => inlining state; ctors may hide real diffs —
-  per-fn source comparison pending)**. DONE since 27a:
-  MimeType::extension (27b), QPEApplication ctor −16×2 (27e),
-  DayItemMonth family (27c rebuild — were stale artifacts). PARKED
-  codegen-state: getDiskSize −40, TrieList::equal +64, drawTitle −48,
+- Remaining vendor rewrites (06 backlog) — RESOLVED through 27n:
+  **AppLnk cluster (~13 fn) CLOSED (27j)** — call-multiset (ex
+  new/delete) IDENTICAL across C1/C2(QString), C1(AppLnk const&),
+  operator=, AppLnkPrivate ctor; updateCatListFromArray diff = cleanup-
+  inlining placement only. Pure inlining variance, no source lever;
+  the "ctors may hide real diffs" concern is RETIRED. **paint −1620
+  DECODED (27l/27m)** — np1000 title-bar render (title_bar_bg.png image
+  pipeline + 2nd QPainter + 15-case NMTBI strip + "noah" font); the LAST
+  genuine libqpe vendor rewrite; reconstruction = focused build-and-diff
+  session (NMTBI switch has scattered control-flow; byte-exact also gated
+  by codegen-state variance). **region −1320 PARKED (27l)** — call-
+  multiset identical, codegen in a 13.5KB fn. **27n sweep** — all ~40
+  remaining size-diff fns call-multiset-IDENTICAL (0 real diffs). DONE
+  since 27a: MimeType::extension (27b), QPEApplication ctor −16×2 (27e),
+  DayItemMonth family (27c), setFileTypeToApp readEntryDirect const
+  binding (27k). PARKED codegen-state (source structurally exact,
+  27n-verified): getDiskSize −40, TrieList::equal +64, drawTitle −48,
   editEvent −40, drawButton −40, Process::exec −12, Task(QMap) +12,
-  drawArea +12, getStatus −20, exappDir −8 (27h, extra s2 save/
-  restore), + the ±4..−16 smalls (27h survey: coin-flips, except
-  vendor-region customs).
+  drawArea +12, getStatus −20, exappDir −8, mmc_fat +96, hasSd +8,
+  labels +28, + the ±4..−16 smalls (coin-flips).
 - **ABI/RE findings added this stretch**: member function with
   CLASS-TYPE return: a0 = hidden sret, a1 = this, a2+ = args (proven
   with abitest.cpp — decodes the 3-arg QValueList::append call in
@@ -137,8 +169,8 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   annotates vendor GOT slots (static values); zero slots = runtime
   fill. Standalone .o experiment loop (30 s) + mini .so link for
   diffing uncommitted sources.
-- Git: opie-vendor@672f82aad (vendor-mods ledger; rounds through 27e),
-  np1501@078ce71 (notes rounds 26e-27i, reports, scripts),
+- Git: opie-vendor@1dcf59b25 (vendor-mods ledger; rounds through 27k),
+  np1501@6335f3d (notes rounds 26e-27n, reports, scripts),
   qt-2.3.10@852947c (ime45), qt-2.3.10-mt@dd5695f. Nothing pushed.
 
 ### Qt phase (done — through round mt1)
@@ -181,14 +213,17 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
 4. ~~IME group + doKey + remaining file groups~~ DONE (rounds ime1–45, 05/08)
 5. **opie libs + qpe** (06): fork pinned @589bf9e74 window (opie-vendor
    tree); libs all built (libqpe.so.1.5.0 + opie2 family, versions/
-   NEEDED/SONAME exact); libqpe vendor RE IN PROGRESS: v-only 0 /
-   size-diff 55 / same 2042; rounds 26-27i converged eventFilter,
+   NEEDED/SONAME exact); libqpe vendor RE NEARLY DONE: v-only 0 /
+   size-diff 55 / same 2042; rounds 26-27n converged eventFilter,
    Config TU, Np1000 cluster, languageList/invoke/timerEvent/raise-
    AppropriateWindow/applyStyle/systemMessage, MimeType::extension,
-   QPEApplication ctor (unifont font); AppLnk data model confirmed
-   (27g); next: AppLnk cluster per-fn source comparison (ctors may
-   hide real diffs), then paint −1620 / region −1320 (QPEDecoration),
-   then bin/qpe round
+   QPEApplication ctor (unifont font), setFileTypeToApp (const
+   readEntryDirect binding). AppLnk cluster CLOSED (27j, inlining
+   variance); paint −1620 DECODED (27l/27m, np1000 title render — last
+   genuine rewrite, reconstruction deferred); region −1320 + all ~40
+   other size-diffs 27n-swept to codegen/inlining variance (0 real
+   diffs). Remaining libqpe work = paint reconstruction only; then
+   bin/qpe round
 6. libqte-mt: build+validate DONE (mt0/mt1); remaining MT-unique diffs
    (insertSubstitution +224 etc.) parked with the codegen set
 7. byte-exact libqte+mt (layout, strings, DWARF surgery, mirror paths,
