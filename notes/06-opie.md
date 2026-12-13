@@ -3972,3 +3972,32 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - bin/qpe is a large, multi-session RE effort beginning with resolving the
   core/launcher snapshot consistency. libqpe is done barring dynamic
   (qemu) resolution of the zero-slot pen-color global.
+
+## Round 27u: bin/qpe snapshot inconsistency CONFIRMED DEEP — feasibility verdict
+- transferserver.h is a substantially OLDER version than transferserver.cpp:
+  * TransferServer class (h:28-37) declares only {ctor, ~dtor, newConnection(int)}.
+    The .cpp/.server.cpp need: `connections` (QList<ServerPI> member),
+    `authorizeConnections()`, `connectionClosed(ServerPI*)` SIGNAL,
+    `closed(ServerPI*)` SLOT — ALL absent from the .h.
+  * ServerPI class (h:127-179) has read/send/process/connectionClosed()/
+    dtp*/checkRead-WriteFile/etc. but NOT `verifyAuthorised()` (called at
+    transferserver.cpp:68). Absent.
+- So the pinned core/launcher is internally inconsistent (h older than cpp) —
+  it cannot compile as-is. Making the baseline build requires SPECULATIVELY
+  reconstructing transferserver.h (multiple members + signals + slots) from
+  the .cpp usage, and there may be further inconsistent files behind it.
+- VERDICT: bin/qpe is a MAJOR, BLOCKED front. Path to any reproduction:
+  (1) reconstruct/repair the broken core/launcher snapshot (speculative,
+  extensive, uncertain), (2) build the upstream baseline, (3) RE the
+  vendor-only np1000 launcher mods (displayLogo, np1000_init_mount_usb_mmc,
+  reloadNp1000_light — absent from-tree), (4) reconstruct vendor-only nm*
+  headers (NMMessageDialog/NMTurnonDisplay) from qpe import signatures,
+  (5) link the vendor nm* binaries. Each is substantial; (1) is a risky
+  guess at the vendor's exact transferserver.h.
+- libqpe (the stated goal) remains effectively CONVERGED (27r): paint −552
+  is the only genuine residual, its tail blocked on the zero-slot runtime-
+  fill mechanism (dynamic/qemu-only) + strip-cascade codegen variance.
+### Checkpoint
+- libqpe: done barring dynamic zero-slot resolution. bin/qpe: scoped,
+  blocked on a broken snapshot + vendor-only deps; a dedicated multi-session
+  effort starting with speculative snapshot repair. No source change 27s-27u.
