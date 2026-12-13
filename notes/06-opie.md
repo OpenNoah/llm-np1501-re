@@ -4410,3 +4410,20 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   properties REMAIN as methods but are UNWIRED (vestigial — the tab UI is
   gone). So the vendor launcher = status-bar (battery/clock/alarm/card
   indicators) + RunningAppBar + desktop, driven by 4 QCop channels.
+- **newDesktop (0x447eec, 396B) DECODED — the desktop is an EXTERNAL
+  dlopen'd library**: dlopen(Launcher::desktopLibFile()) + **dlsym
+  ("createNMDesktop")** + call it (QString::local8Bit, dlerror, fprintf).
+  The np1000 desktop UI is a SEPARATE shared library loaded at runtime,
+  NOT compiled into qpe. (qpe reproduction needs the launcher.cpp that
+  dlopens it; the desktop .so is a separate vendor binary.)
+- **initStatusIcon = 1980 B** (0x445f34, the biggest Launcher fn) — builds
+  the np1000 status bar, reads Config (setGroup + readNumEntry ×2+).
+- **TaskBar VESTIGIAL**: vendor qpe has 1 TaskBar symbol (tree: full class,
+  taskbar.cpp, Launcher creates `tb`). The vendor Launcher creates
+  RunningAppBar DIRECTLY (createGUI), not via TaskBar.
+- ARCHITECTURE SUMMARY (vendor launcher): np1000-specific — dlopen'd NP
+  desktop (createNMDesktop) + RunningAppBar + BatteryMeter + a 1980B status
+  bar (battery/clock/alarm/card icons) + 4 QCop channels + nm* power
+  (NMTurnonDisplay in makeVisible; NMQShutDown/NMQPowerOff) — NO tabs, NO
+  TaskBar. A fundamentally different codebase from the tree's tabbed
+  Launcher; RE-from-scratch confirmed.
