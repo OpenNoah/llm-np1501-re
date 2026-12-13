@@ -4483,6 +4483,14 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - **NMQPowerOff RE started**: eventFilter = `return false` (trivial, 8B);
   hide = tail-call via GOT (28B); timeout = QTimer::stop + a local fn (184B);
   ctor 688B; execAutoStart(QDateTime) 1356B (anonymous-ns static).
+- **NMQPowerOff ctor DECODED** (0x466c78): a **QDialog** (QDialogC2EP7QWidget
+  PKcbj) full-screen power-off display — installEventFilter(this); path =
+  QPEApplication::qpeDir() + QString::fromLatin1 + "pics/np1000/system-
+  settings/poweroff.png"; QPixmap load; QWidget::showFullScreen(); new QLabel
+  (operator new); QTimer ctor + start + connect(timeout→NMQPowerOff::timeout).
+  Sibling of NMQShutDown (QLabel + QTimer + image dialog) but a full-screen
+  QDialog. execAutoStart(QDateTime) (1356B static) + timeout's local fn still
+  to RE before source.
 - **KEY CORRECTION**: the NMMessageDialog::information ×3 calls are in
   **ServerApplication::apmTimeout()** (0x466690), NOT NMQPowerOff — the nm*
   power-warning dialog lives in ServerApplication (APM = power management
