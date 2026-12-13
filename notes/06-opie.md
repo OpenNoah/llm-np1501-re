@@ -2262,3 +2262,64 @@ Globals: counter int@0x1CB8C0 (.data, INIT=-1), history int[16]@0x1CF9B8
 OPEN: bs=64 enum value (vanilla max=NotPresent 0x20 — vendor enum extended?);
 history[-1] write semantics; [11..15] prefill purpose; e8cdc/e8e1c polarity.
 NOTE: getNp1000BattryPower +20 residual & getStatus −796 both await this RE.
+
+## Round 26g: power cluster IMPLEMENTED — getStatus −796→−20, getNp1000 +20→0
+
+### readStatus (144=144 now byte-structure): sizeof(PowerStatusManager)=8
+power.h: added `int np1501_reserved[2];` (8-byte unused vendor member;
+type/name unrecoverable — no friends, never touched in libqpe) →
+`li a0,8` for operator new matches. PowerStatus = vanilla 24B CONFIRMED
+(vendor PSM ctor byte-matches ours). getProcApmStatus 0x288 semantic match
+(dead code in vendor).
+
+### power.h: Np1000Ac = 0x40 enum added
+BatteryMeter (qpe binary, vendor class) maps bs==64 → setBatteryIcon(5)
+(battery5.png exists in pics/np1000.bak/systemsettings/). bs chain:
+1→icon4, 2→icon3, 4→icon2, 8→icon1, 32→icon0, 64→icon5.
+
+### getStatus (−796 → −20; 232 vs 237 insns, semantically converged)
+Source written per round-26f decode. Codegen-matching discoveries:
+- **ac store must be in-branch** (`ps->ac = Online; checkPower = TRUE;`
+  per strstr branch): a `special = (power==1)` right after the store let
+  gcc 4.1.2 SINK the ac=1 store into the special branch (wrong for
+  INSERT+power!=1). Vendor shape: branch on strstr → store const → 
+  converge → `if (checkPower && power == 1)`.
+- **map chain needs EXPLICIT ranges**: `avg10 >= 3900 && avg10 < 4001`
+  → gcc emits addiu+sltiu range checks (matches vendor); plain
+  `>= 3900` → slti+beqz (2 insns, vendor has 3). gcc does NOT fold the
+  redundant upper bound in the else-chain. Last branch `else if
+  (avg10 < 3520) {3} else {0}` → slti+beqz both ✓; the final else is
+  dead-but-emitted in both.
+- **idx wrap check needs unsigned**: `(unsigned)np1501_battIdx >= 16` →
+  sltiu (vendor); signed `>= 16` → slti.
+- Residual −20 (parked): sum3 sunk to 3 regs (s4/s2/s3) across calls vs
+  vendor's single s2 (RA noise; moving the computation later made it
+  +28 worse); vendor tail-duplicates the avg3 block for the f==NULL+
+  ac!=Online path (+15 insns there) — gcc heuristic, not source-reachable
+  so far. Frame: ours saves s0-s6 (7) vs vendor s0-s5 (6) — follows from
+  the sum3 sinking.
+
+### getNp1000BattryPower (+20 → 0, SIZE-EXACT 0x11c, semantic match)
+**The strikes>=5 branch compares strikes against 0, not 5!** Vendor
+codegen: path B (strikes>=5) jumps INTO the strikes==5 check block with
+v0=0 (the slti result) → `bne strikes,0` → always power=0. So power=1 is
+reported ONLY on the transition INTO the 5th strike; while strikes stays
+at 5, power=0 forever (until charging==0 reset). Reproduced with
+`else { if (strikes == 0) power = charging; else power = 0; }` — our gcc
+folds the dead condition (VRP: strikes>=5) to direct power=0, but size
+comes out exact (71/71) and behavior identical. The vendor's merged
+bne (tail-merge of the two identical `if(X) power=charging; else
+power=0` shapes) vs our folded form = scheduler noise. Also: vendor
+else-branch comparison against 0 was NOT folded by vendor gcc — source
+structure difference, unresolved (both 4.1.2 per .comment).
+Residuals in this fn: branch polarity (beq vs bne on charging==1),
+vendor's dead `li v0,5` — noise.
+
+### .bss layout note
+Vendor: strikes @ base-1560 = directly AFTER hist[16] (base-1624..1564).
+Ours: strikes @ base-9224 = BEFORE hist (base-9220...). Declaration/link
+order controls .bss placement — layout-convergence item.
+
+### cmp regenerated: sz-diff 93 (was 94), same 2004 (was 2003), v-only 0,
+l-only 6. getNp1000BattryPower dropped off sz-diff; getStatus still on
+(−20).
