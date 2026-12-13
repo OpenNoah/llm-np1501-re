@@ -2759,3 +2759,69 @@ calls for both.
 ### NEXT: languageList −476 (vendor bigger — check for real vendor
 customization), then Global::invoke −124, timerEvent −144, paint −1620,
 region −1320 clusters.
+
+## Round 26q: Global::languageList −476 FULLY DECODED — QPELANG vendor customization
+### The qApp slot mystery — SOLVED
+- Slot −29320(gp) (vendor) / −29324(gp) (ours) = GOT16 **qApp**. tr()
+  proved it: standalone global.o reloc R_MIPS_GOT16 qApp. Pattern in
+  every tr(): `lw v0,slot; lw v1,0(v0); move a1,v1` — GOT slot holds
+  &qApp (address of the pointer VARIABLE), `0(v0)` = qApp value = this.
+- X in languageList = `QString(qApp[40][0])` = **QString(qApp->argv()[0])**.
+  Proof: our qpedecoration_qws.cpp:643 `QString(qApp->argv()[0]) + ".html"`
+  (helpExists) compiles to the IDENTICAL `lw v0,40(v1); lw a1,0(v0)`
+  sequence in BOTH libs; vendor helpExists adds ".html"@0x1802E0.
+- Qt 2.3.10 layout: QObject = vptr@0 + bitfield@4 + objname@8 + parentObj
+  @12 + childObjects@16 + connections@20 + senderObjects@24 + eventFilters
+  @28 + sigSender@32 → size 36; QApplication: app_argc@36, **app_argv@40**,
+  quit_now@44, quit_code@48, translators@52, session_manager@56,
+  session_id@60, is_session_restored@64 → size 68. (Vendor QPEApplication
+  ctor stores PROVE it: QCopChannel("QPE/System")→68(s7), pidChannel 0
+  →72(s7), d=new(96) QPEApplicationData→76(s7) @0x94f2c ctor. grab/
+  ungrabKeyboard read qApp[76]=d ✓.)
+- String bases: TWO slots — −32728(gp)→0x160000 ("bin/qpe"@−10384,
+  "QPELANG"@−10376, "LANG"@−10368, "_"@−10360) AND −32724(gp)→0x180000
+  (".html"@+736, "."@+14392). Both slots carry static values (the
+  zero-slot quirk affects OTHER got regions).
+### Vendor languageList flow (@0x44860, 0xa64)
+1. Prologue = inline `QString::QString()`: shared_null/makeSharedNull +
+   d->ref() → stored sp+56 (lang). NOTE: default ctor refs (qstring.h
+   `d(shared_null?shared_null:makeSharedNull()); d->ref();`).
+2. `QPEApplication::qpeDir()` sret sp+48 → copy ctor sp+52 (tmp of
+   operator+(QString,const char*) — qstring.h:773 `tmp(s1); tmp +=
+   fromLatin1(s2)` — fromLatin1("bin/qpe",−1) sp+32, operator+= call).
+3. QString(qApp->argv()[0]) sret sp+44 (ctor stub −30316 =
+   QString(char const*)).
+4. `QString::compare(sp+52, sp+44)` → s0; destroy temps (sp+32 right
+   after +=, sp+52/sp+48 after compare — early temp death, legit).
+5. `bnez s0 → 45140`: cmp≠0 → getenv("LANG"); cmp==0 fallthrough →
+   getenv("QPELANG"); BOTH merge → `lang = getenv(...)` via
+   operator=(char const*) stub −31252, lang sp+56 saved to sp+68.
+6. Remainder = our exact source (append lang; find "." @0x183838;
+   left; find "_"; append left) — all stubs resolved via stub idx:
+   −25844 QString(const QString&), −25768 fromLatin1, −22116 operator+=,
+   −30316 QString(char const*), −27652 compare, −31252 operator=(char const*),
+   −23116 getenv, −25848 makeSharedNull, −26228 QStringData::deleteS,
+   −25364 QString::find(QString const&,int,bool).
+### Source fix (opie-vendor global.cpp)
+```cpp
+QString lang;
+if ((QPEApplication::qpeDir() + "bin/qpe").compare(qApp->argv()[0]) == 0)
+    lang = getenv("QPELANG");
+else
+    lang = getenv("LANG");
+```
+Semantics: launched as <qpeDir>/bin/qpe → QPELANG overrides LANG.
+
+### languageList result
+Size 0x888 → **0xa64 = vendor-exact**. diff-fn-sem: 17 hunks, ALL
+link-layout constants (gp rounding −25212/−25216, −29320/−29324;
+string-table offsets −10384/−14864=bin/qpe, −10376/−14856=QPELANG,
+−10368/−14848=LANG, −10360/−14840=_, 14392/10024=. — our slots still
+resolve to the identical strings). **SEMANTICALLY EXACT.**
+cmp: sz-diff 75→74, same 2022→2023, v-only 0. Commit opie-vendor@9f036b1a3.
+NOTE: Qt layout app_argv@40 also explains the vendor QPEApplication
+ctor stores (sysChannel@68/pidChannel@72/d@76) — NOT a Qt modification;
+upstream 2.3.10 layout already puts app_argv@40 (QObject is 36 bytes:
+bitfield@4 + 7 pointers). Both libs agree; no libqte diff needed.
+### NEXT: Global::invoke −124, timerEvent −144, raiseAppropriateWindow +188,
+then paint −1620 / region −1320; AppLnk +764/−404 source diffs.
