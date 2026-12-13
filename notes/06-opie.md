@@ -4361,3 +4361,36 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - NEXT: RE Launcher class structure (members; what replaces `tabs`), then
   launcher.cpp reconstruction; vendor classes (NMQ*/Battery*/ChargeWidget);
   nm* headers (enum values from the NMQ* call sites); server.pro/server.cpp.
+
+### 27y addendum: RE findings — the vendor launcher is a DIFFERENT codebase, nm*-wired
+- **Shared-method SIZE comparison (vendor vs baseline build) — DECISIVE:**
+  the "shared" Launcher methods are NOT the tree's bodies:
+  makeVisible 284B v 24B (tree = `showMaximized()`), typeRemoved 8B v 704B,
+  applicationAdded 32B v 720B, storageChanged 8B v 8B (match). So the vendor
+  launcher.cpp is a DISTINCT implementation, not "tree + 19 np1000 methods."
+  The reconstruction is RE-from-scratch of the vendor launcher, NOT a tree
+  modification. (Class method-COUNT also differs: Server 31v52, AppLauncher
+  27v24, Launcher 52v33 — the vendor's classes are not the tree's.)
+- **Launcher::makeVisible (vendor 0x4437e8, 284B) decoded**: tree's is the
+  trivial `showMaximized()`. Vendor's = raise() + QApplication::processEvents()
+  ×N + **NMTurnonDisplay::instance(bool) + NMTurnonDisplay::exec()** +
+  QTimer::singleShot — the vendor's makeVisible runs the **nm* turn-on
+  display** (power-on sequence). The launcher is wired into the nm* power
+  subsystem at the GUI level.
+- **Launcher::systemMessage (vendor 0x448618) decoded**: the QCop event hub
+  — strcmp ×5 (≈5 message types), AppLnkSet::findExec ×4 +
+  ServerInterface::appLnks ×4 (app lookups), QDataStream>>QString ×3,
+  QString::makeSharedNull ×3, **Launcher::procTaskChanged ×2** (np1000),
+  QDataStream ctor/dtor. (Message-name strings still to extract.)
+- **IMPLICATION (feasibility, material):** the vendor core/launcher is a
+  fundamentally different, nm*-integrated codebase with NO source baseline
+  (the tree is not it). Byte-exact bin/qpe = RE the entire vendor launcher
+  (52 Launcher + 44 ServerApplication + 5 vendor classes + np1000 mods +
+  nm* integration) from the stripped binary — a MULTI-WEEK effort, and
+  byte-exact payoff is uncertain (codegen-state residual, cf. libqpe paint
+  +48B; the vendor binary is stripped so internal calls are nameless). This
+  is categorically harder than libqpe (which HAD source to converge). The
+  nm* libs are vendor binaries (linkable from rootfs; headers/enums to
+  reconstruct). Foundation laid (baseline build, catalog, qpe-resolve.py,
+  createGUI/makeVisible/systemMessage decoded); full reconstruction is a
+  sustained multi-session front.
