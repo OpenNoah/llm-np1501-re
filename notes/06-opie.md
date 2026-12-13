@@ -3670,3 +3670,43 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - paint() source reconstruction from this decode (image pipeline + NMTBI strip
   + noah font), then rebuild+diff. OR pivot to bin/qpe round (640532 B,
   1591 dynsym, unprocessed) if paint is judged too large for the value.
+
+## Round 27m: paint decode refinement (params + blockers pinned)
+- Register map (vendor paint): s3=this(a0), s6=painter(a1), s4=widget(a2).
+  (member fn: a0=this, a1=painter, a2=widget — s4 is the WIDGET, used for
+  np1000_titleButtons(widget) @7c6a0 and the NMTBI dispatch a2.)
+- Prologue: builds a LOCAL QPalette @sp+140 (vendor does NOT use
+  widget->palette().active() directly like vanilla — QPaletteC1Ev/D1Ev);
+  a global deref + null-check (slot 0x1ce4b4) then two virtual calls
+  (this->vtable[11] @81b3c with a1=widget; a vtable[5] call @81b6c a1=0
+  whose int result is stored @424(sp) = the smoothScale HEIGHT metric).
+- smoothScale args: a0=sret(sp+60 scaled QImage), a1=this=QImage(sp+72),
+  a2=320 (li a2,320 = WIDTH), a3=424(sp) = the vtable[5] metric (HEIGHT).
+  So img.smoothScale(320, titleHeightMetric).
+- NMTBI helper @0x13e248 = a tiny NMTitleButtonsInterface method (immediately
+  precedes GetButtonWidth@0x13e254; `jr ra` stub-class accessor) returning the
+  int `s1` the 15-case switch keys on (slti s1,2..s1,15; per-case virtual
+  this->vtable[18] (`lw t9,72(v0)`) with a1=&p2, a2=widget, a3=button ID
+  101,102,16,11,...). NMTitleButtonsInterface::GetCustomButtons() const
+  returns dwCustomButtons (the mask) — the helper is likely GetCustomButtons
+  or a width/interval accessor feeding the per-button drawButton dispatch.
+- drawPixmap (call 24): a0=s6=painter, a1=0 (x), a2=s0=negu(424-sp metric)
+  (y = -titleHeight), a3=432(sp)=pixmap, + stack args (-1,-1,0,0) = the
+  drawPixmap(int x,int y,const QPixmap&,int,int,int,int,int) 7-arg form
+  (x2/y2/w/h on stack). Composites bg+strip at (0, -titleHeight).
+- ZERO-SLOT analysis: the `=0x0` slots (−25212(gp)=0x1ce4b4) are the IMPORTED
+  QString::shared_null (UNDEF dynsym, filled at runtime by the Ingenic
+  mechanism — the known unresolved blocker). Used ONLY in the QString deref
+  cleanup (`lw v1,slot; lw v0,0(v1); beq a0,v0` = the `d==shared_null` check
+  before deleteSelf). Does NOT block the core render logic — cleanup is
+  automatic from source temps. Prologue global deref also via this slot class.
+- Reconstruction feasibility: core render (image pipeline + noah font +
+  drawPixmap) is fully decoded + strings readable. The 15-case NMTBI switch
+  + prologue QPalette/metric are the intricate parts (dead-at-runtime NMTBI,
+  zero-slot cleanup). Byte-exact ALSO gated by codegen-state variance (the
+  parked family). Best done as a focused build-and-diff session.
+### Status
+- cmp unchanged 55/2042. paint spec now complete (27l+27m). No source change.
+### NEXT
+- paint() source reconstruction (focused build-and-diff session), OR pivot to
+  bin/qpe round. libqpe otherwise converged (everything ≥12 parked).
