@@ -2064,3 +2064,43 @@ or an unrelated construct. One-instruction noise for now.
 - Vendor = ONE contains call + switch kept ⇒ vendor's switch variable
   (A) ≠ branch value (B) — consistent with switch-on-pointInQpeRegion
   (the corrected source above). Building to verify.
+
+## Round 26c: eventFilter SOURCE WRITTEN — semantic convergence (−1452 → −12)
+
+### Source (opie-vendor qpedecoration_qws.cpp + qt-2.3.10 qwidget.h)
+- Full eventFilter rewrite: Press (inRegion = pointInQpeRegion = A; the
+  switch/Help/Extra/state0/GetButtonTip all on A; contains only for the
+  !contains branch), DblClick/KeyPress/KeyRelease (wtTimer->stop+default),
+  Release (unconditional stop; vanilla helpState block; NMTBI
+  state0&&(state1&Clicked)→drawTitle+ButtonClicked(state0-97); Minimize→
+  argv0-basename QCop hide(); ExtraOK→QSignal accept), Move (vanilla +
+  separate NMTBI if(state0) block).
+- qwidget.h: qt_vendor_reserved int → **public bool** (vendor ctor does
+  `sb zero,48`; eventFilter Close case does `lbu v0,48` — NOW REPRODUCED,
+  1 lbu in our eventFilter). Layout unchanged (crect@76 etc. verified).
+- "" assignment: `whatsThisText = QString( "" );` (vendor uses C1EPKc +
+  operator=(QString), NOT operator=(const char*) — vendor libqpe DOES
+  reference aSEPKc elsewhere (slot 0x1ccd1c) so its headers have it; the
+  "" statement is an explicit QString ctor).
+
+### Result (build-diff, gp 0x1D2720)
+- eventFilter: 0x5f8 → **0xb98 (742 insns)** vs vendor 0xba4 (745) —
+  **−3 insns**, semantically converged. ONE pointInQpeRegion + ONE
+  contains call (matches vendor). state2 = A, s4 = A, switch/Help/Extra/
+  state0 all on A (correct — no bool bug).
+- cmp: sz-diff 94 (eventFilter −1452→−12), same 2003, NO regressions.
+
+### RESIDUAL (parked — convergence phase)
+- **Dead load** vendor `lw v0,176(sp)` @82e18 (currentTime sret buffer →
+  v0) — feeds the vendor's state2 ds-store artifact (state2 = QTime.ds).
+  Our build emits NO such load (named `QTime t =` or bare both omit it).
+  Source form for the load UNRESOLVED.
+- Consequently vendor state2 store sits in A's DELAY SLOT (captures
+  QTime.ds); ours is a standalone store after A (captures A). Both
+  harmless (state2 never read).
+- p.x store: vendor pre-call; ours in A's delay slot.
+- **Block ORDER differs** (gcc laid out case-body blocks at different
+  positions) — big sequential-diff hunks but content present. Byte-exact
+  needs identical block order (downstream of the above scheduling).
+- libqte QWidget ctor: vendor `sb zero,48` @C1+0xb0; our ctor store
+  placement still to verify after the bool change (rebuild libqte).
