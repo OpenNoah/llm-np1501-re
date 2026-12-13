@@ -3403,3 +3403,46 @@ drawButton −40, Np1000_getDiskSize −40, pixmap −36, getStatus −20, QPEAp
   inlining variance per earlier rounds; RE-VERIFY each first.
 - QPEDecoration::paint −1620, region −1320 (two biggest single fns).
 - Everything else currently PARKED as codegen-state (see 27a-27f).
+
+## Round 27g: AppLnk cluster SURVEY — template-cleanup-inlining variance
+### Data model: confirmed complete
+- applnk.h members (decoded 26k/26p): mName, mPixmap, mBigPixmap, mExec,
+  mType, mOrgType@48, mRotation@52, mComment@56, mFile@60, mLinkFile@64,
+  mIconFile@68, mMimeTypes, mMimeTypeIcons, mId, d@84, sizeof=88.
+  AppLnkPrivate: mPixmaps (QMap<int,QPixmap>, slots 0/1/2 pre-created),
+  mCatList (QStringList), mCat (QArray<int>).
+### Destructors D1 −168 / D0 −172 / D2 −172
+- D2 decode: vendor inlines `delete d` (~AppLnkPrivate) with a QGArray
+  dtor (mCat) + an INLINED QValueList destroy loop (V[224-267], 44
+  insns: node->next walk, ~T per node, operator delete, loop) +
+  QMapPrivate<int,QPixmap>::clear (mPixmaps) + QValueListPrivate<
+  QString>::derefAndDelete ×1. Ours: QString dt ×11 (vs vendor 13),
+  operator delete ×7 (vs 10), derefAndDelete ×2, QMapPrivate::clear ×1,
+  NO QGArray dtor. => vendor inlines more cleanup; we call out-of-line.
+### isPreloaded −172
+- Same pattern: vendor inlines the `apps` (QStringList) destroy loop
+  (6× ~QString + 3× operator delete inline, NO derefAndDelete call);
+  ours calls QValueListPrivate<QString>::derefAndDelete (=0x50de4)
+  out-of-line (4× ~QString). Source (applnk.cpp:972, Config+readListEntry
+  +contains) structurally exact.
+### C1/C2 asymmetry (key cluster insight)
+- C1(QString) −404 (ours LARGER) vs C2(QString) +764 (vendor LARGER);
+  C1(AppLnk const&) +540 (vendor) vs C2(AppLnk const&) −80 (ours).
+  OPPOSITE directions for C1 vs C2 of the SAME ctor => gcc generates
+  C1/C2 with different inlining (codegen state), NOT a source diff (a
+  source diff would shift both the same way).
+### Conclusion
+- The cluster (dtors, isPreloaded, execute, ctors, operator=) is
+  dominated by **template-cleanup-inlining variance** (QStringList/
+  QValueList/QMap destroy loops: vendor inlines, we call out-of-line,
+  or vice versa) + C1/C2 inlining asymmetry — the SAME compiler-state
+  family as the QMap-inline chain (27d). Source structurally exact;
+  no clean source lever (cleanup inlining is not source-writable).
+- NOT parked-yet: the ctors parse .desktop/link files (large bodies);
+  the +764/−404 may hide a real source diff beneath the inlining noise
+  — needs per-function source comparison against the vendor (and a
+  check that the applnk.cpp/h snapshot matches the vendor's tree).
+### Status
+- cmp unchanged: sz-diff 55, same 2042.
+### NEXT: AppLnk cluster per-function source comparison (start with
+C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
