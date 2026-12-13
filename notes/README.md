@@ -14,7 +14,7 @@ compiled output matches byte-for-byte.
 | [03-toolchain.md](03-toolchain.md) | Ingenic toolchain provenance, prebuilt ground truth, native tc412 rebuild (DONE) |
 | [04-qt-build-config.md](04-qt-build-config.md) | vendor libqte build config evidence, configure invocation, link inputs, FILE-symbol comparison, **MT (libqte-mt) build mechanics + mt1 status** |
 | [05-qt-customizations.md](05-qt-customizations.md) | vendor source-edit inventory (per file) + round log 1a→ime45 |
-| [06-opie.md](06-opie.md) | opie repo dating, vendor snapshot window (pinned [589bf9e74,73ee07a3d)), vendor headers, runOpie lineage, nm* libs, **opie RE rounds 1-27a (libqpe vendor rewrites: qwsEventFilter/StorageInfo closures, eventFilter, Config TU, Np1000 cluster, QPEApplication customizations; ABI/delay-slot/gp findings; backlog)** |
+| [06-opie.md](06-opie.md) | opie repo dating, vendor snapshot window (pinned [589bf9e74,73ee07a3d)), vendor headers, runOpie lineage, nm* libs, **opie RE rounds 1-27i (libqpe vendor rewrites: qwsEventFilter/StorageInfo closures, eventFilter, Config TU, Np1000 cluster, QPEApplication customizations, MimeType/QPEApp-ctor convergences; stale-.o trap; QMap/AppLnk inlining-variance families; ABI/delay-slot/gp findings; backlog)** |
 | [07-vendor-archives.md](07-vendor-archives.md) | NAS inventory: Ingenic FTP backups, xLab archives, NP1300-sys container |
 | [08-ime-architecture.md](08-ime-architecture.md) | vendor IME subsystem end-to-end (QPE/IME, InputClass, KeyBD plugins, widget integration) |
 | [09-re-tooling.md](09-re-tooling.md) | Ghidra setup, scripts, ELF/GOT address facts, .MIPS.stubs resolver + callcmp2, diff methodology, C.n uid artifact, traps |
@@ -22,7 +22,7 @@ compiled output matches byte-for-byte.
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
 evidence chain + define list (authoritative for the qconfig reconstruction).
 
-## Status (opie round 27f, 2026-12-13)
+## Status (opie round 27i, 2026-12-13)
 - **libqpe.so.1.5.0 rebuild: v-only 0 / l-only 3 / size-diff 55 /
   same-size 2042** (round 26e start: ~99 sz-diff → 55 now; 27c full
   rebuild corrected a stale-.o baseline 60→57). File size 1720596
@@ -30,6 +30,19 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   convergence-phase). gp: vendor constant 0x1D4730, ours 0x1D3730
   (round 26h — vendor build root /home/np1500/source discovered;
   per-rebuild/per-function ±4 rounding differences are normal).
+- **Round 27g-27i**: AppLnk cluster SURVEYED (27g) — data model
+  confirmed complete (mOrgType@48..d@84, sizeof 88); dtors +
+  isPreloaded show vendor inlines the QStringList/QValueList destroy
+  loops + QGArray dtor while we call derefAndDelete out-of-line;
+  C1/C2 asymmetry (C1(QString) −404 vs C2 +764, opposite directions)
+  => gcc C1/C2 inlining state, not source; cluster dominated by
+  template-cleanup-inlining variance (ctors may hide real diffs —
+  per-fn source comparison pending). Small-residual survey (27h) —
+  exappDir −8 = regalloc coin-flip (extra s2 save/restore); confirms
+  the ±4..−16 smalls are gcc coin-flips, not source (except vendor-
+  region customs like the ctor font). l-only 3 identified (27i) —
+  inlinepics qembed_findImage + local-static dummy + guard (resource.cpp
+  load_image); cosmetic dynsym diff, deferred to convergence phase.
 - **Round 27b-27f**: MimeType::extension CONVERGED (27b — named-local
   extensions() temp); **STALE-.o TRAP found + full rebuild (27c)** —
   library/.obj had .o older-than-source from reverted experiments, so
@@ -95,14 +108,18 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   C2(AppLnk const&) −80, operator= +360, updateCatListFromArray −284,
   dtors D1 −168/D0/D2 −172, isPreloaded −172, execute −176, pixmap −36,
   setIcon +4, setPreloaded +8, AppLnkSet dtors +8 — vendor rewrites /
-  inlining variance; D2 decode shows vendor inlines ~AppLnkPrivate
-  with a QGArray dtor + inlined QValueList destroy loop vs our 2×
-  derefAndDelete — RE-VERIFY data model first)**. DONE since 27a:
+  inlining variance; D2+isPreloaded decode (27g): vendor inlines
+  ~AppLnkPrivate with a QGArray dtor + inlined QValueList destroy loop
+  vs our out-of-line derefAndDelete; data model CONFIRMED complete;
+  C1/C2 asymmetry => inlining state; ctors may hide real diffs —
+  per-fn source comparison pending)**. DONE since 27a:
   MimeType::extension (27b), QPEApplication ctor −16×2 (27e),
   DayItemMonth family (27c rebuild — were stale artifacts). PARKED
   codegen-state: getDiskSize −40, TrieList::equal +64, drawTitle −48,
   editEvent −40, drawButton −40, Process::exec −12, Task(QMap) +12,
-  drawArea +12, getStatus −20, + the ±4..−16 smalls.
+  drawArea +12, getStatus −20, exappDir −8 (27h, extra s2 save/
+  restore), + the ±4..−16 smalls (27h survey: coin-flips, except
+  vendor-region customs).
 - **ABI/RE findings added this stretch**: member function with
   CLASS-TYPE return: a0 = hidden sret, a1 = this, a2+ = args (proven
   with abitest.cpp — decodes the 3-arg QValueList::append call in
@@ -121,7 +138,7 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   fill. Standalone .o experiment loop (30 s) + mini .so link for
   diffing uncommitted sources.
 - Git: opie-vendor@672f82aad (vendor-mods ledger; rounds through 27e),
-  np1501@9eaff38+ (notes rounds 26e-27f, reports, scripts),
+  np1501@078ce71 (notes rounds 26e-27i, reports, scripts),
   qt-2.3.10@852947c (ime45), qt-2.3.10-mt@dd5695f. Nothing pushed.
 
 ### Qt phase (done — through round mt1)
@@ -165,12 +182,13 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
 5. **opie libs + qpe** (06): fork pinned @589bf9e74 window (opie-vendor
    tree); libs all built (libqpe.so.1.5.0 + opie2 family, versions/
    NEEDED/SONAME exact); libqpe vendor RE IN PROGRESS: v-only 0 /
-   size-diff 55 / same 2042; rounds 26-27f converged eventFilter,
+   size-diff 55 / same 2042; rounds 26-27i converged eventFilter,
    Config TU, Np1000 cluster, languageList/invoke/timerEvent/raise-
    AppropriateWindow/applyStyle/systemMessage, MimeType::extension,
-   QPEApplication ctor (unifont font); next: AppLnk cluster (re-verify
-   data model first — D2 decode shows ~AppLnkPrivate inline variance),
-   then paint −1620 / region −1320 (QPEDecoration), then bin/qpe round
+   QPEApplication ctor (unifont font); AppLnk data model confirmed
+   (27g); next: AppLnk cluster per-fn source comparison (ctors may
+   hide real diffs), then paint −1620 / region −1320 (QPEDecoration),
+   then bin/qpe round
 6. libqte-mt: build+validate DONE (mt0/mt1); remaining MT-unique diffs
    (insertSubstitution +224 etc.) parked with the codegen set
 7. byte-exact libqte+mt (layout, strings, DWARF surgery, mirror paths,
