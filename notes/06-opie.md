@@ -4077,3 +4077,46 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - gp derivation CONFIRMED: gp = lui_imm+addiu_imm+funcaddr (t9 = callee
   addr at entry); per-fn bases differ so that base+funcaddr = lib gp
   (ours: paint 0x153FE4+0x7F90C = setPixmap 0x15B00C+0x788E4 = 0x1D38F0).
+
+## Round 27w: paint strip cascade RESOLVED — explicit gated calls, NOT codegen variance
+### The 27r/27o "codegen-state variance" verdict is FALSIFIED
+- The vendor's scattered 15-case np1000PaintButton cascade was blamed on
+  "vendor gcc unrolled the loop." WRONG — it's a SOURCE-FORM difference.
+- Vendor cascade decode (0x81d88-0x81e48 + cold blocks 0x82344-0x8253c):
+  k=1 `blez s1` gate + inline call (region 101); k=2 `slti v0,s1,2`/`bnez`
+  + inline call (102); k=3-15 `slti v0,s1,K`/`beqz` → scattered cold call
+  blocks (regions 103-115); gate CHAIN in the main flow with `move a0,s3`
+  between gates. 17 np1000PaintButton call sites total (15 strip + Help16
+  + Close11), 2 paintButton sites (Minimize12 + ExtraOK116).
+### gcc 4.1.2 -O2 does NOT unroll the loop (tested BOTH forms)
+- Standalone test (mipsel-linux-gcc -O2 -fPIC): a constant-trip loop
+  `for(k=1;k<=15;k++) if(k<=n) w->f(k,100+k)` compiles to a ROTATED loop
+  (runtime region `addiu a3,k,100`, slt bound, call in a cold block) —
+  NOT unrolled. Same in the real library (+12B only, 1 call site).
+- The 15 EXPLICIT `if (n>=K) w->f(K,100+K)` calls compile to EXACTLY the
+  vendor structure: `blez`(k=1) / `slti+bnez`(k=2) / `slti K`+`beqz`→block
+  (k=3-15) chain + scattered blocks. The .s `slt $r,$r,imm` assembles to
+  `slti` (0x2a......) = the vendor's exact gate encoding.
+### Source change (qpedecoration_qws.cpp paint strip)
+- Replaced the loop with 15 explicit `if (npbuttons >= K)
+  np1000PaintButton(&npp, widget, (QWSDecoration::Region)ExtraA..O, 0);`
+  (ExtraA=101..ExtraO=115; gate npbuttons>=K).
+### Result
+- paint 2236 → 2912 B (vendor 2864; now +48, was −552). Instruction count
+  728 vs vendor 716 (was 556 vs 716). **17 np1000PaintButton + 2
+  paintButton call sites = EXACT vendor match.** Gate chains/call blocks/
+  region immediates match structurally.
+- cmp unchanged 55/2042 (paint still in sz-diff, now +48).
+### Remaining paint residual (codegen-state + allocator, harder)
+- 8B FRAME delta: vendor `addiu sp,-488` vs ours `-480` → cascades through
+  EVERY sp-relative offset (~60-80 hunks: wd.flags sp+148v152, QPalette
+  temp sp+140v144, spills sp+440v432, saved-regs sp+448-487 v sp+440-479).
+- Register allocation: vendor s1(npbuttons)/s2(&npp)/s3(this)/s4(widget)/
+  s6(painter) vs ours s2/s0/s3/s5 (+painter reloaded from stack for setPen).
+- Image-pipeline region (~6 large hunks): QString/QImage temporary stack
+  offsets + the shared_null(0x1CE4B4) dead-path scheduling + gp immediates
+  (rodata +1024 v −2276 etc.) — allocator/state, possibly a subtle source
+  detail in the npbgFile/QImage construction.
+- These are the same class as the parked families (±4..−40 codegen state),
+  but the 8B frame delta amplifies the hunk count. Next: investigate the
+  frame delta + image-pipeline construction for a source-level cause.
