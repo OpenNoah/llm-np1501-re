@@ -2005,3 +2005,62 @@ epilogue, complex). Then paint −1620, AppLnkPrivate −1596, Config.
 ### Source written (opie-vendor qpedecoration_qws.cpp + qwidget.h)
 - Full eventFilter replacement per above; fwd-decl np1000_titleButtons;
   Qt side: qwidget.h qt_vendor_reserved → public bool. BUILD+VERIFY PENDING.
+
+## Round 26b: CORRECTION — the "bool bug" was a ds-CAPTURE misread; s4 = pointInQpeRegion (A)
+
+### The delay-slot capture semantics (KEY)
+`jalr t9; <ds>` — the ds executes BEFORE the callee. So in the vendor
+Press @82e38-82e58:
+```
+82e38: jalr pointInQpeRegion   ; after: v0 = A (region)
+82e3c: sw v0,56(s1) [ds of A]  ; stores PRE-A v0 = currentTime result
+                               ;   (the 82e18 `lw v0,176(sp)` dead load!)
+                               ;   → state2 = QTime.ds (artifact, never read)
+82e54: jalr contains           ; after: v0 = B
+82e58: move s4,v0 [ds of B]    ; stores PRE-B v0 = A  → s4 = A (REGION!)
+82e60: beqz v0                 ; branch on v0 = B (contains)
+```
+=> **s4 = A = pointInQpeRegion result**. The switch(833fc)/Help(82e6c)/
+Extra(82e74)/state0(82e90)/GetButtonTip(83444)/timer(834b4) ALL use A —
+the REAL region. NO bool bug — the vendor logic is CORRECT. (Round-26's
+"s4=contains-bool" was a ds-semantics misread.) contains (B) is used
+ONLY for the !contains branch.
+
+### Consequence for the source
+Press must be:
+```
+QTime t = QTime::currentTime();          // (dead-load artifact source — TBD)
+QPoint p = globalPos;
+int inRegion = pointInQpeRegion( w, p );  // A
+np1501_evState2 = inRegion;               // state2 store (ds artifact)
+if ( !w->geometry().contains( p ) ) {     // B — branch
+    whatsThisText = QString("");
+    switch ( inRegion ) { Minimize/Maximize/Close/default(NMTBI GetButtonTip(A-97)) }
+    if ( inRegion != Close ) wtTimer->start(1200,TRUE);
+    helpState=0; state0=0; state1=0;
+}
+if ( inRegion == Help ) { helpState=3; drawButton(w,Help,3); return true; }
+if ( inRegion>=ExtraA && inRegion<=ExtraO ) { state1=3; state0=inRegion;
+    drawButton(w,inRegion,3); return true; }
+```
+Release/Move NMTBI unaffected (direct state0/state1 loads, no ds-capture
+ambiguity): Release `state0 && (state1&Clicked)` → drawTitle +
+nm->ButtonClicked(state0-97) + clear; Move separate `if(state0)` block
+(state1 = (inRegion==state0)?3:0, drawButton on change). Both verified
+against vendor — correct as written.
+
+### The dead load `lw v0,176(sp)` @82e18 (UNRESOLVED)
+Vendor loads the currentTime sret buffer into v0 right before A; that
+value is what A's ds-store deposits into state2. Our build (named
+`QTime t =` or bare) does NOT emit this load. Source form TBD — it may
+be `QTime t = QTime::currentTime();` in a context gcc keeps the load,
+or an unrelated construct. One-instruction noise for now.
+
+### Switch-folding experiments (gcc 4.1.2, verified)
+- `int x = contains(p); if(!x) switch(x)` (SAME var branch+switch) →
+  gcc FOLDS the switch (x==0 known) — WRONG vs vendor.
+- TWO contains calls (`int x=contains; if(!contains) switch(x)`) →
+  gcc keeps the switch (branch value ≠ switch value in IR) — but 2 calls.
+- Vendor = ONE contains call + switch kept ⇒ vendor's switch variable
+  (A) ≠ branch value (B) — consistent with switch-on-pointInQpeRegion
+  (the corrected source above). Building to verify.
