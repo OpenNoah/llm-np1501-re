@@ -3479,3 +3479,26 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - QPEDecoration::paint −1620 (570-insn vendor rewrite: np1000
   title_bar_bg/logo image + NMTBI strip in paint — full decode session).
 - QPEDecoration::region −1320 (parked codegen).
+
+## Round 27i: l-only 3 identified — inlinepics emission artifact
+- The 3 local-only symbols: qembed_findImage(const char*) + its
+  function-local `dummy` QImage static + the static's guard variable,
+  all mangled `_GLOBAL__N_resource.cpp_00000000_3C4FB5D516...` (gcc's
+  internal-linkage/CU-scoped mangling for the inline fn emitted to house
+  its local static).
+- Source: resource.cpp:211 `static QImage load_image()` calls
+  `qembed_findImage(name.latin1())` under `#ifndef LIBQPE_NO_INLINE_IMAGES`
+  (inlinepics_p.h:3034, an inline fn with a function-local static).
+- Our build emits qembed_findImage as a standalone exported symbol
+  (the local static forces emission); the vendor libqpe does NOT export
+  these 3. Likely: vendor inlines it into load_image (single caller) OR
+  vendor defines LIBQPE_NO_INLINE_IMAGES OR a visibility/emission diff.
+  load_image is static (not in cmp) so no matched function is affected.
+- MINOR/cosmetic (dynsym-table-only). Not pursued further now; revisit
+  in the byte-exact convergence phase (symbol-table surgery).
+### Session checkpoint (27b-27i)
+- cmp: **v-only 0 / l-only 3 / sz-diff 55 / same 2042**. All committed
+  (np1501@ecaa88f+, opie-vendor@672f82aad). Nothing pushed.
+- Remaining MAJOR efforts (each a focused multi-hour session): AppLnk
+  cluster per-fn source comparison; QPEDecoration::paint −1620 (570-insn
+  np1000 vendor rewrite); region −1320 (parked codegen).
