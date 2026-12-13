@@ -3380,3 +3380,26 @@ drawButton −40, Np1000_getDiskSize −40, pixmap −36, getStatus −20, QPEAp
 −1620, region −1320, AppLnk cluster (C2(QString) +764, C1(QString)
 −404, C1(AppLnk const&) +540, operator= +360, updateCatListFromArray
 −284, dtors −168..−172, isPreloaded −172, execute −176, C2 copy −92).
+
+## Round 27f: pixmap + TrieList::equal PARKED (codegen-state)
+- AppLnk::pixmap(int,int) −36 (vendor 0x524 vs ours 0x500): the inlined
+  QPixmap/QImage cleanup variance — mPixmaps[pos] assignment triggers
+  QPixmap::operator= + detach/cleanup, QImage dtors, smoothScale +
+  convertFromImage + QString("UnknownDocument") chains; vendor vs we
+  arrange the cleanup blocks differently (reg swaps s3/s4, s7/s8 +
+  block placement). Source (applnk.cpp:474) structurally exact. Part of
+  the AppLnk cluster backlog (re-verify before deep RE).
+- TrieList::equal +64 (vendor 0x104c vs ours 0x108c, ours LARGER): the
+  inlined sort()/compare machinery — dominant diff is one large
+  block-placement variance (V[980-1032] 52-insn inlined swap/compare
+  sequence) + pervasive reg swaps (s3/s4, s7/s8, a0/a1). Source
+  (qdawg.cpp:193, simple count/sort/compare loop) structurally exact.
+- cmp unchanged: sz-diff 55, same 2042.
+### Remaining NON-parked work
+- AppLnk cluster (~13 fn: C2(QString) +764, C1(QString) −404,
+  C1(AppLnk const&) +540, operator= +360, updateCatListFromArray −284,
+  dtors −168..−172 ×3, isPreloaded −172, execute −176, C2 copy −92,
+  pixmap −36, setIcon +4, setPreloaded +8) — vendor rewrites, mostly
+  inlining variance per earlier rounds; RE-VERIFY each first.
+- QPEDecoration::paint −1620, region −1320 (two biggest single fns).
+- Everything else currently PARKED as codegen-state (see 27a-27f).
