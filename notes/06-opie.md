@@ -1837,3 +1837,56 @@ libqpe sz-diff 96 / same 2001. This session closed: qwsEventFilter
 QPEManager dtor (−80→0), ctor (−64→−8). Remaining cluster: eventFilter
 −1444 (map done, source pending), ctor −8 (member-layout blocked),
 drawTitle −48, paint −1620, AppLnkPrivate −1596, Config cluster.
+
+## Round 25: eventFilter (−1452) FULL BLOCK MAP (source pending)
+
+Vendor eventFilter @0x82cc0 (745 insns) = vanilla Press/Release/Move +
+np1501 NMTBI hardware-strip feature. Complete block map:
+
+**Dispatch**: switch(e->type()@[e+4])<8 jump table @0x180648: 2=Press
+(82dfc), 3=Release(82ecc), 5=Move(82d38), else default(82dbc).
+
+**Press (82dfc)**: QTime::currentTime() DEAD (v0 discarded — pressTime
+removed); p=globalPos; pointInQpeRegion→**[this+56]=inRegion**;
+w->geometry().contains(p) (a0=s2+76); s4=pointInQpeRegion result
+(DelaySlotCapture at the contains-jalr). !contains→83388. contains:
+s4==16(Help)→834e4; s4∈[101,115](ExtraA..ExtraO): **[this+52]=3,
+[this+48]=s4**, drawButton@0x7c848(this,w,s4,3), return 1.
+
+**Move (82d38)**: helpState&2(Clicked) gate →83328; else +48/+52
+redraw-state machine (compare current region vs +48, set +52, draw
+0x7c848 on change).
+
+**Release (82ecc)**: wtTimer->stop; helpState!=0→8328c; else +48&&+52
+→ drawTitle@0x7cfac(this) + 0x80000-fn(w) + vtable[4](result,+48);
+then pointInQpeRegion region checks (12=Minimize→83038, 116=ExtraOK
+→...). NMTBI button-release dispatch.
+
+**whats-this-like block (83388, Press !contains target)**: QString
+("SEP"@0x183104)→s6; switch(s4=inRegion): 11(Close)→8360c,
+12(Minimize)→8350c, 13(Maximize)→8359c(isMaximized gate) — the
+vanilla whats-this text switch (tr×6 live in 8350c/8359c/8360c).
+
+**inherits gate (83800)**: if(!w->inherits("QDialog"@0x1800C0) ||
+w->inherits("QMessageBox"@0x1800C8) || w->inherits("QWizard"@0x1800D4))
+→8362c. (dialog-like-but-not-msgbox/wizard guard.)
+
+**QSignal needsOk hack (82fcc-8301c)**: QSignal s; s.connect(obj,
+"..."@+468); s.activate(); ~QSignal — the accept()/needsOk pattern
+(cf. QPEDecoration::minimize F33). **findRev/mid (83064-83090)**:
+QString::findRev(QChar,int=-1,bool=1) + mid(uint,int=-1) substring
+extract (desktop-file/comment parse?). **QCop send (831c0-83200)**:
+QCString(0x1801CC) + QCopEnvelope ctor@0x87fe0/dtor@0x89560.
+
+**NOT yet decoded**: Help block (834e4), default (82dbc), case bodies
+(8350c/8359c/8360c tr texts), tails (8362c/8328c/83328/83038), the
+0x80000-anchor local fns, exact source structure. FULL DECODE + SOURCE
+= next session (big — NMTBI feature is substantial).
+
+### Session tally (rounds 17-25)
+libqpe sz-diff 100→94, same 1997→2003. CLOSED: qwsEventFilter
+(−8804→+4 functional), StorageInfo::update (+3064→0), findPixmap
+(−2280→0), pointInQpeRegion (−332→0), whatsThisTimeout (+392→0),
+QPEManager dtor (−80→0), QPEManager ctor C1/C2 (−64→0). Remaining
+QPEManager: eventFilter −1452 (mapped), drawTitle −48 (null-check +
+epilogue, complex). Then paint −1620, AppLnkPrivate −1596, Config.
