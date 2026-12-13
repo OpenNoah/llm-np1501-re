@@ -22,7 +22,31 @@ compiled output matches byte-for-byte.
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
 evidence chain + define list (authoritative for the qconfig reconstruction).
 
-## Status (opie round 27w, 2026-12-13)
+## Status (opie round 27x, 2026-12-13)
+- **Round 27x — bin/qpe baseline BUILDS, but the pin is the WRONG base
+  (feasibility verdict).** The 27t/27u "snapshot inconsistent, can't build"
+  blocker is RESOLVED: the pin's core/launcher is bit-rotted (several .h
+  older than their .cpp from different code versions). Repairs (baseline,
+  NOT vendor-faithful): transferserver.h ← 8a4e2a265 (the upstream fix; its
+  .cpp is whitespace-identical to the pin's), runningappbar.h reconstructed
+  to match the pin's .cpp (1.1.1.x lineage: appList/selectedAppIndex, drop
+  AppMonitor+undefined slots), inputmethods.cpp ← 8f3ab70b6 (g++4.1 fix),
+  server.pro +`-lfreetype` (vendor links freetype directly; copied vendor's
+  libfreetype.so.6.3.8 into qt-2.3.10/lib). qmake GOTCHA: system qmake is
+  Qt6 (corrupts Makefile) — use opie-vendor/qmake/qmake + QMAKESPEC=<abs>/
+  mkspecs/qws/linux-mips-g++ + PLATFORM=x86-linux (baked into .moc/.obj
+  rules) + pre-created .obj/.moc dirs. **bin/qpe builds** (962564 B
+  stripped). BUT the vendor qpe is a DIFFERENT launcher: NEEDED drops
+  opieui2/opiesecurity2/libcrypt + adds nm*/pthread/dl; vendor-only 97 T
+  syms (ChargeWidget/BatteryMeter/BatteryStatus np1000 battery UI,
+  NMQShutDown/NMQPowerOff nm* power, Launcher mods — all absent from-tree),
+  ours-only 478 (FTP server, opieui2/sec2 code); +322 KB; vendor RunningAppBar
+  has vendor-only taskChanged + QObject* ctor; vendor EXCLUDES the FTP server
+  entirely + has 0 SyncAuthentication. **Verdict: bin/qpe byte-exact = RE
+  the ENTIRE vendor core/launcher from the stripped binary (no source
+  baseline) — a MAJOR multi-session front, ≥ libqpe's effort. libqpe (the
+  stated goal) remains COMPLETE.** A working baseline exists if ever
+  pursued. (06 round 27x.)
 - **libqpe.so.1.5.0 rebuild: v-only 0 / l-only 3 / size-diff 55 /
   same-size 2042** (round 26e start: ~99 sz-diff → 55 now; 27c full
   rebuild corrected a stale-.o baseline 60→57). File size 1720596
@@ -266,9 +290,15 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
    offsets (allocator state, no source lever). region −1320 + all ~40
    other size-diffs 27n-swept to codegen/inlining variance (0 real
    diffs). **libqpe effectively converged** (55 sz-diff all codegen-
-   state; no source-fixable diffs remain). NEXT = bin/qpe round (major,
-   blocked: core/launcher snapshot inconsistent + vendor-only nm* deps
-   + np1000 launcher mods absent from-tree — see 06 rounds 27s-27u).
+   state; no source-fixable diffs remain). **bin/qpe (27x)**: baseline
+   now BUILDS (pin core/launcher bit-rot repaired — transferserver.h
+   ←8a4e2a265, runningappbar.h reconstructed, inputmethods ←8f3ab70b6,
+   server.pro +freetype), BUT the pin is the WRONG base: vendor qpe is a
+   different launcher (drops FTP+opieui2/opiesecurity2, adds nm*/np1000
+   battery+power UI; vendor-only 97 vs ours-only 478 T syms; +322 KB).
+   bin/qpe byte-exact = RE the entire vendor core/launcher from the
+   stripped binary (no source baseline) — MAJOR multi-session front,
+   ≥ libqpe's effort. A working baseline exists if pursued (06 27x).
 6. libqte-mt: build+validate DONE (mt0/mt1); remaining MT-unique diffs
    (insertSubstitution +224 etc.) parked with the codegen set
 7. byte-exact libqte+mt (layout, strings, DWARF surgery, mirror paths,

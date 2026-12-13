@@ -4166,3 +4166,114 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   same parked class). **libqpe effectively DONE** (55 sz-diff all codegen-
   state; 27n-verified no real diffs). NEXT frontier = **bin/qpe** (major,
   blocked: core/launcher snapshot repair + vendor-only nm* deps — 27s-27u).
+
+## Round 27x: bin/qpe baseline BUILDS — but the pin is the WRONG base (feasibility verdict)
+### The 27t/27u "snapshot inconsistent" blocker RESOLVED — baseline builds
+- The pin's core/launcher is internally INCONSISTENT (bit-rot): several .h
+  files are OLDER than their .cpp (different code versions), so the tree
+  cannot compile/link as-is. Repairs (all to make the IN-TREE launcher
+  buildable — a baseline, NOT vendor-faithful):
+  * **transferserver.h** (pin blob = e41c71180, 2002-12) is stale vs
+    transferserver.cpp (pin blob a25963f86 = bcdfc79b44, 2004-04). The .h
+    lacks authorizeConnections/closed(ServerPI*) slot/connections member/
+    verifyAuthorised/storFileSize/recvFileSize/writeTargzBlock() 0-arg/
+    retrieveFile 2-arg+4-arg overloads/connectionClosed(ServerPI*) signal,
+    AND declares 3 never-defined slots (gzipTarBlock/tarExtractBlock/
+    gunzipDone → moc link errors). FIX: adopted **8a4e2a265** (2007
+    "sane indenting") transferserver.h — the upstream fix that adds EXACTLY
+    those decls; 8a4e2a265's .cpp is whitespace-only-identical to the pin's
+    (diff -w), so its .h is the historically-correct counterpart. (The
+    worktree .h/.cpp are byte-identical to the PIN's — the inconsistency is
+    upstream's, at the pin.)
+  * **runningappbar.h** (pin = e41c71180, 2002-12, m_AppList/
+    m_SelectedAppIndex/m_AppLnkSet + newQcopChannel/removedQcopChannel slots
+    + AppMonitor class) is a DIFFERENT code lineage than runningappbar.cpp
+    (pin a25963f86, 2004-04: uses appList/selectedAppIndex/spacing — no
+    m_ prefix, NO appLnkSet member (uses ServerInterface::appLnks()),
+    defines applicationLaunched/Terminated, does NOT define
+    newQcopChannel/removedQcopChannel/AppMonitor). The .cpp matches the
+    1.1.1.x branch lineage (cf. ca1306207 1.1.1.1 .h: appList/appLnkSet).
+    No single upstream .h matches the pin .cpp (even bcdfc79b44's own .h is
+    m_-prefix). FIX: reconstructed runningappbar.h mechanically to match
+    the .cpp (the .cpp fully determines the interface): members
+    appList/selectedAppIndex/spacing; applicationLaunched/Terminated added;
+    DROPPED AppMonitor + newQcopChannel/removedQcopChannel (undefined in
+    .cpp → would be moc link errors; AppMonitor referenced nowhere else).
+  * **inputmethods.cpp:83** `IMToolButton::IMToolButton(...)` extra
+    qualification — rejected by gcc 4.1.x. FIX: applied upstream
+    **8f3ab70b6** ("g++ 4.1.1 fix", 2006-05, post-pin): dropped the
+    `IMToolButton::` qualifier (semantically identical ctor).
+- **Link (freetype)**: libqte.so leaves FT_* undefined (NEITHER our nor the
+  vendor's libqte has freetype in NEEDED); the vendor's qpe links
+  libfreetype.so.6 DIRECTLY (it's in qpe's NEEDED). FIX: copied the vendor's
+  libfreetype.so.6.3.8 + symlinks (.so/.so.6/.so.6.3) into qt-2.3.10/lib
+  (mirroring the vendor's Qt-lib layout) + added `-lfreetype` to server.pro
+  LIBS. (qt-2.3.10/lib freetype is gitignored — no repo pollution.)
+- **qmake regen GOTCHAs** (the system `qmake` is Qt 6.12.1 — it CORRUPTS the
+  Makefile with Qt6 INCPATH/moc): the correct qmake is **opie-vendor/qmake/
+  qmake** (1.07a), invoked as the build system does (Vars.make):
+  `QMAKESPEC=$OPIEDIR/mkspecs/qws/linux-mips-g++` (ABSOLUTE path),
+  `QMAKESPECSDIR=$OPIEDIR/mkspecs`, **`PLATFORM=x86-linux`** (qmake BAKES it
+  into the .moc/.obj rule output paths — without it the .moc rules emit
+  `.moc/x.moc` while deps want `.moc/x86-linux/x.moc` → "No rule to make
+  target"). `.obj/x86-linux` + `.moc/x86-linux` must PRE-EXIST (the Makefile
+  only mkdirs bin/ + dist; compile rules assume the dirs). After cleaning
+  stale Qt6 .moc artifacts + regenerating with the right env → **bin/qpe
+  BUILDS** (1113761 B unstripped; 962564 B stripped; MIPS exe).
+### BUT the baseline is the WRONG base — the vendor qpe is a different launcher
+- **NEEDED differs**: ours = libqpe/opiecore2/**opieui2/opiesecurity2**/
+  freetype/qte/stdc++/m/gcc_s/c/**libcrypt**; vendor = libqpe/opiecore2/
+  **libnmturnon/libpthread/libnmdesktopbase/libnm/librecorder**/freetype/
+  **libmadplayer**/qte/stdc++/m/gcc_s/c/**libdl**. The vendor DROPS
+  opieui2/opiesecurity2/libcrypt and ADDS the nm* libs + pthread + dl.
+- **Symbol gap (nm -D T)**: ours 846 vs vendor 465. **vendor-only 97**:
+  Launcher(20), **ChargeWidget(8), BatteryStatus(7), BatteryMeter(6)**
+  (np1000 battery/charge UI), ServerApplication(5), **NMQShutDown(5),
+  NMQPowerOff(5)** (+D/C destructors — nm* power integration), AppLauncher
+  (3) — ALL absent from-tree. **ours-only 478**: FTP server
+  (TransferServer/ServerPI/ServerDTP/SyncAuthentication), opieui2/
+  opieSecurity2 code, calibrate/mediummount, etc.
+- **Size**: ours stripped 962564 vs vendor 640532 (**+322 KB**).
+- **Vendor RunningAppBar** diverges: `taskChanged(const AppLnk&,int)` slot
+  (**in NO upstream commit** — vendor-only) + `procTaskChanged`, **QObject*
+  ctor** (tree/pin: QWidget*), no newQcopChannel/removedQcopChannel;
+  applicationLaunched/Terminated are PLAIN methods (no `applicationLaunched
+  (QString)` moc-sig string in the vendor binary — only Server's
+  `(int,const QString&)` signals).
+- **Vendor qcopbridge** diverges: **0 SyncAuthentication symbols** (tree
+  defines them in transferserver.cpp), NO `challenge=`/`serverid`/
+  `auth_peer`/`Passwords` strings (the `220 Qtopia ` intro banner survives)
+  → the vendor's qcopbridge auth flow is different (SyncAuthentication is
+  gone entirely with the FTP server).
+- **Vendor EXCLUDES the FTP server entirely**: 0 hits for "FTP Server"/
+  "USER and PASS"/"Passive Mode"/"IntelliSync"/"Sync Connection"/"targzip"/
+  "targunzip"; no TransferServer/ServerPI/ServerDTP/SyncAuthentication
+  symbols. (So the stale transferserver.h was never a problem for the
+  vendor — they didn't compile that TU.)
+### Feasibility verdict (bin/qpe)
+- The pin's core/launcher is NOT the vendor's base — it's a different (and
+  internally inconsistent) upstream snapshot. The vendor's launcher = a
+  DIFFERENT base + extensive mods: FTP server removed, opieui2/opiesecurity2
+  dropped, nm* libs added, np1000 battery/charge UI (ChargeWidget/
+  BatteryMeter/BatteryStatus) + nm* power integration (NMQShutDown/
+  NMQPowerOff) added, Launcher mods, qcopbridge auth reworked, RunningAppBar
+  taskChanged/ctor changed.
+- Reproducing bin/qpe byte-exact = RE the ENTIRE vendor core/launcher from
+  the stripped binary: remove ~478-symbols-worth of code + RE ~97
+  vendor-only symbols (all absent from-tree) + reconstruct nm* headers from
+  import signatures + link the vendor nm* binaries. A MAJOR multi-session
+  project (≥ libqpe's ~27 rounds), with NO source baseline (the in-tree
+  launcher is the wrong base) — materially harder than libqpe.
+- The nm* libs (libnmturnon/libnmdesktopbase/libnm/librecorder/libmadplayer)
+  are vendor-only binaries (no source/headers anywhere) — linkable (present
+  in rootfs) but not rebuildable; qpe's nm* integration calls must be RE'd
+  from the binary.
+- **libqpe (the stated goal) remains COMPLETE** (converged 27w). bin/qpe is
+  a separate, much larger front. A WORKING BASELINE now exists (bin/qpe
+  builds) IF bin/qpe RE is ever pursued — but matching the vendor requires
+  reconstructing the vendor's launcher from scratch.
+### Committed
+- opie-vendor: core/launcher baseline repairs (transferserver.h ← 8a4e265,
+  runningappbar.h reconstructed, inputmethods.cpp ← 8f3ab70b6, server.pro
+  -lfreetype). These are BASELINE REPAIRS (buildable in-tree launcher), NOT
+  vendor-faithful source. bin/qpe itself is an untracked build artifact.
