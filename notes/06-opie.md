@@ -2143,3 +2143,43 @@ qt_vendor_reserved int→public bool: our ctor NOW emits `sb zero,48`
 (matches vendor op). Ctor 312/312 insns, size-exact 0x4e0. RESIDUAL:
 store POSITION — vendor idx 44 (in the ds of the f(this+100) call),
 ours idx 105 (in the member-init group 60/48/52/56). Scheduling only.
+
+## Round 26e: TRUE byte-level convergence measurement (libqpe)
+
+The cmp script's "same 2003" is SIZE-only. A byte-level measurement of all
+common T/W/R/V symbols (2012) against the vendor lib:
+
+- **byte-identical: 294**
+- same-size: 1908 → of these, **SEMANTIC-identical 1791** (structure matches
+  after normalizing layout-dependent operands: gp anchor lui/addiu, GOT slot
+  offsets, sp offsets, branch targets, addiu string/rodata immediates),
+  **still-different 117** (same size, instruction-level diffs).
+- **size-diff: 94** (the cmp's sz-diff bucket).
+
+So ~89.5% (1791/2002) are semantically converged. Remaining work for
+byte-exact: the 117 same-size-different + 94 size-diff, THEN global layout
+convergence (function addresses + .got layout) so the normalized operands
+(gp anchors, GOT slots, string offsets, branch targets) also align. .got
+size currently differs by ONE slot (vendor 0x2f34=3021 vs ours 0x2f30=3020)
+— a convergence item.
+
+Byte-identity is CUMULATIVE: a function's gp anchor + GOT/string/branch
+operands depend on its address + the .got layout, which depend on all
+preceding functions' sizes. So fixing every size-diff is prerequisite; the
+294 byte-identical are those in already-aligned regions.
+
+Normalization gotcha: objdump prints `lui gp,0xNN` (0x-prefixed) and
+`addiu gp,gp,-NNNN` — both must be stripped for the gp-anchor (they differ
+per function address). Stripping them moved 56 functions from
+still-different→identical (closePixmap et al. were false positives).
+
+eventFilter itself: −8 bytes, semantically converged; residual = frame size
+(216 vs 224 — Move-case `p` gets its own sp+96 slot instead of sharing
+sp+88), ONE extra helpState=0 (Close-case dtor-tail duplication), block
+order — all gcc artifacts, parked.
+
+still-different (117) smallest: registerMimeErrorHandler, AppLnk::set*IconSize,
+LightStyle::unPolish, mime_error_, Network::networkOnline, QPEApplication::
+stylusOperation/inputMethod*, NMTitleButtonsInterface ctor, PowerStatusManager,
+NMQDialog::exec, AppLnk::pixmap/bigPixmap, MimeType::*, lookupProp*, ...
+(full list /tmp/opencode/semdiff.txt)
