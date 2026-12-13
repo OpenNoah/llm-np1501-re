@@ -3033,3 +3033,79 @@ tryQuit +28, AppLnk cluster (inlining variance), paint/region.
 +60, parked 26v), then paint −1620 / region −1320, AppLnk cluster,
 tryQuit +28, Np1000_getDiskSize −40, editEvent −40, drawTitle −48,
 drawButton −40, hasSd −28, getStatus −20, ~50 small.
+
+## Round 26x (PARTIAL): Np1000_mmc_fat_check decode + Np1000_getSdSize(d&) CONVERGED
+### The big decode: mmc_fat_check is a QString-RETURNING static member
+- _ZN6Global20Np1000_mmc_fat_checkEv mangles naturally for
+  `QString Global::Np1000_mmc_fat_check()` (Itanium ABI does not mangle
+  the return type) — the old "toolchain/header mismatch" note was wrong.
+  Declared in global.h; asm-label hack removed. bin/qpe imports it (UND)
+  and calls it directly.
+- Vendor callee C1-constructs the result QString AT the caller's sret
+  (a0, saved to s5 @3d2d8) at 6 sites and returns v0=s5. The vendor
+  source OMITS the final return (falls off the end of the non-void
+  function): on the pX<0 and pX==1&&p5==0 paths the sret object is
+  returned UNCONSTRUCTED; the caller reads stack garbage. gcc warns
+  "control reaches end of non-void function" (global.cpp:687).
+- Selection tail (vendor 3d40c-3d670): if/else-if chain on p1..p4 (!=0):
+  pX>=2 → C1 "/dev/mmcblk0pX"; pX==1 && p5!=0 → C1 "/dev/mmcblk0p5";
+  else fall-off-end. All-zero → C1 "/dev/mmcblk0". The pX==1 gate is
+  REAL: vendor onecheck @3d4f8 does `bne v1(pX),v0(1)` → unconstructed
+  return (shared block for all pX; p2/p3/p4 via 3d4f4 `li v0,1`).
+  String literals verified: 0x15D224 p1, 0x15D234 p5, 0x15D244 p2,
+  0x15D254 p3, 0x15D264 p4, 0x15D274 mmcblk0.
+- getSdSize(d&) fix (CONVERGED, 0x1d8 exact, 0 real hunks):
+  `QString disk = Np1000_mmc_fat_check();` — NRV direct-constructs into
+  disk (sret), NO default construction/shared_null init (vendor has
+  none). The isNull()/isEmpty() inline is identical in both.
+### Parse loop decode (vendor 3d340-3d3f4)
+- major/minor/blocks ALL initialized 0 (3 stores @3d304/3d314/3d318).
+- mmcblk0 second-fgets path does n++ (NOT n--): DS @3d3f0 s0++ then
+  jump to shared check @3d364; check computes (s0-1) = n0+1. Our old
+  n-- checked n0-1 — WRONG by 2. Loop = while (fgets(...)) { n++;
+  check_line: ... }.
+### REMAINING GAP (PARKED): 0x440 vs 0x3e0 (+24 insns) — gcc artifacts
+Source is now semantically exact; the delta is allocation/scheduling:
+1. tree-ch ("loop header copying", -O2 on, -Os off) DUPLICATES the
+   check block for the goto edge (ours: 2× slti-8; vendor: 1 shared).
+   -fno-tree-ch → shared check, 0x420, but layout still off (check
+   placed away from n++, `b 144` with li s5,4 in DS).
+2. Our gcc hoists {4, 15, strbase, &blocks, &major, &minor} into
+   callee-saved/slots BEFORE the loop → all 9 cs-regs consumed →
+   sret SPILLED (sw a0,440(sp) + 6 lw reloads at C1 sites) + s8 used.
+   Vendor: constants point-of-use (li v1,4 @3d3a0; slti v0,s0,15
+   @3d370; addiu a2,sp,32 @3d394), sret in s5, anchor in s6, &parts
+   in s7 (hoisted pre-loop @3d334/3d33c, used by mmcblk0 store,
+   cold-path p1..p5 stores, selection).
+3. Vendor DS-fill artifact not reproduced: `bnez v0,3d364 [ds: s0++];
+   s0--` (break path compensates). Ours: n++ before the call.
+4. Our cold path reloads the anchor per store (+2×5 insns); vendor
+   uses hoisted s7. beq s0,s7 (hoisted 15) vs vendor slti+beqz.
+### Variants tried (harness /tmp/opencode/mmc-test.cpp, 30s loop)
+- for(;;) vs while form: while smaller (0x440 vs 0x450) — KEPT while.
+- inverted fgets#2 (`if (!fgets#2) break; n++; goto`): identical 0x440.
+- explicit `n--` before break: DCE'd, identical.
+- -fno-tree-ch: 0x420 (shared check) — not committed (flag change
+  would be library-wide; other functions match with ch ON).
+- -Os: 0x3a8, shared check, no hoists, NO s8/spill — but layout
+  wrong (selection before loop, loop at end via `b ac8`).
+- -O1 0x5a4 / -O3 0x440 dup / -fno-reorder-blocks 0x44c /
+  -fno-crossjumping 0x4e8 / -fno-gcse 0x448 / -fno-gcse-after-reload
+  0x440 / -fno-sched2-use-superblocks 0x440 / -fno-peephole2 0x440 /
+  -fno-schedule-insns2 0x478 / -fno-tree-loop-im 0x440 /
+  -fno-if-conversion 0x440 / -fno-tree-pre 0x440 — none produce the
+  vendor's combination (shared check + point-of-use constants + sret
+  in cs-reg + hoisted anchor).
+- n-- vs n++ verified at TREE level via -fdump-tree-all: duplication
+  happens at t45.ch (loop header copying) — check_line block has a
+  2-predecessor PHI (outer n++ / mmc n++); ch copies it per-pred.
+  Vendor's gcc somehow did not copy — unexplained residual.
+### Result
+- cmp sz-diff 68→66, same 2029→2031 (getSdSize(d&) EXACT; the
+  QString&-overload pair moved with it). mmc_fat_check +96 parked.
+- Semantic diff mmc (248 v / 272 l): 39/54 real hunks, all in the
+  artifact classes above.
+### NEXT: paint −1620 / region −1320 (QPEDecoration np1000 rendering),
+AppLnk cluster re-verify, Np1000_getDiskSize −40, getUsrDiskSize(QString)
+−12, getSdSize(QString) −12, TrieList::equal +64, tryQuit +28,
+editEvent −40, drawTitle −48, drawButton −40, hasSd −28, getStatus −20.
