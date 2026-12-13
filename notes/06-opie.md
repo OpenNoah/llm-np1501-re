@@ -2376,3 +2376,51 @@ hunk.
 3 regs vs vendor's 1 (RA noise); vendor tail-duplicates avg3 block for
 f==NULL+ac!=Online path. Moving sum3 computation later made it +28 worse
 (tried, reverted).
+
+## Round 26i: hasSd DECODED+IMPLEMENTED (−1788 → −28)
+
+### Vendor StorageInfo::hasSd (@0xe93d4, 0x73c) full decode
+Replaces deviceTab("/dev/mmcd"):
+1. `QString x;` (shared_null ref dance at entry; makeSharedNull lazy path).
+2. memset line[250]@sp+184, name[100]@sp+84; major/minor/blocks@sp+72/76/80=0.
+3. fopen("/proc/jz/udc"…no — "/proc/partitions","r") [base 0x160000 string pool!].
+4. Parse loop: `count++; if ((unsigned)(count-1) < 8) continue; if (count >= 15) break;`
+   — lines 1-8 SKIPPED, 9-14 parsed, 15 ends. sscanf(line,
+   " %d %d %d %[^\n ]", &major,&minor,&blocks,name) must return 4.
+   strcmp(name,"mmcblk0")→sd[0]; strncmp(name,"mmcblk0",7) gate; then
+   strcmp p1..p5 → sd[1..5] (#blocks). sd = static int[6] in .bss
+   (vendor @base-1552, adjacent to power.o's strikes @base-1560).
+   After mmcblk0 match gcc pulls the next fgets forward (equivalent to continue).
+5. Cascade: first pN(N=1..4) with #blocks>=2 → x=QString("/dev/mmcblk0pN");
+   pN==1 → if(sd[5]) x=QString("/dev/mmcblk0p5") else return 0;
+   all p1..p4==0 → x=QString("/dev/mmcblk0") (raw device!).
+   **p5 is never selected via >=2 — only via the pN==1 deferral.**
+6. Return: `x.unicode() && x.length() > 0` — NOT !x.isEmpty()! The
+   unicode-gate explains the vendor's d==0 → len-read-from-[12] garbage
+   path (unicode() = d ? d->unicode : &QChar::null short-circuit).
+   QString(const char*) stores UNICODE (internalAsciiToUnicode) →
+   unicode!=0 → returns (len>0)=1. hasSd is TRUE for every case except
+   "1-block partition and no p5".
+7. Per-branch QString temporaries at sp+32..64 (9 slots), x@sp+68,
+   frame 480. Qt2: QStringData{ref@0,unicode@4,ascii@8,len@12,...};
+   isNull()=unicode()==0; length()=d->len; Q2HELPER is a no-op.
+
+### Codegen-matching details
+- `count` checks: vendor = addiu+sltiu (unsigned (count-1)<8) + slti
+  (signed count>=15) — MIXED signedness! Source: `if ((unsigned)(count-1)
+  < 8) continue; if (count >= 15) break;` with int count. Plain
+  `count-1<8` FOLDS to slti 9 (wrong); `unsigned count` makes the
+  second check sltiu (wrong). The explicit cast reproduces both.
+- Residual −28 (parked): cascade block layout (vendor inlines the
+  p2/p3/p4 check chain into fall-through; ours groups blocks), vendor
+  keeps `blocks` in s4 across the strcmp chain (we reload [sp+80] ×2),
+  one delay-slot slti. Scheduler noise.
+- .got slot 0 = trampoline (stubs `lw t9,-32752(gp)` → slot 0 in BOTH
+  libs); slot -25212(gp) vendor = &QString::shared_null (libqte global,
+  `Q_EXPORT QStringData *QString::shared_null = 0;` lazily created).
+
+### Status
+cmp: sz-diff 93, same 2004 (hasSd still sz-diff −28). NEXT candidates:
+AppLnkPrivate ctor −1596 (our pimpl may be missing vendor members!),
+Config setGroup +1120 (call-profile: ours new×17/QString()×14 vs vendor
+new×6/QString()×5 — investigate), AppLnk cluster, paint −1620, region −1320.
