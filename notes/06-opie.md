@@ -2424,3 +2424,50 @@ cmp: sz-diff 93, same 2004 (hasSd still sz-diff −28). NEXT candidates:
 AppLnkPrivate ctor −1596 (our pimpl may be missing vendor members!),
 Config setGroup +1120 (call-profile: ours new×17/QString()×14 vs vendor
 new×6/QString()×5 — investigate), AppLnk cluster, paint −1620, region −1320.
+
+## Round 26j: AppLnkPrivate ctor FIXED (−1596 → 0, size+semantic exact)
+
+### The fix
+Vendor AppLnkPrivate::AppLnkPrivate() (@0xc45d8, 0x11fc) pre-creates
+THREE pixmap cache slots, not two: keys 0, 1, AND 2 stored at node+32
+(key 0 via `sw zero,32` @c539c, key 1 @c5298, key 2 @c5488). Added
+`mPixmaps.insert(2, pix);` to the ctor (slot 2 = originalPixmap()
+cache — matches the existing applnk.h comment). Result: 0x11fc =
+size-exact, 3-hunk semantic match (gp anchor + 2 .got slot offsets only).
+
+### Key structure facts decoded
+- QMapNode<int,QPixmap> = 36 bytes: QMapNodeBase{left@0,right@4,parent@8,
+  color@12} + data@16 (QPixmap=16 bytes! QPixmap : QPaintDevice, Qt →
+  vptr+ref+data) + key@32. new(36)=node, new(12)=array_data-ish.
+- QGArray has virtual dtor/detach → vtable for QArray<int> exists;
+  AppLnkPrivate mCat@4 stores vptr (vtable QArray<int>+8).
+- AppLnkPrivate layout: mCatList@0 (12-byte array_data{ref,data,len}),
+  mCat@4 (QGArray{vptr,d@8}), mPixmaps@12 (QMapPrivate-ish 36-byte obj).
+
+### gp RE-DERIVATION (builds shift everything!)
+After hasSd growth + ctor growth: gp = **0x1D3260** now (was 0x1D2990
+pre-hasSd, 0x1D2720 pre-power). .got follows (.got = gp−0x7FF0).
+ALWAYS re-derive gp from a function prologue after every relink:
+gp = lui_imm + addiu_imm + funcaddr.
+
+### AppLnk cluster residuals (parked for dedicated RE)
+- C2(QString) +616: OURS bigger — vendor-only blocks V[272:336] (64
+  insns!), V[367:399] (32), V[225:242] (17); we have extra inserts
+  L[612:618], L[682:688] etc. Real source-level differences.
+- C1(QString) −364, op= +332, execute −176, D0/D2 −172, setPreloaded
+  −160 (both ~2.2KB huge inlined fns), AppLnkSetD1 −168, pixmap −36,
+  C1/C2(copy) −32.
+- PATTERN: vendor INLINES QString/QValueList destruction sequences
+  (ref--/deleteSelf inline) where WE call QString::~QString (weak local
+  W@0x75480V/0x753c0L — both libs have it) or
+  QValueListPrivate<QString>::derefAndDelete. Same gcc+headers → the
+  inlining divergence likely cascades from the C2/ctor source diffs.
+- execute() const: vendor inlines QStringList temp destruction loop
+  (+44 insns); source is the same one-liner
+  (execute(QStringList::split(' ', property("Arguments")))).
+
+### Status
+cmp: sz-diff 93, same 2004 (AppLnkPrivate ctor left the sz-diff list?
+— recheck; getNp1000 already out). NEXT: AppLnk C2(QString) RE
+(64-insn vendor block @V272), or Config cluster (setGroup +1120 call
+profile: ours new×17/QString()×14 vs vendor new×6/QString()×5).
