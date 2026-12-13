@@ -3890,3 +3890,51 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 ### NEXT
 - bin/qpe round: symbol/dynsym survey, vendor-customization triage (it
   imports Global::Np1000_mmc_fat_check — np1000 lineage confirmed).
+
+## Round 27s: bin/qpe round — FEASIBILITY ASSESSMENT (scoping)
+### Vendor qpe profile (QtPalmtop/bin/qpe, 640532 B, stripped, 1591 dynsym)
+- NEEDED: libqpe.so.1, libopiecore2.so.1, libnmturnon.so.1, libpthread,
+  libnmdesktopbase.so.1, libnm.so.1, librecorder.so.1, libfreetype.so.6,
+  libmadplayer.so, libqte.so.2, + libstdc++/libm/libgcc_s/libc/libdl.
+- 465 T / 212 W / 51 V / 35 B defined. main @0x457390.
+- Built from core/launcher (server.pro, TARGET=qpe, LIBS
+  -lqpe -lopiecore2 -lopieui2 -lopiesecurity2 -lqrsync + calibrate.cpp +
+  mediummount/mediumwidget.cc).
+### In-tree vs vendor-only
+- IN-TREE (core/launcher, upstream + a few): main.cpp has main/
+  initApplication/initEnvironment/create_pidfile/remove_pidfile/
+  handle_sigterm; appicons.cpp has the FlatButton class (QLabel subclass).
+- VENDOR-ONLY np1000 qpe mods — ABSENT from the entire tree (grep 0 hits
+  in core/launcher): displayLogo(int), np1000_init_mount_usb_mmc(),
+  ServerApplication::reloadNp1000_light(). The vendor's qpe carries these
+  as T symbols; the pinned core/launcher is UPSTREAM (no np1000 launcher
+  mods). (Note: Global::Np1000_mmc_fat_check / setDefaultBlueStormStyle /
+  OpenLEDLight* ARE in-tree libqpe/global.cpp; GenuineIntel::
+  setNp1000Brightness/Contrast ARE in-tree libopiecore2 — those are the
+  lib-side np1000 mods already reconstructed. The qpe-side launcher np1000
+  mods are NOT.)
+- VENDOR-ONLY nm* deps: qpe imports NMMessageDialog::* +
+  NMTurnonDisplay::* (from libnmturnon/libnmdesktopbase/libnm — vendor
+  binaries in rootfs, NO source, NO headers anywhere in-tree or sibling
+  rootfs). server.pro does NOT link them — the vendor added the nm* link
+  + nm* calls (vendor server.pro/launcher mods).
+### Feasibility verdict
+- bin/qpe is a MAJOR new front, materially harder than libqpe:
+  1. Must RE the vendor's core/launcher np1000 mods (displayLogo,
+     np1000_init_mount_usb_mmc, reloadNp1000_light, nm* integration) from
+     the stripped qpe binary — none of the source is in-tree.
+  2. Must reconstruct the vendor-only nm* HEADERS (NMMessageDialog/
+     NMTurnonDisplay declarations) from qpe's import signatures to compile
+     the nm* integration.
+  3. nm* LIBS are vendor binaries (linkable, but not rebuildable).
+  4. qpe reproduction is downstream of libqpe/libopiecore2 fidelity anyway.
+- Not a quick win. Scoped as a dedicated multi-session effort IF pursued;
+  the libqpe goal itself is effectively converged (27r).
+### Status
+- No source change. cmp 55/2042. Documented for planning.
+### NEXT (decision point)
+- Either: (a) dedicated bin/qpe RE session (build upstream qpe baseline,
+  RE the np1000 launcher mods + nm* headers), or (b) libqpe is done —
+  revisit paint's blocked title-block only if the zero-slot mechanism is
+  resolved dynamically (qemu). Awaiting direction / will proceed on (a)
+  as the larger-value frontier.
