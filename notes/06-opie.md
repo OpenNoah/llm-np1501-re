@@ -3779,3 +3779,43 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 ### NEXT
 - Refine paint(): match the strip cascade structure + add tail calls
   (paintWindowIcon/paintButton 12/116) + pen-color/QPalette + image detail.
+
+## Round 27p: paint reconstruction continued — −672 → −552
+- Added the vendor TAIL (replaces vanilla paintButton(Help)):
+    paintWindowIcon( painter, widget, titleHeight );   // _ZTV+88
+    paintButton( painter, widget, Minimize, 0 );        // _ZTV+44, region 12
+    paintButton( painter, widget, (QWSDecoration::Region)ExtraOK, 0 ); // 116
+- Added Help + Close to the NMTBI strip (after the ExtraA..ExtraO loop):
+    np1000PaintButton(&p2, widget, (Region)Help, 0);   // region 16
+    np1000PaintButton(&p2, widget, Close, 0);          // region 11
+  These are UNCONDITIONAL — the vendor's npbuttons-gated cascade falls
+  through to them for any npbuttons (blez s1 only skips the Extra* loop).
+- KEY: Help = QPEDecoration::QPERegion 16 (= LastRegion+1, LastRegion=
+  Menu=15). So the vanilla paintButton(Help) is REPLACED: Help(16) is now
+  painted in the STRIP via np1000PaintButton (on the bg pixmap p2), and
+  the tail paints Minimize(12)+ExtraOK(116) on the main painter.
+- vtable slots RESOLVED (code indexes from *this=vptr=_ZTV+8):
+    lw t9,36(v0) -> _ZTV+44 = paintButton
+    lw t9,72(v0) -> _ZTV+80 = np1000PaintButton  (the strip)
+    lw t9,80(v0) -> _ZTV+88 = paintWindowIcon
+- QPEDecoration::QPERegion (qpedecoration_qws.h:67): Help=LastRegion+1=16,
+  ExtraA=UserDefined+1=101 .. ExtraO=UserDefined+15=115, ExtraOK=116.
+- RESULT: paint −1620 -> −552 (1068 bytes, 66% of the gap). cmp 55/2042.
+  Full rebuild, clean (no new warnings).
+- REMAINING −552:
+  * strip cascade: vendor gcc peeled/unrolled the Extra* loop into a
+    SCATTERED 15-case cascade (case bodies 0x82344-0x82558 branch-back,
+    V[571:700]=129 insns) vs our compact loop (~24) — likely codegen-state
+    variance (loop source, different unrolling), the parked family; not
+    obviously source-matchable.
+  * title block: vendor gates brush/pen on wd.flags&Active (bit 2) + uses
+    a local QPalette + drawArea values (0 / 2) + pen color from a
+    zero-slot global QColor (NOT cg.color()) — needs the Area enum + the
+    zero-slot global resolved.
+  * image-pipeline detail V[140:159] (smoothScale/convertFromImage setup).
+### Status
+- cmp 55/2042. paint −552 (was −1620 at 27l). Source committed.
+### NEXT
+- paint title-block restructure (QPalette + pen-color global + drawArea
+  values + gating) — needs Area enum + zero-slot global ID. Strip cascade
+  likely parked (codegen variance).
