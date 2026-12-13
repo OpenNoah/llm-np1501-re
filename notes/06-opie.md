@@ -3288,3 +3288,46 @@ QPEApplication ctor −16×2, then paint/region/AppLnk.
   cause), then the mediums (drawTitle −48, editEvent −40, drawButton
   −40, getDiskSize −40, pixmap −36, getStatus −20, QPEApp ctor −16x2),
   then paint −1620 / region −1320 / AppLnk cluster.
+
+## Round 27d: QMap-inline-chain family DECODED + PARKED (loadFile −200, Contact(QMap) −212, QMap::insert −12)
+### loadFile −200 decode (addr2line-driven)
+- The "mystery" QMap code inside loadFile (no QMap in source!): **datebookdb.cpp:815
+  `e.setUid( value.toInt() )`** (case FUid) -> Record::setUid is HEADER-INLINE
+  (palmtoprecord.h:76 `virtual void setUid(int i) { mUid = i; uidGen().store(mUid); }`)
+  -> UidGen::store HEADER-INLINE (palmtopuidgen.h:71 `void store(int id) { ids.insert(id, TRUE); }`)
+  -> **QMap<int,bool>::insert fully inlined** (node = 24B: base16+key@20+data@16).
+  Chain inlines: QMap::insert(:545) -> detach(:575, copy-ctor :332/:338/:349 +
+  recursive copy()) -> insertSingle(:459, traversal + TWO `return insert(x,y,k)`
+  call sites :452/:460) -> 3-arg insert(:465 new Node, :482 rebalance).
+- Vendor expands the 3-arg insert at BOTH :452/:460 sites (2 alloc + 2 rebalance
+  @d815c/d81b4); our gcc tail-merges them into ONE shared expansion (1 rebalance
+  @d70e0, entries d6bac/d7024). Net +200 vendor. Source identical (git: line
+  stable since 2002 import); qmap.h verified identical (weak copy/clear same size).
+### Contact(QMap) −212: same family — vendor 5 rebalance vs ours 4 (one more
+  insert-copy expansion). Contact::find = `return mMap[key]` = QMap::operator[]
+  which CALLS insert (not-found path) — the operator[]->insert call graph explains
+  the expansion sites.
+### THE PER-TU INSTANTIATION VARIANCE (major finding)
+- Our OWN .o files instantiate QMap<int,QString>::insert DIFFERENTLY:
+  event.o = 0x4d4, task.o = 0x4d4, **contact.o = 0x740** (5 copy() call sites,
+  6 new(24), 6 makeSharedNull, 5 operator= vs event's 2/3/3/2). Preprocessed
+  qmap.h source IDENTICAL in both TUs; same compiler/flags; deterministic
+  (reproduced with -g builds). => gcc's inliner state for a template body
+  depends on the TU (which callers exist, what else got inlined), NOT just the
+  function's own source. The emitted weak body's internal inlining (how many
+  detach/copy-ctor expansions) varies per TU.
+- Emission rule observed: -O2 emits the weak insert only when some caller did
+  NOT inline it (minimal TUs t1-t7 with 1-2 insert callers emit NOTHING;
+  -O0 emits 0xd4). The vendor .so's kept insert = **0x4e0 — a FOURTH variant**
+  (neither 0x4d4 nor 0x740): vendor's TU state differed slightly (~3 insns).
+- Linker keeps the first weak def in link order; ours = event.o/task.o (0x4d4).
+### Status: PARKED (family)
+- loadFile −200, Contact(QMap) −212, QMap<int,QString>::insert −12,
+  QMap<int,QPixmap>::operator[] −4 (0xbb4 vs 0xbbc, same chain),
+  Record::dump −8, Task(QMap) +12 — all "QMap-inline-chain codegen state".
+  Source structurally exact; no clean source lever (headers verified, git-stable,
+  flags uniform). Cosmetic source edits to flip inliner state rejected (would
+  diverge from vendor source truth).
+### NEXT: mediums — drawTitle −48, editEvent −40 (DateBookDB, same TU as loadFile),
+drawButton −40, Np1000_getDiskSize −40, pixmap −36, getStatus −20, QPEApp ctor
+−16x2, TrieList::equal +64.
