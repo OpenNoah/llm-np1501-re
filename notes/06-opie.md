@@ -3710,3 +3710,24 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 ### NEXT
 - paint() source reconstruction (focused build-and-diff session), OR pivot to
   bin/qpe round. libqpe otherwise converged (everything ≥12 parked).
+
+## Round 27n: parked-family call-multiset sweep — NO hidden real diffs
+- Method: batch call-multiset comparison (ex operator new/delete, ignoring
+  data-addr `?`-suffixed resolution noise) across EVERY parked size-diff fn
+  in cmp-libqpe.txt, EXCLUDING the already-decoded families (AppLnk cluster
+  27j, paint/region 27l, QMap-chain Contact/loadFile/insert 27d).
+- Result: **0 flagged** — all ~40 remaining parked fns have IDENTICAL call
+  multisets. They are confirmed codegen/inlining variance, NOT hidden source
+  diffs. The exact-name resolution (not nearest-sym) catches const/non-const
+  overload bindings like setFileTypeToApp's; none remain.
+- Conclusion: setFileTypeToApp (27k) was the LAST hidden real diff detectable
+  by call-multiset. libqpe is converged EXCEPT paint −1620 (the last genuine
+  vendor rewrite, fully decoded 27l/27m, reconstruction deferred). Everything
+  else ≥8 is parked codegen-state (source structurally exact).
+- This strengthens the parked classification with systematic evidence and
+  bounds the remaining libqpe work to the paint reconstruction alone.
+### Status
+- cmp 55/2042. No source change (verification only).
+### NEXT
+- paint() source reconstruction (focused build-and-diff session) — the ONLY
+  remaining libqpe convergence work. OR pivot to bin/qpe round.
