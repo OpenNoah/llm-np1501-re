@@ -2899,3 +2899,43 @@ timerEvent 0x1e4 → **0x274 = vendor-exact**; diff-fn-sem 157=157 insns,
 2024→2025. Commit opie-vendor@883bba6db.
 ### NEXT: raiseAppropriateWindow +188 (ours BIGGER: vendor 0x4ac @0x97478,
 ours 0x568), paint −1620, region −1320, AppLnk +764/−404.
+
+## Round 26t: raiseAppropriateWindow +188 DECODED — 3 vendor customizations
+### Vendor flow (@0x97478, 0x4ac; ours was 0x568)
+Three changes vs vanilla opie source, all confirmed by codegen:
+1. **top->raise() REMOVED** from the top block. Vendor top block
+   (visible path @0x976f8): isVisible→r=1, show_mx(top,nomax,appName)
+   @0x9beac, then b activeModalWidget. NO raise. show_mx raises the
+   widget; an explicit top->raise() would be redundant. Vendor has 2
+   QWidget::raise stub-LOADS (loop-shared + step3-topm) vs our 3.
+2. **loop gains `w != top`**: vendor loop checks FIVE skips
+   (parent@0x97564, s2@0x9756c, s4=top@0x97574, visible@0x9757c,
+   desktop@0x97590) vs vanilla four. s4=top (0x974cc move s4,a0).
+3. **two loops MERGED into one**: vanilla = pass1 (foundlast, raises
+   from lastraised onward) + pass2 (raises before lastraised, break,
+   lastraised=topsub-before). Vendor = ONE loop raising widgets up to
+   and INCLUDING lastraised then break (topsub=lastraised):
+   `if (w==lastraised){w->raise();topsub=w;break;} w->raise();topsub=w;`
+   — two raise sites (else@0x975c4, lastraised@0x97910), check-first.
+### topm/list/s2 register quirk (NOT a diff — both libs identical)
+gcc 4.1.2 -O2 DCEs the activeModalWidget() result (topm never saved to
+a register — v0 from the activeModalWidget jalr is overwritten by the
+topLevelWidgets jalr with no intervening move). The loop's pointer
+check and step-3 both use s2 = the topLevelWidgets (list) result;
+first()/next() use s1 = list. step3 does virtual[s2]@156 (topm->show
+slot) + raise(s2). Identical in vendor and ours — so topm/list/s2
+aliasing is a compiler artifact, not a source diff. (Raised the question
+whether s2=topm or list; irrelevant since both libs match.)
+### Fix (opie-vendor qpeapplication.cpp)
+- removed `top->raise();`
+- loop cond: `w != topm` → `w != topm && w != top`
+- (loop merge from round-26t predecessor already in place)
+### Result
+raiseAppropriateWindow 0x568 → **0x4ac = vendor-exact**; diff-fn-sem
+299=299 insns, 14 hunks, only **2 real = beq operand order** (s0,s4 vs
+s4,s0; s0,a1 vs a1,s0 — identical). cmp sz-diff 72→70, same
+2025→2027. Commit opie-vendor@1f81f4c1e.
+### Remaining sz-diff 70: paint −1620, region −1320 (QPEDecoration),
+AppLnk cluster (+764/−404/+540/−92/+360/−284/−176/−172×3/−168),
+applyStyle +72, exappDir +8, setDocument/etc. NEXT: AppLnk cluster
+source diffs, then paint/region.
