@@ -3819,3 +3819,34 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - paint title-block restructure (QPalette + pen-color global + drawArea
   values + gating) — needs Area enum + zero-slot global ID. Strip cascade
   likely parked (codegen variance).
+
+## Round 27q: paint title-block restructure ATTEMPTED — empirically WORSE, reverted
+- Decoded the vendor title block: exactly **2 drawArea calls** (Border=0
+  @0x81fc0, TitleText=2 @0x82198 — **skips drawArea(Title=1)**), and
+  vtable[11] = QWSDefaultDecoration::getTitleWidth with a **DEAD result**
+  (overwritten @0x81b5c before use) → the vanilla `if (titleWidth > 0)`
+  gate is GONE. Area enum {Border=0,Title=1,TitleText=2}.
+- EXPERIMENTS (both REVERTED — empirical, not matching the decode):
+  * remove gate + drawArea(Title): −552 → −612 (WORSE).
+  * remove drawArea(Title) only (keep gate): −552 → −596 (WORSE).
+- WHY partial removals lose: the vendor's title block ALSO changes the pen
+  to a fixed global QColor via QPen(color,0,SolidLine) (a ZERO-SLOT global —
+  the runtime-fill blocker) + builds a local QPalette. Removing only
+  gate/Title (while keeping cg.color() pen) shrinks our block PAST the
+  vendor's (whose pen/QPalette add code back) — net moves away. Can't
+  complete the vendor title block without the zero-slot pen-color global.
+- CONCLUSION: −552 (vanilla-ish title block: gate + Border/Title/TitleText +
+  cg.color pen) is empirically closest. The title block is BLOCKED on the
+  zero-slot pen-color global; left at −552.
+- Strip cascade (~420 B, the biggest remaining chunk): vendor gcc peeled /
+  unrolled the Extra* loop into a scattered 15-case cascade (case bodies
+  0x82344-0x82558) vs our compact loop — codegen-state variance (the parked
+  family); not source-matchable without the exact unroll trigger.
+### paint status
+- −1620 (27l) → −552 (27p): 66% of the gap closed. Committed. Remaining
+  −552 = strip cascade (codegen variance) + title-block pen-color (zero-slot
+  BLOCKED) + image-pipeline detail. libqpe otherwise converged.
+### NEXT
+- libqpe is effectively done except paint's blocked/variance residuals.
+  Pivot to bin/qpe round (640532 B, 1591 dynsym) OR attempt the zero-slot
+  pen-color global resolution (dynamic/qemu) to finish the title block.
