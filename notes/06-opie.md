@@ -8202,3 +8202,54 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   cluster + vendor member additions — two 5-QPoint arrays @0x17C/0x1A4,
   6 ints @0x1CC, 4 ints @0x204-0x210; FP block 0x20c=(int)(W*71.4/61.2),
   0x210=(int)(H*53.9/46.0)); OpieScreenSaver::save 17120 vs 14104.
+
+### 27z-add71 NMQShutDown ctor fully decoded (increment DD, opie-vendor ce92adfc0)
+- **Ctor @0x475300 (1276B vs tree 604B)** — every add5x RE-FINE item
+  resolved; result **1284B vs 1276B**:
+  * image NOT discarded — setBackgroundPixmap(pixmap) follows
+    convertFromImage (the old "verified scan 0x475300-0x475d00" MISSED
+    the call — lesson: scan claims need decomp verification);
+  * `m_label->setBackgroundColor( m_label->colorGroup().background() )`
+    (vtable[20] @0x475478+): arg chain *(br+0x28)+8 decoded via the
+    REAL QColorGroup layout (qpalette.h:52 — **defined in the tree's
+    include/qpalette.h after all**; {QBrush* br@0, QColorGroupPrivate*
+    d@4}, non-polymorphic) → br[Background=10] @+0x28 → QBrushData
+    {count@0 (QShared non-poly), style@4, **color@8**} via inline
+    QBrush::color() — a self-referential background set (vendor quirk);
+  * setGeometry(20, 180, 280, 20) — vtable[49]; the add5x "li 20/180/280"
+    note missed the STACK 4th arg (sw v0,16(sp) with v0=20 = h);
+  * setAlignment(36) — vtable[110] = QLabel::setAlignment (virtual,
+    qlabel.h:78); 36 = 0x24 = Qt::AlignTop|Qt::AlignHCenter;
+  * initial countdown HTML = "<qt><table ><tr>" + 9×
+    "<td align=center>&nbsp;%1</td>".arg(i,0,10) + "</tr></table></qt>",
+    setText via vtable[113];
+  * **m_countdown = 9** (NOT 10 — add5x "li s0,10" misread the loop
+    counter; cells are 1..9);
+  * m_timer->start(1000, 0) — the unknown interval = 1000ms;
+  * no member zero-init list (vendor stores members directly);
+  * installEventFilter(this) self-filter first ✓ (already had).
+- **VTABLE-SLOT RESOLUTION TECHNIQUE** (reusable): libqte .rel.dyn
+  fills the vtables at load — read `readelf -r -W libqte.so` for
+  _ZTV6QLabel @0x52bc40; slot i = entry at +8+4i. Tree AND vendor
+  libqte have identical vtable layouts. GOTCHAS: slot math — 0x1b8/4 =
+  110 (not 70!), 0x1c4/4 = 113; the decompiled `+0x1b8` offsets are
+  BYTE offsets. Resolved: 20=QWidget::setBackgroundColor(QColor const&),
+  49=QWidget::setGeometry(iiii), 110=QLabel::setAlignment(i),
+  113=QLabel::setText(QString const&). Also: QWidget MI — vptr@0 +
+  QPaintDevice vptr@0x24 (ctor stores vtable+8 / vtable+0x1a0).
+- QColorGroup ColorRole enum (qpalette.h:70): Foreground=0, Button=1,
+  Light=2, Midlight=3, Dark=4, Mid=5, Text=6, BrightText=7,
+  ButtonText=8, Base=9, **Background=10**, Shadow=11, Highlight=12,
+  HighlightedText=13. QBrushData = {QShared count@0, style@4,
+  QColor color@8, QPixmap* pixmap@12}; sizeof(QBrush)=4 (data ptr).
+- **VERIFIED**: build GREEN; ctor 1284B vs 1276B; counts unchanged
+  (5/46/70/11); NEEDED identical.
+- **NEXT: Calibrate ctor** (3032 vs 2260 — the last non-FirstUse UNDEF
+  cluster): vendor member additions mapped (two 5-QPoint arrays
+  @0x17C/0x1A4 — the 0x1A4 one = SCALED screenPoints built from the FP
+  block; 6 ints @0x1CC; 4 ints @0x204-0x210 after showCross@0x200);
+  FP block: 0x20C=(int)(W*71.4/61.2)=W*7/6, 0x210=(int)(H*53.9/46.0),
+  0x204=(int)(0x20C*5.2/61.2), 0x1CC=0x204, 0x1D0=0x208; the 0x1A4
+  array = (0x204+30,30),(0x204+30,H+0x208-30),(W+0x204-30,H+0x208-30),
+  (W+0x204-30,30),(0x20C/2,0x210/2-0x208). Needs calibrate.h member
+  rework + paintEvent (1384 vs 868) too.
