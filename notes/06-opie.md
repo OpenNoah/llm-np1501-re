@@ -5872,3 +5872,33 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   real-logic methods identified). bin/qpe stays build-green (tree-based + np1000
   ServerApplication). The Launcher reconstruction is the major remaining front,
   fully mapped and ready.
+
+### 27z-add39 Launcher-recon prerequisite: NMDesktopBase interface + nm* header pattern
+- **No NMDesktopBase header in the tree** (grep: 0 refs; nm/ has only nmmessagedialog.h
+  + nmturnondisplay.h). The Launcher reconstruction must CREATE nm/nmdesktopbase.h,
+  following the **nm* header pattern** (nmturnondisplay.h: "RECONSTRUCTED from the
+  vendor libnmturnon.so export table + qpe import signatures … declares the surface
+  qpe links against so the reconstructed sources compile + link; base class +
+  semantics inferred").
+- **libnmdesktopbase.so.1.0.0** (rootfs, 17780 B): NMDesktopBase is **MI with a
+  secondary base at offset 36** — the export `_ZThn36_N13NMDesktopBaseD0Ev` (V
+  thunk, deleting-dtor at this-36) proves a base subobject @36. Same "secondary@36"
+  shape as the Launcher's STANDARD MI layout (add35) → likely producible, but the
+  exact bases need the vtable/typeinfo (.data.rel.ro @0x43800, 536 B) to confirm.
+- **qpe calls NMDesktopBase via VTABLE offsets, not linked symbols**: newDesktop
+  dlopens libnmdesktopbase → dlsym entry → returns the desktop object (this[0xa4]);
+  the Launcher calls its virtuals by raw offset — setStatusIcon at vtable[0x198]
+  (index 102), applicationAdded-forward at vtable[0x194] (index 101). So the recon
+  header's class hierarchy + virtual ORDER must place setStatusIcon at index 102 to
+  be byte-exact (a functional call works with any correct decl; byte-exact needs the
+  matching vtable layout). NMDesktopBase methods (17): setStatusIcon(int,int),
+  clickStatusIcon(int,int), applicationAdded(QString,AppLnk), newView(QString,
+  QPixmap,QString), setTask(AppLnk,int), setAllTask(int), resetDesktopBg(), +
+  moc (className/metaObject/staticMetaObject/tr/initMetaObject) + ctor(QWidget*,
+  char*,uint)/dtors.
+- **RECON PREREQ mapped**: to reconstruct the vendor Launcher I must (1) create
+  nm/nmdesktopbase.h (NMDesktopBase decl, vtable layout matching → index 102),
+  (2) adapt launcher.cpp (stub the ~12 tab methods, add the np1000 methods, wire
+  NMDesktopBase + wifi timer), (3) RE select(1460B)/eventFilter(500B)/viewSelected
+  (320B)/properties(248B), (4) server.pro link libnmdesktopbase + exclude the tab
+  UI. All prerequisites are now characterized; the build is the sustained effort.
