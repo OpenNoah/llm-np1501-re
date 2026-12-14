@@ -4890,3 +4890,25 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   bin/qpe (serverapp.o) — adapting it in-place must keep the build green.
 - This reframes the two big fronts: ServerApplication = tree-adaptable +
   np1000 deltas (tractable); Launcher = still full RE (different codebase).
+
+### 27z-add11 apmTimeout information-call structure (adaptation detail)
+- The 3 NMMessageDialog::information calls in vendor apmTimeout are preceded
+  by a **QString-object constructor** (0x4668ec-0x466908: v0=[GOT 0x4d1f4c]
+  = a QString/QByteArray vtable or ctor, a1=base-15356 = the warning text
+  data, s0=sp+52 = the QString object, t9=ctor+18940, then `sw zero,14668(v0)`)
+  — so the text is built as a QString object first, then passed to information.
+- 1st information call (0x466918): t9=GOT 0x4d2084 (NMMessageDialog::
+  information), then `li v0,124` (0x7c) → `sw v0,16(sp)` = the FIRST int arg
+  on the stack. information(QWidget* a0, QString a1, int,int,int) — the 3 ints
+  (a2/a3/a4) span a2/a3 (regs) + the stack (16(sp)=124). 124=0x7c is likely an
+  icon|button|flags bitmask (RE-FINE: decode vs the Icon/Button enums + the
+  other 2 call sites' int args).
+- ADAPTATION BLOCKER: the vendor apmTimeout is 1512B (vs the tree's ~40-line
+  QMessageBox version) — the size gap + the QString-object construction + the
+  int-arg bitmasks mean it's NOT a simple QMessageBox→information swap; the
+  vendor added np1000 power logic. To adapt: RE the full vendor apmTimeout
+  body (0x466690-0x466c78) for the exact flow + the 3 information int-arg
+  sets, then rewrite the tree apmTimeout (serverapp.cpp:390) — keeping the
+  build green (serverapp.o is already in bin/qpe).
+- STATUS: ServerApplication confirmed tree-based + adaptable; the apmTimeout
+  np1000 delta + the +5 np1000 methods are the remaining RE+adapt work.
