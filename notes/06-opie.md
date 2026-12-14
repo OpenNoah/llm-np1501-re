@@ -8714,3 +8714,50 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   identical; D0/D1 EXACT + identical; eventFilter 0x84 (+12B
   documented); counts UNCHANGED (5/43/69/10 — argElii/ODevice::inst
   already imported by both); NEEDED identical.
+
+### 27z-add79 NMQUSBMsgBox two slots — the moc class-shape channel (increment LL, opie-vendor 23a0cda46)
+- **Method**: staticMetaObject size deltas as CLASS-SHAPE clues (the
+  sweep's moc entries): NMQUSBMsgBox 0x184/0xb0 (+212 vendor) →
+  decode the vendor's lazy-init codegen @0x486004 → **two header
+  declarations** → 0x184 EXACT + instruction-identical. The channel
+  works because **the tree's moc+gcc reproduce the vendor's moc
+  codegen exactly** — proven first: BatteryMeter::staticMetaObject
+  0x18c = 0x18c already matched (1 slot onlineTimeout + 1 signal
+  setBatteryIcon(int)).
+- **THE VENDOR'S META-OBJECT**: 2 SLOTS, 0 signals — hide() (access
+  **Public=2**) + eventFilter(QObject*,QEvent*) (access **Protected=1**;
+  QMetaData::Access {Private,Protected,Public}). Codegen sequence:
+  QDialog::staticMetaObject() base init; new_metadata(2) → slot_tbl;
+  new_metaaccess(2) → slot_tbl_access; fill {const char* name; QMember
+  ptr} entries (QMember = **8B {func,adj}** — the member-ptr constants
+  live in .data.rel.ro, e.g. the tree's [data-21624]/[data-21620] for
+  onlineTimeout); access[0]=2, access[1]=1; new_metaobject("Opie::Ui::
+  NMQUSBMsgBox", "QDialog", slot_tbl, 2, NULL, 0, ...) — **8 args under
+  QT_NO_PROPERTIES** (the 12-arg form's prop/enum params are #ifdef'd
+  out — qmetaobject.h:190); metaObj->set_slot_access(access). moc emits
+  entries in DECLARATION order → hide() before eventFilter().
+- **THE DELAY-SLOT LESSON** (cost me a wrong turn): `move s0,v0` sits
+  in the new_metaaccess CALL's DELAY SLOT — it captures new_metadata's
+  result BEFORE the call clobbers v0 (s0 = slot_tbl); the post-call
+  `move s1,v0` gets the access array. Without MIPS delay-slot semantics
+  the fills look like they collide ([s0+0]=name vs [s1+0]=Public on the
+  same pointer) — they do not. (Same pattern in the tree's
+  BatteryMeter codegen @0x48ff6c.)
+- **THE FIX** (nmqusbmsgbox.h): move `void hide();` to **public slots:**
+  and `virtual bool eventFilter(QObject*,QEvent*)` to **protected
+  slots:** — nothing else. No vtable/method-body change (both were
+  already overrides; hide 0x1c / eventFilter 0x40 unchanged). The
+  vendor simply listed them under slots — semantic effect: moc
+  metacall dispatch + QCop-callable entries.
+- **VERIFIED**: build GREEN (bin/qpe 782221 B); staticMetaObject 0x184
+  EXACT + instruction-identical (modulo gp + 6 link-level data refs);
+  counts UNCHANGED (5/43/69/10 — new_metadata/new_metaaccess/
+  new_metaobject/set_slot_access already imported via BatteryMeter);
+  NEEDED identical.
+- **NEXT MICRO-TARGETS** (NMQUSBMsgBox, pre-existing, NOT moc):
+  show() vendor 0x100 vs tree 0xe0 (+32); ctor vendor 0x284 vs tree
+  0x28c (-8). Also pending from the sweep: ChargeWidget::staticMeta-
+  Object 0x17c/0xb0 (+204 — same channel, likely more slots/signals),
+  RunningAppBar 0x21c/0x188 (+148), Launcher 0x608/0x588 (+128),
+  ServerApplication 0x73c/0x78c (-80 — tree FATTER, moc entries the
+  vendor LACKS?), BatteryMeter -4.
