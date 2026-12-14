@@ -9632,3 +9632,35 @@ larger functions were checked for null guards the vendor does not have.
   EXACT, FirstUse dtors +48 each (member dtor inline code; tree has taskBar).
 - **Open question carried**: whether the vendor FirstUse has a taskBar (its ctor
   does not create one; updateButtons is identical to the tree's). Unresolved.
+
+### 27z-add104 decomp-audit pass: behaviour fixes and exact sizes (increments UUU-YYY, opie-vendor 029fee094)
+Method (repeatable): for each function with a size or call-sequence delta, read
+the vendor decompile and the tree source side by side; check every constant,
+every condition and every null guard against the decompile. Helper scripts:
+scratchpad/fnseq.sh 'Demangled::name' (sizes + call-sequence diff),
+scratchpad/seqdiff.py, scratchpad/counts.py.
+- **UUU ChargeWidget::updateStatus — behaviour**: the idle threshold is 0x385 =
+  901 s (tree 897). Size unchanged (0x28c vs 0x274).
+- **VVV OpieScreenSaver::setBacklightInternal — behaviour + exact**: -1 and the
+  forced-on -3 load the NORMAL brightness (this+0x58); the vendor never selects
+  the light-sensor value here. 0x108 -> 0xec EXACT.
+- **WWW OpieScreenSaver::setBacklight — behaviour + exact**: the group is always
+  apm/Battery (no AC branch); Brightness default 20 (0x14); Contrast 127.
+  0x7dc -> 0x7b4 EXACT.
+- **XXX Launcher::resetWifiStatus — behaviour + exact**: the popen-failure path
+  falls through to setStatusIcon(6,0) (the tree returned early); per-line
+  temporaries instead of assignments into the function-scope s/t (the s/t pair
+  stays: it is the entry shared-null refcount pair). 0x438 -> 0x3e8 EXACT.
+- **YYY np1000_init_mount_usb_mmc**: `!(disk == "")` (operator==) and the vendor's
+  temporary order for the mmc command: 0x744 -> 0x6d8 (vendor 0x6e0, -8).
+- **Rejected (reverted)**: the vendor's conditional-set lookup (search, pick the
+  set, search again) applied to RunningAppBar::applicationLaunched/Terminated —
+  both grew (0x114 vs 0x104; 0xdc vs 0xc8). applicationLaunched is restored to its
+  exact 0x104; applicationTerminated stays 0xbc (-12) with its extra vendor call
+  (an unnamed internal '?' call in the vendor) unidentified.
+- **Open, not resolved**: cardMessage (+112: a QDataStream/QString destruction
+  order difference, 60 vs 62 calls), AppLauncher cluster (inline drift),
+  FirstUse ctor +900, save -2992, initEnvironment -264 (block order), usbChange
+  +88, Calibrate::qcopReceive -72 (one QString default-ctor placement),
+  powerChange -68 (distributed reordering), FirstUse dtors +48.
+- **Counts**: vDEF-only 3, tDEF-only 2, tUNDEF-only 0, vUNDEF-only 0.
