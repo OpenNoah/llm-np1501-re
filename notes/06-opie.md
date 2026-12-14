@@ -7338,3 +7338,30 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   execAutoStart (mangled-key artifact), Server::tr, QLabel::metaObject
   thunk, operator+(QString,char*) (weak-inline artifact), + the
   deferred setIntervals/initApplication bodies (existing symbols).
+
+### 27z-add59 setIntervals rewrite (increment P, opie-vendor 277c521e6)
+- **OpieScreenSaver::setIntervals RECONSTRUCTED** (vendor @0x46ff14 —
+  the delta deferred from add58): flat member writes (m_enable_dim/
+  lightoff/suspend + m_onlylcdoff @0x2c-0x2f — sb stores verified; the
+  upstream AC-branch is GONE, the _ac members stay false from the ctor);
+  config defaults flat 600/150/0 (upstream AC-dependent 60:30/120:20/
+  0:60); **the intervals array is {lightoff, dim} SWAPPED**, 0-
+  terminated at v[2] — the suspend term is GONE — and the call is the
+  **2-ARG** QWSServer::setScreenSaverIntervals(v, **0**) (upstream:
+  1-arg overload = eventBlockLevel -1). The setScreenSaverInterval(0)
+  condition drops the suspend term.
+- **QWSServer::setScreenSaverIntervals impl** (qwindowsystem_qws.cpp:
+  3283): scans the **0-terminated** list (`while (*t++) n++; n++` =
+  the 0; memcpy n elements) + stores eventBlockLevel — so the vendor's
+  {lightoff, dim, 0} always carries BOTH intervals (QMAX floor 100ms
+  means 0 never appears mid-list) while upstream's {dim, lightoff,
+  suspend, 0} truncates at the first zero.
+- The fork's qwindowsystem_qws.h declares BOTH overloads unconditionally
+  (2-arg + 1-arg "backwards compatibility") — the 2-arg call compiles
+  as-is. After the change the tree imports BOTH overloads (the 1-arg
+  survives from elsewhere) — vendor-identical U list.
+- VERIFIED: build GREEN (bin/qpe 742838 B), vendor-only defined 33,
+  tree-only UNDEFINED 0.
+- **STILL DEFERRED**: the initApplication update/store block (lw
+  v0,0(s5); call [0x4d25fc] update; sw s0,228(v0) — member @0xE4) +
+  the full initApplication comparison (vendor @0x45632c, ~4.1KB).
