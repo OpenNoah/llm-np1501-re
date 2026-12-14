@@ -9105,3 +9105,50 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   identical. (Note: the tree bin/qpe carries .debug sections — 5 vs the
   vendor's 1 — so a raw `strings` diff is dominated by debug artifacts;
   the REAL tree-only message strings were found by filtering.)
+
+### 27z-add89 startInitialScan reloadDocLnks removed (WW) + setBacklight/received accepts + the vendor-fatter survey (increment WW, opie-vendor 3b746b5e8)
+- **WW — DocumentList::startInitialScan @0x42e184: 0x48 -> 0x1c EXACT +
+  INSTRUCTION-IDENTICAL.** The vendor's startInitialScan is a SINGLE
+  TAIL CALL (jr t9, no frame) to DocumentList::reloadAppLnks() — the
+  tree's SECOND call reloadDocLnks() is REMOVED. Verified via the GOT
+  targets: the vendor's startInitialScan tail-call slot -> reloadAppLnks
+  (0x42ca68); the tree had call#1 -> reloadAppLnks (0x428fb4) + call#2
+  (tail) -> reloadDocLnks (0x42c034). With ONE call the tail call needs
+  no frame (the tree's full ra/s0/gp frame saved `this` across the first
+  of TWO calls). reloadDocLnks STAYS exported (3 other callers:
+  documentlist.cpp:312/:367/+1) — no add68 change. Counts 4/41/69/10.
+- **ACCEPTED — OpieScreenSaver::setBacklight +40** (0x7dc/0x7b4): the
+  call sequences are IDENTICAL (31 == 31 compressed, no opcode diffs) —
+  the +40 is pure register-allocation/scheduling codegen, no source
+  lever.
+- **ACCEPTED — AppLauncher::received -608** (0x209c/0x22fc, vendor
+  +191 vs tree +179 calls): the call-sequence diff is the SAME QMap/
+  QString/QFile inline machinery (operator-new+makeSharedNull+operator=
+  blocks, operator<(QString,QString), QMapPrivateBase::rebalance,
+  QFile::~QFile) at SWAPPED positions — the vendor inlines more of it
+  (+12 calls net). pidForName/execute-residual codegen-wall category.
+- **THE VENDOR-FATTER SURVEY (qcopReceive -72, powerChange -68,
+  executeBuiltin -80, clockMessage -40, main -48, Calibrate ctor -48):**
+  ALL have MORE vendor calls than tree (vendor ADDED code or inlining
+  differs the other way). The compressed call-sequence diffs are
+  UNRELIABLE for these (they diverge/misalign — e.g. Launcher::
+  clockMessage's tree column showed a popen/fgets/toInt loop, but the
+  tree SOURCE (launcher.cpp:617 QCopEnvelope "setScreenSaverInterval" +
+  setStatusIcon(8,1)) MATCHES the vendor's QCopEnvelope calls — the
+  popen extraction bled into the ADJACENT getWifiStatus). So these need
+  per-function vendor-decomp + source comparison, not call-diffs. They
+  are small vendor-fatter deltas; DEFERRED (each needs its own deep
+  look; the pattern is "vendor added a few calls," not a clean single
+  block like startInitialScan).
+- **STATUS after WW**: the clean "vendor-removed-code" wins are
+  EXHAUSTED for the tree-fatter functions — every remaining tree-fatter
+  delta is either a codegen wall (execute +1028 residual, nextFile
+  +280, cardMessage +112, np1000_init_mount_usb_mmc +100,
+  resetWifiStatus +80, initStatusIcon +52, setBacklight +40 — all
+  identical-or-equivalent call sequences), the DEFERRED FirstUse/
+  InputMethods cluster (ctor -4292, reloadLanguages +236, dtors +48x2,
+  the 37 InputMethods export symbols), timerEvent +412 (UU/VV TU
+  cascade + the tree-only QMessageBox direct-kill finding, add88), or
+  usbChange +3812 (documented inlining artifact). The vendor-fatter
+  functions need per-function deep work.
+- **VERIFIED**: build GREEN; counts 4/41/69/10; NEEDED identical.
