@@ -8155,3 +8155,50 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   @0x1CC, 4 ints @0x204-0x210 after showCross@0x200) — needs the whole
   Calibrate class rework incl. paintEvent 1384 vs 868); OpieScreenSaver::
   save 17120 vs 14104 (3016 — add58 partial).
+
+### 27z-add70 cardMessage structure + checkSdStatus dead-QString pair (increments BB+CC, opie-vendor 21b72d6ca + 3db30912d)
+- **Launcher::cardMessage** (BB, vendor 2720B vs tree 1904B): content
+  already matched (4 message types, GBK strings byte-exact,
+  information(0,text,3000,220,124)) — STRUCTURE differed:
+  1. Vendor comparisons: `s.lower().compare("on") == 0` — lower() is an
+     EXTERNAL call made SEPARATELY per comparison (2 per branch; the
+     tree lowered once into a var) + QString::compare(QString const&)
+     (slot 0x4d2a24) with implicit char*→QString literal — not
+     operator== on a pre-lowered string.
+  2. LED call SHARED after the chain (vendor joined block: conditional
+     gbkMessage-temp cleanup → OpenLEDLight_One(-1) → s cleanup →
+     ~stream), not per-branch.
+  3. **QUIRK**: the setMouseMount branch has NO `else return` — a mouse
+     message that is neither on nor off FALLS THROUGH to the LED, while
+     setKeyboardMount/setNetMount mismatches return (LAB_00447080 skips
+     the LED). sd_device_changed returns right after checkSdStatus(0)
+     (LAB_00446e64); unknown msgs never reach the LED.
+  Message names: sd_device_changed() / setMouseMount(QString) /
+  setKeyboardMount(QString) / setNetMount(QString,QString) (the last
+  compares "add"/"remove"). Result: 2832B vs 2720 (was 45% under).
+- **Launcher::checkSdStatus** (CC, vendor 1244B vs tree 820B) — three
+  deltas, result **1244B = EXACT vendor size**:
+  1. NO m_desktop guard (vendor derefs m_desktop@0xa4 unconditionally;
+     setStatusIcon = virtual slot 98) — tree's guard was a
+     normalization, removed.
+  2. **Dead QString pair**: the state-changed block builds
+     `statusText = QString::null; statusText += tr("Ejected: SD/MMC" /
+     "New card: SD/MMC");` + `buttonText = QString::null; buttonText =
+     "off"/"on";` (QString::operator=(const char*) slot 0x4d2244) and
+     NEVER reads either — vestigial (likely an older NMMessageDialog
+     overload with title/button args). Reproduced verbatim.
+  3. **The gFileStorageLoaded() gate is INSIDE each branch and skips
+     the LED too** (vendor goto LAB_00446a40 = QString cleanups +
+     return): g_file_storage loaded → NO popup AND NO LED (tree had
+     LED outside the gate). Plus the removed branch's DEAD
+     `if (inserted) skip` check (inserted ⇒ g_sdPresent — unreachable;
+     vendor quirk, reproduced as goto).
+  Strings: /proc/jz/mmc, "%s", INSERT, mmc_test.sh remove/add,
+  "TF卡拔出!"/"TF卡插入!" gbk; g_sdPresent static bool @bss+0x38d4.
+- **VERIFIED (BB+CC)**: builds GREEN (bin/qpe 777124 B); NEEDED
+  identical; counts unchanged (5/46/70/11).
+- **NEXT TARGETS**: NMQShutDown ctor 1276 vs 604 (672); Calibrate ctor
+  3032 vs 2260 + paintEvent 1384 vs 868 (the QPixmap::load UNDEF
+  cluster + vendor member additions — two 5-QPoint arrays @0x17C/0x1A4,
+  6 ints @0x1CC, 4 ints @0x204-0x210; FP block 0x20c=(int)(W*71.4/61.2),
+  0x210=(int)(H*53.9/46.0)); OpieScreenSaver::save 17120 vs 14104.
