@@ -7200,3 +7200,58 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   flashCurrentIcon (export-only), execAutoStart (mangled-key artifact),
   Server::tr, QLabel::metaObject thunk, operator+(QString,char*) (weak
   inline artifact), vtable for QImageConsumer, save() rewrite (big).
+
+### 27z-add57 np1000_init_mount_usb_mmc — the mount-command builder (increment N, opie-vendor 695159611)
+- **np1000_init_mount_usb_mmc RECONSTRUCTED** (vendor T @0x455c4c, 158-
+  line decomp): raw dynsym = **_Z25np1000_init_mount_usb_mmcv — MANGLED
+  C++** (checked before writing — the displayLogo extern-"C" misadventure
+  earlier this session: c++filt output demangles BOTH forms; always grep
+  the RAW nm). Second-visible main.o function (after initEnvironment,
+  before initApplication). **Caller: initApplication, UNCONDITIONAL,
+  right before create_pidfile()** (vendor @0x457080, slot [0x4d32cc]).
+- **Semantics** (16 strings byte-exact): signal(SIGCHLD=IRIX 18, SIG_IGN)
+  saved/restored around the whole body; fopen('/proc/jz/udc','r')+
+  fscanf('%s',buf[36])+fclose — **read & DISCARD** (vendor quirk; the
+  36-byte buffer + unbounded %s is the vendor's overflow risk);
+  cmd = '  rmmod   g_file_storage;   rmmod   jz4740_udc; ';
+  '/proc/jz/mmc' strstr 'INSERT' -> mmcInserted; '/proc/jz/mmcwp'
+  'RW'/'RO' -> a ' ro=0 '/' ro=1 ' string computed then **DISCARDED**
+  (vendor dead code); disk = '/dev/mmcblk0p1' ctor then
+  **disk = Global::Np1000_mmc_fat_check() assigned over it** (the dead
+  ctor is vendor codegen shape: sret temp + operator=(QString const&));
+  if (disk != '' && mmcInserted): cmd += fromLatin1(' umount -f /mnt/mmc
+  ; mount -t vfat -o codepage=936,iocharset=cp936  ') + disk +
+  fromLatin1('  /mnt/mmc; ') [the operator+ chain compiles to the
+  vendor's fromLatin1 + in-place += + copy shape — GCC temp-lifetime
+  transform] + cmd += the ONE-trailing-space UsrDisk tail; else cmd +=
+  the TWO-trailing-space UsrDisk tail (**the two UsrDisk strings differ
+  ONLY in the trailing space count** — byte traps); then
+  system(cmd.latin1()) + fflush(stdout).
+- **Slot identities this round**: [0x4d2244] = QString::operator=(char
+  const*) — **qstring.h:370 has it AND the tree's libqte exports it**
+  (T @0x143b90) — the vendor's dynsym U list confirms; [0x4d2ae8] =
+  QString::operator=(QString const&); [0x4d2018] = operator==(QString
+  const&, char const*) (qstring.h:755); [0x4d2d5c] =
+  Global::Np1000_mmc_fat_check; [0x4d31a8] = QString::latin1();
+  [0x4d3034] = system; [0x4d3380] = fflush; [0x4d2e18] =
+  QString::fromLatin1(const char*, int=-1); [0x4d2df8] = QString copy
+  ctor; [0x4d2424] = QString(const char*) "deep copy".
+- **Np1000_mmc_fat_check cross-ref**: the tree's library/global.cpp:613
+  reconstruction (from an earlier increment) — parses /proc/partitions
+  for mmcblk0 p1..p5, returns the SD disk (or '/dev/mmcblk0' with no
+  partition; UNCONSTRUCTED QString on the pX<0 / 1-block-no-p5 paths —
+  the vendor's uninitialized-read bug the tree already documents). The
+  mount builder consumes its return with != '' — so the vendor lives
+  with the garbage-compare on failure paths.
+- **MIPS delay-slot argument setup**: the vendor's initApplication sets
+  operator_new sizes in CALL delay slots (li a0,208/li a0,36 after the
+  jalr — they feed THAT call, not the next). Server = operator_new(208)
+  + ctor; SysFileMonitor = operator_new(36) + ctor(s).
+- **DEFERRED**: the vendor's initApplication has an unverified
+  update/store block between Network::createServer and the np1000_init
+  call (lw v0,0(s5); call [0x4d25fc] update; sw s0,228(v0) — member
+  @0xE4 gets a pointer) that the tree lacks; full initApplication
+  comparison (vendor @0x45632c, ~4.1KB) = future increment. The tree's
+  s->show() placement vs the vendor's is unverified.
+- **VERIFIED**: build GREEN (bin/qpe 726492 B), mangled symbol matches,
+  all 16 strings in .rodata, vendor-only defined 35 -> **34**.
