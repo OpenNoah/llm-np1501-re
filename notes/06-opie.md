@@ -4791,3 +4791,38 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   still full RE. The np1000 battery/net system (PowerStatusManager,
   getNp1000BattryPower, /dev/jz-pw, /proc/jz/udc) is now well understood
   across libqpe + qpe.
+
+### 27z-add8 ChargeWidget RE (structure + the multi-vptr layout mystery)
+- ChargeWidget = vendor SINGLETON: static `self` (@0x4d3950); instance()
+  (@0x46e9e0) lazily `new ChargeWidget(0,0,0)`. ctor (0x46e90c,
+  C1EP7QWidgetPKcj): **QDialog base** (slot 0x4d2268, same QDialog ctor as
+  NMQPowerOff/ChargeWidget) + setFixedSize(w,h) + resetQpeLaunchTime().
+- Methods: instance/ctor/~dtor x2/event(QEvent*)@0x46ef70/
+  paintEvent@0x46eb48/showBattery@0x46ed5c/updateStatus@0x46e4c8/
+  resetQpeLaunchTime@0x46e450. vtable 0x4d1320 (122 slots): primary =
+  QDialog-virtuals (event@4, paintEvent@75, setWState/setWFlags@95/96) +
+  NMQ-style overrides; **secondary@106 (offset-to-top −36)** = {~dtor-thunk
+  x2, updateStatus@118, showBattery@120} → the secondary base declares
+  virtual updateStatus()/showBattery() (ChargeWidget overrides them).
+- **CTOR vptr stores (0x46e90c) — the layout mystery deepens**: stores
+  FOUR vptrs: `[0]=_ZTV12ChargeWidget+8` (primary), `[172]=_ZTV+8` (same
+  primary vtable!), `[184]=v1+8`, `[196]=v1+8` where v1=[GOT 0x4d2a58]
+  (*ABS*/0, a second vtable base). So vptrs at 0/172/184/196 — NOT a clean
+  single `QDialog(0,172)+secondary(172)`. The vtable's secondary@106 has
+  offset-to-top −36 (→ secondary@36), but the ctor stores nothing at 36.
+  => ChargeWidget's multi-vptr layout is INCONSISTENT with the vtable's
+  offset-to-top and with standard C++ MI — same class of vendor-internal
+  anomaly as NMQPowerOff/NMQShutDown (secondary@36 inside a QDialog-primary
+  object). UNRESOLVED; needs vendor source.
+- RECONSTRUCTION STANCE: ChargeWidget = `: QDialog` singleton (instance()/
+  self) + the 8 methods; the multi-vptr/secondary layout (0/172/184/196 +
+  vtable secondary@106) is a byte-exactness RE-FINE (like the NMQ*
+  secondary@36). Method bodies (paintEvent/showBattery/updateStatus/event/
+  resetQpeLaunchTime) still to RE for a functional version.
+- PATTERN NOTE: the vendor's np1000 widget classes (NMQ*, ChargeWidget)
+  ALL carry non-standard multi-vptr layouts (secondary bases at 36/172/
+  184/196 that don't match standard C++ MI for their primary bases). This
+  is a systematic vendor-internal trait (possibly a custom ABI, a patched
+  Qt, or hand-tuned object code) — a recurring RE-FINE barrier for the
+  widget classes. BatteryStatus (QFrame) + BatteryMeter (QObject) are the
+  CLEAN ones (standard single inheritance).
