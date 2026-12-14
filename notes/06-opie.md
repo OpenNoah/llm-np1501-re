@@ -6797,3 +6797,85 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   vtable[101]=QDialog::accept(), vtable[102]=QDialog::reject()),
   AppLauncher execute-variants + me(), FirstUse internals (deferred),
   DirectMovie/SplashScreen + the splash global.
+
+### 27z-add53 usbChange reconstructed + the np1000 script helpers (increment J, opie-vendor ea6dff969)
+- **ServerApplication::usbChange(const QString&) RECONSTRUCTED** (the
+  np1000 USB cable/mode handler — vendor @0x46a494, 509-line decomp
+  FULLY decoded; dynsym T, vendor-exact mangling _ZN17ServerApplication
+  9usbChangeERK7QString). Flow:
+  - banner printf("#####%s####%s#######\n", msg.ascii(), own signature);
+  - **CABLE-ADD**: ChargeWidget testWState(4) gate → AppLauncher::me()->
+    isRunning("flash") kill → deviceMounted(/dev/ssfdc1 + /dev/mmcblk0)
+    + /proc/jz/mmc INSERT probe → kill -23 script → GBK
+    **您想进入U盘模式?** NMMessageDialog(qApp->activeWindow(), TRUE, "",
+    0x1003) + Button0=是(\xca\xc7)/Button1=否(\xb7\xf1) + IconInformation
+    + **CHECK_PTR (vendor serverapp.cpp:1503 = 0x5df!)** +
+    m_screensaver->setBacklight(-1) → exec()==0: flag=1 + kill -25
+    script; exec()!=0: flag=0 + mmcwp RW/RO → " ro=0,0/1 " + kill -9/
+    umount/modprobe g_file_storage scripts + NMQUSBMsgBox(0,"",TRUE,
+    0x1003) + exec + np1300_mount_check();
+  - **CABLE-REMOVE (flag==0)**: reject + udc/mmcwp probes + the DEAD
+    ro-option (vendor computes "  "/" -r ", never uses — reproduced) +
+    Global::Np1000_mmc_fat_check() disk → " mount -t vfat -o
+    codepage=936,iocharset=cp936 <disk> /mnt/mmc " + rmmod
+    g_file_storage/jz4740_udc + mount/remount scripts; delete m_usbDlg1;
+  - **POWER-ADD**: EMPTY vendor branch; **POWER-REMOVE**: reject +
+    delete m_usbDlg1;
+  - **tail (every msg)**: CABLE-REMOVE → reject + close lingering
+    m_usbMsgBox (testWState(4)) + flag=0.
+  Every script string = vendor EXACT bytes (verified in .rodata — the
+  kill/umount/modprobe/mount scripts incl. tabs, backticks, the 203B
+  and 243B monsters).
+- **THREE vendor static helpers** (local functions, no dynsym):
+  - **sysScript @0x46253C** (right after ServerApplication::shutdown):
+    printf("#%s#\n", cmd) + system(cmd) — every script goes through it;
+  - **deviceMounted @0x469010**: setmntent("/proc/mounts","r") +
+    getmntent loop; matches **QFile::decodeName(QCString(
+    ent->mnt_fsname)).left(11).contains(dev, TRUE)** — the left(11)
+    truncates "/dev/mmcblk0" (12 chars) so that probe NEVER matches
+    (vendor bug — reproduced); the vendor LEAKS the mount table on a
+    hit (no endmntent before return 1 — we close);
+  - **np1300_mount_check @0x4671D8**: printf self-banner + /proc/mounts
+    parser (sscanf " %s %s %s %s %d %d" — 6 conversions required, the
+    3rd %s targets a zeroed 12-byte region); for every /dev/loop0..8
+    mount: sysScript("umount <mnt>;losetup -d /dev/loopN") — loop
+    mounts block the USB mass-storage export (runs after entering
+    U-disk mode).
+- **AppLauncher::me()** — vendor @0x432b68 = `return *(AppLauncher**)(
+  0x4d38b0)` — the tree ALREADY had the global (file-static
+  appLauncherPtr: ctor sets @0x433d88/0x4341ec, dtor clears @0x435e5c/
+  0x436114/0x4363e4) — only the accessor was missing. Added.
+- **THE 0x6c MYSTERY SOLVED** (add50's "dead slot"): m_np1000Slot6c is
+  a **BYTE** member (sb/lbu accesses) — 1 = the NMMessageDialog exec()==0
+  (U-disk confirmed) path, 0 = exec()!=0 or after the CABLE-REMOVE
+  close; the CABLE-REMOVE scripts run only while it is 0; the vendor ctor
+  NEVER initializes it (reproduced). serverapp.h: void* → char.
+- **reject() access**: QDialog::reject() is PROTECTED — the vendor calls
+  it via vtable[102] from usbChange/powerChange; chargewidget.h gains
+  `friend class ServerApplication` (codegen-neutral, no extra symbols —
+  ChargeWidget dynsym stays 18/18).
+- **TOOLCHAIN FACTS nailed**:
+  - **Compact local calls**: `lw v0,[0x4d1f64]; addiu t9,v0,off; jalr
+    t9` — base slots 0x4d1f64=0x460000 / 0x4d1f68=0x470000 (+16-bit
+    offsets reach local .text functions). This is what the "PTR_LAB_
+    004d1f64+0x253c" decompile notation means (0x46253C = sysScript etc).
+  - **QString::latin1() returns const char\*** in Qt 2.3.10 (qstring.h:
+    504) — the vendor's `move a0,v0` call shape reproduced (tree test
+    compile verified identical codegen); ascii() likewise (qstring.h:
+    503).
+  - **qApp->activeWindow()** = inline wrapper over the **static member
+    QApplication::active_window** (qapplication.h:287/380; libqte B
+    @0x543f8c) — the vendor's [0x4d35f8] slot = that symbol's GOT entry
+    (zeroed in the corrupted ProgFS binary — add52).
+  - Np1000_mmc_fat_check = **Global::Np1000_mmc_fat_check()** (tree
+    libqpe @0xe8... + library/global.h:102 — already reconstructed by an
+    earlier increment; the vendor qpe imports it).
+- **VERIFIED**: build GREEN (no new warnings), NEEDED vendor-exact,
+  bin/qpe 709389 B, ChargeWidget 18/18, usbChange+me() T in dynsym.
+- **STATUS**: fronts left — **powerChange** (add49 data complete;
+  ChargeWidget NOW available: vtable[101]=accept/[102]=reject; needs
+  NMQPowerOff/NMTurnonDisplay/blackwidget/telnetd flows), **systemMessage
+  dispatch** (usbChange @0x46c4bc + powerChange @0x46c820/0x46c980 call
+  sites located; gating strings pending), AppLauncher execute-variants +
+  runningApplications drop, FirstUse internals (deferred),
+  DirectMovie/SplashScreen + the splash global.
