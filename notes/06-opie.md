@@ -7514,3 +7514,64 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   export-only/artifact entries (LayoutManager×2, flashCurrentIcon,
   execAutoStart _GLOBAL__N key-mangling, operator+(QString,char*)
   weak-inline artifact).
+
+### 27z-add61 Server::tr + the orphaned prepareDirectAccess (increment R, opie-vendor 2e117cdbe)
+- **Server::tr SOLVED — it is MOC-GENERATED**: the noahmobile Qt's
+  qobjectdefs.h:51 QT_TR_FUNCTION (`static QString tr(const char*); static
+  QString tr(const char*, const char*);`) is injected by Q_OBJECT into every
+  QObject class, and moc_server.cpp:54/59 defines them as
+  `qApp->translate("Server", s[, c])` — byte-identical semantics to the
+  vendor T @0x47f0a0 (sret buffer passed straight through: a0=sret returned
+  verbatim, a1=qApp=translate's this, a2="Server" context, a3=source,
+  stack=0 disambiguation). The tree ALREADY defined it via moc — the first
+  attempt (hand-rolled tr in server.h/server.cpp) collided with
+  QT_TR_FUNCTION at compile and would duplicate the moc definitions at
+  link; removed, RE notes left behind.
+- **dynsym export rule CONFIRMED (the mechanism behind every "export-only"
+  vendor-only entry)**: old-ld exports only REFERENCED globals;
+  defined-but-unreferenced ones stay symtab-only → invisible in the stripped
+  vendor's dynsym. Evidence: SyncDialog::tr 1-arg exported (called at
+  syncdialog.cpp:51/77) but its 2-arg twin NOT; IrServer::tr NOT (zero tr
+  calls in irserver.cpp); QCopBridge C1/C2/D0/D1 NOT; Server::initMetaObject
+  exported (called from moc_server.cpp:322); FlatButton::tr NOT. The
+  vendor exports Server::tr ONLY because its orphaned caller references it.
+- **The vendor's only Server::tr caller = ORPHANED prepareDirectAccess
+  @0x41ad9c** — dead text: zero xrefs (full j/jal scan + GOT-slot scan +
+  objdump grep). Decoded (Ghidra FUN_0041ad9c, 884B up to Server::activate
+  @0x41b110) and matched LINE-FOR-LINE against the historical source
+  (git 68066f0a6): qDebug("Server::prepareDirectAccess()"); tr("USB Lock")
+  → new SyncDialog(this,title) (operator_new 196) → syncDialog@0xb0 →
+  show() via vtable[39]; terminateServers(); EMPTY QCopEnvelope
+  ("QPE/Stabmon","suspendMonitor()"); pendingFlushes@0xc0=1;
+  directAccessRun@0xc4=FALSE; **QMap red-black-tree in-order iterator count
+  over appLauncher@0xb4 → runningApplications() → runningApps@0x24** into
+  pendingFlushes; EMPTY QCopEnvelope("QPE/System","flush()");
+  QTimer::singleShot(10000, this, SLOT(runDirectAccess())) — the "1"
+  prefix of "1runDirectAccess()" = SLOT_CODE (qobjectdefs.h: METHOD_CODE
+  0/SLOT_CODE 1/SIGNAL_CODE 2); #warning TempScreenSaverMode + #if 0
+  setTempScreenSaverMode tail.
+- **QObject instance = 0x24 bytes of DIRECT members** (Qt 2.3 — no d-pointer:
+  vptr@0, 7 bitfields@4, objname@8, parentObj@0xC, childObjects@0x10,
+  connections@0x14, senderObjects@0x18, eventFilters@0x1C, sigSender@0x20).
+  Explains (a) AppLauncher's runningApps@0x24 (first member) and (b) the
+  add60 QWidget MI layout (QPaintDevice subobject vptr@0x24 = right after
+  the 36-byte QObject subobject).
+- **Restored**: server.h private decl at the historical slot (preloadApps /
+  installLocationsString) + body between preloadApps and desktopMessage
+  (historical order) — verbatim from history + RE comments. postDirectAccess
+  / cardInfoString stay REMOVED (add45): the vendor compiled
+  postDirectAccess EMPTY — 'Server::postDirectAccess()', 'restartMonitor()',
+  'categoriesChanged()', 'cardInfoString', 'directAccessQueue' are ALL
+  absent from vendor .rodata — and both are symbol-invisible dead members.
+- **VERIFIED**: build GREEN (bin/qpe 752448 B); Server::tr now T @0x480c30
+  in dynsym; prepareDirectAccess T @0x41d254 in SYMTAB ONLY (dynsym grep =
+  0) — mirroring the vendor's invisible state; NEEDED identical; tree-only
+  UNDEFINED 0; tree-only DEFINED unchanged (47); **vendor-only 10 → 9**.
+- **REMAINING 9**: exappExecute @0x436ef0 + xxExecute @0x43a9dc (callers:
+  AppLauncher::received @0x43c99c/0x43ca58 + Launcher::systemMessage
+  @0x449328 via a second slot 0x4d37f0), DocumentList DiffAppLnks @0x429948
+  (self-slot ref @0x42b300 — inside DiffAppLnks itself) + app2LnkSet B
+  @0x4d3864 (referenced by ServerInterface::app2Lnks @0x4244ec,
+  DocumentList::reloadAppLnks @0x42d540, AppLauncher::sigStopped @0x4353ec),
+  + the five documented artifacts (LayoutManager×2, flashCurrentIcon,
+  execAutoStart _GLOBAL__N key, operator+(QString,char*)).
