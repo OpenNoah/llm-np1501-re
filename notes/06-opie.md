@@ -5004,3 +5004,30 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   (m_powerCritical/m_powerVeryLow — likely same as tree). Then rewrite tree
   serverapp.cpp:390. This is the single biggest remaining qpe-side np1000
   method; the Launcher (52 methods) is the other big front.
+
+### 27z-add15 apmTimeout np1000 AUTO-SHUTDOWN flow DECODED (texts Chinese + np1100_Shutdown + neplayer)
+- The 3 NMMessageDialog::information warning texts are **CHINESE** (GBK):
+  base-15356 (0x48c404) = 电池电量低… (≈"battery level low, please charge"),
+  base-15264 (0x48c460) = 充电完成! -ish (≈"charge complete"). The np1000 is a
+  CHINESE-market device; the vendor qpe ships zh translations (the tree's
+  apmTimeout tr() strings are English). So the QMessageBox→NMMessageDialog
+  adaptation must use the i18n/zh texts, not the tree's English.
+- **The np1000 critical-battery AUTO-SHUTDOWN** (between information #2 and
+  #3): puts(" =========== shutdown ============ ") (debug separator,
+  base-15332) → **QTimer::singleShot(3000, <recv>, "np1100_Shutdown()")**
+  (base-15296 = "1np1100_Shutdown()"; the "1" prefix = Qt2 slot-string
+  encoding; recv = a0 from [GOT 0x4d1f4c]) → **OProcess::processPID(s0,
+  "neplayer")** (base-15276 = "neplayer"). So on the trigger: kill the
+  "neplayer" media process + schedule **np1100_Shutdown()** (one of the 5
+  vendor-only ServerApplication np1000 methods) after 3 s = graceful
+  auto-shutdown.
+- This CONNECTS apmTimeout → np1100_Shutdown (the auto-shutdown slot) +
+  neplayer (killed first). The 5 np1000 ServerApplication methods are now
+  partially linked: np1100_Shutdown is called here (singleShot slot).
+- ADAPTATION is now well-scoped but deeply np1000-specific: RE the full
+  vendor apmTimeout (thresholds that trigger auto-shutdown, the 3 Chinese
+  texts via i18n, the int-arg bitmasks, the OpenLEDLight_One args, the
+  singleShot receiver + np1100_Shutdown, processPID "neplayer"), then rewrite
+  tree serverapp.cpp:390 + implement np1100_Shutdown (+ the other 4 np1000
+  methods). The Chinese texts + neplayer + np1100_Shutdown are vendor
+  np1000 specifics (no tree equivalent).
