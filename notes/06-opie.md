@@ -4645,3 +4645,32 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   ChargeWidget (pure vendor singleton: instance()/self/resetQpeLaunchTime/
   updateStatus/showBattery/paintEvent/event + ctor(QWidget*,char const*,uint)
   — full RE).
+
+### 27z-add3 ChargeWidget scoped + sizeof(QDialog)=172 (layout mystery deepens)
+- ChargeWidget = vendor SINGLETON (static self @0x4d3950; instance() @0x46e9e0
+  lazily `new ChargeWidget(0,0,0)`). ctor (0x46e90c, mangled
+  C1EP7QWidgetPKcj): QDialog base (slot 0x4d2268 = _ZN7QDialogC2EP7QWidgetPKcbj,
+  SAME slot ChargeWidget + NMQPowerOff use) + setFixedSize(w,h) +
+  resetQpeLaunchTime(). Methods: instance/ctor/~dtor x2/event/paintEvent/
+  showBattery/updateStatus/resetQpeLaunchTime.
+- **sizeof(QDialog) = 172 CONFIRMED**: ChargeWidget's ctor stores its
+  secondary vptr(s) at offset 172 (`sw v0,172(s0)` = vtable+8) AND 184/196
+  (v1=[0x4d2a58]+8, a *ABS*/0 secondary-vtable base) — i.e. 172 == right
+  after the QDialog subobject == STANDARD `QDialog(primary,0) + SecondaryBase
+  (172)` MI layout. So ChargeWidget : QDialog + vendor secondary base(s)
+  (possibly two: at 172 and 184/196).
+- **NMQPowerOff anomaly SHARPENED**: NMQPowerOff (also QDialog-primary, same
+  ctor slot 0x4d2268) stores its secondary vptr at offset **36**, NOT 172.
+  Since sizeof(QDialog)=172, a QDialog-primary class's secondary MUST be at
+  172 (as ChargeWidget shows) — so NMQPowerOff's secondary-at-36 is NOT a
+  QDialog-secondary. Combined with NMQPowerOff's ctor calling the QDialog
+  ctor at a0=this+0, the only consistent reading left: NMQPowerOff's
+  primary base is **QObject (36B)** with the QWidget/QDialog-ness coming
+  from a SECONDARY base — but the QDialog ctor is called at this+0, not
+  this+36, which contradicts that too. => the NMQ* power-dialog layout
+  remains UNRESOLVED (vendor-internal; needs vendor source). ChargeWidget /
+  BatteryStatus (QFrame/QDialog-primary + secondary at sizeof(base)) are the
+  STANDARD pattern; the NMQ* dialogs are the odd ones.
+- RE-FINE stands: reconstruct ChargeWidget/NMQ* single-inheritance; secondary
+  layout = byte-exactness gap. ChargeWidget full RE (8 methods) + BatteryMeter
+  (vendor-modified) + the NMQ* secondary remain.
