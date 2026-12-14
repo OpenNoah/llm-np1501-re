@@ -9213,3 +9213,39 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   +/-8B category).
 - **VERIFIED**: build GREEN; clockMessage 0x194 (-8); counts UNCHANGED
   (4/41/69/10); NEEDED identical.
+
+### 27z-add92 executeBuiltin terminateBuiltin("calibrate") added (increment ZZ, opie-vendor 772ee8f85) + the vendor-fatter "added call" pattern
+- **ZZ — AppLauncher::executeBuiltin @0x433384: 0x5f8 -> 0x644 (vendor
+  0x648, residual -4 = one vendor-only `move v0,s0`, accepted).** The
+  vendor calls `Global::terminateBuiltin("calibrate")` UNCONDITIONALLY
+  at the top (after the builtinCommands/builtinRunning accessors,
+  before the builtin loop — decomp: QString("calibrate") +
+  terminateBuiltin + ~QString). That was the +3 calls / +80 bytes the
+  tree lacked. The string is the vendor's -0x675c rodata literal =
+  "calibrate" (read at 0x4898A4). Global::terminateBuiltin
+  (global.h:67, imported U in qpe; OGlobal has NO terminateBuiltin —
+  OGlobal = Opie::Core::OGlobal (oglobal.h) is a DIFFERENT class from
+  Global (global.h); the vendor's GOT slot 0x4d3734 resolves to
+  Global::terminateBuiltin(QString const&)). The same call
+  server.cpp:248 + serverapp.cpp:1408 make.
+- **THE VENDOR-FATTER "ADDED CALL" PATTERN (productive):** when a
+  function is VENDOR-fATTER, check the decomp for calls the tree's
+  source lacks. This session found THREE:
+  - main (XX): CloseLEDLight() + the 6th signal SIGINT (add56
+    misread).
+  - clockMessage (YY): ChargeWidget::instance()->resetQpeLaunchTime()
+    (stale "omitted" note) + no m_desktop guard.
+  - executeBuiltin (ZZ): terminateBuiltin("calibrate").
+  All three were the tree MISSING a vendor call, found by reading the
+  vendor decomp against the tree source.
+- **qcopReceive -72 INVESTIGATED (not yet a lever):** Calibrate::
+  qcopReceive @0x44ae7c — the tree source (msg=="setMouseMount(QString)"
+  -> QDataStream -> stream>>s -> if "on"==s hide()) MATCHES the vendor
+  decomp structure (strcmp -0x5050, QString s shared-null, QGArray+
+  QDataStream, operator>>, operator== -0x51a8, vtable[40]=hide on
+  match). The earlier call-diff (QPainter/drawText vs QPixmap/desktop)
+  was MISALIGNED extraction. The -72 needs a proper region comparison
+  (vendor inlines the QString/QDataStream machinery differently, or a
+  subtle delta) — OPEN.
+- **VERIFIED**: build GREEN; executeBuiltin 0x644 (-4); counts UNCHANGED
+  (4/41/69/10); NEEDED identical.
