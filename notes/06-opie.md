@@ -8868,3 +8868,34 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - **VERIFIED**: build GREEN (bin/qpe 783182 B); both staticMetaObjects
   EXACT + instruction-identical; counts UNCHANGED (4/43/69/10); NEEDED
   identical.
+
+### 27z-add83 NMQUSBMsgBox::show — the wrong-formula fix + delay-slot capture #2 (increment PP, opie-vendor cfe2bcafe)
+- **show() 0xe0 -> 0x100 EXACT + instruction-identical.** The earlier RE
+  transcription was WRONG: it had move((desk.w - desk.x + 1)/2 - (this.w
+  - this.x + 1)/2, ...) — a **misread of x2-x1 as width-x**. The vendor
+  computes the plain centering: move( desktop.width()/2 - this->width()/2,
+  desktop.height()/2 - this->height()/2 ) — the raw fields are
+  (x2-x1+1)/2 = width()/2 per axis (inline width() = x2-x1+1 —
+  qwidget.h:691 crect.width(), qrect.h:233 x2-x1+1). The old source was
+  semantically wrong too (off-by-x for non-origin geometries) — fixed,
+  not just resized.
+- **SOURCE SHAPE**: the vendor calls qApp->desktop() **TWICE** (once per
+  axis — NO QRect local): x-axis reads [dg+0x4C]/[dg+0x54] = x1/x2 from
+  the first call's return; y-axis [dg+0x50]/[dg+0x58] from the second.
+  **DELAY-SLOT CAPTURE #2**: the this-side base pointer s1 = this+0x4C is
+  captured in the FIRST desktop() call's DELAY SLOT — a0 was still
+  `this` at the jalr (static desktop() needs no a0 — it falls out of the
+  o32 call unmodified). (Same mechanism as add79's move-s0-v0 capture —
+  delay slots are load-bearing in this binary's codegen; read them
+  carefully.)
+- width()/2 = SIGNED division — gcc's srl-31+addu+sra dance (both axes).
+  move() = vtable slot 47 (0xbc, preloaded at +0x34 into s4);
+  QWidget::show() = tail call (jr t9 @0x475fd0).
+- **REMAINING NMQUSBMsgBox DELTA (ACCEPTED)**: ctor 0x284/0x28c (-8B) —
+  pure register-allocation noise: same ops, the tree's gcc uses s3 +
+  save/restore where the vendor's uses s1, frame 88 vs 80, sp-slot/
+  register shuffle in the QString temporaries (sp+32/36/40 same slots,
+  different names). No source-level lever found (same gcc, same
+  structure) — documented, not chased.
+- **VERIFIED**: build GREEN; show 0x100 EXACT + instruction-identical;
+  counts UNCHANGED (4/43/69/10); NEEDED identical.
