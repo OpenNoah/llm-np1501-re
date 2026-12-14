@@ -8253,3 +8253,69 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   array = (0x204+30,30),(0x204+30,H+0x208-30),(W+0x204-30,H+0x208-30),
   (W+0x204-30,30),(0x20C/2,0x210/2-0x208). Needs calibrate.h member
   rework + paintEvent (1384 vs 868) too.
+
+### 27z-add72 Calibrate np1000 rework — the last non-FirstUse UNDEF cluster (increment EE, opie-vendor 0229cb347)
+- **Method**: decompiled ALL Calibrate methods at once (`decomp
+  'Calibrate::'` — 21 functions, call.txt) + member-offset derivation
+  from the vendor ctor's zero-init loops and every method's access
+  patterns. Result: **6 methods EXACT vendor size** (sanityCheck 0x46c,
+  store 0x7c, mouseReleaseEvent 0x1e0, mousePressEvent 0xd4, show 0x174,
+  hide 0x1e8), paintEvent -4B (0x564/0x568), ctor -48B (0xba8/0xbd8).
+- **Member layout decoded**: the vendor inserts a THIRD
+  QWSPointerCalibrationData **np1000cd @0x17C** between location@0x178
+  and crossPos@0x1D4 (penPos@0x1DC, saveUnder@0x1E4, timer@0x1F4, dx@
+  0x1F8, dy@0x1FC, showCross@0x200) + **4 ints @0x204-0x210** (np1000X/
+  Y/W/H). np1000cd = THE stored calibration: goodcd = np1000cd (ctor +
+  mouseRelease completion), devPoints receive penPos, screenPoints are
+  FP-scaled, xoff/yoff = corrections. cd keeps only RAW screenPoints
+  (fromDevice targets); cd.devPoints NEVER used by the vendor.
+- **THE ZERO-INIT MYSTERY SOLVED**: both ctors' zero loops = the **inline
+  QPoint() default ctor** (qpoint.h:108 `{xp=0;yp=0;}`) on the member
+  arrays — C++ default-initializes member arrays element-wise; int/enum
+  members (location, xoff/yoff pre-source-writes) NOT zeroed ✓ observed.
+  np1000cd zero-inits automatically once declared.
+- **CTOR**: upstream crosshair/splash Resource::loadImage pair REPLACED —
+  crosshair.load(qpeDir()+"/pics/np1000/system/**target.png**) (3-arg
+  QPixmap::load = the UNDEF import) + background = **temp QPixmap**(…
+  /calibrate.png) 3-arg ctor → setBackgroundPixmap; splash member stays
+  null. **FP block**: np1000W=(int)(W*71.4/61.2), np1000H=(int)(H*
+  53.9/46.0), np1000X=(int)(np1000W*5.2/61.2), np1000Y=0 — .rodata
+  doubles 71.4/61.2/53.9/46.0/5.2; np1000cd.screenPoints mirror cd's
+  pattern with np1000X/Y offsets — **BottomRight/TopRight use the RAW
+  width** (vendor quirk). Good old FPCR ROUND/FLOOR dance on the casts.
+- **paintEvent**: QFont block (16pt/italic=0/weight=50/setFont) — vendor
+  codegen copies an **UNINITIALIZED stack QFont** (QFont::QFont(QFont
+  const&) from a never-written 236B buffer — their patched Qt must have
+  an inline font() accessor; vendor libqte DIFFERS from tree's (cmp);
+  tree uses default QFont() — same call shape, safe d; NOTE
+  setPointSize has NO null-d check in libqte → vendor's copy is UB that
+  happens to work). drawText **y gets +30** (both branches; raw-verified
+  `addiu v0,s4,30`). **HID-uncalibrated branch**: s_np1000HidUncalibrated
+  (add55's "write-only" flag) is READ — "You are using USB Mouse\ntouch
+  any postion to exit." (vendor typo "postion") + NO crosshair; normal
+  path ENABLES the upstream #if 0'd crosshair block (isNull check +
+  drawPixmap(x-12,y-12) else-branch — target.png replaces the vector
+  crosshair).
+- **show()**: creates **s_qcopChannel = new QCopChannel("QPE/System",
+  this)** (bss @0x4d38e4, right after the flag) + connect(SIGNAL
+  received(const QCString&,const QByteArray&) → SLOT qcopReceive) —
+  **RETRACTS add55's "nothing connects qcopReceive"**. hide(): delete +
+  null the channel. store(): + releaseMouse() + **system("sync")**.
+- **mouseRelease**: HID gate first (tap → hide() via vtable[40] + return);
+  np1000cd.devPoints[location] = penPos; goodcd = np1000cd; accept() =
+  vtable[101] = QDialog::accept — **virtual in Qt 2.3** (qdialog.h:91)
+  so emit accept() codegens identically ✓. **sanityCheck**: np1000cd.
+  base (same 0x46c size, different offsets). **mousePress**: mapToDevice
+  QSize(np1000W, np1000H).
+- **VTABLE SLOT technique** (reused from add71): libqte .rel.dyn vtable
+  fills — QDialog vtable @0x52d750: slot 101 = accept, 100 = done,
+  102 = reject; slot math = (off - vtable - 8)/4.
+- **VERIFIED**: build GREEN (bin/qpe 781231 B); NEEDED identical;
+  counts 5/46; tree-only UNDEF 70 UNCHANGED (zero new tree-only imports
+  — everything the new code imports the vendor already imports);
+  **vendor-only UNDEF 11→10** = purely the FirstUse date/time+bluestorm
+  cluster (deferred per add47).
+- **UNDEF status**: 16 (add67) → 13 (X: replace+readEntryDirect) → 12
+  (Y: alert/setText) → 11 (Z: strcpy) → 10 (EE: QPixmap::load). The
+  remaining 10 all live in FirstUse ctor @0x45dbc0 + the firstuse.cpp
+  statics @0x458f1c-0x45ae40.
