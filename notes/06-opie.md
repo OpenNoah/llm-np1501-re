@@ -9340,3 +9340,89 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - **VERIFIED**: build GREEN; reloadLanguages 0xee4 EXACT + identical;
   counts UNCHANGED (4/41/69/10; FontManager still imported — used
   elsewhere); NEEDED identical.
+
+### 27z-add95/96 timerEvent direct-kill, usbChange np1300 out-of-line, FirstUse date/time, the dead relinkTimed helper (increments BBB-EEE, opie-vendor 0e565784e)
+- **BBB — AppLauncher::timerEvent 0xf2c -> 0xbd4 (vendor 0xaf4, now +224).** The
+  add88 OPEN item (direct kill on heartbeat timeout) is CLOSED: the vendor
+  has no "Application Problem" QMessageBox and no exec()==Yes gate; the
+  appKillerBox guard is kept (dead in the vendor too). Residual +224 = one
+  inlined QString/QMap detach block around waitingHeartbeat.remove (same
+  inline-heuristic category as pidForName).
+  - CORRECTION: the BBB commit said "counts unchanged". It was not: tree-only
+    DEFINED went 41 -> 42. Cause: the AppLauncher TU re-inlined differently,
+    so AppLauncher::execute now calls QValueListPrivate<QString>::derefAndDelete
+    out of line, a weak comdat that is then exported. TU-cascade (add66-type),
+    not a source change. Accepted; the export is an artifact of a gcc inline
+    decision.
+- **AppLauncher::isRunning -460 (tree 0x6c8 vs 0x894)**: the call-sequence diff
+  is exactly the three inlined QString/QMap copy calls (operator new +
+  operator= + ?) that the vendor's loop-end detach inlines and the tree's gcc
+  does not. Previously (add66, 2184 B) the tree DID inline them, so this is
+  TU-level inline drift, not a source gap. Not chased.
+- **CCC — usbChange 0x25dc -> 0x1750 (vendor 0x16f8, now +88).** The 3.8 KB
+  tree-fatter delta was np1300_mount_check (static, /proc/mounts scanner,
+  single caller) being INLINED into usbChange. The vendor calls it out of line
+  (a direct internal GOT address — the "?" slot in the call diff — at 0x4671D8).
+  Fix: `static void __attribute__((noinline)) np1300_mount_check()`. The
+  tree now has np1300_mount_check as a local symbol (0xf38). Also the
+  CABLE-ADD test is spelled `!(msg.upper() == "CABLE-ADD")` (matches the
+  vendor's single compare; no size change). Residual +88: 126 vs 125 calls;
+  NMMessageDialog::close() placement in the CABLE-REMOVE tail.
+- **DDD — FirstUse ctor 0xe60 -> 0xfac (vendor 0x1f24; gap -4292 -> -3960).**
+  Added (a) Global::setDefaultBlueStormStyle() as the first statement (vendor
+  call before the Config reads) and (b) the date/time cutoff step
+  (vendor 0x45e298-0x45f440): QDate(2008,10,1), QTime(0,0,0,0),
+  QDateTime(d,t); if valid and now.secsTo(cutoff) > 0 -> t = TimeConversion::
+  toUTC(cutoff); if t != -1 settimeofday(); system("/sbin/hwclock --systohc
+  --utc"). The vendor's SECOND isValid() in that path reads an uninitialised
+  stack QDateTime slot (sp+280) — not reproducible; only the cutoff's own
+  validity is tested (documented in the source). vendor-only UNDEF 10 -> 2.
+  - CORRECTION to add93/add94: I had written that the vendor FirstUse ctor
+    creates no QPushButton/taskbar. Not established: the vendor's updateButtons
+    matches the tree's call sequence (5 calls, back/next setText/setEnabled), so
+    the vendor DOES have back/next. What the vendor ctor lacks is the tree's
+    InputMethods construction (no InputMethods reference anywhere in the vendor
+    binary) and the taskbar layout block. The remaining FirstUse ctor work is:
+    (1) the Config default-writes block (~60 Config reads/writes: first-boot
+    light/apm/backlight defaults, e.g. writeEntry(...,0x111), (...,0x4ccc),
+    (...,0x1e)), (2) removing the InputMethods/taskBar layout (this also drops
+    most of the 37 tree-only InputMethods DEFINED symbols), (3) the vendor's
+    QTime::start/elapsed user (now resolved — see EEE).
+- **EEE — DocumentList::relinkTimed (new, EXACT 0xb0, instruction-identical).**
+  The vendor has an UNREFERENCED DocumentList member at 0x42b2c0: no direct
+  jal, no GOT slot, no vtable/moc entry (its address appears only in its .pdr
+  procedure descriptor). Body: QTime t; t.start(); DiffAppLnks(); odebug <<
+  ... << t.elapsed(); reloadDocLnks(); odebug << ... << t.elapsed(). The
+  elapsed() results are discarded because odebug (ondDebug no-op stream) still
+  evaluates its operands. Name is a placeholder (vendor stripped).
+  - Result: vendor-only UNDEF 2 -> 0 (the vendor-only UNDEF list is EMPTY now);
+    vendor-only DEFINED 4 -> 3 (DiffAppLnks is referenced, so exported — the
+    add68 rule in reverse). THE TRADE: the new caller changes gcc's code for
+    DiffAppLnks: 0x1978 (exact before) -> 0x1868 (-272). Verified by
+    temporarily restoring HEAD~1 (DiffAppLnks back to 0x1978) and by moving
+    relinkTimed textually before DiffAppLnks (still 0x1868). The shift is a
+    TU-level inline/cascade effect (the tree's DiffAppLnks drops a qWarning and an
+    operator== call the vendor keeps). ACCEPTED: parity gains (imports, export,
+    the exact helper) outweigh the -272 on a function that is itself still
+    tree-smaller; documented here so it can be revisited.
+- **OpieScreenSaver::save -3016 (re-analysed)**: call-sequence diff is
+  312 == 312 calls with only a 3-block reorder; the 3 KB is non-call code.
+  Instruction mix: vendor has beqz 206 / b 118 / li 275 / nop 1041; tree has
+  beqz 10 / b 18 / li 119 / nop 652. The vendor expands each isRunning hit
+  into explicit early returns (li v0,1 + b epilogue) with a stack flag
+  (`sw v0,436(sp)` then `bnez flag -> return true`); the tree folds those
+  into `anyRunning`-style boolean expressions. Reproducing it means
+  rewriting the whole 17 KB chain as flat `if (...) return true;` statements
+  — a deliberate rewrite, not started.
+- **Sweep now (opie-vendor 0e565784e)**: FirstUse ctor -3960, save -3016,
+  sigStopped -612, received +492, isRunning -460, execute -408,
+  DiffAppLnks -272 (EEE trade), initEnvironment -264, xxExecute -252,
+  timerEvent +224, exappExecute -144, cardMessage +112.
+- **Counts now**: vDEF-only 3, tDEF-only 42, tUNDEF-only 69, vUNDEF-only 0.
+  NEEDED identical. Build GREEN.
+- **Open items after this session**: tree-only DEFINED 42 (mostly the 37
+  InputMethods symbols — needs the FirstUse InputMethods removal above);
+  tree-only UNDEF 69; OpieScreenSaver::save rewrite; the AppLauncher TU
+  inline-drift cluster (isRunning/execute/received/timerEvent/sigStopped — all
+  shifted by TU-level gcc inlining since ZZ/AAA; one source-level fix will not
+  fix the cluster); the vendor's unidentified AppLauncher QCop/exec names.
