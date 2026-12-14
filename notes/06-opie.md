@@ -9484,3 +9484,29 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   analysed in add95/96 — flat early-return chain with a stack flag); the
   AppLauncher TU inline-drift cluster; the five overload choices; the
   unidentified vendor FirstUse back/next path.
+
+### 27z-add98 the import set matches; FirstUse defaults; overload fixes (increments GGG-HHH, opie-vendor 905ef6970)
+- **GGG (FirstUse first-boot defaults, d33f6c0ad)**: ~60 Config writes from the
+  vendor ctor, keys/values resolved from rodata; ctor 0xe34 -> 0x22a8
+  (vendor 0x1f24, gap now +900).
+- **HHH — tree-only UNDEF 5 -> 0 (905ef6970).** Overload choices, not missing
+  features: nmqshutdown convertFromImage(img,0)->QPixmap::Auto;
+  nmqusbmsgbox QPixmap(path,0,0)->QPixmap::Auto; launcher toUnicode(QCString)
+  ->toUnicode(.data()) (const char* overload); serverapp readBoolEntry("X")
+  ->readBoolEntry("X",FALSE) (non-const overload, same value);
+  splashscreen file.at(0) on QFile -> QIODevice& dev.at(0) (the vendor's at(0)
+  is a VIRTUAL call through the vtable, not a direct QFile::at import).
+- **Counts**: vDEF-only 3, tDEF-only 2, tUNDEF-only 0, vUNDEF-only 0. The
+  whole dynamic IMPORT set now matches the vendor.
+- **Remaining DEFINED differences (symbol-level only)**:
+  - tree-only: QValueListPrivate<QString>::derefAndDelete (BBB TU inline effect
+    — AppLauncher::execute out-of-line call) and (anonymous)::execAutoStart
+    (the vendor's copy is exported under a _GLOBAL__N__ZN11NMQPowerOff...
+    mangled name; the body size 0x54c matches exactly).
+  - vendor-only: LayoutManager::addDocked and LayoutManager::LayoutManager().
+    The tree's LayoutManager is a file-scope static in serverinterface.cpp; the
+    vendor exports its ctor and addDocked with no referencing DSO and no
+    referencing code found by GOT/jal scan. Not resolved; export-only.
+- **Next**: OpieScreenSaver::save rewrite (-3016); the FirstUse back/next
+  question; the AppLauncher inline-drift cluster; the vendor's LayoutManager
+  export mechanism.
