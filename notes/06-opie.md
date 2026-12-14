@@ -4980,3 +4980,27 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   via nm/nmmessagedialog.h + libnm; Global::OpenLEDLight_One via libqpe;
   OProcess::processPID via libopiecore2). Then the 5 vendor-only np1000
   ServerApplication methods.
+
+### 27z-add14 apmTimeout adaptation finding: vendor texts ≠ tree texts
+- The tree apmTimeout's QMessageBox texts ("The battery level is critical!",
+  "The Back-up battery is very low", "The battery is running very low",
+  "Keep power off until AC is restored") are **NOT present** in the vendor
+  qpe strings. So the vendor apmTimeout does NOT reuse the tree's QMessageBox
+  texts — its NMMessageDialog::information QStrings are built from the
+  base-offset strings (base-15356 / base-15264 / etc., which are not plain
+  ASCII at those offsets → likely runtime-constructed / HTML / or from an
+  nm* lib). The QMessageBox→NMMessageDialog adaptation is therefore NOT a
+  mechanical text swap; the vendor's exact warning texts + the int-arg
+  bitmasks (1st call li v0,124=0x7c) + the OpenLEDLight_One args + the
+  singleShot slot / processPID target all need RE from the vendor binary.
+- CONFIRMED (27z-add12/13): the vendor apmTimeout KEEPS the tree skeleton
+  (PowerStatusManager::readStatus + OpieScreenSaver::powerStatusChanged +
+  battery-threshold branching) but the warning UI + np1000 actions
+  (OpenLEDLight_One, singleShot(3000), processPID) are vendor-specific.
+- ADAPTATION is a full RE of the vendor apmTimeout body (0x466690-0x466c78,
+  1512B): decode the 3 information QString texts + int args, the 3
+  OpenLEDLight_One ints, the singleShot slot string + receiver, the
+  processPID target string + PID source, and the battery thresholds
+  (m_powerCritical/m_powerVeryLow — likely same as tree). Then rewrite tree
+  serverapp.cpp:390. This is the single biggest remaining qpe-side np1000
+  method; the Launcher (52 methods) is the other big front.
