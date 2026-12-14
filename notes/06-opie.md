@@ -5031,3 +5031,32 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   tree serverapp.cpp:390 + implement np1100_Shutdown (+ the other 4 np1000
   methods). The Chinese texts + neplayer + np1100_Shutdown are vendor
   np1000 specifics (no tree equivalent).
+
+### 27z-add16 np1000 ServerApplication power-event methods (first RE pass)
+- Located the 5 vendor-only np1000 ServerApplication methods:
+  np1100_Shutdown @0x46460c, powerChange(QString const&) @0x469270,
+  setListenModel(bool) @0x464ae4, reloadNp1000_light @0x467d20,
+  usbChange(QString const&) @0x46a494. (Plus the tree's shutdown()/
+  shutdown(ShutdownImpl::Type) @0x4623c0/0x4622a8 — those ARE in the tree.)
+- np1100_Shutdown (0x46460c): builds QCStrings (base-offsets) →
+  **QCopEnvelope(channel, member)** + QDataStream<<int + ~QCopEnvelope →
+  broadcasts a shutdown event via QCop (the np1100 auto-shutdown signal that
+  apmTimeout's singleShot(3000) fires). The QCop channel/member strings at
+  base-offsets (RE-FINE: decode). Also references QPEApplication::eventFilter
+  region (0x464758) — may be adjacent.
+- powerChange(QString const&) (0x469270): a **QPE power-event handler** —
+  QString::ascii() + printf(str) (debug) + QString::lower() + operator==(
+  QString, char*) comparisons (×2) → branches on the power-change event
+  string (lowercased). This is the np1000 handler for QPE/System power-change
+  events (AC online/offline, etc.) — RE-FINE: the compared strings + the
+  branch actions.
+- These are np1000 power-event integration (QCop broadcasts + QPE event
+  handlers), deeply tied to the np1000 power system (libqpe) + the QPE
+  event flow. Implementing them = the ServerApplication np1000 reconstruction
+  (modify tree serverapp.{h,cpp} + add the methods; the vendor's ServerApp
+  is tree-based per 27z-add10).
+- STATUS: the np1000 ServerApplication methods are located + first-pass RE'd
+  (np1100_Shutdown=QCop shutdown broadcast, powerChange=QPE power-event
+  handler). Full RE (exact QCop channels/members, compared strings, branch
+  actions) + the apmTimeout adaptation + implementation remain — the big
+  qpe-side np1000 integration front.
