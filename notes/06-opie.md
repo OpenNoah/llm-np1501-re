@@ -5841,3 +5841,34 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   stub the tab methods, add the np1000 methods + NMDesktopBase desktop, wire the
   wifi/battery/usb/status-icon machinery. MAJOR but well-mapped. ~23/54 methods
   decompiled; remaining are mostly moc boilerplate + stubs + a few shared.
+
+### 27z-add38 Launcher FULLY characterized — ~41/54 methods; shared methods mostly 8B stubs
+- **Decompiled/size-classified the remaining 18 shared methods** (re/qpe-
+  launcher4-decomp.txt). **~41/54 Launcher methods now characterized** (rest = moc
+  boilerplate: className/metaObject/staticMetaObject/tr/initMetaObject/metaObj).
+- **STUB PATTERN (tab-less)** — these vendor shared methods are **8B empty stubs**
+  (tree's are large): aboutToAddBegin, aboutToAddEnd, allApplicationsRemoved,
+  allDocumentsRemoved, applicationScanningProgress, documentAdded, documentChanged,
+  documentRemoved, documentScanningProgress, storageChanged. (typeRemoved/
+  destroyIMEGUI also stubs, add37.) → the vendor Launcher DROPS the tree's
+  app/document/tab scanning + change machinery entirely.
+- **REAL-LOGIC shared methods** (need RE during reconstruction): **select (1460B)**,
+  **eventFilter (500B)**, viewSelected (320B), properties (248B),
+  applicationStateChanged (56B), typeAdded (32B). (Plus the decoded createGUI
+  (1440B), makeVisible (284B), systemMessage (3864B), and the np1000 methods.)
+- **LAUNCHER COMPLETE PICTURE**: vendor Launcher = tab-less QMainWindow+ServerInterface
+  (standard MI 0/36/160, add35) + desktop-plugin (NMDesktopBase @this[0xa4], the
+  status-icon bar + applicationAdded forward) + BatteryMeter (0xa8) + RunningAppBar
+  (0xac) + np1000 status/wifi/usb/task/alarm-card handlers (all decompiled) +
+  select/eventFilter/viewSelected/properties (real logic) + wifi-stop timer (0xd0).
+  The tree's tab/document machinery is stubbed out.
+- **RECONSTRUCTION (well-mapped, MAJOR)**: adapt the tree launcher.cpp → stub the
+  ~12 tab/document methods, add the np1000 methods + NMDesktopBase desktop + wifi
+  timer, RE select/eventFilter/viewSelected/properties bodies, drop LauncherView/
+  LauncherTabWidget (tab UI) from the build, link libnmdesktopbase. The knowledge
+  base is COMPLETE (~41 methods characterized); the build is the sustained effort.
+- **STATUS**: the entire vendor Launcher is now characterized (structure, members,
+  MI layout standard, stub pattern, np1000 handlers, desktop-plugin integration,
+  real-logic methods identified). bin/qpe stays build-green (tree-based + np1000
+  ServerApplication). The Launcher reconstruction is the major remaining front,
+  fully mapped and ready.
