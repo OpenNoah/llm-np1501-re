@@ -5509,3 +5509,44 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - NEXT FRONT (pick): (a) Launcher core (52 methods, full RE — the big untouched
   qpe front); (b) server.pro restructure; (c) functional widget reconstruction
   (ChargeWidget/NMTurnonDisplay/NMQUSBMsgBox → powerChange/usbChange, non-byte-exact).
+
+### 27z-add28 Launcher core RE STARTED — structure + status-icon mechanism decoded
+- **Scoped**: vendor Launcher = 54 dynsym methods; tree Launcher (launcher.h) =
+  34; ~6 "vendor-only" are moc boilerplate (className/metaObject/staticMetaObject/
+  initMetaObject/tr/metaObj — any Q_OBJECT has them). Real vendor-only ≈ 19 np1000:
+  procBatteryValue, procFirstStartUsb, procStatusIconClicked, procTaskChanged,
+  procWifiTimeout, initStatusIcon, checkSdStatus, resetWifiStatus, wifiWillStop,
+  checkAlarmClock, alarmClockMessage, cardMessage, clockMessage, newDesktop,
+  flashCurrentIcon, imeLibFile, desktopLibFile, destroyIMEGUI, createIMEGUI.
+  (Notes 27y already established: the vendor launcher is a DIFFERENT codebase —
+  shared methods have different bodies, makeVisible 284B vs tree 24B.)
+- **Decompiled 7** (Ghidra; saved re/qpe-launcher-decomp.txt): Launcher::Launcher
+  (ctor 0x445cc8), initStatusIcon (0x445f34, 1980B), procTaskChanged (0x444a38,
+  1648B), newDesktop (0x447eec), procBatteryValue (0x443598), resetWifiStatus
+  (0x444650), checkSdStatus (0x4468e8).
+- **Launcher ctor (0x445cc8) structure**: QMainWindow base ctor (name@0x48ac6c,
+  flags 0x2000010). Stores THREE vptrs: this[0]=vtable+8 (primary QMainWindow),
+  this[0x24]=vtable+0x214, this[0xa0]=vtable+0x240 → complex MI / vendor-internal
+  layout (does NOT match the tree's `Launcher : QMainWindow, ServerInterface`
+  = 2 vptrs). Members: this[0xa4]=0 (→ status-icon object ptr, set by
+  initStatusIcon), this[0xb0]=Config readBoolEntry(group@0x48a2a0, key@0x48a2a8,
+  def 1) (config file "apm"-ish @0x48c670), this[0xb4]=QGDict(0x11,...).
+- **STATUS-ICON mechanism (the np1000 Launcher core)**: this[0xa4] = a status-icon
+  object; a virtual at vtable[0x198] is `update(int type, int value)`:
+    procBatteryValue(int v)   → SI->vtable[0x198](SI, 7, v)     // type 7 = battery
+    resetWifiStatus()         → popen(wifi cmd @0x48acc8,"r"); fgets loop;
+                                QString::toInt(base10); SI->...(...,6, val) // 6 = wifi
+                                (also a second popen probe @0x...433c → type 6 val 1/2)
+    procTaskChanged / procWifiTimeout / checkSdStatus / procFirstStartUsb /
+    procStatusIconClicked → same status-icon update path (types per feature).
+  So the vendor Launcher = tab-less (no LauncherView/LauncherTabWidget) + a np1000
+  STATUS-ICON object (battery/wifi/sd/task/first-start-usb) + RunningAppBar +
+  BatteryMeter + newDesktop×2 + QCop channels (createGUI, decoded 27y).
+- **STRATEGIC**: the Launcher core is a MAJOR multi-week full-RE front (different
+  codebase, no source baseline; complex/vendor-internal MI layout = the same
+  "widget wall" territory; np1000 status-icon object class unknown → RE its vtable
+  + class). Byte-exact payoff uncertain (codegen residual + stripped internal calls).
+  Foundation now laid: catalog, 7 methods decompiled, ctor + status-icon mechanism
+  decoded. NEXT (sustained): identify the status-icon object class (initStatusIcon
+  ctor → vtable[0x198] owner), then RE initStatusIcon/procTaskChanged/newDesktop,
+  then the ~19 np1000 methods, then decide integration (rewrite launcher.cpp).
