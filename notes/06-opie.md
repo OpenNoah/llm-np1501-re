@@ -6492,3 +6492,103 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   NMQUSBMsgBox widgets), (2) AppLauncher (exappExecute/xxExecute/execute +
   me() g+0x38b0 singleton + runningApplications), (3) FirstUse internals
   (deferred — data in add47), (4) DirectMovie/SplashScreen + splash global.
+
+### 27z-add49 powerChange FULLY DECODED + apmTimeout decoded + the ServerApplication +8 layout shift
+- **powerChange (vendor @0x469270, 355-line decomp) DECODED — the np1000
+  suspend/resume/charge orchestrator** (QCop "powerChange(QString)" handler):
+    * printf("#####%s####%s#######\n", cmd.latin1(), "void
+      ServerApplication::powerChange(const QString&)") — debug banner.
+    * **GATE (the old "blocked" one, SOLVED)**: `if (qApp->0x68 && (w->widget_state@0x38 & 4)) return;`
+      + same for qApp->0x64 — qApp+0x64/0x68 = QPEApplication widget
+      pointers; +0x38 = **widget_state** (the qwidget.h vendor patch field!);
+      bit 2 = the "charge/busy" gate — skip the power flow while charging.
+    * this->0x9c |= 8 (a flag bit — bit 3 of the 0x9c int; read back at the
+      end: `if (this->0x9c & 8) NMTurnonDisplay::instance(FALSE)->exec();`).
+    * cmd.lower()=="poweroff": if ChargeWidget::instance()==0 -> new
+      NMQPowerOff(0, "qpf", 1, 0) + OpenLEDLight_Cycle(1) + exec(); ELSE
+      **recursive powerChange("suspend")** (the 0x4d2518 GOT slot =
+      powerChange itself).
+    * cmd.lower()=="suspend"/"resume" cases + puts("=== hotplug -> resume ===").
+    * **the resume sequence** (else branch): ChargeWidget state-check ->
+      NMTurnonDisplay::instance(FALSE) (the 0x4d29ac slot = .MIPS.stubs stub!)
+      -> setListenModel(cmd, 0) -> g+0x3935=1 ->
+      system("/sbin/noah_net_power_manager.sh stop_service ") ->
+      LOOP { if (B_IS_SXC_DESKTOP_SOUND_OPENG) { DestroyPlayWAVfast();
+      system("echo 0 > /proc/jz/amp"); B_IS_SXC=0; }  <-- **THE B_IS_SXC
+      USER** ; QCopEnvelope("QPE/System","allNotBusy()");
+      system(" np1kill  ap  "); usleep(300000);
+      system(" rm -rf /tmp/subtitle~ /tmp/playlist~ /tmp/*.wav /tmp/*.png ");
+      system(" /opt/QtPalmtop/bin/opiealarm "); fflush(stdout);
+      Config("TurnonSetting").Setting.TYPE != 0 -> blackout: delete
+      g+0x3938; new QWidget(0,"blackwidget",0); g+0x3938=it; resize-ish
+      (0x140,0xf0); setBackgroundColor(black); showFullScreen();
+      system("echo  0 > /proc/jz/rtc "); NMTurnonDisplay::instance(TRUE);
+      m_screensaver->setInterval(-1); system(" /bin/sync ");
+      system("umount /mnt/mmc"); [local_44 -> system("...suspend")];
+      qApp->processEvents(); if (ChargeWidget::instance()==0)
+      system(" echo 1 > /proc/sys/pm/suspend ");
+      puts("=== resume start!!! ==="); m_screensaver->setInterval(-1);
+      FILE* f=fopen("/proc/jz/rtc","rw"); fscanf("%s"); strstr("ENABLE") ->
+      system("echo 0 > /proc/jz/rtc"), local_48=1; fd=open("/dev/rtc",2),
+      ioctl(fd, 0x20007002), close;
+      if (ChargeWidget::instance()) { g+0x3938->hide-ish;
+      system("np1kill ap"); system("rmmod g_file_storage;rmmod jz4740_udc");
+      if (ChargeWidget::instance()->exec() == 1) break; }  <-- CHARGE LOOP
+      } ; then: if (local_48==0) skip; if (this->0x9c & 8)
+      NMTurnonDisplay::instance(FALSE)->exec();
+      QCopEnvelope("QPE/System","resetWifiStatus()");
+      system("/sbin/noah_net_service_manager.sh  start_net_service telnetd");
+      puts("=== resume end!!! ==="); delete g+0x3938; g+0x3935=0;
+      (else path) system("/sbin/noah_net_power_manager.sh resume ").
+    * ALL ~34 strings decoded (net_power_manager/noah scripts, /proc/jz/amp,
+      /proc/jz/rtc, /dev/rtc, np1kill ap, rmmod g_file_storage/jz4740_udc,
+      opiealarm, /tmp cleanup, TurnonSetting/Setting/TYPE, blackwidget,
+      allNotBusy(), resetWifiStatus(), "qpf", ENABLE...).
+    * Globals: g+0x3935 (powerChange-active flag), g+0x3938 (blackwidget*).
+- **apmTimeout (vendor @0x466690) FULLY DECODED — the tree's is ~80% there**:
+    * SAME skeleton as the tree: *m_ps_last=*m_ps; *m_ps=readStatus();
+      if (acStatus changed) m_screensaver->powerStatusChanged(*m_ps);
+      [tree lines 408-412 == vendor ✓ — my earlier "3-line apmTimeout" claim
+      was a TRUNCATED READ; the tree's apmTimeout IS a state machine].
+    * Online(1): vendor resets g+0x394c/g+0x3948 (tree: plain return).
+    * **bat = m_ps->w3 = batteryPercentRemaining** (tree ✓ same field).
+    * **T1 = this->0x90 = m_powerVeryLow, T2 = this->0x94 = m_powerCritical**
+      (the vendor's +8 layout — see below): bat <= verylow -> C(0x394c)++,
+      0x3944=0, if (C+1>12 || V(0x3948)>10) { C=0;
+      NMMessageDialog::information(0, **"电池电量低,请及时充电!"**, 3000, 0xdc,
+      0x7c); OpenLEDLight_One(-1); } then bat <= critical -> V++, 0x3944=0,
+      if (V+1>12) { information(same GBK); OpenLEDLight_One(-1);
+      puts(" =========== shutdown ============ "); V=0;
+      **QTimer::singleShot(3000, this, SLOT(np1100_Shutdown()))**  <- the
+      tree's np1100_Shutdown comment ALREADY documented this! }; 0x3940=0;
+      return.
+    * critical < bat < 100 -> reset ALL 4 counters, return.
+    * bat == 100: V=0, C=0, x=0x3944; **OProcess::processPID(QString)** (U —
+      libopiecore2 ✓ in-tree) < 1 + the widget_state gate ->
+      NMMessageDialog::information(0, **"充电完成!"**, 3000, 0xdc, 0x7c);
+      OpenLEDLight_One(-1); g+0x3940=1; return; (else g+0x3940=1; return).
+    * else: C=0, V=0, 0x3944=0.
+    * **4 statics to add**: g+0x3940/0x3944/0x3948/0x394c (names mine:
+      s_np1100Charged / s_np1100X / s_np1100CriticalTicks /
+      s_np1100VeryLowTicks). NMMessageDialog::information(QWidget*,
+      QString,int,int,int) 5-arg — **the tree's nmmessagedialog.h HAS it** ✓.
+      OpenLEDLight_One — tree's global.h ✓.
+- **THE ServerApplication +8 LAYOUT SHIFT (prerequisite discovery)**: the
+  vendor's m_ps@0x74/m_ps_last@0x78/m_screensaver@0x7c/kf@0x70 vs MINE
+  0x6c/0x70/0x74/0x64 — **the vendor's ServerApplication has 8 EXTRA BYTES
+  before kf** (an unknown vendor-only member or members). powerChange's
+  flag@0x9c = bit 3 of the vendor's bitfield int (the tree has 3 bitfields
+  m_keyclick/m_screentap/m_alarm_sound — bits 0-2; bit 3 = a vendor-added
+  flag). **Resolving the full vendor ServerApplication layout (decompile all
+  its methods, map every member) is the PREREQUISITE for the apmTimeout
+  rewrite + powerChange + usbChange** — they all index members by vendor
+  offsets.
+- **Front structure (updated)**: (1) ServerApplication LAYOUT RE (member map
+  — prerequisite), (2) apmTimeout rewrite (data complete above — mechanical
+  once layout is known), (3) powerChange (data complete — mechanical + the
+  ChargeWidget/NMTurnonDisplay/NMQPowerOff deps), (4) usbChange +
+  NMQUSBMsgBox, (5) ChargeWidget class (singleton: instance/self +
+  paintEvent/showBattery/updateStatus/event/resetQpeLaunchTime; the
+  widget_state@0x38 bit-2 gate ties it to the power flow), (6)
+  DesktopPowerAlerter slim (no alert/tr; ctor args need the vendor new-site
+  RE). B_IS_SXC stopgap stays until powerChange lands (natural reference).
