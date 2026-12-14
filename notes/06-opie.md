@@ -4674,3 +4674,34 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - RE-FINE stands: reconstruct ChargeWidget/NMQ* single-inheritance; secondary
   layout = byte-exactness gap. ChargeWidget full RE (8 methods) + BatteryMeter
   (vendor-modified) + the NMQ* secondary remain.
+
+### 27z-add4 BatteryMeter = QObject controller (NOT a widget) — tree is NOT a reference
+- Vendor BatteryMeter is **QObject-based**, NOT QWidget. Confirmed twice:
+  (1) vtable @0x4d18b0 is only 22 slots {~dtor x2, metaObject, className,
+    initMetaObject, timerEvent@12, setBatteryIcon(int)@18, onlineTimeout()@20}
+    — NO QWidget virtuals (no paintEvent/mouse/sizeHint), NO secondary vptr
+    (clean single QObject layout); (2) ctor (0x4769b8) calls
+    **QObject::QObject(QObject*, char const*)** (_ZN7QObjectC2EPS_PKc).
+  => the IN-TREE batteryapplet BatteryMeter : QWidget (battery.h — chargeTimeout/
+    paintEvent/mousePress/Release/sizeHint/position) is NOT a valid reference;
+    the vendor REWROTE BatteryMeter as a non-visual QObject controller. Full
+    RE required (no tree adapt).
+- ctor (QObject* parent) decoded: QObject(parent, name=0); allocate a 24-byte
+  member object at this[36] (operator new(24); fields init [0]=0, [4]=[8]=v1,
+  [12]=[16]=-1); this[60]=0; **QObject::startTimer(interval)** (polling ->
+  timerEvent); m_timer = **new QTimer(this)** at this[40] (operator new(44) =
+  sizeof(QTimer)); **m_timer->start(1000, FALSE)** (1000 ms); connect(m_timer,
+  SIGNAL(timeout()), this, SLOT(onlineTimeout())). So TWO timers: startTimer/
+  timerEvent = battery poll; QTimer(1s)/onlineTimeout = net/online watch.
+- Methods still to RE (bodies): timerEvent(QTimerEvent*) @0x476814 (battery
+  poll -> ?), setBatteryIcon(int) @0x4863b4 (WHERE does the icon go — a QObject
+  can't paint; emits a signal? updates a shared icon store / status widget?),
+  updateBatteryIcon() @0x476530, onlineTimeout() @0x4766dc (net-timeout logic).
+  The 24-byte member @this[36] (fields -1/-1/...) is likely a small state struct
+  (battery/net status cache).
+- ChargeWidget (singleton, QDialog+secondary@172, 8 methods) ALSO still full
+  RE. Both battery classes are tied to the np1000 battery/net status system
+  (and to Launcher/RunningAppBar which display the icons).
+- NEXT: RE BatteryMeter bodies (timerEvent/setBatteryIcon/updateBatteryIcon/
+  onlineTimeout) + ChargeWidget, OR pivot to Launcher/ServerApplication (the
+  widgets' users) — the battery icons surface via the Launcher/RunningAppBar.
