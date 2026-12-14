@@ -8761,3 +8761,66 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   RunningAppBar 0x21c/0x188 (+148), Launcher 0x608/0x588 (+128),
   ServerApplication 0x73c/0x78c (-80 — tree FATTER, moc entries the
   vendor LACKS?), BatteryMeter -4.
+
+### 27z-add80 ChargeWidget two private slots — moc channel #2 (increment MM, opie-vendor 9ed87d542)
+- ChargeWidget::staticMetaObject 0xb0 -> **0x17c EXACT +
+  instruction-identical** from moving showBattery()/updateStatus() to
+  `private slots:` — declaration order showBattery FIRST (moc emits in
+  declaration order; the tree's public section had them reversed) +
+  resetQpeLaunchTime() staying public.
+- VENDOR META (@0x4858e4): 2 slots showBattery()/updateStatus() — BOTH
+  **Private** access (new_metaaccess(2) writes 0/0); 0 signals; class
+  "ChargeWidget" (0x48E410), super "QDialog" (0x48ABF4). Same lazy-init
+  shape as NMQUSBMsgBox (add79) incl. the delay-slot capture.
+- Access public->private SAFE: every caller internal (showBattery calls
+  updateStatus) or string-based ("1showBattery()" connect routes through
+  the moc metacall regardless of access; grepped — no external direct
+  callers).
+- VERIFIED: build GREEN (bin/qpe 782601 B); counts unchanged 5/43/69/10;
+  NEEDED identical.
+
+### 27z-add81 RunningAppBar + Launcher moc slots — the flashCurrentIcon parity gain (increment NN, opie-vendor e0aea1745)
+- **RunningAppBar::staticMetaObject 0x188 -> 0x21c EXACT +
+  instruction-identical**: applicationLaunched(const QString&) +
+  applicationTerminated(const QString&) moved from plain public methods
+  to **PUBLIC SLOTS** (vendor access 2/2/0: appLaunched Public, appTerm
+  Public, received Private — unchanged). Launcher's direct calls
+  (launcher.cpp:277/279) still work (public slots are public). Vendor
+  strings: 0x48DCC0/0x48DCE4/0x48DD0C; class "RunningAppBar" (0x48DCB0),
+  super "QObject" (0x48A1E8); 1 signal taskChanged — **moc
+  normalizes away the space**: "taskChanged(const AppLnk&,int)"
+  (0x48DD38) vs the tree's declaration `taskChanged(const AppLnk&, int)`
+  — moc strips it, no source change needed.
+- **Launcher::staticMetaObject 0x588 -> 0x608 EXACT +
+  instruction-identical**: SEVENTEEN slots in the vendor's declaration
+  order — the 5 tab-UI slots (PUBLIC — unchanged: viewSelected, showTab,
+  select, properties, makeVisible) + TWELVE PRIVATE: systemMessage,
+  alarmClockMessage, cardMessage, clockMessage, procBatteryValue,
+  procTaskChanged, **flashCurrentIcon**, procFirstStartUsb,
+  procStatusIconClicked, procWifiTimeout, resetWifiStatus,
+  **wifiWillStop** (access 2,2,2,2,2,0×12). The tree had 14 under
+  PUBLIC slots + systemMessage private + flashCurrentIcon/wifiWillStop
+  as plain private methods → restructured to public slots (5) + private
+  slots (12) in the vendor order. Access public->private safe: every
+  use is a SLOT() string (moc metacall) or internal (grepped — zero
+  external direct callers). 1 signal executing(const AppLnk*) unchanged;
+  class "Launcher" (0x48C670), super "QMainWindow" (0x48E098).
+- **PARITY GAIN — vendor-only DEFINED 5->4**: Launcher::flashCurrentIcon
+  (the empty stub, tree @0x44ee50 / vendor 0x443590) was a DEAD private
+  method — no callers → add68's rule kept old-ld from exporting it
+  (invisible in the tree dynsym = vendor-only DEFINED). As a moc slot
+  it is now REFERENCED (qt_metacall dispatch) -> exported -> parity.
+  (wifiWillStop was already exported — internal callers at 499/830.)
+  The add68 rule cuts BOTH ways: unreferenced -> unexported; moc slot
+  promotion -> referenced -> exported.
+- ARITHMETIC NOTE (cost me a wrong turn): the vendor string refs are
+  0x490000 - off — 0x490000-0x2340 = **0x48DCC0**, not 0x48DCB0 (the
+  first "slot name" read as "RunningAppBar" was a mis-subtraction; the
+  real first slot = "applicationLaunched(const QString&)"). Double-
+  check every hex subtraction.
+- VERIFIED: build GREEN (bin/qpe 783345 B); both staticMetaObjects EXACT
+  + instruction-identical; counts: vendor-only DEFINED **4** (was 5),
+  tree-only 43, tree-only UNDEF 69, vendor-only UNDEF 10; NEEDED
+  identical. Remaining Launcher-class delta: cardMessage +112 (body,
+  pre-existing). AppLauncher cluster (execute +1232, sigStopped +632,
+  received -612, pidForName -452, ...) untouched — separate class.
