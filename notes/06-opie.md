@@ -8966,3 +8966,44 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   QPixmap&) ✓ (qwidget.h:229).
 - **VERIFIED**: build GREEN; counts UNCHANGED (4/43/69/10); NEEDED
   identical.
+
+### 27z-add86 calcMaxWindowRect EXACT + the InputMethods export mystery SOLVED (increment SS, opie-vendor cb289665b)
+- **FirstUse::calcMaxWindowRect @0x4586ac: 0x180 -> 0x100 EXACT +
+  INSTRUCTION-IDENTICAL** (only the gp constant differs). Vendor deltas:
+  (1) the inputMethods->inputRect()/isValid() branch REMOVED — the
+  else-form unconditional; (2) controlHeight (member @0xD4,
+  firstuse.h:67) RESET TO 0 first — sw zero,212(s1) @0x4586fc, then
+  RELOADED @0x458718 after the second desktop() call (gcc can't forward
+  the member store across the opaque call — vendor bug/quirk,
+  reproduced with `controlHeight = 0;`). Side effect: the only caller
+  of InputMethods::inputRect() is gone -> that symbol left the tree's
+  dynsym (tree-only DEFINED 43 -> **42** — add68's rule again).
+- **THE INPUTMETHODS EXPORT MYSTERY — SOLVED**: the whole InputMethods
+  class (37 symbols: ctor/dtor/vtable/staticMetaObject/initMetaObject/
+  metaObject/className + all slots incl. inputToggled) is tree-only
+  DEFINED. Root cause: **the vendor's FirstUse does NOT use InputMethods
+  AT ALL** — the vendor binary contains NO "inputToggled" string, NO
+  "InputMethods" string, NO InputMethods dynsym symbols. The tree's
+  FirstUse (canonical Opie) does `new InputMethods(taskBar)` +
+  connect(inputToggled) (firstuse.cpp:131-132) -> referenced ->
+  exported (add68). The vendor's FirstUse is a MODIFIED class:
+  InputMethods REMOVED, date/time + bluestorm ADDED.
+- **FirstUse ctor RE-MEASURED**: vendor 0x1f24 vs tree 0xe60 = -4292
+  CONFIRMED (0x10c4) — the deferred monster. NOTE: the tree has TWO
+  ctor copies (C1 @0x465810 + C2 @0x466d68, both 0xe60) — an earlier
+  same-session "vendor vs tree ctor diff" accidentally compared
+  tree-C1 vs tree-C2 (1018 lines) and is VOID. The dtor diffs
+  (vendor 0x14c/0x134 vs tree 0x17c/0x164, +48 each) and nextDialog
+  (vendor 0x8dc vs tree 0x8c0, -28) are CONSISTENT with the vendor
+  dropping InputMethods (the tree dtor deletes inputMethods) + vendor
+  date/time additions.
+- **FirstUse methods that ALREADY MATCH EXACT** (vendor == tree):
+  keyPressEvent 0x3c, calcMaxWindowRect 0x100 (SS), updateButtons
+  0x32c, previousDialog 0x2e4, loadPixmaps 0x160, newQcopChannel
+  0x268, message 0x200, mouseReleaseEvent 0x108, drawText 0x354,
+  paintEvent 0x3a4. The FirstUse rebuild (ctor 0x1f24 + dtors +
+  nextDialog + the 37 InputMethods export symbols) stays DEFERRED as
+  one unit — it needs the date/time + bluestorm cluster (the vendor-
+  only UNDEF 10).
+- **VERIFIED**: build GREEN; counts 4/42/69/10 (the 43->42 =
+  inputRect); NEEDED identical.
