@@ -9007,3 +9007,29 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   only UNDEF 10).
 - **VERIFIED**: build GREEN; counts 4/42/69/10 (the 43->42 =
   inputRect); NEEDED identical.
+
+### 27z-add87 DocumentListPrivate::initialize — fileSystems scan removed (increment TT, opie-vendor 5ca940ab2)
+- **DocumentListPrivate::initialize @0x426780: 0x830 -> 0x788 EXACT +
+  INSTRUCTION-IDENTICAL.** The vendor REMOVED the
+  `storage->fileSystems()` scan loop — initialize only seeds docPaths
+  with documentDir(). Evidence: the vendor's initialize NEVER touches
+  `storage` (member @0xF8 — the tree loads it @0x42cae4
+  `lw a1,248(s7)`), never calls isRemovable()/appendDocpath(); the
+  vendor's call sequence in the QDir region = documentDir/QDir-ctor/
+  exists/QDir-dtor only, the tree had 4 extra calls (QListIterator-ctor,
+  appendDocpath @GOT, operator++). The dead `int i = 1; ++i`
+  (write-only) goes with the block.
+- Layout CONFIRMED identical tree<->vendor from the disasm: the
+  MAX_SEARCH_DEPTH reset uses the SAME offsets in both (listDirs
+  @0x80+4k, lists @0xA8+4k, listPositions @0xD0+4k — tree
+  `sw zero,128/168/208(s0)` @0x42cbac-b4; vendor the same 0x80/0xa8/
+  0xd0 with +4 stride), tail stores @0x7C(-1)/0x6C/0x70/0x78 in both.
+  dls.clear() = inlined AppLnkSet::clear (applnk.h:179 — QGListIterator
+  loop `a->mId=0`(AppLnk+0x14) + deleting-dtor vslot, mApps.clear,
+  typs.clear); reference.clear() = QGDict::clear @this+0x50.
+- **Side effect (add68 rule)**: appendDocpath (0x16f8,
+  documentlist.cpp:561) loses its ONLY caller -> unexported; tree-only
+  DEFINED 42 -> **41**. Code stays in .text (unreferenced) = vendor's
+  stripped/unexported state.
+- **VERIFIED**: build GREEN; initialize EXACT + identical; counts
+  4/41/69/10; NEEDED identical.
