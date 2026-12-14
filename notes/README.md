@@ -70,10 +70,21 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   multi-vptr layouts (secondaries at 36/172/184/196 that don't match their
   primary bases) — a recurring byte-exactness RE-FINE barrier; BatteryStatus
   (QFrame) + BatteryMeter (QObject) are the clean single-inheritance ones.
-  ChargeWidget method bodies (paintEvent/showBattery/updateStatus/event/
-  resetQpeLaunchTime) still to RE. NEXT: ChargeWidget bodies → ServerApp
-  +5 np1000 (apmTimeout NMMessageDialog) → Launcher core → server.pro
-  restructure. (06 round 27z.)
+  ChargeWidget method-body SEMANTICS decoded (resetQpeLaunchTime=
+  QDateTime::currentDateTime; updateStatus=/proc/jz/udc+INSERT+readStatus+
+  elapsed-since-launch+system("reboot"); showBattery=QCop QPE/System
+  setScreenSaverInterval(int)+updateStatus+QTimer+repaint) but its
+  reconstruction is BLOCKED on the multi-vptr layout (member layout unknown)
+  — same wall as NMQ*. **STRATEGIC PIVOT**: the widget front has hit the
+  vendor-layout wall; the high-value remaining work is the classes that
+  DON'T depend on those layouts — **ServerApplication +5 np1000** (apmTimeout
+  NMMessageDialog::information×3 = the key nm* power-warning integration;
+  np1100_Shutdown/powerChange/reloadNp1000_light/setListenModel/usbChange)
+  and the **Launcher core** (52 methods; createGUI/makeVisible/systemMessage/
+  newDesktop/initStatusIcon already structurally decoded) — both full RE
+  (the vendor's are a different codebase from the tree's, no source).
+  server.pro restructure follows (needs the tab UI excluded first).
+  (06 round 27z.)
 - **Round 27y — bin/qpe RECONSTRUCTION underway** (build+compare loop
   proven). **NMQShutDown** (1st vendor class) reconstructed + wired into the
   qpe build + verified vs vendor (ctor call-order matched after an
