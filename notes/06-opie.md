@@ -4756,3 +4756,38 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   onlineTimeout net logic) + the 24-byte state-struct type — all deep np1000
   battery/net RE, tied to the Launcher/RunningAppBar that consume the
   setBatteryIcon(int) signal.
+
+### 27z-add7 BatteryMeter RECONSTRUCTED + build GREEN (opie-vendor c5c74fd59)
+- Wrote core/launcher/batterymeter.{h,cpp} (QObject-based, NOT the tree's
+  QWidget BatteryMeter) + wired into server.pro. **bin/qpe BUILDS**
+  (1161093 B; BatteryMeter fully linked; PowerStatusManager::readStatus
+  resolves from libqpe — confirming power.cpp is in libqpe).
+- Full RE captured:
+  - ctor(QObject*): m_status=new PowerStatus() @36 (cached; default state
+    {0,32,32,-1,-1} == PowerStatus() defaults ac=Offline/bs=bbs=NotPresent/
+    remain=-1 — the 24-byte operator-new object IS a PowerStatus); 
+    startTimer(10000) [10s]; m_timer=new QTimer(this) @40 (operator new(44)=
+    sizeof(QTimer)); m_timer->start(1000,FALSE) [1s]; connect(timeout->
+    onlineTimeout).
+  - timerEvent @0x476814: *m_status = PowerStatusManager::readStatus() (the
+    np1000 battery source; readStatus/getStatus/getNp1000BattryPower already
+    decoded in libqpe rounds 26-27 + power.h Np1000Ac note).
+  - onlineTimeout @0x4766dc: fopen("/proc/jz/udc","r") + fscanf("%s") +
+    fclose + strstr(buf,"INSERT") -> on USB INSERT call updateBatteryIcon()
+    (the np1000 USB OTG/host detect node; icon refresh is driven by the 1s
+    USB check, not the 10s poll).
+  - updateBatteryIcon @0x476530: map m_status->batteryStatus() -> icon, emit
+    setBatteryIcon(int). bs->icon chain (prior RE): High(1)->4, Low(2)->3,
+    VeryLow(4)->2, Critical(8)->1, NotPresent(32)->0, Np1000Ac(64)->5.
+  - setBatteryIcon(int) = SIGNAL (body = activate_signal "setBatteryIcon(int)");
+    the UI (Launcher/RunningAppBar) connects + renders battery<N>.png.
+- RE-FINE: the vendor's @44 (timerEvent stores) / @48 (byte) / @60 members
+  (purpose unknown); updateBatteryIcon's ~11 setBatteryIcon call sites (vs
+  the 6 bs states — likely charging/percent-band cases); onlineTimeout's
+  non-INSERT branch. BatteryMeter not yet wired to a user (dead code until
+  Launcher/RunningAppBar connect to setBatteryIcon).
+- Battery subsystem status: BatteryStatus (tree-adapted) + BatteryMeter
+  (QObject, full RE) DONE; ChargeWidget (singleton, QDialog+secondary@172)
+  still full RE. The np1000 battery/net system (PowerStatusManager,
+  getNp1000BattryPower, /dev/jz-pw, /proc/jz/udc) is now well understood
+  across libqpe + qpe.
