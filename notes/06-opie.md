@@ -8026,3 +8026,81 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - **VERIFIED (increment X)**: build GREEN (bin/qpe 773650 B); NEEDED
   identical; vendor-only DEFINED 5 / tree-only 46; tree-only UNDEF 70 /
   vendor-only UNDEF 13.
+
+### 27z-add68 dead-code via UNDEF imports: DesktopPowerAlerter::alert + np1300_mount_check vendor shape (increments Y+Z, opie-vendor 273a06bf9 + bf8625dbd)
+- **THE DEAD-STRONG-DEF RULE** (increment Y, 273a06bf9): a defined-but-
+  UNREFERENCED strong global is kept in .text by old-ld (no --gc-sections)
+  but NOT exported to dynsym (the add-R-era export rule) — in the stripped
+  vendor it is invisible EXCEPT through its imports. add50 removed
+  DesktopPowerAlerter::alert() from the tree because "the vendor has no
+  alert symbol" — WRONG. The UNDEF-xref channel found the vendor-only
+  QMessageBox::setText import at dead function @0x46292c = alert()'s
+  machine code VERBATIM: alertCount@0xBC / currentPriority@0xB8 members
+  (guard shape + offsets match the class), alertCount++ via the bnez
+  delay slot, both priority guards, setText, tail call vtable slot 39 =
+  the VIRTUAL show() (qwidget.h:332 — show/hide ARE virtual in Qt 2.3.10;
+  add55's Calibrate slots 39/40 = same mechanism). Restored verbatim from
+  the Qtopia 1.7 import (c2a5fee94). VERIFIED: tree alert() @0x46aba8 =
+  **0x80 = EXACT vendor dead-static size**; codegen instruction-identical
+  (only gp constants differ); NOT exported by the tree either (dynsym
+  absent) — counts unchanged (5/46), vendor-only UNDEF 13→12.
+- **np1300_mount_check vendor shape** (increment Z, bf8625dbd): the 9
+  vendor-only strcpy calls = the add53-reconstructed /proc/mounts loop
+  cleanup (@0x4671D8, called from usbChange @0x46bab0 — the ONLY caller,
+  confirmed by the generalized scan). The add53 normalization had:
+  * dropped the per-branch `char mp[30]; strcpy(mp, mnt);` (9 distinct
+    buffers at 0x1E stride: auStack_130/112/f4/d6/b8/9a/7c/5e/40) in
+    favor of implicit arg(mnt,0) — RESTORED;
+  * used latin1() where the vendor uses **QString::ascii()** (slot
+    0x4d35c4; ascii() = raw data pointer, latin1() = conversion) —
+    RESTORED;
+  * no-match path re-verified: the final strcmp's bnez targets the fgets
+    loop head directly (no ascii/sysScript) — `else continue` correct.
+  sysScript @0x46253C identity confirmed (printf("#%s#\n",cmd)+system).
+- **THE PIC STATIC-CALL IDIOM** (scan-technique win): vendor static calls
+  use `lw t9,[0x4d1f64](=0x460000 base); addiu t9,t9,K; jalr t9` — NOT
+  jal, NOT a GOT slot. Slot/jal-only caller scans MISS them (that's why
+  np1300_mount_check and the 0x46253c helper first looked dead). Base
+  slots: 0x4d1f48=0x420000, 0x4d1f50=0x480000, 0x4d1f64=0x460000,
+  0x4d1f4c=0x4d0000(data), 0x4d1f54=0x490000(strings).
+- **FUN_00466f28 = NMQPowerOff::NMQPowerOff C2** (base-object ctor):
+  Ghidra leaves it unnamed (regex-decomp finds nothing; it's merged
+  with the ctor blob). Body: QDialog 4-arg ctor, vptrs (this[0]=vt+8,
+  this[0x24]=vt+0x1B0), installEventFilter(this) SELF-filter,
+  setBackgroundPixmap(QPixmap(qpeDir()+"pics/np1000/system/poweroff.png",
+  0,0) — 3-ARG QPixmap ctor!), showFullScreen, m_timer@0xA8 = new QTimer
+  (44B), start(3000,false), connect(timer,"2timeout()",this,"1timeout()").
+  The tree ALREADY emits both C1+C2 (0x480894/0x480ad0) — no action.
+- **CODEGEN VARIANCE accepted (Z)**: the tree's gcc still INLINES
+  np1300_mount_check into usbChange (no standalone symbol; usbChange
+  9692B vs vendor 5880B + separate 2888B). The inlined copy verified
+  semantically complete (9×strcpy + 9×strcmp + 9×arg(QString,int) +
+  fgets/sscanf + both printf markers inside tree usbChange). Both
+  binaries .comment = GCC 4.1.2 → the inline-decision delta traces to a
+  residual invisible source-shape difference; not chaseable.
+- **VERIFIED (Y+Z)**: builds GREEN (bin/qpe 774267 B); NEEDED identical;
+  strcpy + QString::ascii now imported by both; vendor-only DEFINED 5 /
+  tree-only 46; tree-only UNDEF 70; **vendor-only UNDEF 16→11**.
+- **Remaining 11 vendor-only UNDEF = two clusters**:
+  * FirstUse date/time+bluestorm (10): toUTC, QDate::QDate(iii),
+    QTime::QTime(iiii), QTime::start/elapsed/isValid, QDate::isValid,
+    QDateTime::QDateTime(QDate,QTime), settimeofday,
+    Global::setDefaultBlueStormStyle — FirstUse ctor internals
+    (@0x45dcc4-0x45f3f4) + the 7.7KB firstuse.cpp statics
+    (@0x458f1c-0x45ae40, same cluster at 0x459020/0x459608-60/
+    0x45a6dc-750) — DEFERRED internals per add47 decision.
+  * QPixmap::load(QString,char*,ColorMode) (1): Calibrate ctor
+    @0x44ba70 (+ static helper @0x44c648) — NEXT TARGET (sweep delta
+    3032 vs 2260; the vendor ctor also replaces the tree's
+    crosshair/splash Resource::loadImage path with
+    load(qpeDir()+"/pics/np1000/system/target.png",0,0) member@0xb8 +
+    QPixmap-ctor calibrate.png temp → setBackgroundPixmap, and adds an
+    FP block: 0x20c=(int)(W*71.4/61.2), 0x210=(int)(H*53.9/46.0),
+    dVar14=(0x20c*5.2)/61.2 → 0x1cc-ish; vendor member layout:
+    splash@0xA8, crosshair@0xB8, goodcd@0xC8, cd@0x120 (screenPoints
+    @0x148 — SAME offsets as tree), location@0x178, TWO vendor 5-QPoint
+    arrays @0x17C/@0x1A4 + 6 ints @0x1CC (scaled calibration sets?),
+    saveUnder@0x1E4, timer@0x1F4, dx@0x1F8, dy@0x1FC, showCross@0x200,
+    then VENDOR-ADDED ints 0x204/0x208/0x20C/0x210 — the vendor's
+    calibrate.h grew members the tree's header lacks; the full np1000
+    Calibrate rework needs paintEvent/reset/timeout too).
