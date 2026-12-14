@@ -8643,3 +8643,74 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - **VERIFIED**: build GREEN (bin/qpe 781217 B); timerEvent 0x5f4 EXACT
   + instruction-identical; NEEDED identical; SysFileMonitor ctor/dtor
   already matched (0x58×2 / 0x50/0x20).
+
+### 27z-add78 NMQShutDown timeout/eventFilter/dtors — the beeping countdown + the gcc shape odyssey (increment KK, opie-vendor 83adf15f5)
+- **Method**: sweep deltas (timeout -124, eventFilter -100, ~D1 -124,
+  ~D0 -96) → decompile all + symbol/slot resolution → full rewrite.
+  Results: timeout 0x5fc EXACT + **instruction-identical** (modulo link
+  constants + one 1-line scheduling swap — the close() slot load vs the
+  m_done store; uncontrollable). D0 0xb8 + D1 0xa4 EXACT +
+  instruction-identical. eventFilter 0x84 vs 0x78 (+12B — documented
+  gcc-heuristic residue, below).
+- **EXPIRY branch** (m_countdown <= 0, blez @0x474d48 → 0x475268):
+  `if (m_timer->isActive()) m_timer->stop(); m_done = 1; close();` —
+  isActive() is the **INLINE id>=0** test (bgez on [m_timer+0x24];
+  QTimer::id = first member after QObject @0x24, inline at qtimer.h —
+  the old RE-FINE "p[36] test" note); close() = the **NON-VIRTUAL
+  inline** (qwidget.h:771 `return close( FALSE );`) expanding to the
+  VIRTUAL close(bool alsoDelete) (qwidget.h:358) = **vtable slot 51**
+  (0xcc) with a1=0 — resolved via libqte .rel.dyn @0x52e37c =
+  _ZN7QWidget5closeEb. The two closes (non-virtual close() :345 vs
+  virtual close(bool) :358) are easy to conflate — the vtable call
+  proves the bool one.
+- **COUNTDOWN**: the loop variable is **LONG** — both .arg() cells bind
+  QString::arg(long,int,int) (argElii), NOT arg(int,...) (argEiii);
+  the tree's int-i placeholder bound the wrong overload. The
+  highlighted cell **INVERTS**: %1 = colorGroup().foreground().name(),
+  %2 = colorGroup().background().name() — br[0]/br[10] of the QColorGroup
+  {QBrush* br@0, d@4} — ColorRole enum (qpalette.h:72): Foreground=0,
+  Button=1, Light=2, Midlight=3, Dark=4, Mid=5, Text=6, BrightText=7,
+  ButtonText=8, Base=9, **Background=10**, Shadow=11, Highlight=12 —
+  the highlight is a fg/bg INVERSION (the tree's background/highlight
+  placeholder was wrong). Each name() sits behind its OWN colorGroup()
+  call (two calls in the codegen — the inline accessors compute
+  [[cg]+0]/[cg+0x28]+8 = QBrushData{count@0,style@4,color@8}+8
+  addresses, no calls). setText (QLabel vtable 113 = 0x1c4 ✓) has **NO
+  null guard** (the ctor always news the label with parent `this`).
+- **THE BEEP**: `ODevice::inst()->playAlarmSound()` — vtable **slot 25**
+  (100/4), resolved via **libopiecore2's .rel.dyn @0xa3114** (the
+  vendor rootfs lib's ODevice vtable @0xa30a8; the file words are ZERO —
+  filled at load; the relocs name the entries: slot 20=setDisplayStatus
+  … 25=playAlarmSound, 26=playKeySound, 27=playTouchSound, 28=ledList —
+  the hand-count from odevice.h's virtual list was OFF BY 5 (moc/QObject
+  slot placement), so **resolve vtable slots from lib .rel.dyn, never
+  count by hand**). The vendor BEEPS on EVERY countdown tick. ODevice is
+  namespaced: opie2/odevice.h + `using namespace Opie::Core;`
+  (serverapp.cpp:62 convention).
+- **eventFilter — THE GCC SHAPE ODYSSEY** (+12B residue): mouse (2-5) +
+  key (6-7) → hide() (virtual slot 40 = NMQShutDown's OWN override —
+  the NP1000_shutdown QCop + timer stop) + swallow; else FALSE. Shape
+  experiments: the **|| CHAIN**, the **SWITCH**, the **IF-ELSE CHAIN**
+  (identical bodies collapse!) and the **!=7 form** (canonicalized back)
+  ALL fold into the sub+sltiu range idiom (addiu -2; sltiu 6 — 84B
+  measured); **SIX SEPARATE ifs** survive as the li v0,N; beq chain with
+  the six identical bodies TAIL-MERGED into one hide block (132B). The
+  vendor's extra tricks: the LAST compare **inverted** (bne type,7 over
+  the hide block, a1=0 in the delay slot) + ONE shared epilogue
+  returning via a1 (li a1,1 / move v0,a1) — epilogue-merge +
+  branch-polarity are scheduling heuristics with **no source-level
+  control found**. RULE (extends add76): contiguous-constant tests in
+  one expression → gcc range-folds; separate ifs → chain; identical
+  bodies in an else-if chain → also range-folds.
+- **DTORS**: the vendor deletes BOTH pointer members — m_label (@0xa8)
+  first via its **virtual D0 call** (vtable slot 1), then null, then
+  m_timer (@0x9c) + null. The nulls are explicit source stores (dead in
+  a destructor — gcc wouldn't invent them; reproduced). Both members
+  are new'd with parent `this` in the ctor → the deletes unlink them
+  from the children list before ~QWidget runs (no double-free). The
+  ctor's vptr resets in the dtor ([this+0]=vtable+8, [this+0x24]=
+  vtable+0x1a0) = the QWidget QPaintDevice second-vptr layout fact.
+- **VERIFIED**: build GREEN (bin/qpe 781809 B); timeout 0x5fc EXACT +
+  identical; D0/D1 EXACT + identical; eventFilter 0x84 (+12B
+  documented); counts UNCHANGED (5/43/69/10 — argElii/ODevice::inst
+  already imported by both); NEEDED identical.
