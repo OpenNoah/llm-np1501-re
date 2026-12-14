@@ -5967,3 +5967,27 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   @vtable[102], primary vptr=D1). The NMDesktopBase header recon is unblocked for
   the PRIMARY vtable (QWidget + virtuals → index 102) but the MI 2nd-base@36 is an
   open sub-item. The Launcher reconstruction remains the major phase.
+
+### 27z-add42 Launcher recon step 1 DONE — nm/nmdesktopbase.h created (vtable-resolved)
+- **nm/nmdesktopbase.h CREATED** (opie-vendor 865ea011d) — the NMDesktopBase
+  desktop-plugin interface header, the first Launcher-reconstruction artifact.
+  Reconstructed from libnmdesktopbase exports + vtable relocs (add39/41). Syntax-
+  checks clean (mipsel-linux-g++ -fsyntax-only). Standalone prerequisite (like
+  nmturnondisplay.h/nmmessagedialog.h — NOT in server.pro until the Launcher wires
+  it + links libnmdesktopbase); bin/qpe unchanged (1166657 B, green).
+- **vtable resolved into the header**: NMDesktopBase : QWidget + Q_OBJECT; own
+  virtuals in vtable order — newView(100), applicationAdded(101), setStatusIcon
+  (102), setTask(103), setAllTask(104), resetDesktopBg(105), clickStatusIcon(118).
+  QWidget-only decl reproduces the PRIMARY vtable → setStatusIcon@102 (qpe's call
+  target) is correct.
+- **AppLnk CONFIRMED** = the GLOBAL class in <qtopia/applnk.h> (matches libnmdes-
+  ktopbase's RK6AppLnk mangling) — NOT Opie::Core::AppLnk. Header uses `AppLnk`.
+- **RE-FINE (in-header)**: MI 2nd base @36 (secondary vptr; QPaintDevice-ish
+  virtuals + dtor thunks; identity unresolved — only QWidget ctor imported) shifts
+  clickStatusIcon (106 vs vendor 118) but NOT setStatusIcon/applicationAdded (both
+  before the MI thunks). Members opaque (qpe calls virtuals only).
+- **NEXT (Launcher recon)**: step 2 = adapt launcher.cpp (tab-less: stub the ~12
+  tab/document methods, add the ~19 np1000 methods + NMDesktopBase desktop + wifi
+  timer, RE select/eventFilter/viewSelected/properties bodies, wire createGUI/
+  makeVisible/systemMessage). MAJOR + must stay build-green. The nm* headers are
+  the declared interfaces; the .cpp reconstruction is the sustained effort.
