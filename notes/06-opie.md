@@ -8459,3 +8459,60 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   moc-generated), C1 0x518/0x514 (-4B). None caused by this edit
   (single-function source change; sibling sizes don't shift from
   neighbors' codegen). Triage pending for the next round.
+
+### 27z-add75 powerStatusChanged emptied + the field-split struct ABI (increment HH, opie-vendor 3e5816460)
+- **Method**: fresh full-binary sweep (new tool: **scripts/size-sweep.py**
+  — vendor dynsym vs tree symtab, |delta|-sorted, --min/--class filters;
+  committed with this note). Top tractable deltas picked off the list;
+  OpieScreenSaver::powerStatusChanged (vendor 0x10=16B vs tree 0x94)
+  looked like an addDocked-style stub → decompiled.
+- **THE 16B IS NOT AN EMPTY-FUNCTION ARTIFACT — IT'S THE BY-VALUE
+  STRUCT ABI RESIDUE.** Vendor @0x46f100: `[sw a1,4(sp); sw a2,8(sp);
+  jr ra; sw a3,12(sp)]`. PowerStatus (qtopia/power.h:26 — 24B, 6 int
+  fields: ac/bs/bbs/percentRemain/secsRemain/percentAccurate) is
+  passed BY VALUE, and **this toolchain's O32 splits integer structs
+  across the argument registers + stack**: fields 0-2 → a1/a2/a3,
+  fields 3-5 → 16/20/24(sp) at the call site. The callee REASSEMBLES
+  the register-passed fields into the contiguous struct area at
+  4(sp)..28(sp) (fields 3-5 already in place as the incoming stack
+  args — area starts at 4(sp) = 16(sp) - 3 register words). The
+  stores alias the CALLER's frame → gcc keeps them even though the
+  emptied body never reads ps. Tree now **instruction-for-instruction
+  EXACT** (identical encodings afa50004/afa60008/03e00008/afa7000c).
+- **CALLER VERIFIED**: apmTimeout's `m_screensaver->powerStatusChanged
+  (*m_ps)` call site is codegen-identical tree-vs-vendor
+  (tree 0x46ec90-0x46ecbc ≡ vendor 0x466758-0x466780 — same field
+  loads, same stack writes, same slot-call idiom). The call routes
+  through .got slot 0x4d3114 (vendor) / 0x4dbb54 (tree), both prefilled
+  with the function's direct address (add73: internal → direct prefill).
+- **CORROBORATION from the old tree prologue**: the 148B version's
+  prologue carried the SAME three reassembly stores at entry-sp+4/8/12
+  (`sw a1,36(sp)` etc. with sp=entry-32) — gcc emits them whenever the
+  by-value struct param exists; the old body's acStatus() read used a1
+  directly (`xori v0,a1,0x1; sltiu` = the ==Online test — field0 is in
+  a register, no struct copy needed for that read).
+- **THE VENDOR CHANGE**: the upstream body (ps.acStatus()==Online
+  compare + m_on_ac latch + setInterval(-1)/setBacklight(-1)/restore())
+  is GONE — np1000 handles power-state changes in apmTimeout's own
+  flows (add10: NMMessageDialog GBK warnings + np1100_Shutdown +
+  charge-complete). Method + call site remain (vtable-less direct call;
+  the ABI prologue is the only residue).
+- **VERIFIED**: build GREEN; powerStatusChanged 0x10 EXACT; counts
+  UNCHANGED (5/46/70/10; setInterval/setBacklight/restore still used
+  elsewhere; zero new tree-only imports). Remaining OpieScreenSaver
+  deltas (pre-existing — no codegen dependency on this edit): save
+  -3016 (add58 partial), setBacklight +40, setBacklightInternal +28.
+- **SWEEP STATE (fresh, --min 32)**: top deltas — FirstUse ctor -4292
+  (deferred cluster), usbChange +3812 (documented inlining artifact),
+  OpieScreenSaver::save -3016, AppLauncher cluster (execute +1232,
+  sigStopped +632, received -612, pidForName -452, xxExecute -296,
+  exappExecute -152, executeBuiltin -80, timerEvent -56), KeyFilter
+  (registerKey -596, keyRegistered +560, checkButtonAction +224),
+  SysFileMonitor::timerEvent -288, DocumentListPrivate::nextFile +280,
+  BatteryMeter::updateBatteryIcon -272, initEnvironment -264 (V-era
+  function now showing a delta — check for cascade), reloadLanguages
+  +236, staticMetaObject deltas (NMQUSBMsgBox -212, ChargeWidget
+  -204, RunningAppBar -148, Launcher -128, ServerApplication +80 —
+  moc-metadata structure differences = vendor class-shape clues),
+  NMQShutDown ~/~eventFilter/timeout (-124/-100/-124), Calibrate::
+  qcopReceive -72 (add72: codegen-only).
