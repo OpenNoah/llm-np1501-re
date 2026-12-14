@@ -6403,3 +6403,67 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   array @g+0x3900), ServerApplication powerChange (sound-flag tied!) /
   usbChange / apmTimeout rewrite, AppLauncher execute-variants, widget
   classes.
+
+### 27z-add47 FirstUse RE CONCLUCED (dead-end deferral) + AppLauncher::me + the GOT-indirect-call lesson
+- **THE VENDOR'S FirstUse IS ALIVE** — an earlier "never constructed" conclusion
+  was WRONG: the ctor call goes through the GOT (`lw t9,-27840(gp); jalr t9`
+  @0x4571b4 — inside initApplication with **firstUse() INLINED** — the vendor
+  has no separate firstUse symbol; MY binary likewise inlines it and calls
+  `operator_new(260)` + ctor @0x458d48). **LESSON: address-greps for call
+  sites MISS GOT-indirect calls — scan the .got for the target value, then
+  grep the disasm for the gp-relative slot load.**
+- **sizeof(FirstUse): vendor 260 (operator_new @0x4571a8: li a0,260) == MINE
+  260** — a coincidental member-size parity: the tree's members (splash/buttons
+  16+16, inputMethods/back/next/controlHeight 4×4, lang/transApp/transLib/
+  needCalibrate/docList/appLauncher/taskBar 6×4, currApp/waitForExit 2×4,
+  bools 4, defaultFont 4 = 92 bytes after the 168-byte QDialog base) fill the
+  SAME 92 bytes as the vendor's (splash@0xa8/buttons@0xb8, 0xc8-0xd7 gap,
+  lang@0xd8, 0xdc/0xe0/0xe4 ints, docList@0xe8, appLauncher@0xec, 0xf0,
+  currApp@0xf4, waitForExit@0xf8, flags@0xfc, defaultFont@0x100, end@0x104).
+- **Method sets ALREADY MATCH** (FirstUse:: dynsym diff = only the metaObj
+  address). So the FirstUse front = INTERNALS ONLY.
+- **THE VENDOR'S FirstUse CTOR IS A REWRITE** (699-line decomp, fu-ctor data):
+  beyond the tree's flow (allowRestart=FALSE, fullscreen setGeometry,
+  qwsServer newChannel connect, docList(0,FALSE), appLauncher+terminated
+  connect, setScreenSaverIntervals(0), loadPixmaps, settings-existence loop,
+  setFocusPolicy(NoFocus), QCopChannel+message connect, calcMaxWindowRect) it
+  adds: **mouseHandler()->inherits("QCalibratedMouseHandler")** check (the
+  tree's main.cpp firstUse() has this check — the vendor ALSO does it in the
+  ctor: match -> 0xfc |= 0x10000 (clear bit 17); no-match -> 0xe4 = 1) +
+  **system("/sbin/hwclock --systohc --utc")** + a Config/locale section:
+  **Config("locale").Language readEntry -> lang (@0xd8)**,
+  Config("qpe").Volume.VolumePercent = 60, Time.AMPM = 0, Time.MONDAY = 1,
+  Date...., then defaultFont (@0x100) = QFont from this+0x68 (a QWidget-base
+  font field — RE-FINE). The ctor's Config strings: locale/Language/
+  Volume/VolumePercent/Time/AMPM/MONDAY/Date (all decoded).
+- **THE VENDOR'S FirstUse HAS A LATENT DEFECT**: ctor NEVER initializes
+  0xcc/0xd0/0xf0 (raw-disasm store scan over the whole ctor range: ZERO
+  stores to 204/208/240) — yet updateButtons derefs them
+  (0xcc->vtable[100](tr("<< Back")) = back setText; ->vtable[15](bool) =
+  setEnabled; 0xd0 likewise with tr("Finish")/tr("Next >>"); 0xf0->vtable[39]()
+  = taskBar->show() when currApp>=0) and newQcopChannel/terminated deref them
+  too. The strings "<< Back"/"Finish"/"Next >>" + the settingsTable scan
+  (g+0x3900, 0x14 stride, .app at +4 — SAME layout as the tree's static
+  settingsTable_t {bool enabled:1; app; start; stop; desc}) prove 0xcc=back,
+  0xd0=next, 0xf0=taskBar — the vendor DELETED their creation (with
+  inputMethods) but LEFT the using methods → garbage-pointer derefs if the
+  wizard actually runs. Either np1000 gates the wizard off (Config
+  Startup/FirstUse=false on-device) or it crashes in the field.
+- **calcMaxWindowRect (vendor)**: no inputRect check — zeroes 0xd4 then
+  setCoords(0, 0, deskW, deskH - 0xd4) = full-screen (0xd4 = the zeroed
+  controlHeight slot) + mapToDevice + setMaxWindowRect.
+- **DEFERRAL DECISION**: the FirstUse internals rewrite (14 methods, ~1900
+  decomp lines, intricate Config logic, latent-defect reproduction) is HIGH
+  COST / MEDIUM VALUE (first-boot wizard; sizes+method sets already match).
+  All RE data recorded here for a future session. **inputmethods.cpp/h stay
+  compiled** (the tree's FirstUse still uses InputMethods) — the TU removal
+  rides with the FirstUse rewrite.
+- **AppLauncher::me() (vendor @0x432b68) = `return *(g+0x38b0);`** — a
+  singleton instance global @0x4d38b0 (set somewhere — likely the AppLauncher
+  ctor) + the static accessor. Part of the AppLauncher front (with
+  exappExecute/xxExecute/execute-size/runningApplications).
+- **STATUS**: bin/qpe 679443 B GREEN, NEEDED vendor-exact, FirstUse
+  sizes/methods match (internals deferred). Fronts: ServerApplication
+  powerChange (B_IS_SXC-tied)/usbChange/apmTimeout rewrite, AppLauncher
+  execute-variants + me(), FirstUse internals (deferred, data above),
+  DirectMovie/SplashScreen + splash global.
