@@ -22,7 +22,33 @@ compiled output matches byte-for-byte.
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
 evidence chain + define list (authoritative for the qconfig reconstruction).
 
-## Status (opie round 27y, 2026-12-13)
+## Status (opie round 27z, 2026-12-14)
+- **Round 27z — bin/qpe BUILD GREEN again + NMQPowerOff done + layout
+  mystery.** The nm* link (27y) had silently left bin/qpe **unlinkable** (the
+  mkspec has NO --as-needed, so -lnm/-lnmturnon force-linked and libnmturnon's
+  undefined Mp3 symbols dangled). Fixed the chain: libnmturnon → 6 Mp3 fns →
+  **libmadplayer** (vendor lib, self-contained: NEEDED only libm+libc) →
+  -lmadplayer; libmadplayer → pthread_create/sem_* → **libpthread** (this
+  glibc: sem_* in libpthread, librt empty) → -lpthread. Both match vendor
+  NEEDED exactly (libmadplayer.so has no SONAME → NEEDED entry literally
+  "libmadplayer.so"). **NMQPowerOff reconstructed+wired+links** (full-screen
+  power-off QDialog: poweroff.png via qpeDir(), showFullScreen, QTimer
+  start(3000), timeout = stop + 5-cmd np1000 deferred power-off via
+  printf("#%s#\n")+system helper; eventFilter=FALSE; hide=unresolved tail-
+  call). **MAJOR layout finding**: EVERY vendor power-widget class carries a
+  2nd vptr at offset 36 (offset-to-top −36 == sizeof(QObject)) — impossible
+  for a QDialog/QWidget primary base; NOT QWSScreenSaver (that's only the
+  secondary for QObject-primary classes, cf. in-tree OpieScreenSaver:QObject,
+  QWSScreenSaver); differing sec-vtable sizes (10/12/14) rule out one shared
+  base → vendor-internal per-class secondary base, UNRESOLVED (RE-FINE).
+  QObject=36B confirmed; QTimer id@36. libnmturnon also refs
+  Global::Np1000_restartScreenSaver/Global::terminate/objectDict (vendor np1000
+  additions, ld-resolved — verify definition site for Launcher RE). **Battery
+  classes scoped**: vendor ChargeWidget/BatteryStatus/BatteryMeter merged from
+  the IN-TREE core/applets/batteryapplet (BatteryStatus:QFrame + BatteryMeter:
+  QWidget source = reference; ChargeWidget = pure vendor addition). NEXT:
+  battery classes → ServerApplication +5 np1000 (apmTimeout NMMessageDialog)
+  → Launcher core → server.pro restructure. (06 round 27z.)
 - **Round 27y — bin/qpe RECONSTRUCTION underway** (build+compare loop
   proven). **NMQShutDown** (1st vendor class) reconstructed + wired into the
   qpe build + verified vs vendor (ctor call-order matched after an
