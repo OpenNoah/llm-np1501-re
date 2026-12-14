@@ -5260,3 +5260,75 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   statics F/C0/C1/C2 + thresholds this[144]/this[148] + the exact branch order
   + the backup-battery global check) → rewrite tree apmTimeout (QMessageBox→
   NMMessageDialog + the np1000 auto-shutdown) → then the 4 large methods.
+
+### 27z-add22 GHIDRA DECOMP + apmTimeout FULLY RECONSTRUCTED (faithful C from decomp)
+- **Ghidra 12.2 available** (/opt/ghidra_12.2_PUBLIC) + project np1501/ghidra-work.
+  Imported the vendor qpe (analyzeHeadless -import; analysis SUCCEEDED, program
+  "/qpe"). The Python postScript path fails ("not started with PyGhidra") BUT
+  **scripts/ghidra-query.py decomp <rx> <out> qpe** (pyghidra, JVM) works —
+  decompiled all 6 np1000 ServerApplication functions (56KB) → saved
+  **re/qpe-np1000-decomp.txt** (untracked reference; reproducible). This is the
+  faithful-RE unlock for the whole front (vs raw-MIPS delay-slot tracking).
+- **apmTimeout (0x466690) FAITHFUL reconstruction** (from Ghidra decomp; offsets
+  in `this`: m_ps=0x74, m_ps_last=0x78, m_screensaver=0x7c, m_powerVeryLow=0x90,
+  m_powerCritical=0x94; PowerStatus: ac@0,bs@4,bbs@8,percentRemain@12,secsRemain@16,
+  percentAccurate@20). File-scope STATICS (g=[0x4d1f4c]=0x4d0000; .bss):
+    s_flag=byte@0x4d3940(g+0x3940), s_c0=int@+0x3944, s_c1=int@+0x3948, s_c2=int@+0x394c.
+  GBK-text helper (static fn @0x4649fc, after toggleLight):
+    QString np1000_gbk(const char* gbk){ return QTextCodec::codecForName("GBK")->toUnicode(gbk); }
+    (codec name "GBK"@0x48ac70; "neplayer" uses DIRECT QString(char*) @0x4d2424, not the helper.)
+  Control flow (bat = m_ps->batteryPercentRemaining()):
+    *m_ps_last=*m_ps; *m_ps=readStatus();
+    if (m_ps->acStatus()!=m_ps_last->acStatus()) m_screensaver->powerStatusChanged(*m_ps);
+    if (ac==Online) { s_c2=0; s_c1=0; }
+    if (bat <= m_powerVeryLow) {                     // 0x90
+        int c2=s_c2; s_c2=c2+1; s_c0=0;
+        if (c2+1>12 || s_c1>10) {                    // WARNING1 (C2>=13 || C1>=11)
+            NMMessageDialog::information(0, np1000_gbk("电池电量低,请及时充电!"), 3000,220,124);
+            s_c2=0; Global::OpenLEDLight_One(-1);
+        }
+        if (bat <= m_powerCritical) {                // 0x94
+            s_c0=0; int c1=s_c1; s_c1=c1+1;
+            if (c1+1>12) {                           // WARNING2 (C1>=13) + AUTO-SHUTDOWN
+                NMMessageDialog::information(0, np1000_gbk("电池电量低,请及时充电!"), 3000,220,124);
+                Global::OpenLEDLight_One(-1);
+                puts(" =========== shutdown ============ ");
+                s_c1=0; QTimer::singleShot(3000, this, "np1100_Shutdown()");
+            }
+        }
+        s_flag=0; return;
+    }
+    if (m_powerCritical < bat && bat < 100) { s_c1=0; s_c2=0; s_flag=0; s_c0=0; return; }
+    if (bat == 100) {                                // CHARGE-COMPLETE path
+        int c0=s_c0; s_c1=0; s_c2=0; s_c0=c0+1;
+        if (c0+1>1) {                                // 2-strike
+            s_c0=0;
+            if (s_flag==0) {
+                int pid = OProcess::processPID(QString("neplayer"));
+                if (pid < 1) {
+                    // RE-FINE: qApp member check — A=*(int*)(qApp+0x68), B=*(int*)(qApp+0x64);
+                    //   if ((A==0||(A[0x38]&4)==0) && (B==0||(B[0x38]&4)==0)) → WARNING3
+                    NMMessageDialog::information(0, np1000_gbk("充电完成!"), 3000,220,124);
+                    Global::OpenLEDLight_One(-1); s_flag=1; return;
+                }
+                s_flag=1;
+            }
+        }
+    } else { s_c2=0; s_c1=0; s_c0=0; }
+  NMMessageDialog::information(QWidget*=0, QString&, 3000, 220, 124) — matches the
+  recon nm/nmmessagedialog.h surface (static int information(QWidget*,const QString&,int,int,int)).
+- **DEPS for apmTimeout impl**: NMMessageDialog (nm/nmmessagedialog.h ✓), Global::
+  OpenLEDLight_One (libqpe ✓), OProcess::processPID (libopiecore2 ✓), QTextCodec
+  (libqte ✓), QTimer::singleShot ✓. ALL available → apmTimeout IS implementable.
+  The ONE RE-FINE: the qApp+0x68/0x64 [0x38]&4 check in the charge-complete path
+  (Ghidra labeled the global "qApp"; the two members + their [0x38] bit-2 flag are
+  unresolved — likely a QApplication/widget state gate on showing 充电完成!).
+- **DEPS for the other methods**: reloadNp1000_light needs GenuineIntel::
+  setNp1000Contrast/Brightness — **present in the recon libopiecore2.so** (T syms
+  @0x59bc8/0x59c74) → linkable. usbChange needs Opie::Ui::NMQUSBMsgBox — **NOT
+  reconstructed** (only a comment mention in nmqpoweroff.h) → a real gap.
+- **STATUS**: apmTimeout is now FULLY reconstructed (faithful C) except the one
+  charge-complete qApp gate. np1100_Shutdown implemented+committed (add21). The
+  decomp gives faithful reconstructions of setListenModel/reloadNp1000_light/
+  powerChange/usbChange too (in re/qpe-np1000-decomp.txt) — next: decode each to
+  C++, resolve the qApp gate, implement apmTimeout (build-green), then the rest.
