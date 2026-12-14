@@ -6879,3 +6879,86 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   sites located; gating strings pending), AppLauncher execute-variants +
   runningApplications drop, FirstUse internals (deferred),
   DirectMovie/SplashScreen + the splash global.
+
+### 27z-add54 powerChange reconstructed — the np1000 suspend/resume orchestrator (increment K, opie-vendor 5e408b15a)
+- **ServerApplication::powerChange(const QString&) RECONSTRUCTED** (vendor
+  T @0x469270, 355-line decomp — add49 + full decode; dynsym T,
+  vendor-exact mangling; NEEDED vendor-exact; bin/qpe 717533 B).
+  Every script string vendor-EXACT (20+ verified in .rodata). Flow:
+  - banner + **the two usb-dialog gates** (testWState(4) — the vendor
+    reads qApp+0x68/0x64 — this==qApp — the add50 "member-access
+    misread" confirmed: they ARE m_usbMsgBox/m_usbDlg1) + the DEAD cmd
+    accumulator (" ", never appended, freed at exit) +
+    **m_np1000Flag3 = TRUE** (this+0x9c |= 8 — the suspend tail checks it).
+  - **"poweroff"**: !udcInserted -> new NMQPowerOff(0,"qpf",TRUE,0)
+    (**operator_new(172) — tree sizeof(NMQPowerOff) == vendor li a0,172**
+    @0x469664) + Global::OpenLEDLight_Cycle(1) + exec; else
+    **RECURSE powerChange("suspend")**.
+  - **"resume"**: puts("======= hotplug -> resume ===== ") only.
+  - **"suspend"**: ChargeWidget visible -> **accept()** (vtable[101];
+    chargewidget.h friend covers the protected QDialog::accept);
+    NMTurnonDisplay::instance(FALSE) — **m_np1000Busy @0x24 NEW member**
+    (nmturnondisplay.h; the vendor derefs WITHOUT a null check —
+    reproduced) or the re-entry flag -> return; setListenModel(false);
+    flag=1; sysScript(stop_service); then udcInserted picks:
+    - **the BIG loop**: WAV stop (B_IS_SXC flag + DestroyPlayWAVfast +
+      "echo 0 > /proc/jz/amp" + clear — **the add46 comment's "vendor
+      NEVER writes it" is WRONG — powerChange reads AND clears; comment
+      RE-FINED**); QCop "allNotBusy()" envelope (**loop-scoped — the
+      vendor's env+Config live to the iteration end (~Config @296, ~env
+      @298; break paths destroy at 300/301) — reproduced by loop-body
+      scope + reverse destruction**); " np1kill  ap  "; usleep(300000);
+      /tmp cleanup; opiealarm; fflush(stdout); Config("TurnonSetting",
+      User)/setGroup("Setting")/readNumEntry("TYPE",0) — **TYPE!=0:
+      qt_screen->screenGfx() -> fillRect(0,0,w,h) -> DELETE the gfx
+      (vendor quirk — QGfx vtable[27]=fillRect counted from qgfx_qws.h;
+      w/h = [qt_screen+0x41c]/[qt_screen+0x424] = width()/height())** +
+      blackwidget recreate (**new QWidget(0,"blackwidget",0) —
+      operator_new(156) = vendor li a0,156 @0x469bd0; resize(320,240) =
+      vtable[48]; setBackgroundColor(QColor(0,0,0)) = vtable[20] — the
+      vendor builds the QColor via the (int,int,int) ctor, NOT Qt::black**;
+      showFullScreen); "echo  0 > /proc/jz/rtc "; NMTurnonDisplay::
+      instance(TRUE); m_screensaver->setInterval(-1); /bin/sync; umount
+      /mnt/mmc; first-pass-only noah_net_power_manager.sh suspend;
+      blackwidget showFullScreen again; qApp->processEvents();
+      !udcInserted -> " echo 1 > /proc/sys/pm/suspend  "; puts
+      ("resume start!!!"); setInterval(-1) again; /proc/jz/rtc "rw"
+      fscanf %s + strstr ENABLE -> re-echo + rtcEnabled; open
+      ("/dev/rtc",2)+ioctl(0x20007002)+close; !udcInserted -> break;
+      blackwidget->hide() (**QWidget vtable[40]=hide — resolved via the
+      tree libqte _ZTV7QWidget relocs: [20]=setBackgroundColor,
+      [27]=unsetCursor, [40]=hide, [48]=resize**); "np1kill ap"; rmmod
+      g_file_storage/jz4740_udc; ChargeWidget exec()==1 -> break;
+      firstPass=false.
+    - **the simple path** (cable present): same WAV stop + "np1kill ap"
+      + rmmod; exec==1 -> done; else **RE-ENTER the big loop**.
+  - **tailCheck**: m_np1000Flag3 -> NMTurnonDisplay::instance(FALSE)->
+    exec() (**its own exec @0x4d357c** — vs QDialog::exec @0x4d2c50);
+    !done -> noah_net_power_manager.sh resume — **the rtcEnabled
+    big-loop path jumps past the tailCheck** (goto commonTail) after its
+    own resume script.
+  - **commonTail**: QCopEnvelope("QPE/System","resetWifiStatus()")
+    (temporary — dtor sends); noah_net_service_manager.sh start_net_
+    service telnetd; puts("resume end!!!"); delete blackwidget; flag=0.
+- **New statics**: s_blackWidget (vendor BSS 0x4d3938, QWidget*) +
+  s_np1000SuspendFlag (vendor BSS 0x4d3935 — **char**, sb/lbu verified)
+  + **udcInserted()** (vendor @0x462488: fopen /proc/jz/udc "r" +
+  fscanf %s + fclose + strstr "INSERT" -> sltu bool; **the vendor
+  strstr's the buffer even when fopen FAILED — uninitialized stack —
+  reproduced**) + extern char B_IS_SXC_DESKTOP_SOUND_OPENG +
+  **extern "C" DestroyPlayWAVfast** (librecorder.so.1.0.0 T — the tree
+  lib has it; the qpe dynsym shows U DestroyPlayWAVfast + U qt_screen —
+  vendor-identical imports).
+- **qt_screen** = `extern QScreen* qt_screen` (qgfx_qws.h:278; libqte B
+  @0x543c78) — the tree already uses it (firstuse.cpp/server.cpp
+  mapToDevice); QScreen layout verified: screenclut[256]@4..0x404,
+  **w@0x41c, h@0x424** (the vendor's direct reads == width()/height()).
+- **VERIFIED**: build GREEN, NEEDED vendor-exact, powerChange T +
+  DestroyPlayWAVfast U + qt_screen U, operator_new 172/156 = vendor,
+  all strings in .rodata.
+- **REMAINING vendor-only dynsym** (after I/J/K): systemMessage dispatch
+  wiring (usbChange @0x46c4bc + powerChange @0x46c820/0x46c980 call
+  sites — gating strings pending), AppLauncher exappExecute/xxExecute/
+  execute variants + me() consumers + runningApplications drop,
+  DirectMovie 9 + SplashScreen 4 + the splash B global, FirstUse
+  internals (deferred), QLabel::metaObject thunk + Server::tr artifact.
