@@ -7575,3 +7575,63 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   DocumentList::reloadAppLnks @0x42d540, AppLauncher::sigStopped @0x4353ec),
   + the five documented artifacts (LayoutManager×2, flashCurrentIcon,
   execAutoStart _GLOBAL__N key, operator+(QString,char*)).
+
+### 27z-add62 DocumentList::app2LnkSet — the second app set (increment S, opie-vendor 66a75a2e9)
+- **DocumentList::app2LnkSet** (vendor B @0x4d3864): the SECOND AppLnkSet,
+  built from **MimeType::apps2FolderName()** (libqpe T @0x4c794 — the tree
+  libqpe ALREADY implements it @0x4c8c4; mimetype.h:56 "apps2 suffix"
+  comment from an earlier round). Tree: PUBLIC static member (3 TUs
+  reference it), tentative definition (vendor B = zero .bss, NO initializer
+  — unlike appLnkSet's tree-side `= 0`).
+- **reloadAppLnks** (vendor @0x42ca68, 4840B vs tree 4572B — the gap is
+  exactly the deltas): OPENING `qDebug("##%s#\n", __PRETTY_FUNCTION__)`
+  — the odd DOUBLE-HASH marker (.rodata @0x48a3a8, adjacent to
+  '#end#%s#\n' @0x8a3b0) — plus the closing `qDebug("#end#%s#\n", ...)` +
+  `app2LnkSet = new AppLnkSet(MimeType::apps2FolderName())`. gcc 4.1.2
+  __PRETTY_FUNCTION__ = "void Class::method()" (TESTED — __FUNCTION__ is
+  just the bare name) → byte-exact vs the vendor's
+  'void DocumentList::reloadAppLnks()'. **VENDOR QUIRK: the old
+  app2LnkSet is never deleted — leaks per reload** (only appLnkSet gets
+  delete+recreate). prevTypeList static: the vendor guard block builds an
+  EMPTY list = the tree's `static QStringList prevTypeList;` ✓.
+- **ServerInterface::app2Lnks** @0x4244e0 (32B: two loads — GOT slot
+  0x4d1fe8 → &app2LnkSet → value): the placeholder
+  (`return *DocumentList::appLnkSet`) replaced with
+  `return *DocumentList::app2LnkSet`.
+- **AppLauncher::sigStopped** fallback @0x4353ec: `findExec(appLnkSet)` →
+  if null `findExec(app2LnkSet)` — **no null check on app2LnkSet itself**
+  (vendor quirk). Both-fail skips the whole block to the plain return
+  (= the tree's `if (!app) return;`). NOTE: the vendor sigStopped (6928B)
+  has further body deltas vs the tree (the exitStatus==255 branch sends
+  QCop "QPE/System"/"notApp(QString)" + app->exec() instead of the tree's
+  QMessageBox "Application not found"; the qcop-msg QFileInfo branch +
+  emit terminated + the QTOPIA_PROGRAM_MONITOR crash switch/jump table
+  @0x435380 (16-way, local_38 < 0x10) otherwise match) — DEFERRED body
+  delta, symbol matches either way.
+- **DiffAppLnks = EXPORT-ONLY ARTIFACT** (stays vendor-only): the tree
+  source is structurally IDENTICAL to the vendor (function-local statics
+  appLnkSet2 @0x4D3884 + prevTypeList @0x4D3880 + guard @0x4D3878 with
+  __cxa_guard/atexit, "UnknownDocument", trailing `delete appLnkSet;
+  appLnkSet = appLnkSet2;`, odebug compiled to nothing both sides — the
+  tree .rodata has none of the odebug strings either). Its vendor EXPORT
+  traces to a **dead garbage function @0x42b2c0-0x42b36c** (zero runtime
+  xrefs — full j/jal + GOT-slot + data scans; only .pdr debug records):
+  it calls ~ServerApplication(sp+24 stack buffer!) → DiffAppLnks →
+  Server::setKeyboardLayout → startsWith → setKeyboardLayout — an
+  UNSOURCEABLE call sequence (destructor on uninitialized stack; the
+  function would crash instantly if ever entered). The tree defines
+  DiffAppLnks (T @0x42882c symtab) but cannot reproduce the garbage
+  reference → unexported → documented artifact like flashCurrentIcon/
+  LayoutManager×2.
+- **.pdr section** = toolchain byproduct (tree has one too — section [30],
+  non-alloc, function-address records) — not runtime data.
+- **Intel for increment T**: vendor .rodata carries **'exappExecute:
+  ##%s#\n' @0x8a7fa** and **'xxExecute: ##%s#\n' @0x8a89f** — the entry
+  qDebug markers of the two big AppLauncher methods (callers:
+  AppLauncher::received @0x43c99c/0x43ca58; xxExecute also
+  Launcher::systemMessage @0x449328 via a second slot 0x4d37f0).
+- **VERIFIED**: build GREEN (bin/qpe 753025 B); app2LnkSet B in dynsym;
+  apps2FolderName U (vendor also U); marker strings byte-exact; NEEDED
+  identical; tree-only UNDEFINED 0; tree-only DEFINED 47 (unchanged);
+  **vendor-only 9 → 8** (exappExecute, xxExecute, DiffAppLnks,
+  LayoutManager×2, execAutoStart key, flashCurrentIcon, operator+).
