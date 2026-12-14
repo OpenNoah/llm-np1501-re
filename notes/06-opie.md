@@ -8899,3 +8899,50 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   structure) — documented, not chased.
 - **VERIFIED**: build GREEN; show 0x100 EXACT + instruction-identical;
   counts UNCHANGED (4/43/69/10); NEEDED identical.
+
+### 27z-add84 checkButtonAction F32/F31 removal + the KeyFilter trio converges + the pidForName dead end (increment QQ, opie-vendor 5c9c3e5a4)
+- **KeyFilter::checkButtonAction @0x4640c0: 0x50c -> 0x42c EXACT +
+  INSTRUCTION-IDENTICAL.** The vendor DROPPED the Key_F32 startSync +
+  Key_F31 symbol blocks — the !db path: HardKey_Suspend(0x1051/F34) ->
+  power(), HardKey_Backlight(0x1052/F35) -> backlight(), NumLock(0x1025)
+  -> numLockStateToggle(), CapsLock(0x1024) -> capsLockStateToggle(),
+  then the shared keyClick tail (serverApp->keyClick @global 0x4d393c +
+  return FALSE — already matched; loggedin = static int @0x4d3930 =
+  serverapp.cpp:90 ✓). F32 (0x104f) now arrives via the add74 eventFilter
+  broadcast (deviceButton -> launcherMessage -> db path); F31 falls
+  through to keyClick. HardKey_Suspend = Qt::Key_F34
+  (libopie2/opiecore/device/odevice.h:174) ✓; the db branch's
+  `keycode & 0xffff` = the implicit ushort conversion of
+  buttonForKeycode(ushort) — the tree's andi 0xffff already matched.
+- **THE KEYFILTER TRIO CONVERGED — TU CASCADE ON STEROIDS**: registerKey
+  0x478->**0x6cc EXACT** and keyRegistered 0xbf8->**0x9c8 EXACT** with
+  NO source change to either — the sizes shifted to the vendor's DURING
+  the session, after the serverapp.cpp/h edits (GG eventFilter, QQ
+  checkButtonAction, OO slots). registerKey = identical modulo a 3-store
+  register swap (a2 vs s0); keyRegistered = **instruction-identical**.
+  add66's "sibling sizes shift with unrelated edits" in its most extreme
+  form: both landed EXACT on the vendor. (Mechanism not fully explained —
+  plausible: weak out-of-line QMapPrivate::copy/detach availability +
+  gcc inline-cache/layout interactions within the TU; the earlier
+  add75-era sizes were the anomaly.) The trio now: registerKey 0x6cc ✓,
+  keyRegistered 0x9c8 ✓, checkButtonAction 0x42c ✓.
+- **THE pidForName DEAD END (accepted)**: AppLauncher::pidForName
+  0x354/0x518 (-452): the vendor inlines the QMap detach/copy machinery
+  at BOTH iteration call sites (begin() + the per-iteration end()); the
+  tree's gcc inlines the begin() detach but CALLS the weak out-of-line
+  QMap<int,QString>::detach() (0x441670) at the loop-site end() — and
+  the SAME weak out-of-line detach() exists in the VENDOR too (0x44027c,
+  W)! Same gcc, same headers, canonical source; the inline decision at
+  the loop site differs. EXPERIMENT: the direct-return source form
+  (return it.key() / return -1 instead of pid=+break) — SAME 0x354
+  (no effect; reverted). No source lever found — accepted + documented.
+  Same category: KeyFilter::registerKey (now converged anyway).
+- **VERIFIED**: build GREEN (bin/qpe 783022 B); checkButtonAction EXACT
+  + identical; counts UNCHANGED (4/43/69/10); NEEDED identical.
+- **REMAINING (fresh sweep, --min 100)**: FirstUse ctor -4292 (deferred),
+  usbChange +3812 (documented artifact), OpieScreenSaver::save -3016
+  (add58 partial), AppLauncher execute +1232/sigStopped +632/received
+  -612/xxExecute -296/exappExecute -152, DocumentListPrivate::nextFile
+  +280/initialize +168, initEnvironment -264 (V-era), reloadLanguages
+  +236, calcMaxWindowRect +128, NMQPowerOff ctor -116, cardMessage
+  +112, np1000_init_mount_usb_mmc +100.
