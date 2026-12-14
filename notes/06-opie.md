@@ -9540,3 +9540,21 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   the tree's); LayoutManager export-only; execAutoStart naming; the
   derefAndDelete export (BBB). The FirstUse +900 is the tree's QString
   temporaries around the Config writes.
+
+### 27z-add100 the last symbol-level questions closed as artifacts (no code change)
+- **LayoutManager exports (vendor-only DEFINED: addDocked, LayoutManager::LayoutManager())**:
+  the vendor exports both, but no GOT slot read, jal/bal, or data reference
+  inside the vendor text calls them (their GOT slots 0x4d3178/0x4d35bc are
+  prefilled and never read; the other byte matches are dynsym st_value entries
+  and .pdr descriptors). The tree never instantiates LayoutManager (no
+  file-scope or `new` use). Export-only residual; leave unexported.
+- **execAutoStart naming (tree-only/vendor-only DEFINED)**: the bodies match
+  (0x54c). The vendor's exported symbol is
+  `_ZN35_GLOBAL__N__ZN15QCopKeyRegisterC2Ev13execAutoStartERK9QDateTime` — the
+  gcc 4.1 anonymous-namespace mangling takes its context from the preceding
+  QCopKeyRegister symbol in that TU. The tree's anonymous-namespace copy
+  (serverapp.cpp:1437) mangles differently. Cosmetic; no source change.
+- **Counts**: vDEF-only 3, tDEF-only 2, tUNDEF-only 0, vUNDEF-only 0 — the
+  remaining DEFINED differences are these 5 names (2 export artifacts, 1
+  naming artifact, 1 TU-inline derefAndDelete export, plus the 3 vendor-only
+  LayoutManager names counted once).
