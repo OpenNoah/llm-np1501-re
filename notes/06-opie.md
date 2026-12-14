@@ -4705,3 +4705,33 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - NEXT: RE BatteryMeter bodies (timerEvent/setBatteryIcon/updateBatteryIcon/
   onlineTimeout) + ChargeWidget, OR pivot to Launcher/ServerApplication (the
   widgets' users) — the battery icons surface via the Launcher/RunningAppBar.
+
+### 27z-add5 BatteryMeter mechanism: emits setBatteryIcon(int) signal
+- setBatteryIcon(int) @0x4863b4 IS A SIGNAL: its body is the Qt2 signal-emit
+  pattern `move a2,a1 (level); a1=<sig str>; tail-call QObject::activate_signal
+  (this, "setBatteryIcon(int)", level)`. The signal string "setBatteryIcon(int)"
+  is in the binary. So BatteryMeter does NOT paint — it EMITS setBatteryIcon(int)
+  for the UI (Launcher/RunningAppBar) to connect + render.
+- updateBatteryIcon() @0x476530 calls setBatteryIcon ~11x (a battery%→icon-level
+  mapping, likely a switch over percent bands) + fflush (0x4765e0 — it also
+  writes a proc/file? the fflush suggests a QFile/QTextStream read of battery
+  state). So updateBatteryIcon: read battery status → map to level → emit
+  setBatteryIcon(level).
+- Architecture (RECONSTRUCT SHAPE):
+    class BatteryMeter : public QObject {
+      Q_OBJECT
+     public: BatteryMeter(QObject* parent=0); ~BatteryMeter();
+     signals: void setBatteryIcon(int);
+     public slots: void onlineTimeout();          // QTimer(1000ms) -> here
+     protected: void timerEvent(QTimerEvent*);     // startTimer -> battery poll
+                void updateBatteryIcon();          // read + map + emit setBatteryIcon
+     private: <24-byte state struct*@36>, QTimer* m_timer@40, member@60=0,
+              startTimer interval (?), PowerStatus/net source (?).
+    };
+- STILL TO RE (bodies): timerEvent (what it polls + when it calls
+  updateBatteryIcon), updateBatteryIcon's exact battery source (PowerStatus?
+  /proc/apm? the 24-byte struct @36 fields -1/-1/?), onlineTimeout (net/online
+  logic + what it emits/does), the startTimer interval, the 24-byte struct.
+- This is a non-visual np1000 battery/net monitor; the visible battery icon
+  lives in the UI that connects to setBatteryIcon(int) (Launcher/RunningAppBar
+  — ties BatteryMeter RE to the Launcher front).
