@@ -5718,3 +5718,34 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   AppLauncher variants + widgets + apmTimeout gate) is a sustained multi-week front
   gated on the libnmdesktopbase widget RE + the vendor MI-layout walls. No small
   delta or unblocked impl step remains.
+
+### 27z-add34 status-icon class IDENTIFIED = NMDesktopBase (libnmdesktopbase, small/tractable)
+- **libnmdesktopbase.so.1.0.0** (rootfs, 17780 B — SMALL) = one class **NMDesktopBase**
+  (17 methods). It IS the desktop-plugin widget (newDesktop dlopen→dlsym→entry
+  returns an NMDesktopBase). Methods:
+    NMDesktopBase(QWidget*, char const*, uint)  (ctor; Q_OBJECT)
+    **setStatusIcon(int, int)**   ← the vtable[0x198] target (procBatteryValue
+    **clickStatusIcon(int, int)**    type7 / resetWifiStatus type6 / etc. call it)
+    applicationAdded(QString, AppLnk), newView(QString, QPixmap, QString),
+    setTask(AppLnk, int), setAllTask(int), resetDesktopBg(), className, tr×2,
+    staticMetaObject, initMetaObject, ~NMDesktopBase×3.
+  So the np1000 STATUS-ICON BAR (battery/wifi/sd/task icons) = NMDesktopBase::
+  setStatusIcon/clickStatusIcon, inside libnmdesktopbase (vendor binary).
+- **TRACTABILITY**: libnmdesktopbase is SMALL (17KB, 17 methods, one class) — its
+  header is reconstructable (unlike the big widget-wall classes). It is vendor-only
+  (no tree source) but LINKABLE from the rootfs. So the Launcher's status-icon
+  dependency is a tractable sub-front (reconstruct NMDesktopBase header + link the
+  vendor .so), NOT a hard wall.
+- **LAUNCHER FRONT — consolidated feasibility**:
+    tractable: NMDesktopBase header (17 methods, small) + link libnmdesktopbase.
+    major:      the 54 Launcher methods (full RE, different codebase).
+    RISK/WALL:  the Launcher MI layout (vptrs 0/0x24/0xa0 — QMainWindow primary @0
+                is large, so a 2nd vptr @0x24 inside it is non-standard MI; needs
+                detailed vtable/typeinfo analysis to confirm it's producible — may
+                be a vendor wall like the np1000 widgets).
+  ⇒ the Launcher is reconstructable IN PRINCIPLE (NMDesktopBase tractable, methods
+  RE-able) but gated on resolving the MI layout (potential wall) + the 54-method RE.
+- **STATUS**: status-icon class identified (NMDesktopBase). The Launcher front is
+  fully mapped end-to-end (structure, createGUI, status-icon, newDesktop plugin,
+  MI layout, members, AppLauncher variants, server.pro delta, lib availability).
+  It is a MAJOR multi-week front; the only hard unknown is the MI layout (wall?).
