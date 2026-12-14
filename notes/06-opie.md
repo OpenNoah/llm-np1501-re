@@ -5991,3 +5991,85 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   timer, RE select/eventFilter/viewSelected/properties bodies, wire createGUI/
   makeVisible/systemMessage). MAJOR + must stay build-green. The nm* headers are
   the declared interfaces; the .cpp reconstruction is the sustained effort.
+
+### 27z-add43 LAUNCHER RECONSTRUCTED — tab-less Launcher build-green, vtable vendor-exact (increments A/B/C)
+- **THE TAB-LESS LAUNCHER IS BUILT** (opie-vendor increments A/B/C, build GREEN
+  bin/qpe 1156100 B). The vendor np1000 Launcher is reconstructed from the
+  decomp references (re/qpe-launcher*-decomp.txt + the createGUI/makeVisible/
+  systemMessage/destroyGUI Ghidra pulls):
+    A (7eaeac0fb) ServerInterface vendor alignment: +createIMEGUI/destroyIMEGUI
+      virtuals, typeAdded 4->5 arg (+icon pixmap), +app2Lnks() static, virtual
+      ORDER set to the vendor vtable order.
+    B (c35a30aa6) RunningAppBar: +taskChanged(const AppLnk&,int) signal;
+      addTask/removeTask emit it (1/0); applicationLaunched/Terminated get the
+      app2Lnks findExec fallback.
+    C (bb37c6d47) the tab-less Launcher itself (launcher.h/.cpp rewritten,
+      615 insert / 761 delete): NMDesktopBase desktop plugin (dlopen'd) as the
+      central widget + BatteryMeter + RunningAppBar + the np1000 status/wifi/usb/
+      alarm/clock QCop machinery; the tab UI removed; ~30 methods reconstructed.
+- **VERIFIED vendor-exact**:
+    * Launcher primary vtable 108-128 matches the vendor EXACTLY (createGUI,
+      destroyGUI, createIMEGUI@110, destroyIMEGUI@111, typeAdded-5arg@112, ...
+      requiresDocuments@128). createIMEGUI/destroyIMEGUI land in the PRIMARY
+      vtable now that Launcher overrides them (resolves the increment-A note:
+      a secondary-base virtual sits in the primary vtable ONLY when the derived
+      class overrides it; otherwise it lives in the secondary vtable).
+    * NMDesktopBase layout confirmed: procBatteryValue -> setStatusIcon compiles
+      to vtable offset 408 (index 102) == the vendor's call target. The
+      QWidget-only NMDesktopBase decl reproduces the plugin's vtable indices.
+- **KEY INSIGHT — the "secondary vptr@36" mystery is SOLVED (standard MI):**
+  Qt 2.3.10 `class QWidget : public QObject, public QPaintDevice` (qwidget.h:61)
+  — QWidget is MI. So EVERY QWidget/QDialog-derived class has: QObject subobject
+  @0 (vptr@0) + QPaintDevice subobject @36 (vptr@36, offset-to-top -36). This
+  explains:
+    * the Launcher's 3rd vptr@36 (add35's 0/36/160) = QPaintDevice (from
+      QWidget's MI), NOT a vendor-internal wall. The 0/36/160 layout is exactly
+      what `Launcher : QMainWindow, ServerInterface` produces (QMainWindow@0 via
+      QWidget:QObject,QPaintDevice; ServerInterface@160).
+    * NMDesktopBase's "unresolved MI 2nd base@36" (nmdesktopbase.h RE-FINE) =
+      QPaintDevice (auto from : QWidget). The libnmdesktopbase secondary vtable
+      (scanLine/bytesPerLine/cmd/fontMet/fontInf/metric thunks) IS QPaintDevice's
+      virtual set. RESOLVED.
+    * the NMQ*/ChargeWidget/BatteryStatus "secondary@36" (add-27z "wall") =
+      QPaintDevice — PARTIALLY resolved: a QDialog/QWidget-derived reconstruction
+      reproduces vptr@36 automatically. (ChargeWidget's EXTRA secondary vptrs
+      @172/184/196 are a separate multi-base question, still open.)
+- **Qt 2.3.10 connect mechanism** (qobjectdefs.h:102-107): SLOT(a)="1"a,
+  SIGNAL(a)="2"a (the "1"/"2" prefixes are added at the connect call site); the
+  moc meta-object signatures are UNPREFIXED ("taskChanged(const AppLnk&,int)");
+  connect() strips the prefix + normalizes. So the vendor's "2taskChanged(const
+  AppLnk& ,int)" connect-site string spacing is a .rodata byte-exact detail; the
+  reconstructed SIGNAL/SLOT connects match functionally (verified: the tree's
+  existing selected/tabSelected connects work the same way).
+- **QGDict** (qgdict.h): ctor/clear()/remove_string()/dtor are PROTECTED; the
+  vendor Launcher calls them directly. Reconstructed via a thin public subclass
+  (LauncherTaskDict : QGDict, ctor QGDict(17,StringKey,false,true)) — avoids
+  modifying the Qt headers. look_string is public.
+- **helpers reconstructed**: gbkMessage = QTextCodec::codecForName("GBK")->
+  toUnicode (vendor 0x444254); runWifiCmd = popen+gbk+stripWhiteSpace+toInt
+  (vendor 0x44433c "get_status" / resetWifiStatus "noah_net_valid"); gate3698 =
+  /proc/modules "g_file_storage" check (gates the SD/card popups). GBK dialog
+  literals are the vendor's exact bytes (hex-escaped): TF卡插入!/拔出!, 鼠标/
+  键盘/网卡已接入/拔出/移除!, 确定, 无法载入桌面库：%s.
+- **RE-FINE (documented in-source)**: the desktop plugin RUNTIME path
+  (desktopLibFile -> qpeDir()+plugins/nmdesktop/+Config Desktop default
+  "libnmdesktop.so" — vs the linked libnmdesktopbase.so.1.0.0; needs runtime
+  confirmation of the plugin location/symlink), the QGDict look_string value
+  semantics, systemMessage nmExecuteAppByFileName's exact "%1######%2" message +
+  val-validity check, NMTurnonDisplay::instance(FALSE) null-safety, the
+  checkSdStatus vestigial QString temporaries, the 5th typeAdded arg source
+  (documentlist passes the type pixmap), and app2Lnks()'s real second set.
+- **server.pro restructure STILL PENDING** (tied to excluding the tab UI TUs +
+  FTP/rsync/inputmethods/QProcess/PackageHandler): vendor NEEDED adds
+  libnmdesktopbase/librecorder/libdl, drops libopieui2/libopiesecurity2/
+  libqrsync/libcrypt. Current build still links opieui2/opiesecurity2/libcrypt
+  (the tab UI TUs launcherview/launchertab + others still compile — now dead).
+  dlopen resolves via implicit libdl (in NEEDED); an explicit -ldl belongs in the
+  restructure. NOTE: the Makefile is pre-generated (system qmake corrupts it) —
+  server.pro edits need a careful Makefile regen.
+- **STATUS**: the bin/qpe core (Launcher) is reconstructed + build-green +
+  vtable-vendor-exact. Remaining: the server.pro restructure (exclude the dead
+  tab UI / FTP / rsync TUs, fix NEEDED), AppLauncher execute-variants (~15KB
+  vendor-only), the widget classes' extra secondaries (ChargeWidget @172+), and
+  the runtime-RE-blocked pieces (apmTimeout qApp gate, widget layouts). The
+  Launcher front — the biggest remaining piece — is DONE (structurally verified).
