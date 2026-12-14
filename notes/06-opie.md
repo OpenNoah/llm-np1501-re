@@ -9184,3 +9184,32 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   toolchain's codegen).
 - **VERIFIED**: build GREEN; main 0x334 EXACT + instruction-identical;
   counts UNCHANGED (4/41/69/10); NEEDED identical.
+
+### 27z-add91 clockMessage — drop the m_desktop guard + add ChargeWidget reset (increment YY, opie-vendor 8233eb7ed)
+- **Launcher::clockMessage @0x443b20: 0x174 -> 0x194 (vendor 0x19c,
+  residual -8 = register-alloc noise).** TWO vendor deltas in the
+  "updateClock()" branch:
+  1. **`if (m_desktop)` guard REMOVED** — the vendor dereferences
+     m_desktop UNCONDITIONALLY (lw a0,164(s3); lw v0,0(a0); lw t9,408(v0)
+     = setStatusIcon vtable slot 98; jalr — NO beqz null-check, unlike
+     the tree's `beqz v0` @0x44f450).
+  2. **ChargeWidget::instance()->resetQpeLaunchTime() ADDED** (vendor
+     jalr instance() @0x443c68 + resetQpeLaunchTime @0x443c80, after
+     setStatusIcon). The tree's OLD note said ChargeWidget was "not yet
+     reconstructed; the reset is omitted" — STALE: ChargeWidget IS
+     reconstructed now (chargewidget.h, increment MM; instance() +
+     resetQpeLaunchTime() both PUBLIC, chargewidget.h:63/68/70).
+- **LESSON (the stale-comment pattern):** the clockMessage omission was
+  a note written when ChargeWidget didn't exist yet; after MM
+  reconstructed it, the note became stale and the call was simply never
+  re-added. Found by examining the vendor-fatter delta (clockMessage was
+  -40, vendor-fatter) against the decomp. Worth re-auditing other
+  "omitted / not yet reconstructed / RE-FINE" notes — a grep found only
+  2 (batterymeter.cpp return-gate RE-FINE, serverinterface.cpp
+  placeholder), neither a stale omission like this one.
+- Residual -8 = the tree saves/restores s4 (sw s4 + lw s4) where the
+  vendor doesn't + a branch inversion (beqz vs bnez) in the msg-compare
+  — gcc register-allocation/scheduling (NMQPowerOff/NMQUSBMsgBox ctor
+  +/-8B category).
+- **VERIFIED**: build GREEN; clockMessage 0x194 (-8); counts UNCHANGED
+  (4/41/69/10); NEEDED identical.
