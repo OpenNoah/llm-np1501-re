@@ -7111,3 +7111,92 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   red NOAH ASCII art, qDebug×3, called from main(31) BEFORE the signal
   block), np1000_init_mount_usb_mmc (C), operator+/QDateTime-ctor
   demangle artifacts, vtable for QImageConsumer.
+
+### 27z-add56 displayLogo + the vendor main prologue + the IRIX signal-numbering discovery (increment M, opie-vendor eb808b80a)
+- **Vendor main DECODED** (T @0x457390): `Global::OpenLEDLight_Cycle(1);
+  displayLogo(31); signal(SIGCHLD, SIG_IGN); signal(SIGSEGV,
+  handle_sigterm); signal(SIGBUS, handle_sigterm); signal(SIGILL,
+  handle_sigterm); signal(SIGTERM, handle_sigterm); setsid();
+  setpgid(0,0); atexit(remove_pidfile); retVal = initApplication(argc,
+  argv); if (doRestart) {...}` — i.e. upstream main + the LED/logo
+  prologue, MINUS the SIGINT handler registration (5 signal calls,
+  then a **dead `li a0,2`** before setsid — a leftover no source
+  produces; documented, skipped).
+- **TOOLCHAIN FACT — IRIX signal numbering** (corrects a misread):
+  mipseltools-gcc412's asm-mips/signal.h defines SIGCHLD=18, SIGBUS=10,
+  SIGUSR1=16, SIGCONT=25 (NOT the Linux-MIPS 17/7/10/18). So the
+  vendor's li a0,18 / li a0,10 in main AND handle_sigterm ARE
+  SIGCHLD / SIGBUS — **the signal set is upstream's, unchanged**. A
+  Linux-numbering reading suggested SIGCONT/SIGUSR1 vendor edits; that
+  was applied, caught by the tree's own codegen (SIGCONT compiled to
+  25!), and reverted. handle_sigterm verified identical to upstream
+  (tree codegen 18,11,10,4,15,2 -> SIG_IGN + qApp->quit == vendor
+  decomp @0x4542ac).
+- **displayLogo RECONSTRUCTED** (vendor _Z11displayLogoi T @0x454230 —
+  the FIRST function of main.o; C++ linkage, NOT extern "C" — the
+  c++filt display "displayLogo(int)" had suggested a raw C name; the
+  raw dynsym entry is mangled): three qDebug calls —
+  "Program Builded Time: %s %s\n" + "Jan 24 2009" + "22:39:18" (the
+  vendor's build timestamp!); the 552-byte ANSI art literal
+  (\x1b[%d;1m + NOAH logo + \x1b[0m\n) with the color param (main
+  passes 31 = ANSI red); and a separate "\x1b[0m". Tree .rodata now
+  carries the byte-exact art. main prologue: OpenLEDLight_Cycle(1) +
+  displayLogo(31) (needs <qtopia/global.h>).
+- **Vendor main.o cluster** (all one TU): displayLogo @0x454230,
+  handle_sigterm @0x4542ac, remove_pidfile @0x4543a8, create_pidfile
+  @0x454484, initEnvironment, **np1000_init_mount_usb_mmc @0x455c4c**,
+  initApplication @0x45632c, main @0x457390 — so the remaining
+  np1000_init_mount_usb_mmc (1760 B, C symbol) belongs in main.cpp.
+- **execAutoStart mangled-key finding**: the vendor's
+  `(anonymous namespace)::execAutoStart(QDateTime const&)` (T @0x465a9c,
+  dynsym-exported) has key _GLOBAL__N__ZN11NMQPowerOffC2EP7QWidgetPKcbj
+  — GCC keys anon namespaces by the file's FIRST function → the
+  vendor's serverapp.cpp starts with NMQPowerOff's ctor definition
+  (its ctor @0x466c78 sits in the serverapp.o cluster while the other
+  NMQPowerOff methods sit in nmqpoweroff.o @0x461ccc-0x462a70). The
+  tree's key = _ZN15QCopKeyRegisterC2Ev (QCopKeyRegister's ctor is the
+  tree serverapp.cpp's first function). Both binaries EXPORT it — the
+  delta is purely the mangled key (TU structure artifact). The body +
+  togglePower: **vendor togglePower == tree source exactly** (excllock
+  @0x4d3934, loggedin @0x4d3930, m_suspendTime=currentDateTime,
+  ODevice vtable[19]=suspend, switchLCD(1), screenSaverActivate(0),
+  mtabChanged envelope, login(1) if wasloggedin, execAutoStart(&
+  m_suspendTime), excllock=0).
+- **Export-mechanism findings** (tree bin/qpe: symtab T=603 vs dynsym
+  T=484; vendor dynsym T=465): the tree's build exports CALLED/referenced
+  functions; never-referenced ones stay symtab-only. Hence the
+  export-only deltas: **flashCurrentIcon** (tree defines the empty stub;
+  vendor never calls it either — dead GOT slot [0x4d3208], exported
+  anyway — mechanism unknown), **LayoutManager ctor/addDocked** (defined
+  in tree serverinterface.cpp; vendor references only from its own code
+  region), **NMQShutDown ctor** (defined in tree nmqshutdown.cpp with
+  the EXACT vendor signature (QWidget*, char const*, uint); never
+  constructed in tree — the vendor constructs it in OpieScreenSaver::
+  save, which the tree lacks). NO rootfs .so (146 scanned) references
+  any of them — not the B_IS_SXC plugin mechanism.
+- **OpieScreenSaver::save PREVIEW** (vendor @0x470410, 1963-line
+  decomp — a WHOLESALE np1000 rewrite; next increment): m_level@0x64 =
+  level; level==1: member@0x2c gate, delete old NMQShutDown@0x68
+  (vtable[1]), AppLauncher::me()->isRunning(...) chain over ~25 app
+  names ("cinema" @-0x2d68, "recorder" @-0x2d60, ... the -0x2ac4..
+  cluster), then the usb-dialog gates ([qApp+0x68]/[qApp+0x64] =
+  m_usbMsgBox/m_usbDlg1, widget_state@0x38 & 4 → return 1), local
+  f()@0x46f26c == 0 → setBacklightInternal(-1) +
+  **new NMQShutDown(0,"auto-powerdown"@-0x2ad4,0) (operator_new 0xac)
+  -> @0x68 + showFullScreen** + return 1; level==2 tail: same gates +
+  f() + setBacklightInternal(0). **NO networkOnline/sendKeyEvent/
+  setDisplayStatus — the upstream case-2 logic is GONE.** Also a
+  non-virtual thunk to save (OpieScreenSaver = QObject + QWSScreenSaver
+  MI, -0x24 adjust).
+- **VERIFIED**: build GREEN (bin/qpe 726237 B), main codegen
+  1/31/18/11/10/4/15+setsid == vendor, handle_sigterm 18/11/10/4/15/2
+  == vendor, art/banner/dates byte-exact, _Z11displayLogoi T, vendor-
+  only defined 36 -> **35** (mangled-count basis; demangle-line basis
+  had 33 pre-M).
+- **REMAINING 35**: np1000_init_mount_usb_mmc (main.cpp TU),
+  exappExecute/xxExecute (2), DirectMovie cluster (12), SplashScreen
+  cluster (8 incl. splash B), NMQShutDown ctor (via save rewrite),
+  DocumentList DiffAppLnks+app2LnkSet B (2), LayoutManager×2 +
+  flashCurrentIcon (export-only), execAutoStart (mangled-key artifact),
+  Server::tr, QLabel::metaObject thunk, operator+(QString,char*) (weak
+  inline artifact), vtable for QImageConsumer, save() rewrite (big).
