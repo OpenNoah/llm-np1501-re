@@ -6687,3 +6687,113 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   clean after commit. Fronts: usbChange (~15 strings + transcription),
   powerChange (needs ChargeWidget), AppLauncher execute-variants + me(),
   FirstUse internals (deferred), DirectMovie/SplashScreen.
+
+### 27z-add52 ChargeWidget reconstructed + the vendor qpe is a CORRUPTED variant (increment I, opie-vendor 31f0bc526/7f54cd3cb/20388ffe3)
+- **ChargeWidget RECONSTRUCTED** (chargewidget.h/.cpp — the np1000
+  charge-icon overlay + 3-day reboot watchdog; sizeof 0xd0 = 208
+  verified via instance()'s operator_new(208)): QDialog(168) + 4
+  reserved bytes @0xa8 (vendor NEVER touches) + m_state@0xac +
+  QTimer* m_timer@0xb0 + m_udc@0xb4 (**vendor never initializes it —
+  reproduced**) + QDateTime@0xb8 (launch stamp) + QDateTime@0xc4
+  (last-activate stamp). Methods: instance (lazy singleton, self@BSS),
+  ctor (QDialog(parent,name,**TRUE**,flags|**0x80001011**) +
+  setFixedSize(320,240) + setBackgroundColor(Qt::black) +
+  resetQpeLaunchTime), dtor (m_timer->stop() + delete via vptr[1]),
+  updateStatus (throttled /proc/jz/udc probe every 11th tick + strstr
+  INSERT -> m_udc; readStatus().batteryStatus() state machine;
+  watchdog: docked && bs==0x40 && daysTo(launch)>=3 && secsTo(activate)
+  >=897 -> puts(GBK 52-byte string, exact bytes verified in .rodata) +
+  system("reboot")), showBattery (QCopEnvelope("QPE/System",
+  "setScreenSaverInterval(int)") << -1; lazy 500ms QTimer with the
+  vendor's VERBATIM connect strings "2timeout()"/"1showBattery()";
+  raw-id start guard; debug printf; repaint), event (WindowActivate ->
+  stamp + showBattery; WindowDeactivate -> stop; **ESC swallowed with
+  return FALSE without the base call** — raw disasm verified v0=zero;
+  else QWidget::event — vendor references QWidget::event, NOT
+  QDialog::event), paintEvent ("np1000/charge/charge%1.png".arg(
+  m_state,0,10) + Resource::loadPixmap + centered drawPixmap + p.end()).
+  3 dtor + 2 ctor copies = the vendor's toolchain duplication pattern.
+- **VERIFIED**: ChargeWidget dynsym == **vendor 18/18** (instance()
+  exports once referenced — now via the Launcher ctor); ctor codegen
+  INSTRUCTION-IDENTICAL to the vendor (lui/ori 0x80001011, or a3, spill
+  16(sp), li a3,1, jalr); setBackgroundColor double-deref shape matches
+  (lw v0,[black]; lw a1,0(v0); jalr); updateStatus constants 11/5/3/897
+  in disasm; NEEDED vendor-exact; build GREEN (bin/qpe 695402 B).
+- **0x80001011** = WType_TopLevel(0x01)|WStyle_Customize(0x10)|
+  WStyle_StaysOnTop(0x1000)|**0x80000000 (vendor-only bit, not in the
+  Qt enum)**.
+- **NMQUSBMsgBox CTOR FIX** (increment I): the vendor base call FORCES
+  modal=TRUE (li a3,1 @0x476008) + f|0x10 (ori v0,v0,0x10 @0x476004) —
+  o32: this=a0 leaves 3 explicit registers, **the 4th arg (WFlags f)
+  goes on the stack** (sw v0,16(sp)). The tree had passed
+  (parent,name,modal,f) through — fixed to (parent,name,TRUE,
+  f|WStyle_Customize); codegen ori verified.
+- **Launcher ctor** (launcher.cpp — commit 20388ffe3): the vendor ctor
+  (0x445cc8-0x445f34) = QMainWindow(0,"PDA User Interface",
+  Customize|GroupLeader) + QGDict(17,0,1,0)@0xb4 (m_taskDict) + vptr
+  stores + Config("Launcher")/setGroup("DocTab")/readBoolEntry("Enable",
+  true)->m_docTabEnabled **byte@0xb0** + **ChargeWidget::instance()**
+  (@0x445ed8 — after the readBoolEntry sequence, before the ~Config
+  tail call @0x4d2480; unconditional) + ~Config. Tree matched except
+  instance() — ADDED (completes the 18/18 export).
+- **createGUI fprintf FIX (real runtime bug)**: the tree passed the
+  QCString OBJECT through varargs (non-POD -> aborts; compiler now
+  warns). Vendor @0x448574 passes [shd+4] = QCString::data() chain
+  (QGArray::data() = shd->data, qgarray.h:67; array_data = {QShared
+  ref@0, char* data@4, uint len@8}) — added .data().
+- **THE VENDOR qpe (ProgFS copy) IS A CORRUPTED VARIANT** — systematic
+  .got damage on ALL external references: [0x4d2504]=0 (should be
+  QWidget::setBackgroundColor stub), [0x4d32b4]=0 (Qt::black),
+  [0x4d2a58]=0 (QDate/QDateTime vtable), [0x4d2f24]=0 (shared_null),
+  [0x4d2848]=**&Launcher::metaObj (BSS!)** (should be
+  Config::readBoolEntry), [0x4d3398]=0x4d3990 (BSS!) (should be
+  fprintf), [0x4d2d68]=0 (stderr) — and the ENTIRE 004d2/004d3 .got
+  range has ZERO relocations (2108 relocs all REL32, covering only
+  004cf/004d0/004d1; .rel.dyn stripped of external entries). The boot
+  path initApplication -> new Server (@0x457000) -> Launcher ctor ->
+  readBoolEntry **jumps into BSS** -> those bytes CANNOT run. libqpe.so
+  is normal (5729 relocs). The code/strings/semantics are intact and
+  remain the RE authority; Ghidra's decompilations/labels stay valid.
+- **Ghidra label mechanism SOLVED (partially)**: PTR_<name> labels on
+  statically-filled slots = **value->dynsym matching** (PTR_powerChange
+  =0x469270, PTR_ChargeWidget=0x46e90c, PTR_self=0x4d3950,
+  PTR_metaObj=0x4d39f0 all verified against nm). The zero/corrupted
+  slots' labels (setBackgroundColor/black/vtable/setPen/tr) remain
+  mechanistically unexplained but every one is SEMANTICALLY verified by
+  call context. Dumped all 943 .got labels -> re/ghidra-got-labels.txt
+  (untracked artifact) — the authoritative slot identity map.
+- **Stub scheme**: EVERY stub (vendor AND my build — same toolchain) =
+  `lw t9,[PLTGOT0]; move t7,ra; jalr t9; li t8,N` — t8 = per-stub index
+  (NOT the reloc index; reloc[411]=setBackgr... vs t8=411=loadPixmap).
+  [PLTGOT0]=0 in-file in both binaries (runtime fill = toolchain/loader
+  internal — unresolvable here, identical in my verified build). gp
+  model confirmed per-function: lui/addiu constants compensate so
+  gp=0x4D9F30 always (ChargeWidget ctor 0x6B624+0x46E90C, NMQUSBMsgBox
+  ctor 0x63F58+0x475FD8, Server ctor 0xBDE74+0x41C0BC, _init).
+- **Qt facts nailed down**: Qt::black = **4-byte materialized reference**
+  (_ZN2Qt5blackE size 4 in libqte D — QColor& stored as a pointer; the
+  double-deref `lw a1,0(v0)` loads the QColor* = stdcol[2] ✓ — my build
+  emits the same shape). **QWidget : QObject, QPaintDevice (MI)** —
+  QPaintDevice vptr @0x24 (QObject part = 36B) — QPainter(this+0x24) =
+  natural MI adjustment; ctors store both vptrs (ChargeWidget:
+  [vtable]+8 @0, [vtable]+0x1b0 @0x24). **QRect stores CORNERS**
+  (x1,y1,x2,y2 — qrect.h:123) — width()=x2-x1+1 INLINE (qrect.h:233) —
+  the "quirky" (f54-f4c)+1 formulas are natural width()/height().
+  **QTimer has ONLY {int id; bool single;}** — id@+0x24, INV_TIMER=-1
+  (qtimer.cpp:98); **isActive() is DECLARED but NOT IMPLEMENTED in this
+  Qt (absent from BOTH libqte builds — a call would not link!)** — the
+  vendor inlines the id test (lw v0,36(a0); bltz); the tree reproduces
+  it via a documented offset-read helper (chargeTimerRunning).
+- **readStatus** = PowerStatusManager::readStatus() (tree power.h; tree
+  libqpe @0xe8480, vendor libqpe @0xe8e94 — matching the power.h note);
+  PowerStatus layout ac@0/bs@4 ✓ — updateStatus's [ret+4] = bs.
+- **STATUS**: bin/qpe 695402 B, build GREEN, NEEDED vendor-exact, repos
+  committed (opie-vendor 20388ffe3). Fronts left: **usbChange** (509-line
+  decomp — strings now ALL decoded: /proc/jz/mmc + INSERT, /proc/jz/mmcwp
+  + RW/RO, CABLE-ADD/REMOVE, killall/fuser/umount/modprobe jz4740_udc +
+  g_file_storage scripts, Np1000_mmc_fat_check, the GBK 您想进入U盘模式?
+  dialog, the 0x64 NMQUSBMsgBox + 0x68 NMMessageDialog flows),
+  **powerChange** (add49 data complete; ChargeWidget now available —
+  vtable[101]=QDialog::accept(), vtable[102]=QDialog::reject()),
+  AppLauncher execute-variants + me(), FirstUse internals (deferred),
+  DirectMovie/SplashScreen + the splash global.
