@@ -4502,3 +4502,83 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   restructure (exclude FTP/rsync/inputmethods/QProcess/PackageHandler/tab UI,
   drop opieui2/opiesecurity2/libcrypt, add nm*/pthread/dl to match vendor
   NEEDED). MULTI-SESSION marathon.
+
+### 27z NMQPowerOff reconstructed + build GREEN + secondary-base finding
+- **NMQPowerOff FULLY DECODED + RECONSTRUCTED** (opie-vendor nmqpoweroff.h/
+  .cpp, wired into server.pro, COMPILES + LINKS into bin/qpe):
+  - ctor (0x466c78): QDialog(parent,name,modal,flags); installEventFilter
+    (this) FIRST; path = QPEApplication::qpeDir() + "pics/np1000/system-
+    settings/poweroff.png"; QPixmap(path); [display call @0x466db4 via GOT
+    0x4d36b4=0 unresolved — reconstructed as setBackgroundPixmap(pm), the
+    natural QWidget fit, qwidget.h:229 — RE-FINE]; showFullScreen();
+    m_timer = new QTimer(this); m_timer->start(3000, FALSE) [@0x466ec4
+    li a1,3000]; connect(m_timer, SIGNAL(timeout()), this, SLOT(timeout())).
+    Member [168] = QTimer* (ctor sw s0,168(s1) @0x466ec0).
+  - timeout (0x46258c): `if (m_timer->id >= 0) m_timer->stop();` ([168]+36 =
+    QTimer::id; QObject=36B so id@36; guard effectively always-true after
+    start) then 5x helper(cmd). Helper @0x46253c = `printf("#%s#\n", cmd);
+    system(cmd);` (tail). Commands (exact spacing): "/sbin/noah_net_power_
+    manager.sh suspend", "echo  0 > /proc/jz/rtc ", " /opt/QtPalmtop/bin/
+    opiealarm  ", " /bin/sync ", " echo 1 > /proc/sys/pm/poweroff ". This is
+    the np1000 deferred power-off: show 3s, then suspend net, clear RTC wake,
+    opiealarm, sync, echo 1 > /proc/sys/pm/poweroff.
+  - eventFilter (0x462a70): `jr ra; move v0,zero` = return FALSE (eats
+    nothing — unlike NMQShutDown::eventFilter which eats types 2-7).
+  - hide (0x462a54): PURE tail-call via GOT 0x4d2c44 (file value 0, NO
+    JUMP_SLOT reloc — unresolved vendor stub; reconstructed QWidget::hide(),
+    RE-FINE). execAutoStart(QDateTime) 1356B static @0x465a9c still NOT
+    decoded/reconstructed (no caller yet — RE-FINE).
+- **BUILD LINK FIX** (the nm* link 98f297338 was BROKEN — bin/qpe had not
+  actually linked since): root cause = the spec has NO --as-needed (the
+  98f297338 premise "toolchain is --as-needed so nm* idle until used" was
+  WRONG), so -lnm -lnmturnon were force-linked and libnmturnon's own
+  undefined symbols had to resolve. libnmturnon needs the 6 Mp3 fns
+  (StopMp3/InitMp3/IsMp3OnIdle/playmp3/repeatPlaymp3/DestroyMp3) →
+  **libmadplayer** (vendor rootfs lib; SELF-CONTAINED: NEEDED only libm+libc,
+  undefined all libc) → copied to qt-2.3.10/lib + `-lmadplayer`. Then
+  libmadplayer needs pthread_create + sem_* → these live in **libpthread**
+  for this toolchain (glibc: librt has NO sem_*; libpthread.so.0 does) →
+  `-lpthread`. Both match vendor NEEDED (libmadplayer.so has NO SONAME →
+  NEEDED entry is literally "libmadplayer.so" = vendor-exact; libpthread.
+  so.0 = vendor-exact). libnmturnon's OTHER undefined refs (Global::
+  Np1000_restartScreenSaver(), Global::terminate(AppLnk const*), objectDict,
+  AppLnk::~AppLnk, Config::~Config) were NOT reported by ld → already
+  resolved (tree libopiecore2 / qpe objects) — NOTE for reconstruction:
+  Global::Np1000_restartScreenSaver is a vendor np1000 addition; verify
+  where it's defined when doing Launcher/ServerApplication.
+- **bin/qpe BUILDS** (1129197 B, unstripped; NMQPowerOff + NMQShutDown
+  symbols present). NEEDED now: libqpe, libopiecore2, libopieui2,
+  libopiesecurity2, libfreetype, libnm.so.1, libnmturnon.so.1,
+  libmadplayer.so, libpthread.so.0, libqte, libstdc++, libm, libgcc_s,
+  libc, libcrypt. vs vendor: still carry opieui2/opiesecurity2/libcrypt
+  (to DROP) and lack nmdesktopbase/recorder/dl (to ADD) + order differs —
+  the server.pro restructure (next major front).
+- **SECONDARY-BASE FINDING (major layout mystery, RE-FINE)**: EVERY vendor
+  power-widget class carries a SECOND vptr at object offset 36 (ctor stores
+  _ZTV+432 etc. at [36]) with a secondary vtable whose offset-to-top = -36
+  (== sizeof(QObject)). Confirmed in NMQPowerOff (sec vtable 12 fns:
+  {~dtor-thunk x2, 8 nulls, timeout, null}), NMQShutDown (12 fns, timeout),
+  ChargeWidget (14 fns: updateStatus@showBattery), BatteryStatus (10),
+  NMQUSBMsgBox (10). CONTRADICTION: offset-to-top -36 ⇒ secondary base at
+  +36, but the primary bases are QDialog/QWidget (sizeof > 36) — impossible
+  under standard C++ layout. NOT QWSScreenSaver: that (4 virtuals: ~dtor x2,
+  restore, save — qwindowsystem_qws.h:72) is the secondary ONLY for
+  QObject-primary classes; OpieScreenSaver : QObject, QWSScreenSaver
+  (screensaver.h:9) confirmed — its vendor ctor stores the QWSScreenSaver
+  vptr (vtable+84) at offset 36 exactly like the NMQ classes, but Opie-
+  ScreenSaver's primary is QObject (=36B) so 36 is correct THERE. The NMQ/
+  Charge/Battery widgets are QDialog/QWidget-primary, so a secondary at 36
+  is impossible; and the differing secondary-vtable sizes (10/12/14) rule
+  out one shared base. ⇒ a vendor-internal, per-class secondary base at the
+  QObject boundary, UNRESOLVED (needs vendor source or deeper RE). Reconstructed
+  the NMQ/Charge/Battery classes as single-inheritance (QDialog/QWidget);
+  the secondary vptr/layout is a byte-exactness RE-FINE.
+- QObject size = 36 CONFIRMED (vptr 0-3, bitfields 4-7, objname 8, parentObj
+  12, childObjects 16, connections 20, senderObjects 24, eventFilters 28,
+  sigSender 32 → 36). QTimer adds id@36, single@40.
+- STILL AHEAD: NMQPowerOff execAutoStart (1356B) + the secondary bases;
+  ServerApplication (+5 np1000 incl. apmTimeout's NMMessageDialog::information
+  x3 @0x466918/d4/bd0); ChargeWidget/BatteryStatus/BatteryMeter; Launcher.cpp
+  (52 methods); server.pro/server.cpp restructure (drop opieui2/opiesecurity2/
+  qrsync/libcrypt + excluded TUs; add libnmdesktopbase/librecorder/libdl +
+  reorder to match vendor NEEDED).
