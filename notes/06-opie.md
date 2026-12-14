@@ -5111,3 +5111,29 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   (serverapp.o is already in bin/qpe; must keep the build green). The exact
   QCop channels/members, Config keys, int args, + branch actions are RE-FINE
   (decode from the vendor binary during implementation).
+
+### 27z-add19 np1000 ServerApplication implementation scoped (tree serverapp ready)
+- The tree core/launcher/serverapp.cpp ALREADY includes everything the np1000
+  methods need: <qtopia/config.h> (Config — setListenModel/reloadNp1000_light),
+  <qtopia/qcopenvelope_qws.h> (QCopEnvelope — np1100_Shutdown/setListenModel),
+  <qtopia/power.h> (PowerStatus), <qtopia/global.h> (Global), <qmessagebox.h>,
+  <qtimer.h>. ServerApplication (serverapp.h:88, :Opie::Core::OApplication) has
+  apmTimeout/shutdown(Type)/shutdown/systemMessage/launcherMessage + the power
+  members (m_ps/m_ps_last/m_screensaver/m_apm_timer/m_powerVeryLow/
+  m_powerCritical/m_currentPowerLevel) + DesktopPowerAlerter *pa.
+- So the np1000 ServerApplication implementation = ADD to serverapp.h (5 method
+  decls: np1100_Shutdown/powerChange(QString)/usbChange(QString)/
+  setListenModel(bool)/reloadNp1000_light) + serverapp.cpp (5 impls) + adapt
+  apmTimeout (QMessageBox→NMMessageDialog + OpenLEDLight + processPID("neplayer")
+  + singleShot→np1100_Shutdown) + wire the QPE event connections. This is the
+  FIRST tree-source modification of the reconstruction (serverapp.o is in
+  bin/qpe; keep the build green).
+- RE-FINE before faithful impl: the np1100_Shutdown int arg, setListenModel's
+  QCop channel/member + Config keys, reloadNp1000_light's Config group/entry,
+  powerChange/usbChange branch actions, apmTimeout's Chinese texts + thresholds.
+- MILESTONE: the ENTIRE np1000 power/shutdown/battery/USB system is now RE'd
+  end-to-end (libqpe power system + ServerApplication np1000 methods + apmTimeout
+  auto-shutdown + NMQShutDown dialog + BatteryStatus/BatteryMeter). The remaining
+  work is implementation (ServerApplication np1000 + Launcher 52 methods +
+  server.pro restructure) — a large phase, much of it full RE (Launcher) +
+  tree-source adaptation (ServerApplication).
