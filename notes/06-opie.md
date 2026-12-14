@@ -9033,3 +9033,75 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   stripped/unexported state.
 - **VERIFIED**: build GREEN; initialize EXACT + identical; counts
   4/41/69/10; NEEDED identical.
+
+### 27z-add88 execute+sigStopped owarn removals, the timerEvent direct-kill finding, nextFile/np1000 accepts (increments UU+VV, opie-vendor 27626bdb7 + 2b9c46089)
+- **UU — AppLauncher::execute @0x438c98: 0x2214 -> 0x2148 (-204).** The
+  entry `owarn << "AppLauncher::execute '" << c << "' '" << docParam
+  << "'" << oendl;` is REMOVED — the vendor's execute goes straight into
+  the two QStringList::split(QRegExp("  *"),...) calls. owarn =
+  Opie::Core::odWarning() is UNGATED (odebug.h:64, no OPIE_NO_DEBUG
+  #ifdef) and the vendor still IMPORTS odWarning/odbgstream (other TUs
+  use them), so it's a source-level removal, not a flag strip. The
+  deeper odebug lines ("Quick launching" etc.) are NOT a delta:
+  `#ifdef OPIE_NO_DEBUG #define odDebug ondDebug` (odebug.h:490-491) +
+  the build's -DOPIE_NO_DEBUG -> odebug = no-op ondDebug in BOTH
+  (neither imports odDebug). RESIDUAL +1028 = QMap<int,QString>/
+  QString codegen (runningApps/waitingHeartbeat inline machinery), no
+  clean source lever (pidForName category).
+- **VV — AppLauncher::sigStopped @0x434294: 0x1d88 -> 0x1b1c (+632 ->
+  +12!).** The ONE line `owarn << "Re executing obmitted for " <<
+  appName << "" << oendl;` (QTOPIA_PROGRAM_MONITOR else-branch,
+  exitStatus!=255 + qcop-msg exists&&size path) was 620 of the 632-byte
+  delta. The vendor DROPPED it: sigStopped goes emit-terminated() ->
+  ~QFileInfo -> goto return with NO odWarning between, and the string
+  "Re executing obmitted for" is ABSENT from the vendor .rodata.
+  QTOPIA_PROGRAM_MONITOR is self-defined (applauncher.cpp:27-28). The
+  surrounding structure already matched (add62/add64). Residual +12 =
+  register-allocation noise.
+- **THE timerEvent DIRECT-KILL FINDING (open item).** AppLauncher::
+  timerEvent: the vendor KILLS DIRECTLY on heartbeat timeout — NO
+  QMessageBox "Application Problem" dialog, NO exec() confirmation.
+  Vendor decomp: `if (*it==id) { if (appKillerBox==0) { appKillerName=
+  it.key(); killTimer(id); waitingHeartbeat.remove(it) [INLINED detach
+  + removeAndRebalance + node free]; pid=pidForName(appKillerName);
+  if (pid>0) kill(pid); appKillerName=null; delete appKillerBox;
+  appKillerBox=0; } } else QObject::timerEvent(e)`. The strings
+  "Application Problem" / "<p>%1 is not responding.</p>" /
+  "<p>Would you like to force the application to exit?</p>" are
+  ABSENT from the vendor .rodata (tree-only). The vendor's source =
+  the tree's minus `appKillerBox = new QMessageBox(...)` and the
+  `if (appKillerBox->exec()==Yes)` wrapper (pidForName+kill made
+  unconditional), KEEPING the now-dead appKillerBox mgmt (always 0 ->
+  `if (appKillerBox) return;` never fires, `delete appKillerBox` =
+  delete(0)) — a vendor dead-code quirk. **BUT removing the QMessageBox
+  TRIGGERS A GCC INLINING CASCADE**: pre-UU/VV the tree timerEvent was
+  0xabc (-56); removing the QMessageBox -> 0xd88 (+660 vs vendor 0xaf4)
+  because the freed inlining budget inlines the waitingHeartbeat detach
+  + more (the tree inlines 4 detach new/operator= pairs vs the vendor's
+  1). REVERTED (size discipline). Current state: timerEvent 0xc90
+  (+412) — the +412 is mostly the **TU CASCADE from UU/VV** (the
+  execute/sigStopped owarn removals shifted timerEvent's codegen +468,
+  the add66 sibling effect; timerEvent source unchanged) + the tree-
+  only QMessageBox. Net UU/VV was POSITIVE (sum|delta| over the
+  applauncher.cpp functions 3512 -> 3120). timerEvent + the QMessageBox
+  removal stay OPEN until the whole applauncher.cpp TU converges (the
+  vendor's timerEvent was compiled in the vendor's full TU context).
+- **ACCEPTED (no source lever, codegen/inline heuristics):**
+  - DocumentListPrivate::nextFile +280 (0x820/0x708): the tree inlines
+    QValueList<QString>::detach() (3x operator_new(12) + QString-copy
+    node machinery @0x4264f0, from `docPaths[docPathsSearched]`'s
+    non-const operator[]) where the vendor calls the out-of-line detach
+    @0x4D1FD8 (decomp line 42). Same source, gcc inline choice
+    (pidForName category). Structure/logic identical.
+  - np1000_init_mount_usb_mmc +100 (0x744/0x6e0, main.cpp:202): the
+    tree structure matches the vendor decomp EXACTLY (every statement
+    maps: signal/fopen/fscanf/fclose x3, strstr INSERT/RW/RO, the dead
+    wp compute+discard, disk="/dev/mmcblk0p1" dead-init then =
+    Np1000_mmc_fat_check(), the disk!=""&&mmcInserted branch, system/
+    fflush/signal-restore). +100 = QString refcount/codegen noise.
+  - cardMessage +112, resetWifiStatus +80, initStatusIcon +52: already
+    add70/add69-reworked; residuals = QString/codegen.
+- **VERIFIED**: builds GREEN throughout; counts 4/41/69/10; NEEDED
+  identical. (Note: the tree bin/qpe carries .debug sections — 5 vs the
+  vendor's 1 — so a raw `strings` diff is dominated by debug artifacts;
+  the REAL tree-only message strings were found by filtering.)
