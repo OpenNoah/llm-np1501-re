@@ -4950,3 +4950,33 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   bin/qpe). The 5 vendor-only ServerApplication np1000 methods
   (np1100_Shutdown/powerChange/reloadNp1000_light/setListenModel/usbChange)
   are the same story (tree-based class + vendor np1000 methods to RE+add).
+
+### 27z-add13 apmTimeout np1000 additions (RE in progress)
+- Between the 2nd and 3rd NMMessageDialog::information, vendor apmTimeout does:
+  puts(base-15332) (0x466a58) → **QTimer::singleShot(3000, <recv>,
+  base-15296)** (0x466a74, li a0,3000 = 3 s delay; the slot string at
+  base-15296) → **OProcess::processPID(s0, base-15276)** (0x466aec; s0 = a
+  PID/object, the string at base-15276). So after a battery warning it schedules
+  a 3 s-delayed action + kills/processes a PID (np1000 auto-power-action —
+  likely auto-shutdown/reboot or killing a runaway process on critical battery).
+- The 3 NMMessageDialog::information calls each take a QString built from a
+  base-offset string (base-15356 for #1) + int args (1st: li v0,124=0x7c →
+  stack). The warning texts are at base-15356/-15264/etc. (NOT plain ASCII at
+  those offsets — likely QString-internal or the texts differ from the tree's
+  QMessageBox strings; RE-FINE: decode the exact texts).
+- Tree apmTimeout (serverapp.cpp:390) for comparison: checkMemory + readStatus
+  + powerStatusChanged + (Online→return) + bat<last → {bat<=m_powerCritical →
+  QMessageBox "battery level critical"; else bat<=m_powerVeryLow → pa->alert
+  "running very low"} + backupBatteryStatus==VeryLow → QMessageBox "Back-up
+  battery very low". The vendor KEEPS this skeleton (readStatus/powerStatus-
+  Changed/battery-thresholds) but swaps QMessageBox/pa->alert →
+  NMMessageDialog::information + adds OpenLEDLight_One after each + the
+  singleShot/processPID np1000 auto-action.
+- ADAPTATION PLAN (next): RE the full vendor apmTimeout (0x466690-0x466c78)
+  for the exact thresholds/texts/int-args + the singleShot slot + processPID
+  target, then rewrite tree serverapp.cpp:390 apmTimeout (QMessageBox→
+  NMMessageDialog::information + Global::OpenLEDLight_One + singleShot/
+  processPID), keeping the build green (serverapp.o is in bin/qpe; NMMessageDialog
+  via nm/nmmessagedialog.h + libnm; Global::OpenLEDLight_One via libqpe;
+  OProcess::processPID via libopiecore2). Then the 5 vendor-only np1000
+  ServerApplication methods.
