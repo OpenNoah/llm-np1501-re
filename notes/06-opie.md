@@ -7701,3 +7701,60 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   "QPE/System"/"notApp(QString)" + app->exec() vs the tree's QMessageBox
   "Application not found"; the vendor's 16-way crash switch region) — see
   add62. Also candidate: any remaining deferred bodies from earlier rounds.
+
+### 27z-add64 sigStopped body alignment (increment U, opie-vendor c59d2e5eb)
+- **AppLauncher::sigStopped** (vendor @0x434294, 6928B; tree now 6404B —
+  branch-layout codegen delta) — the add62-deferred body delta DECODED +
+  APPLIED. Full mapping vs the tree source (everything else matched:
+  WIFSIGNALED/WEXITSTATUS head, runningApps.find/remove inlined,
+  qlPid@0x2c/qlReady@0x30 branch, waitingHeartbeat@0x28 remove+killTimer,
+  appKillerName@0x38 operator== cleanup, findExec(appLnkSet)→
+  app2LnkSet fallback (increment S), preload-disable block (Config
+  Launcher/Preload/Apps, apps.remove via operator== scan, writeEntry with
+  ','=0x2c, qWarning guard line 0xe2), qcop-msg branch, terminated):
+  1. **notBusy cleanup REMOVED** — the vendor sigStopped has ZERO refs to
+     "notBusy(QString)" (other qpe users intact: newQcopChannel
+     @0x4332f4, executeBuiltin @0x433578 — both match the tree).
+  2. **crashed branch: dead sig computation** — the vendor STILL builds
+     sig (16-way jump table @0x435380: `sltiu v1,a1,16` + rodata table
+     @-0x5680 — exitStatus<0x10 = the IRIX-numbered SIGxxx cases, all
+     < 16; "Unkown %1".arg(exitStatus) default; preloadDisabled suffix
+     tr @-0x58ac) then ~QString-discards it. The str-build +
+     QMessageBox::information("Application terminated") lines are GONE
+     ('Application terminated' + 'was terminated due to signal code %2'
+     absent from vendor .rodata). Tree: commented out, dead computation
+     kept (matches vendor codegen; SIGABRT/Unkown/Fast-loading strings
+     remain in tree .rodata ✓).
+  3. **255 branch: QMessageBox → notApp envelope** — vendor:
+     QCopEnvelope("QPE/System","notApp(QString)") << app->exec()
+     (AppLnk::exec() VIRTUAL vtable[2] — applnk.h:56 `virtual QString
+     exec() const { return mExec; }`). Tree codegen now mirrors it
+     @0x43a794 (QCString ctors for channel+member → envelope ctor →
+     vtable[2] → operator<< → cleanups). The "Application not found"
+     title string is GONE from the vendor; the "Could not locate..."
+     message survives (see next).
+- **'Could not locate' NOT orphaned** — my add62-era suspicion was bad
+  hex: the string starts 4 bytes BEFORE the 'Could not locate' SUBSTRING
+  (full string @vma 0x48B294 = -0x4d6c, immediate 0xB294 — I had scanned
+  0xB298 = the substring position). The vendor's systemMessage
+  **notApp(QString) case** references it: VERIFIED identical to the
+  tree's (appLnks→app2Lnks findExec fallback, procTaskChanged(*a,4),
+  NMMessageDialog::information(this, tr("Could not locate...").arg(app),
+  gbkMessage('\xc8\xb7\xb6\xa8' = 确定), null, null)).
+- **Structure note**: vendor = if(!crashed){255: notApp; else: qcop-msg
+  → terminated+goto end} else {isPreloaded→preload-disable; dead sig};
+  tree = preload block (crashed && isPreloaded) + if(crashed){dead sig}
+  else{255: notApp; else: qcop-msg → terminated; return} — semantically
+  identical, different branch layout. QTOPIA_PROGRAM_MONITOR defined in
+  BOTH builds (tree .rodata has the SIGxxx strings ✓).
+- **VERIFIED**: build GREEN (bin/qpe 769895 B); notApp immediate 0xEBc +
+  vtable[2] exec call inside tree sigStopped; ZERO notBusy refs inside
+  it; QMessageBox::information imports 1 = vendor 1; NEEDED identical;
+  vendor-only DEFINED 5 / **UNDEFINED 0**; tree-only DEFINED 48 /
+  UNDEFINED 0.
+- **REMAINING**: the 5 export-only artifacts (DiffAppLnks dead-garbage
+  ref, LayoutManager×2, flashCurrentIcon, execAutoStart key) — nothing
+  real left. Body-level candidates for future rounds: compare the
+  remaining large reconstructed bodies (systemMsg/received/desktopMessage
+  chains) against vendor decomp where notes flag RE-FINE items; FirstUse
+  internals (add53-era "deferred").
