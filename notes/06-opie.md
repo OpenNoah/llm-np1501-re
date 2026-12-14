@@ -5902,3 +5902,31 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   NMDesktopBase + wifi timer), (3) RE select(1460B)/eventFilter(500B)/viewSelected
   (320B)/properties(248B), (4) server.pro link libnmdesktopbase + exclude the tab
   UI. All prerequisites are now characterized; the build is the sustained effort.
+
+### 27z-add40 NMDesktopBase structure (libnmdesktopbase) — QWidget-derived, MI, createNMDesktop entry
+- **NMDesktopBase : QWidget** — libnmdesktopbase imports ONLY `QWidget::QWidget
+  (QWidget*, char*, uint)` + `~QWidget` as base ctors (NEEDED: libqte/libstdc++/
+  libm/libgcc_s/libc only). The ctor (0x2ec8) calls QWidget::QWidget(this@0,
+  parent, name, flags), then stores TWO vptrs: this[0]=vtable+8 (primary) +
+  this[36]=vtable+0x1b8 (secondary @36) → **MI with a secondary base @36** — the
+  SAME "secondary@36" shape as the Launcher's standard MI (add35). (The exact
+  second base is unclear — only QWidget's ctor is imported, so the 2nd base is
+  inline/empty-ctor or a pure interface; the vtable is relocated (.data.rel.ro
+  statically zero) so the layout needs runtime/reloc analysis to fully pin.)
+- **Entry point = `createNMDesktop`** (the dlsym symbol newDesktop resolves;
+  createNMDesktop() constructs + returns the NMDesktopBase). qpe stores it at
+  Launcher this[0xa4] and calls its virtuals by vtable offset: setStatusIcon@
+  vtable[0x198] (index 102), applicationAdded-forward@vtable[0x194] (index 101).
+- **RECON implication (nm/nmdesktopbase.h)**: the header must declare NMDesktopBase
+  with a hierarchy + virtual ORDER that places setStatusIcon at vtable index 102
+  (for byte-exact vtable calls). Since NMDesktopBase : QWidget (+ MI secondary@36),
+  the index-102 position depends on QWidget's virtual count + NMDesktopBase's
+  virtual order — pinning it exactly needs the relocated vtable (runtime/reloc
+  analysis) OR matching the vendor's decl empirically. A FUNCTIONAL header (NM
+  DesktopBase : QWidget + the 17 methods) compiles + links + calls correctly, but
+  the vtable index (hence byte-exactness) needs the layout pinned. This is the
+  main open sub-prereq for the Launcher reconstruction.
+- **STATUS**: NMDesktopBase characterized (QWidget-derived, MI, createNMDesktop,
+  vtable-call mechanism, 17 methods). The Launcher reconstruction prereqs are all
+  mapped; the one open item is the exact NMDesktopBase vtable layout (index 102)
+  for byte-exact status-icon calls. Reconstruction remains the major build phase.
