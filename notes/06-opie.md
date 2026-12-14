@@ -9558,3 +9558,28 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   remaining DEFINED differences are these 5 names (2 export artifacts, 1
   naming artifact, 1 TU-inline derefAndDelete export, plus the 3 vendor-only
   LayoutManager names counted once).
+
+### 27z-add101 parity audit: what is left and why it is codegen (no code change)
+- **Whole-binary view**: .text vendor 0x6c030 (442416 B) vs tree 0x6d550
+  (447312 B): +4.9 KB. .rodata 20136 vs 20096 B. Data/BSS offsets differ only
+  because of layout (the `_gp`, `_end`, `_fdata` sweep entries are NOT code).
+- **Import and symbol parity**: complete (tree-only UNDEF 0, vendor-only UNDEF 0;
+  DEFINED 3/2 — the LayoutManager exports and the execAutoStart / derefAndDelete
+  naming artifacts, add100).
+- **Compiler-flag hypothesis REJECTED**: recompiling applauncher.cpp with -O2,
+  -O2 -fno-inline-functions, and -O2 -finline-limit=1000 all give isRunning
+  0x6c8 (vendor 0x894). -Os gives 0x138. The vendor's larger isRunning is not
+  reproduced by any flag variant, so the gap is the translation unit's inline
+  budget (the vendor's detach copies inlined, the tree's not), not the flags.
+- **FirstUse base dtor (+48)**: call sequence identical (5 calls each); the
+  difference is inline member-destruction code (QFont/QString/QPixmap member
+  releases). No source lever found.
+- **Calibrate::qcopReceive (-72)**: the vendor makes one default QString
+  construction through an out-of-line makeSharedNull call and destroys the
+  QDataStream before the hide(); the tree's inline QString default construction
+  does not call makeSharedNull. Codegen-level.
+- **Remaining parity wall**: ~70 functions with identical call sequences whose
+  differences are inline-heuristic (QMap/QString copy placement, destructor
+  placement, TU budget). Closing them requires restructuring code to the
+  vendor's exact inline shape per function; those restructurings were tried
+  earlier (add66/add95/add97) and several regressed the neighbouring functions.
