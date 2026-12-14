@@ -60,8 +60,19 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   m_status = cached PowerStatus (the 24B ctor object). bin/qpe 1161093 B.
   libnmturnon also refs Global::Np1000_restartScreenSaver/Global::terminate/
   objectDict (vendor np1000 additions, ld-resolved — verify definition site
-  for Launcher RE). NEXT: ChargeWidget (full RE) → ServerApplication +5
-  np1000 (apmTimeout NMMessageDialog) → Launcher core → server.pro
+  for Launcher RE). **ChargeWidget RE'd** (structure + layout): vendor
+  SINGLETON (instance()/self, lazily new ChargeWidget(0,0,0)); ctor QDialog
+  base + setFixedSize + resetQpeLaunchTime; 8 methods; vtable secondary@106
+  (offset-to-top −36) declares virtual updateStatus()/showBattery(). BUT its
+  ctor stores FOUR vptrs ([0]+[172]=primary, [184]+[196]=a 2nd vtable base)
+  — inconsistent with the vtable + standard C++ MI. **SYSTEMATIC finding**:
+  the vendor np1000 widgets (NMQ*, ChargeWidget) ALL carry non-standard
+  multi-vptr layouts (secondaries at 36/172/184/196 that don't match their
+  primary bases) — a recurring byte-exactness RE-FINE barrier; BatteryStatus
+  (QFrame) + BatteryMeter (QObject) are the clean single-inheritance ones.
+  ChargeWidget method bodies (paintEvent/showBattery/updateStatus/event/
+  resetQpeLaunchTime) still to RE. NEXT: ChargeWidget bodies → ServerApp
+  +5 np1000 (apmTimeout NMMessageDialog) → Launcher core → server.pro
   restructure. (06 round 27z.)
 - **Round 27y — bin/qpe RECONSTRUCTION underway** (build+compare loop
   proven). **NMQShutDown** (1st vendor class) reconstructed + wired into the
