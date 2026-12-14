@@ -6467,3 +6467,28 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   powerChange (B_IS_SXC-tied)/usbChange/apmTimeout rewrite, AppLauncher
   execute-variants + me(), FirstUse internals (deferred, data above),
   DirectMovie/SplashScreen + splash global.
+
+### 27z-add48 (short) DesktopPowerAlerter vendor shape — the powerChange connection
+- **The vendor DesktopPowerAlerter = a BARE QMessageBox subclass**: symbols =
+  initMetaObject/staticMetaObject/metaObj/hideEvent/~x2/metaObject/className/
+  thunks ONLY — **NO alert(), NO tr(), NO ctor symbol** (the tree's has
+  alert(QString,int) + tr x2 (its inline ctor calls tr("Battery Status")/
+  tr("Low Battery"))). So the vendor's ctor uses NON-tr base-args (fully
+  inlined at the single `new DesktopPowerAlerter(0)` site — no W ctor symbol)
+  and the alert()/priority-state logic is GONE from the class — **the vendor's
+  ServerApplication::powerChange drives the alerter directly** (powerChange is
+  ALSO the B_IS_SXC_DESKTOP_SOUND_OPENG user — the desktop-sound flag + the
+  alerter = the np1000 low-battery flow: powerChange -> alerter setText/show +
+  sound). This ties the remaining ServerApplication deltas (powerChange
+  4048B / usbChange 5880B / apmTimeout rewrite) + DesktopPowerAlerter + the
+  B_IS_SXC export into ONE coherent front: the np1000 power/battery UI flow.
+- The tree's apmTimeout (3-line checkMemory/readStatus) vs the vendor's
+  (battery-warning state machine: readStatus -> powerStatusChanged emit ->
+  counters -> NMMessageDialog GBK warning — add45c) — the vendor MOVED the
+  alerting from apmTimeout/checkMemory into powerChange + the state machine.
+- **STATUS/FINAL**: bin/qpe 679443 B GREEN, NEEDED vendor-exact 15/15, the
+  remaining fronts are: (1) the power/battery UI flow (powerChange +
+  usbChange + apmTimeout rewrite + DesktopPowerAlerter slim + ChargeWidget/
+  NMQUSBMsgBox widgets), (2) AppLauncher (exappExecute/xxExecute/execute +
+  me() g+0x38b0 singleton + runningApplications), (3) FirstUse internals
+  (deferred — data in add47), (4) DirectMovie/SplashScreen + splash global.
