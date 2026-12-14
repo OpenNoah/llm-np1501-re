@@ -86,6 +86,11 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   apmTimeout 0x466690 is 1512B ≫ the tree's ~40 lines → extra np1000 power
   logic, RE the body before adapting) + 5 vendor-only methods
   (np1100_Shutdown/powerChange/reloadNp1000_light/setListenModel/usbChange).
+  **np1000 power-event methods DECODED** (06 27z-add17): np1100_Shutdown =
+  QCop **QPE/System NP1000_shutdown(int)** — the *exact* message NMQShutDown::
+  hide() emits, tying the reconstructed NMQShutDown dialog to the np1100
+  auto-shutdown as ONE flow; powerChange(QString) matches "poweroff",
+  usbChange(QString) matches "CABLE-ADD" (QPE power/USB event handlers).
   **apmTimeout np1000 additions DECODED** (06 27z-add15): the 3 battery
   warnings use **Chinese i18n texts** (np1000 = Chinese-market device; tree's
   English tr() texts NOT reusable) each followed by **Global::OpenLEDLight_
