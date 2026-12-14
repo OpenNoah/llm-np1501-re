@@ -6340,3 +6340,66 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   appLauncher@0xec, int@0xd4, QFont@0x100), AppLauncher execute-variants
   (+me(), runningApplications drop), ServerApplication powerChange/usbChange
   + apmTimeout rewrite (widget-gated), DirectMovie/SplashScreen.
+
+### 27z-add46 RunningAppBar = QObject tracker + B_IS_SXC plugin export + the gc-sections rejection (opie-vendor 64f7aee19 + 87e75e300)
+- **RUNNINGBARBAR RECONSTRUCTED — QObject task tracker** (64f7aee19). The
+  vendor RunningAppBar is NOT the tree's QFrame visual bar: ctor(**QObject***),
+  its OWN QCopChannel("QPE/System") -> received(), addTask/removeTask =
+  PURE taskChanged(app, 1/0) emits, applicationLaunched(QString) with the
+  app2Lnks() fallback + **isPreloaded() gate**, applicationTerminated(QString)
+  with the fallback, received() handles **fastAppShowing(QString)** /
+  **fastAppHiding(QString)** (strings @0x48AA20/0x48AA38) — now WITH the
+  app2Lnks fallback (the tree's received lacked it). NO paint/mouse/
+  sizeHint. Layout verified: selectedAppIndex@0x24 (=-1), **spacing@0x28
+  (UNINITIALIZED — a vestigial 4-byte slot; the name is a guess, the slot
+  matters)**, QPixmap pm@0x2c (my ctor: addiu a0,s1,44 == vendor). The
+  dynsym method set == vendor exactly. The np1000 UI has NO running-app bar
+  widget (the desktop plugin renders everything).
+- **B_IS_SXC_DESKTOP_SOUND_OPENG — THE DESKTOP PLUGIN'S ONLY qpe-SIDE
+  REQUIREMENT (runtime-critical, 87e75e300)**. Cross-referencing the
+  dlopen'd plugins' undefined syms (libnmdesktop 313 + libnmdesktopbase 128
+  + librecorder 21) against every NEEDED library: objectDict /
+  InitPlayWAV / DestroyPlayWAVfast / IsPlayWAVOnIdle ALL resolve from
+  libqpe/libopiecore2 — the ONE symbol the plugins need from qpe itself is
+  **B_IS_SXC_DESKTOP_SOUND_OPENG** (vendor: B @0x4d3960, size 1, BSS, value
+  stays 0). Its ONLY in-qpe references: **GOT address-loads inside
+  ServerApplication::powerChange** (the .got slot @0x4d2640 -> xref lands
+  in powerChange's disasm @0x4697d4/0x469890/0x46a150...) — the vendor's
+  power handler touches the desktop-sound flag. **powerChange is therefore
+  tied to the sound machinery** (ServerApplication front). Until powerChange
+  is reconstructed, launcher.cpp carries a gDesktopSoundFlag address-taken
+  STOPGAP so the linker exports the symbol (a plain definition stays
+  symtab-only — VERIFIED — and the plugin's data relocations fail at dlopen:
+  RTLD_LAZY resolves DATA symbols eagerly). Verified: B_IS_SXC in .dynsym,
+  size 1, NEEDED still vendor-exact.
+- **THE gc-SECTIONS EXPERIMENT — REJECTED (fidelity lesson)**. Testing
+  -ffunction-sections + --gc-sections (544227 B!) revealed: (a) it strips
+  dead-but-vendor-present code (AppIcons/LayoutManager/NMQShutDown/
+  FlatButton/BatteryStatus/QueuedRequestRunner/CenteringDialog — the vendor
+  KEEPS these dead symbols: their dynsym has AppIcons 16, NMQShutDown 13,
+  tr 12, D2 18 — my normal dynsym matches: AppIcons 16, tr 12, D2 19);
+  (b) the earlier "vendor lacks tr/D2" was a **symtab-vs-dynsym comparison
+  artifact** (my binary isn't stripped; the vendor's symtab is GONE — its
+  dynsym DOES have tr(12)+D2(18)). The vendor binary CONTAINS dead code —
+  gc-sections diverges -> REVERTED (normal build restored, 679443 B).
+  Export criterion learned: my linker exports REFERENCED global data
+  (stab0/metaObj — via .data arrays/code refs) but NOT unreferenced globals
+  (B_IS_SXC plain-def stayed symtab-only; -Wl,-u does NOT force it; the
+  address-taken reference does).
+- **Remaining per-class deltas (post-add46, dynsym level)**: InputMethod*
+  (firstuse front), Server::tr(1-arg) vendor-only + DesktopPowerAlerter::
+  tr(1-arg) mine-only (usage artifacts), NMQShutDown C1+C2 mine vs C1
+  vendor (codegen), **splash B global vendor-only** (the vendor's
+  screensaver has a `splash` global — SplashScreen class front),
+  **DirectMovie/SplashScreen/NMQUSBMsgBox/ChargeWidget** (widget fronts),
+  **AppLauncher exappExecute/xxExecute/me**, **ServerApplication
+  powerChange/usbChange + apmTimeout rewrite**, FirstUse rewrite.
+- **STATUS**: bin/qpe 679443 B, build GREEN, NEEDED vendor-exact 15/15,
+  the desktop plugin's qpe-side requirement NOW SATISFIED (dlopen can
+  resolve B_IS_SXC). Commits this round: 5029a7c03 (D) / 16d10d1f4 (QDict)
+  / f0cad1b10 (E) / ebd1309d5 (F) / 64f7aee19 (RunningAppBar) / 87e75e300
+  (B_IS_SXC). Next fronts: FirstUse rewrite (vendor ctor/dtor/
+  calcMaxWindowRect decompiled — full-screen, no button bar, settings
+  array @g+0x3900), ServerApplication powerChange (sound-flag tied!) /
+  usbChange / apmTimeout rewrite, AppLauncher execute-variants, widget
+  classes.
