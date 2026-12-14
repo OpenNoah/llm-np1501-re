@@ -9510,3 +9510,33 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - **Next**: OpieScreenSaver::save rewrite (-3016); the FirstUse back/next
   question; the AppLauncher inline-drift cluster; the vendor's LayoutManager
   export mechanism.
+
+### 27z-add99 CHECKPOINT: OpieScreenSaver::save flat chain, DiffAppLnks noinline (increments III, JJJ; opie-vendor d54c3c10e)
+- **III — OpieScreenSaver::save**: the two 50-deep nested isRunning chains are
+  now flat `if (al->isRunning("x")) return true;` sequences. This is the vendor
+  shape (the decompile nests the continuation; the instruction stream is early
+  returns). save 0x3718 -> 0x3730 (vendor 0x42e0): +24, accepted. The 3 KB
+  residual is NOT the chain logic: the vendor stores each hit into a stack flag,
+  runs the temporary QString destructor, and re-tests the flag before returning
+  (beqz 206 / li 275 / b 118 vs the tree's 10 / 119 / 24). Destructor-placement
+  codegen; no clean source lever found.
+- **JJJ — DocumentList::DiffAppLnks 0x1868 -> 0x1978 EXACT** (instruction-
+  identical modulo link constants). The EEE trade is resolved: with the
+  relinkTimed caller present, gcc reshaped DiffAppLnks (dropped a qWarning and
+  an operator== call). `__attribute__((noinline))` restores the vendor's
+  out-of-line function. Lesson: when a new same-TU caller perturbs a callee,
+  noinline on the callee is a cheap, faithful fix (the vendor kept it out of line).
+- **Sigstopped drift (-612)**: the call-sequence diff is reordering in the
+  exit-status / preload path, not a missing call. It shifted with the BBB
+  timerEvent edit in the same TU (-148 -> -612) while the AppLauncher total
+  improved (sum |delta| ~2800 -> ~2100). Not chased.
+- **Counts**: vDEF-only 3, tDEF-only 2, tUNDEF-only 0, vUNDEF-only 0. NEEDED
+  identical; build GREEN.
+- **Sweep now**: FirstUse ctor +900, sigStopped -612, received +492, isRunning
+  -460, execute -408, initEnvironment -264, xxExecute -252, timerEvent +224.
+- **Open**: the AppLauncher cluster (isRunning/execute/received/sigStopped/
+  xxExecute: inline-heuristic drift in one TU); the FirstUse back/next question
+  (vendor never constructs the buttons but its updateButtons is identical to
+  the tree's); LayoutManager export-only; execAutoStart naming; the
+  derefAndDelete export (BBB). The FirstUse +900 is the tree's QString
+  temporaries around the Config writes.
