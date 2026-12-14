@@ -35,20 +35,28 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   power-off QDialog: poweroff.png via qpeDir(), showFullScreen, QTimer
   start(3000), timeout = stop + 5-cmd np1000 deferred power-off via
   printf("#%s#\n")+system helper; eventFilter=FALSE; hide=unresolved tail-
-  call). **MAJOR layout finding**: EVERY vendor power-widget class carries a
-  2nd vptr at offset 36 (offset-to-top −36 == sizeof(QObject)) — impossible
-  for a QDialog/QWidget primary base; NOT QWSScreenSaver (that's only the
-  secondary for QObject-primary classes, cf. in-tree OpieScreenSaver:QObject,
-  QWSScreenSaver); differing sec-vtable sizes (10/12/14) rule out one shared
-  base → vendor-internal per-class secondary base, UNRESOLVED (RE-FINE).
-  QObject=36B confirmed; QTimer id@36. libnmturnon also refs
-  Global::Np1000_restartScreenSaver/Global::terminate/objectDict (vendor np1000
-  additions, ld-resolved — verify definition site for Launcher RE). **Battery
-  classes scoped**: vendor ChargeWidget/BatteryStatus/BatteryMeter merged from
-  the IN-TREE core/applets/batteryapplet (BatteryStatus:QFrame + BatteryMeter:
-  QWidget source = reference; ChargeWidget = pure vendor addition). NEXT:
-  battery classes → ServerApplication +5 np1000 (apmTimeout NMMessageDialog)
-  → Launcher core → server.pro restructure. (06 round 27z.)
+  call). **BatteryStatus DONE** (opie-vendor 315f16b60): adapted from the
+  IN-TREE core/applets/batteryapplet (the vendor merged it; method set
+  matches exactly), fixed 2 extra-qualification errors gcc 4.1.2 rejects,
+  wired into server.pro; build+compare verified (vendor UpdateBatteryStatus
+  calls inst/model/getProcApmStatusIpaq; tree's series() is inline→model(),
+  odevice.h:245 — a match). bin/qpe 1155021 B. **LAYOUT FINDING (refined)**:
+  **sizeof(QDialog)=172** (ChargeWidget's 2nd vptr sits at 172 == right
+  after its QDialog base == STANDARD MI). So ChargeWidget/BatteryStatus use
+  the normal `primary + secondary@sizeof(primary)` pattern — but the NMQ*
+  power dialogs (NMQPowerOff/NMQShutDown, QDialog/QWidget-primary, same
+  QDialog ctor at a0=this+0) put their 2nd vptr at offset **36**, NOT 172:
+  a hard vendor-internal contradiction (overlapping subobjects, not
+  producible by standard C++) → UNRESOLVED, needs vendor source (RE-FINE).
+  QObject=36B; QTimer id@36. ChargeWidget = vendor SINGLETON (instance()
+  lazily new; ctor QDialog+setFixedSize+resetQpeLaunchTime). BatteryMeter =
+  vendor-MODIFIED (onlineTimeout/setBatteryIcon/updateBatteryIcon vs tree's
+  chargeTimeout/paintEvent/mouse — full RE, not a tree adapt). libnmturnon
+  also refs Global::Np1000_restartScreenSaver/Global::terminate/objectDict
+  (vendor np1000 additions, ld-resolved — verify definition site for
+  Launcher RE). NEXT: ChargeWidget (full RE) + BatteryMeter (full RE) →
+  ServerApplication +5 np1000 (apmTimeout NMMessageDialog) → Launcher core
+  → server.pro restructure. (06 round 27z.)
 - **Round 27y — bin/qpe RECONSTRUCTION underway** (build+compare loop
   proven). **NMQShutDown** (1st vendor class) reconstructed + wired into the
   qpe build + verified vs vendor (ctor call-order matched after an
