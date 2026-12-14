@@ -8516,3 +8516,82 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   moc-metadata structure differences = vendor class-shape clues),
   NMQShutDown ~/~eventFilter/timeout (-124/-100/-124), Calibrate::
   qcopReceive -72 (add72: codegen-only).
+
+### 27z-add76 BatteryMeter charge-animation + the unsigned-char lbu rule (increment II af42d74a4 + fixup 4256d1642)
+- **Method**: fresh sweep (add75) → BatteryMeter::updateBatteryIcon
+  (-272) picked as the next tractable vendor-fatter delta. The full
+  class reworked: updateBatteryIcon 0x1ac EXACT, onlineTimeout 0x138
+  EXACT, timerEvent 0x90 EXACT, ctor 0x134×2 EXACT — the first three
+  + ctor now **instruction-for-instruction identical** modulo gp
+  constants/slot offsets/string bases.
+- **THE CHARGE ANIMATION** (updateBatteryIcon @0x476530, 428B): a gate
+  branch on member @60 (==1, set by onlineTimeout on USB INSERT):
+  Np1000Ac→icon 5 (call site @0x476668 SHARED with the bs-map case);
+  else **fflush(stdout)** (@0x4765e0 — the vendor flushes every
+  animation step!) + the counter chain on ++@56: 1→icon1, 2→icon2,
+  3→icon3, 4→icon4 + reset @56=0 (NOT a tail call — the reset store
+  follows; the counter store sits in the FIRST beq's delay slot —
+  always taken). The 1-2-3-4 cycle = one icon step per 1 s poll while
+  USB-inserted. 11 separate setBatteryIcon call sites — each case
+  emits its own `lw t9,[slot]` + `li a1,N`; several converge on the
+  shared tail-jr @0x47663c, which is why **Ghidra's decompile shows a
+  phi'd "uVar2"** (4 call expressions) while the raw code has 11 slot
+  loads — trust the raw, not the decompile's call-count.
+- **SOURCE SHAPE — if-else chain vs switch**: the counter is an
+  IF-ELSE CHAIN in the vendor (linear `li v0,N; beq` sequence, 1
+  checked first against the entry-setup s1=1 register). A C++ switch
+  makes gcc 4.1.2 build a BINARY tree (case 2 first + `slti <3` split)
+  = +12B. The bs-map below IS a switch — its comparison tree matches
+  the vendor's exactly (bs==4 first, slti bs<5 band with 1→4/2→3/
+  else→0, then 0x20/0x40/8/default) — so the two constructs coexist
+  in one function with different shapes. LESSON: for small dense
+  case sets, match the vendor's chain-vs-tree by trying both.
+- **USB REMOVAL** (onlineTimeout @0x4766dc, 312B): the tree's
+  strstr-gated updateBatteryIcon call was WRONG — the vendor calls it
+  **unconditionally** (whenever fopen succeeded). fscanf's return NOT
+  checked (the tree's `==1` gate was a RE-FINE artifact); fclose
+  precedes the strstr. INSERT → s_np1000UsbInserted (BSS byte
+  @0x4d3970) = 1 + gate = 1. Removal → if the flag was set: the
+  **25× timerEvent(0)** loop (rotated for-loop: body-first, increment
+  in the jalr delay slot, bottom `bne s0,s1` test; the calls are the
+  VIRTUAL slot-10 dispatch — `lw t9,40(vptr)` = timerEvent, and
+  timerEvent IGNORES its arg so NULL is safe — the 25 synchronous
+  readStatus() re-reads look like a settle-delay hack after disconnect)
+  then flag clear. Gate=0 runs on BOTH removal paths — it sits in the
+  merge jump's delay slot @0x476810.
+- **CTOR**: the vendor calls **timerEvent(0) right after the connect**
+  — the INITIAL battery refresh (the UI gets a status without waiting
+  for the first 10 s poll). GOT slot @0x4d2c84 prefills timerEvent's
+  direct address 0x476814 (add73: internal → direct prefill); C2 clone
+  carries the same call (@0x476bf0). Init-list analysis: [48]=0b/
+  [60]=0 sit right after the base init = init-list residue; an
+  m_status(0)/m_timer(0) pair leaves dead zero stores at [36]/[40]
+  that **gcc 4.1.2 KEEPS across the operator new** (+8B — measured,
+  hence removed from the tree's init list). Tail body stores [56]=0
+  then [52]=0 (order reproduced).
+- **MEMBERS @44-@60 decoded**: @44 int m_percent — timerEvent caches
+  percentRemain ([m_status+0xC]→[this+44], 0x47688c) — **WRITE-ONLY**
+  (no reader in qpe) and **never ctor-initialized** (the vendor's
+  uninitialized-read quirk — reproduced); @48 char dead (ctor-zeroed
+  byte); @52 int dead (ctor-zeroed at body tail); @56 int m_iconCycle
+  (counter); @60 int m_cycleGate (gate). Layout: char@48 + int@52
+  needs no padding (49→52 aligns naturally).
+- **THE UNSIGNED-CHAR LBU RULE** (generalizes add55/add72): the
+  vendor's bss-byte flag reads are **lbu** (zero-extend) — onlineTimeout's
+  flag @0x4d3970 (`lbu v0,14704(s3)` 0x4767d0) AND calibrate's
+  s_np1000HidUncalibrated @0x4d38e0 (`lbu v1,14560(v0)` 0x44a928/
+  0x44b19c). A signed `char` static emits **lb** — same size (EE's
+  sizes matched anyway) but wrong encoding. Fixup commit 4256d1642:
+  calibrate flag → unsigned char (tree now lbu ✓); the BatteryMeter
+  flag declared unsigned char from the start. RULE: vendor bss byte
+  flags tested by branches → declare unsigned char.
+- **ONE ACCEPTED ALLOCATION DIFF**: onlineTimeout's INSERT branch —
+  the tree's gcc materializes 1 twice (`li v0,1; li a0,1` — sb v0 +
+  sw a0) where the vendor reuses v1 (`li v1,1; sb v1; sw v1`);
+  +1 instruction absorbed by nop padding (78=78 total, size EXACT).
+  Pure allocator choice — documented, not chased.
+- **VERIFIED**: build GREEN (bin/qpe 781203 B); counts UNCHANGED
+  (5/46/70/10 — fflush already imported by both binaries; the
+  timerEvent virtual call + member stores add no imports); NEEDED
+  identical; BatteryMeter class sweep: only staticMetaObject -4
+  remains (pre-existing moc sliver).
