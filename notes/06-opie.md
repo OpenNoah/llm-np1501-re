@@ -7915,3 +7915,114 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
     a vendor time-sync/NTP path (settimeofday supports that); strcpy +
     QCString::replace(QRegExp) + QMessageBox::setText + QPixmap::load
     3-arg + AppLnkSet::typeOriginalPixmap are scattered.
+
+### 27z-add67 the UNDEF-xref channel + desktopMessage deviceButton rewrite (increment X, opie-vendor 46ef7af4a)
+- **THE STUB SCHEME IS FULLY DECODED** (script: np1501/scripts/map-got-
+  stubs.py — works on both binaries, no Ghidra): each .MIPS.stubs entry is
+  16B = [lw t9,-32752(gp) (resolver, GOT[0]-filled at runtime)]
+  [move t7,ra] [jalr t9] [**li t8,N — N = .dynsym index**]. Verified:
+  vendor strcpy→idx18, operator new→522, setDefaultBlueStormStyle→905,
+  settimeofday→1385. Map results: vendor 567/568 stubs, tree 589/590.
+  GOT slot → stub VMA → dynsym[N]. This makes **vendor-only UNDEF a
+  call-site xref channel**: find the symbol's slot, scan .text for
+  `lw t9,off(gp)`+`jalr t9` → caller addresses → owning functions via
+  symtab/dynsym. (Caveat: a few slots are .rel.dyn R_MIPS_REL32 direct
+  fills — zero in file — not stub-scheme; and TWO hex-conversion bugs
+  cost an hour: 27320=0x6AB8 not 0x6AAC, 32732=0x7FDC not 0x7FE4 —
+  ALWAYS python.)
+- **add66's 16 vendor-only UNDEFs → 3 resolved this round, 13 remain**:
+  1. **Server::desktopMessage = the "deviceButton(int,int,int)" handler**
+     (decompiled @0x41b2f4, 1820B) — the vendor REPLACED the whole
+     upstream body (flushDone/install*/remove* qDebug chain + the
+     qrr->desktopMessage delegation; np1000 has no PC sync). Rebuilt
+     (server.cpp): gate1 = qApp's ServerApplication USB dialogs
+     (m_usbMsgBox@0x68 / m_usbDlg1@0x64 — **qApp IS the ServerApplication
+     stack instance `a` from initApplication**; QPEApplication itself ends
+     @0x54 — libqpe C2 ctor stores @0x44/0x48/0x4C = sysChannel/pidChannel/
+     d — so +0x64/+0x68 are ServerApplication's first members; needed
+     `friend class Server;` in serverapp.h, access-spec choice invisible
+     in codegen) visible? → return. gate2 = "calibrate" builtin scan
+     (Command.file **pointer-compared** `==` "calibrate" — vendor quirk;
+     12B stride; found-index → builtinRunning()[i] → QGuardedPtr
+     conversion → visibility) visible? → return. Then stream >> keycode
+     >> press >> autoRepeat (names from serverapp.cpp:1331 launcherMessage
+     + sender qpeapplication.cpp:1187 streams is_press/is_auto_repeat):
+     * keycode==0x1037 && press: QCopEnvelope("QPE/System",
+       "showSubWindow(QString)") << "acsync/"; system("np1kill keep
+       /opt/QtPalmtop/bin/.np1kill.conf");
+     * else: button = ODevice::inst()->buttonForKeycode(keycode) (lhu —
+       ushort param); the 8 codes {0x1039-0x103b,0x1044-0x1048} SKIP the
+       watchdog block; else if button: OQCopMessage msg = button->
+       pressedAction(); QCString ch = msg.channel(); ch.replace(QRegExp
+       (".*/"), ""); QString app(ch); if (!appLauncher->isRunning(app))
+       { system(np1kill keep); usleep(200000); } — the np1KILL WATCHDOG:
+       channel is "QPE/Application/<app>", regex strips through the last
+       '/', dead app → resurrect. (Ties into add66's isRunning!)
+     * if button && autoRepeat==0 && press: QCopEnvelope("QPE/TaskBar",
+       "showTaskBar()") **constructed+destructed with NO payload — sends
+       nothing, vendor dead-statement quirk**; QCopEnvelope("QPE/System",
+       "allNotBusy()"); activate(button, false) — Server::activate = its
+       OWN slot (server.h:83, connected to qApp's activate(ODeviceButton*,
+       bool) signal at server.cpp:178; the vendor call target 0x41b110 =
+       Server::activate T-exported).
+     VERIFIED: 1812B vs 1820B; **48/48 call multiset IDENTICAL** (2 of
+     them direct-.text: isRunning + activate — slot-scan alone undercounts
+     by 2!); QCString::replace import now shared. Side effect:
+     QueuedRequestRunner::desktopMessage (NOT a qrr slot — plain method)
+     unreferenced → unexported → tree-only DEFINED 47→46 ✓ vendor parity.
+  2. **Launcher::systemMessage nmExecuteAppByFileName**: Config(cfgFile,
+     **Config::File**) — vendor passes Domain File (a2=0; the tree had
+     default User) — and **readEntryDirect(s.lower()) ONE-ARG**: only the
+     CONST overload has the deflt default (config.h:71 vs :80) so the
+     vendor binds _ZNK6Config15readEntryDirect; the tree's two-arg call
+     bound the non-const "for compatibility" wrapper (config.cpp:597).
+     Both fixed; systemMessage 3848B vs vendor 3864B.
+  3. **reloadAppLnks + DiffAppLnks**: vendor also calls
+     appLnkSet[2]->**typeOriginalPixmap**(*ittypes) (the vendor-added
+     cached-unscaled-icon method, library/applnk.cpp:1304, caches into
+     AppLnkImagePrivate::Original with the double-load null quirk) right
+     after typeBigPixmap, and passes ITS RESULT as typeAdded's 5th arg
+     (upstream passed pm). VERIFIED: reloadAppLnks 4840B = **EXACT vendor
+     size**; both call sites at byte-exact vendor-relative offsets
+     (+0xBEC reloadAppLnks / +0x12DC DiffAppLnks — map-got-stubs.py
+     --xref confirmed attribution).
+- **Layout facts nailed this round**: QShared is NON-polymorphic ({uint
+  count}) → QGuardedPtrPrivate = {QObject@0x00-0x23, count@0x24,
+  obj@0x28} — QGuardedPtr<T>::operator T* = *(priv+0x28). QWidget:
+  qt_vendor_reserved@0x30, winid@0x34, **widget_state@0x38**; isVisible()
+  = inline testWState(WState_Visible=**0x4**) (qwidget.h:774,
+  qnamespace.h:116). OGlobal::Command = {const char* file@0; QWidget*
+  (*func)(bool)@4; bool maximized@8; bool documentary@9} = 12B stride
+  (qpe/global.h:52; OGlobal : public Global, oglobal.h:72). QByteArray =
+  **typedef QArray<char>** (qcstring.h:156) — hence QString(QArray<char>
+  const&) mangles as the "QString(QCString)" ctor (qstring.h:361).
+  QDataStream(QByteArray, int) takes QByteArray **BY VALUE** (qdatastream.
+  h:52) → the QGArray copy-ctor + ~QGArray prologue pair in every
+  desktopMessage-style function. QCString : public QByteArray
+  (qcstring.h:175).
+- **Remaining 13 vendor-only UNDEFs (next targets, all xref-located)**:
+  * FirstUse ctor @0x45dbc0 INTERNALS (deferred add47 — cluster CONFIRMED
+    inside: setDefaultBlueStormStyle @0x45dcc4, QDate::QDate @0x45e2ac,
+    QDateTime ctor @0x45e2ec, QTime ctor @0x45e2d0, QDate::isValid
+    @0x45e304, QTime::isValid @0x45f380, toUTC @0x45f3d0, settimeofday
+    @0x45f3f4) — a date/time+timezone-sync+bluestorm block;
+  * static helpers @0x458f1c-0x45ae40 (firstuse.cpp statics between
+    loadPixmaps and newQcopChannel in source order): SAME cluster at
+    0x459020 (bluestorm) / 0x459608-60 (date/time ctors+isValid) /
+    0x45a6dc-750 (isValid/toUTC/settimeofday) — ~7.7KB of unexported
+    firstuse.cpp code the tree lacks;
+  * Calibrate ctor @0x44b7e8: QPixmap::load(QString,char*,ColorMode)
+    @0x44ba70 (3-arg overload — sweep delta 3032 vs 2260) + static
+    helper @0x44c648 (calibrate.cpp statics, gap 0x44c3c0-0x44cfc0);
+  * static helper @0x46292c-0x4629ac (serverapp region, between
+    KeyFilter::timerEvent and NMQPowerOff dtors): QMessageBox::setText
+    @0x462984;
+  * serverapp statics @0x466f28-0x467d20 (between NMQPowerOff ctor and
+    reloadNp1000_light): **strcpy ×9** @0x467348+ — string-munging
+    helpers the tree lacks;
+  * dead-garbage @0x42b2c0 (the DiffAppLnks export artifact, add6x):
+    QTime::start @0x42b2f0 + elapsed ×2 @0x42b320/50 — the "unsourceable"
+    function TIMES something (QTime wall-clock measurement).
+- **VERIFIED (increment X)**: build GREEN (bin/qpe 773650 B); NEEDED
+  identical; vendor-only DEFINED 5 / tree-only 46; tree-only UNDEF 70 /
+  vendor-only UNDEF 13.
