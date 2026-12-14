@@ -5418,3 +5418,41 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   session_manager; the widget cache is STATIC → gate identity unresolved), powerChange
   (calls setListenModel ✓ now; needs ChargeWidget/NMTurnonDisplay/NMQPowerOff),
   usbChange (needs Opie::Ui::NMQUSBMsgBox — NOT reconstructed).
+
+### 27z-add25 ctor wiring (reloadNp1000_light) + systemMessage np1000 QCop dispatch DECODED
+- **Constructor WIRES reloadNp1000_light**: vendor ServerApplication::
+  ServerApplication (0x4685e0) calls reloadPowerWarnSettings() then
+  **reloadNp1000_light(this)** (decomp line 417), then the QCopChannels,
+  OpieScreenSaver, connect(qApp, volumeChanged(bool), rereadVolumes()), KeyFilter
+  (many connects), rereadVolumes(), **serverApp=this** (g+0x393c=0x4d393c — right
+  before the np1000 apmTimeout statics @0x4d3940), apmTimeout(this), grabKeyboard,
+  ODevice::inst()->buttonForKeycode(0x7fff). Wired reloadNp1000_light() into the
+  tree ctor (serverapp.cpp, after reloadPowerWarnSettings()) — build GREEN
+  (bin/qpe 1166449→1166497 B). The tree ctor ALREADY has the qApp
+  volumeChanged→rereadVolumes connect + QPE/Launcher channel (no change needed).
+- **systemMessage np1000 QCop dispatch DECODED** (vendor systemMessage 0x46bb8c,
+  a big strcmp chain; the tree's lacks these np1000 cases):
+    "reloadNp1000_light()"@0x48cf48      → reloadNp1000_light()
+    "NP1000_shutdown(int)"@0x48c2f4      → puts("**********************  suspend
+                                            !!!!! ")@0x48d040 + powerChange("suspend")
+    "setListenModel(int)"@0x48d078       → setListenModel(1 / 0)  (data-dependent)
+    "net(QString,QString)"@0x48d010      → powerChange(QString)
+    "setKeyboardMount(QString)"@0x48afe0 / "usb(QString)"@0x48af08 → usbChange(QString)
+    "suspend()"@0x48cf78                 → power()  (the signal, NOT powerChange)
+- **KEY SHUTDOWN-CHAIN TIE**: np1100_Shutdown() broadcasts QCop
+  QPE/System "NP1000_shutdown(int)" → the vendor systemMessage catches it →
+  puts("suspend!!!!!") + **powerChange("suspend")**. So the np1100 auto-shutdown
+  flows through systemMessage into powerChange (the suspend path). NMQShutDown::
+  hide() ALSO re-emits NP1000_shutdown(int) (27y) → same systemMessage→powerChange.
+  ⇒ the shutdown chain DEPENDS on powerChange (BLOCKED: ChargeWidget/NMTurnon-
+  Display not in the build). np1100_Shutdown is implemented but its downstream
+  (powerChange) is not — the chain is incomplete until powerChange lands.
+- **RE-FINE (ctor members)**: vendor ctor also inits this[0x64]=0, this[0x68]=0,
+  this[0x88]=0, this[0x8c]=0, this[0x9c]|=8 — ServerApplication members the tree
+  ctor may lack (np1000 additions?); not used by the 3 implemented methods; the
+  vendor member ORDER also differs from the tree header (pa@0x84 vs m_ps@0x74 —
+  vendor m_ps<m_ps_last<m_screensaver<m_apm_timer<pa). Byte-exact member layout
+  = RE-FINE (decode vendor serverapp.h member order).
+- **systemMessage RECONSTRUCTION** (add the np1000 cases to the tree systemMessage)
+  is a substantial next step; the powerChange/usbChange cases are BLOCKED (deps).
+  reloadNp1000_light + setListenModel cases ARE addable now.
