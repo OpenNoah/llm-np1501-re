@@ -7817,3 +7817,101 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   pidForName, timerEvent, LayoutManager::layout, desktopMessage) suggest
   upstream remnants; the vendor-fatter entries suggest vendor additions
   like initEnvironment's.
+
+### 27z-add66 isRunning — live __getpgid + emit terminated (increment W, opie-vendor 32a8c58c0)
+- **isRunning decoded** (vendor @0x43665c, 2196B; tree was 872B upstream).
+  Three deltas over upstream:
+  1. **`#ifdef Q_OS_UNIX` guard GONE**: Qt 2.3.10's qglobal.h defines NO
+     Q_OS_UNIX anywhere (grep: 0 hits in include/) — upstream's guard
+     compiled the whole pid-liveness check OUT on this platform. Proof:
+     pre-add66 tree binary had ZERO __getpgid references; vendor imports
+     __getpgid (U in dynsym). Tree's 872B body = [inlined begin-detach
+     + 2 end() detach calls + operator== + return] — no getpgid, no
+     remove, no odebug line. Vendor = full upstream body + additions.
+  2. **odebug line uses app.latin1() not app.data()** — KEY MECHANISM:
+     `odebug` = Opie::Core::odDebug() (odebug.h:66); with OPIE_NO_DEBUG
+     (gen.pro:5; -DOPIE_NO_DEBUG in launcher CXXFLAGS) it #defines to
+     ondDebug = INLINE no-op ondbgstream. So `odebug << "str" << X << oendl`
+     compiles the stream machinery + string literals AWAY, but any argument
+     that is an EXTERNAL call (app.latin1() — libqte) SURVIVES (gcc can't
+     prove no side effects); inline args (app.data()) leave no trace.
+     **General RE rule (revises the old "odebug compiles to nothing"
+     note): a lone external call in an otherwise-dead region = an
+     odebug/owarn line's argument evaluation; absence of the message
+     string does NOT mean absence of the odebug line.**
+  3. **emit terminated( it.key(), app ) added** after runningApps.remove
+     in the dead-pid branch — notifies Server::applicationTerminated via
+     the moc signal (cross-TU GOT call to AppLauncher::terminated
+     @0x480cec, dynsym T — moc_applauncher.o defines it; the tree already
+     emits it at :454/:464/:1051).
+- **Qt2 QMap detach mechanics** (all confirmed in qmap.h): detach() guard
+  is `sh->count > 1` (qmap.h:575 — the decompiled `1 < count` check;
+  word0 of QMapPrivate = refcount, word4 = node_count, word8 = node...
+  actually {ref@0, node_count@4, node@8} per the copy code). Non-const
+  begin()/end() BOTH detach (:522-523) — even from a ConstIterator-typed
+  loop var, because runningApps is non-const. remove(const Key&) (:552-557)
+  detaches TWICE (own detach + the non-const end() in `it != end()`) —
+  that's why the vendor body has THREE inlined detach-copy blocks
+  (operator_new(0xc)+operator_new(0x18)+operator_new(0x18)+QString
+  operator=+copy x2 each) and 33 total calls. Node = {left@0,parent@4,
+  right@8,key@0xc,data@0x10} (0x18 bytes for <int,QString>); tree search
+  compares node+0x14... (key at +0x14 per piVar8[5] — node header is
+  0x14?? — actually {left@0,parent@4,right@8,?,key@0x14,data@0x18} with
+  0xc-byte alloc = QMapPrivate{ref,node_count,node} and 0x18 = node.
+  Don't re-derive; the copy code shows data-copy at node+0x10 and
+  key at node+0x14 — node layout {left,parent,right,pad?,key,data}.)
+- **Iterator vs ConstIterator**: tree loop switched to non-const Iterator
+  (matches the vendor's other runningApps loop at :1041 style): 2184B vs
+  vendor 2196B; ConstIterator variant = 2172B. Remaining 12B + call-order
+  differences = gcc scheduling (tree rotates the loop: ONE inlined
+  end()-detach site serves loop-entry + per-iteration; vendor kept two
+  detach calls + inlined begin/remove-detaches).
+- **TU CASCADE (gcc 4.1.2 whole-TU recompile of applauncher.o)**: the
+  isRunning edit shifted 8 sibling functions' codegen — received
+  8000->8344 (vendor 8956, |d| 956->612 CLOSER), exappExecute 7216->7440
+  (|d| 376->152 CLOSER), timerEvent 3420->2748 (|d| 616->56 ~MATCH),
+  **QMap<int,QString>::operator[] 3252->1924 = EXACT vendor match** (the
+  size-sweep's "template noise" delta — RESOLVED), pidForName 1992->852
+  (|d| 688->452 CLOSER); execute 7544->8724 (|d| 52->1232 FARTHER),
+  sigStopped 6404->7560 (|d| 524->632 FARTHER), xxExecute 7400->7256
+  (|d| 152->296 FARTHER). Net 9-function |delta| 6016->3444 (43% better).
+  Lesson: size-match of one function does NOT survive unrelated edits in
+  the same TU — re-sweep after every TU-touching increment.
+- **derefAndDelete side effect**: weak COMDAT emissions
+  QValueListPrivate<QString>::derefAndDelete + QValueList<QString>::detach
+  vanished from applauncher.o (old TU odr-used them out-of-line; new TU
+  inlines) — vendor exports NEITHER, so tree-only DEFINED 48->47 (a real
+  parity gain, not a loss).
+- **VERIFIED**: build GREEN (bin/qpe 774041 B); isRunning 2184 vs 2196;
+  __getpgid U in both; NEEDED identical; vendor-only DEFINED 5, tree-only
+  47; UNDEF see below.
+- **!!! UNDEF CHECK RETRACTED !!!**: every prior "tree-only UNDEFINED 0 /
+  vendor-only UNDEFINED 0" verification used a parser bug — `nm -D` UNDEF
+  lines have TWO fields (`U name`, no address) but the script checked
+  `len(split(None,2))==3`, so both UNDEF sets were silently EMPTY and the
+  0/0 result was vacuous in every increment. Corrected parser (len==2 &&
+  p[0]=='U'): **tree-only UNDEF = 71, vendor-only UNDEF = 16**.
+  - Tree-only 71 = overwhelmingly the documented tree-only noise family
+    (InputMethods + IMToolButton/QToolButton/QButton/QPopupMenu virtuals +
+    vtables: ~60 of them), plus FontManager::unicodeFont,
+    Global::languageList, Config::readEntryDirect (NON-const overload),
+    __xstat, QString operator>/<=, QLibrary::unload, QObject::
+    removeEventFilter/activate_signal_bool, QWSInputMethod... — mostly
+    referenced BY the tree-only InputMethods code itself.
+  - **Vendor-only 16 = REAL missing vendor calls** (vendor imports, tree
+    never references): Global::setDefaultBlueStormStyle(),
+    AppLnkSet::typeOriginalPixmap(QString const&),
+    TimeConversion::toUTC(QDateTime const&), QDate::QDate(int,int,int),
+    QDate::isValid() const, QTime::QTime(int,int,int,int),
+    QTime::start(), QTime::elapsed(), QTime::isValid() const,
+    QDateTime::QDateTime(QDate,QTime), QMessageBox::setText(QString),
+    QCString::replace(QRegExp,char), QPixmap::load(QString,char*,
+    ColorMode), settimeofday, strcpy, Config::readEntryDirect(QString,
+    QString) const. NEXT TARGET: locate each vendor call site (dynsym
+    sizes give the importers' addresses via xref scan of the GOT slot),
+    determine which vendor functions house them, reconstruct.
+    setDefaultBlueStormStyle is thematically tied to the add65
+    DesktopTheme bluestorm work; the QDate/QTime/toUTC family smells like
+    a vendor time-sync/NTP path (settimeofday supports that); strcpy +
+    QCString::replace(QRegExp) + QMessageBox::setText + QPixmap::load
+    3-arg + AppLnkSet::typeOriginalPixmap are scattered.
