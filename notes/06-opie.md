@@ -5083,3 +5083,31 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - RE-FINE: the int arg np1100_Shutdown broadcasts, powerChange/usbChange's
   full branch actions (what they call on match), setListenModel/reloadNp1000_
   light bodies. But the core strings + the NP1000_shutdown tie-in are decoded.
+
+### 27z-add18 np1000 ServerApplication RE COMPLETE (setListenModel + reloadNp1000_light)
+- setListenModel(bool) (0x464ae4): builds QCStrings → QCopEnvelope(channel,
+  member) + QDataStream<<int (broadcasts a listen-model setting via QCop) +
+  Config(QString, Config::Domain) (reads/uses a Config domain). So it broadcasts
+  the np1000 "listen model" (hearing-aid? listen-mode?) setting via QCop +
+  touches Config. RE-FINE: the QCop channel/member + the int + the Config keys.
+- reloadNp1000_light (0x467d20): Config(QString, Config::Domain) +
+  Config::setGroup(QString) + Config::readNumEntry(QString, int) — reloads the
+  np1000 light/backlight setting from Config (a config-group + num-entry). So
+  it reads an np1000 light config value (RE-FINE: the group/entry names + what
+  it applies the value to — likely the backlight/LED via Global::OpenLEDLight_*
+  or the screensaver).
+- COMPLETE np1000 ServerApplication method set (all 5 RE'd):
+  - np1100_Shutdown: QCop QPE/System NP1000_shutdown(int) broadcast (→ NMQShutDown).
+  - powerChange(QString): QPE power-event, matches "poweroff".
+  - usbChange(QString): QPE USB-event, matches "CABLE-ADD".
+  - setListenModel(bool): QCop listen-model broadcast + Config.
+  - reloadNp1000_light: Config reload of the np1000 light setting.
+  Plus apmTimeout (27z-add13/15: Chinese battery warnings + OpenLEDLight +
+  processPID("neplayer") + singleShot→np1100_Shutdown auto-shutdown).
+- The np1000 ServerApplication is now FULLY RE'd (methods + apmTimeout). The
+  remaining work is IMPLEMENTATION: adapt the tree serverapp.{h,cpp} (add the
+  5 np1000 methods + rewrite apmTimeout with the np1000 logic) + wire the event
+  connections — the first tree-source modification of the reconstruction
+  (serverapp.o is already in bin/qpe; must keep the build green). The exact
+  QCop channels/members, Config keys, int args, + branch actions are RE-FINE
+  (decode from the vendor binary during implementation).
