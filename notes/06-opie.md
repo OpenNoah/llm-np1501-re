@@ -5649,3 +5649,38 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   (qemu VM) to crack the blocked widget layouts + apmTimeout gate; (c) treat the
   current build-green np1000-integrated bin/qpe as the deliverable and document the
   residual vendor-only front. No small/tractable delta remains.
+
+### 27z-add32 createGUI DECODED — Launcher members + the status-icon lives in the desktop PLUGIN (libnmdesktopbase)
+- **Launcher::createGUI (0x448078, 1440B) fully decoded** (refines 27y). The vendor
+  Launcher (tab-less) builds + wires:
+    this[0xa4] = **newDesktop(this,this)** result — the DESKTOP object from the
+                 dlopen'd plugin (newDesktop → dlopen libnmdesktopbase → dlsym →
+                 entryFn(QWidget)); retried in a `while(this[0xa4]==0)` loop with
+                 sleep(2) on failure. **The status-icon update(type,value)@vtable
+                 [0x198] (procBatteryValue type7 / resetWifiStatus type6 / etc.) is
+                 a method of THIS desktop-plugin widget** → the np1000 status-icon
+                 bar lives inside libnmdesktopbase (a vendor binary), NOT in qpe.
+    this[0xa8] = **new BatteryMeter** (0x40B) + connect(setBatteryIcon→...)
+    this[0xac] = **new RunningAppBar** (0x3cB) + connect(...)
+    this[0xd0] = 0; clear(this[0xb4] QGDict); initStatusIcon(this);
+    Launcher vtable[0x190](this, this[0xa4]) (a virtual using the desktop);
+    installEventFilter(qApp, this);
+    4× QCopChannel(new 0x28): "QPE/System"@0x48987c→systemMessage + 3 more
+      (@0x48b14c/@0x48b190/@0x48aa00 → clock/alarm/net messages per 27y) +
+      singleShot(100, this, @0x48b13c); checkAlarmClock(this).
+  Launcher members: 0xa4 desktop, 0xa8 BatteryMeter, 0xac RunningAppBar, 0xb0 bool
+  (ctor readBoolEntry), 0xb4 QGDict, 0xd0 int.
+- **IMPLICATION (Launcher feasibility)**: the vendor Launcher = desktop-plugin
+  widget (libnmdesktopbase, vendor binary) + BatteryMeter + RunningAppBar (both
+  reconstructed, in build) + the np1000 status-icon (INSIDE the plugin widget) +
+  complex/vendor-internal MI (vptrs 0/0x24/0xa0) + 54 methods. Reconstructing it
+  needs the libnmdesktopbase widget class (headers/enums from the vendor binary —
+  the nm* libs are "linkable from rootfs; headers to reconstruct" per 27y) AND the
+  MI layout resolved. So the Launcher front is gated on RE'ing the vendor desktop
+  plugin widget class — a major sub-front on top of the 54 methods.
+- **STATUS**: Launcher RE foundation is now deep (catalog, 8 methods decompiled:
+  ctor/initStatusIcon/procTaskChanged/newDesktop/procBatteryValue/resetWifiStatus/
+  checkSdStatus/createGUI; structure + status-icon-in-plugin + MI layout + members
+  all decoded). The front is fully MAPPED but MAJOR (54 methods + desktop-plugin
+  widget class + MI layout), byte-exact payoff uncertain. No implementation step is
+  unblocked without first RE'ing the desktop-plugin widget (libnmdesktopbase).
