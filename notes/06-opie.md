@@ -9664,3 +9664,27 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
   +88, Calibrate::qcopReceive -72 (one QString default-ctor placement),
   powerChange -68 (distributed reordering), FirstUse dtors +48.
 - **Counts**: vDEF-only 3, tDEF-only 2, tUNDEF-only 0, vUNDEF-only 0.
+
+### 27z-add105 behaviour audit: received, initEnvironment, powerChange, usbChange (opie-vendor f343821f4, 3b00299ea)
+- **ZZZ AppLauncher::received — behaviour**: the raise(QString) heartbeat timer is
+  always 2000 ms. The vendor's isRunning() bool is compared against -5000 and never
+  matches. The tree's `RAISE_TIMEOUT_MS + alreadyRunning ? 2000 : 0` gave 2000 only
+  through operator precedence. Now the constant 2000. Message dispatch matches the
+  vendor (12 names, same order, same fallbacks).
+- **initEnvironment — behaviour**: the QWS_DISPLAY rotation default is chosen by a
+  NULL test on getenv(). A QWS_DISPLAY that is set to "" is kept. The tree used
+  isEmpty() and overwrote it. 0x16c0 -> 0x16d0 (vendor 0x17c8, codegen residual).
+- **ServerApplication::powerChange — reviewed, behaviour equivalent**: gates, poweroff
+  and suspend dispatch, resume branch, simple and loop paths, rtc handling, flag bit 3,
+  and all literal strings match the vendor rodata. Size residual is codegen.
+- **ServerApplication::usbChange — reviewed at the string level**: CABLE-ADD/REMOVE,
+  POWER-ADD/REMOVE, RO/RW tests, fuser/kill signals (9, 23, 25), killall lists, GBK
+  prompt bytes match. Size residual (+88) is codegen; control flow not yet compared
+  block by block.
+- **Rejected earlier (add104)**: conditional-set lookup in RunningAppBar (grew both).
+- **Still open**: applicationTerminated has one unnamed internal call in the vendor;
+  cardMessage (60 vs 62 calls); FirstUse ctor (+900, QString temporaries and the
+  back/next question); OpieScreenSaver::save (-2992); AppLauncher isRunning/execute/
+  xxExecute/sigStopped drift; Calibrate::qcopReceive; makeVisible; ChargeWidget items.
+- **Not runtime-verified**: all behaviour fixes are checked against the decompile and
+  the build only. The qemu VM is not used.
