@@ -9301,3 +9301,42 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - **VERIFIED final state**: build GREEN (bin/qpe 782454 B); counts
   4/41/69/10; NEEDED identical; opie-vendor detached HEAD @ ZZ
   (772ee8f85), np1501 main @ add92 (a6b7cc8); nothing pushed.
+
+### 27z-add94 reloadLanguages font-hack removed (AAA) + the FirstUse cluster status after it
+- **AAA — FirstUse::reloadLanguages @0x45c738: 0xfd0 -> 0xee4 EXACT +
+  INSTRUCTION-IDENTICAL.** The vendor REMOVED the "language/font hack":
+  the `#ifdef Q_WS_QWS if (l=="ja"||l=="zh_CN"||l=="zh_TW"||l=="ko") {
+  QFont fn = FontManager::unicodeFont(Proportional); qApp->setFont(fn,
+  TRUE); } else { qApp->setFont(defaultFont,TRUE); } #endif` block. The
+  call diff showed the tree's TWO setFont blocks (CJK-branch
+  unicodeFont+setFont+QFont-dtor and else-branch defaultFont setFont,
+  each after the operator==(QString,char*) comparisons) as tree-only;
+  the vendor has NEITHER. loadPixmaps() stays (both); the remaining
+  #endif closes the #ifndef QT_NO_TRANSLATION.
+- **CORRECTION to add93:** add93 mislabeled reloadLanguages as part of
+  the DEFERRED FirstUse cluster. It is INDEPENDENT — no InputMethods
+  refs, no date/time/bluestorm refs, and the owarn strings ("language
+  message"/"installing translator"/"installing translator library") are
+  in BOTH binaries (not an owarn removal). The +236 was purely the font
+  hack. LESSON: a "deferred cluster" label on a METHOD can be wrong —
+  re-check each method's own refs before lumping it in.
+- **FirstUse cluster status after AAA:**
+  - DONE/independent: the 10 add86 EXACT methods (keyPressEvent,
+    calcMaxWindowRect, updateButtons, previousDialog, loadPixmaps,
+    newQcopChannel, message, mouseReleaseEvent, drawText, paintEvent)
+    PLUS reloadLanguages (AAA) = 11 FirstUse methods EXACT.
+  - DEFERRED (one unit — the vendor's FirstUse = InputMethods REMOVED +
+    date/time/bluestorm ADDED): the ctor (-4292, 0x1f24 vs 0xe60), the
+    dtors (+48x2 — the tree's delete inputMethods), and the 37
+    tree-only InputMethods DEFINED symbols. These need the full
+    FirstUse rebuild (the date/time + bluestorm cluster = the vendor-
+    only UNDEF 10; data in add67).
+  - nextDialog (-28, vendor-fatter): the compressed call-diff is BADLY
+    MISALIGNED (55 vs 54 calls; Config/QLabel/Resource::loadPixmap/
+    installTranslator/QColor/screenSaverActivate/NMMessageDialog/
+    QCopEnvelope interleaved differently) — NOT cleanly identifiable
+    without a full decomp-vs-source comparison. -28 is small (7 instr);
+    FirstUse-adjacent. DEFERRED (low ROI for 28 bytes).
+- **VERIFIED**: build GREEN; reloadLanguages 0xee4 EXACT + identical;
+  counts UNCHANGED (4/41/69/10; FontManager still imported — used
+  elsewhere); NEEDED identical.
