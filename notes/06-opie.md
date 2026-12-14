@@ -5930,3 +5930,40 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   vtable-call mechanism, 17 methods). The Launcher reconstruction prereqs are all
   mapped; the one open item is the exact NMDesktopBase vtable layout (index 102)
   for byte-exact status-icon calls. Reconstruction remains the major build phase.
+
+### 27z-add41 NMDesktopBase vtable RESOLVED — setStatusIcon at index 102 (primary vptr = D1)
+- **The add40 vtable-index discrepancy is RESOLVED** by sorting libnmdesktopbase's
+  .data.rel.ro relocations (0x43800–0x43a18) by address. The NMDesktopBase ctor
+  stores this[0]=vtable+8; resolving qpe's call: procBatteryValue does
+  SI->vtable[0x198](SI,7,val) → setStatusIcon is at primary_vptr + 0x198. Working
+  back: primary_vptr = 0x439d0(setStatusIcon) − 0x198 = **0x43838 = NMDesktopBase::
+  D1** (the complete-object destructor) — exactly the Itanium-ABI convention (the
+  vptr points at the first virtual function = D1). ✓ CONFIRMED: **setStatusIcon is
+  at primary-vtable index 0x198/4 = 102**; applicationAdded-forward (qpe
+  vtable[0x194]) = index 101.
+- **vtable order (from vptr=D1@0x43838)**: D1(0), D0(1), QWidget::event(2),
+  QObject::eventFilter(3), NMDesktopBase::metaObject(4), className(5), QWidget::
+  setName(6), QObject::insertChild/removeChild, NMDesktopBase::initMetaObject,
+  QObject timer/child/connect/disconnectNotify, then the QWidget virtual block
+  (setEnabled…setGeometry…event handlers…), …, NMDesktopBase::setStatusIcon(102),
+  setAllTask, resetDesktopBg, clickStatusIcon, … So NMDesktopBase : QWidget with
+  the Q_OBJECT virtuals (metaObject/className/initMetaObject) early + its own
+  virtuals (setStatusIcon et al.) after QWidget's ~97 virtuals → index 102.
+- **The QGList virtuals at 0x43808–0x43828** (QGList::count/clear/D1/D0,
+  QCollection::newItem/deleteItem/compareItems, QGList::read/write) are a SEPARATE
+  vtable (index −12..−4 from D1) — libnmdesktopbase emits a QGList vtable (NM
+  DesktopBase likely holds/uses a QGList), NOT NMDesktopBase's primary base.
+- **OPEN (MI second base @36)**: the ctor also stores this[36]=vtable+0x1b8
+  (=0x439e8) → a SECONDARY vptr, so NMDesktopBase has a 2nd base subobject @36
+  (the _ZThn36_QWidget::scanLine/bytesPerLine thunks + QPaintDevice::cmd relocs
+  near 0x439e0 support a paint/collection-ish 2nd base). The 2nd base's identity
+  is unresolved (only QWidget's ctor is imported → the 2nd base has an inline/
+  empty ctor). For the recon header (nm/nmdesktopbase.h): NMDesktopBase : QWidget
+  + the virtual methods in vtable order places setStatusIcon at index 102 IF the
+  2nd base @36 is reproduced; a QWidget-only decl would shift the index. The 2nd
+  base needs resolving (or empirical vtable matching during the build) for
+  byte-exact status-icon calls.
+- **STATUS**: the status-icon call mechanism is now fully understood (setStatusIcon
+  @vtable[102], primary vptr=D1). The NMDesktopBase header recon is unblocked for
+  the PRIMARY vtable (QWidget + virtuals → index 102) but the MI 2nd-base@36 is an
+  open sub-item. The Launcher reconstruction remains the major phase.
