@@ -7758,3 +7758,62 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   remaining large reconstructed bodies (systemMsg/received/desktopMessage
   chains) against vendor decomp where notes flag RE-FINE items; FirstUse
   internals (add53-era "deferred").
+
+### 27z-add65 initEnvironment — zh_CN + QPELANG + DesktopTheme (increment V, opie-vendor bef52f8d2)
+- **initEnvironment was NEVER decoded** — it sat in the add56-era main.o
+  cluster listing (displayLogo/handle_sigterm/remove_pidfile/create_pidfile/
+  initEnvironment/np1000_init_mount_usb_mmc/initApplication/main) with NO
+  address/size — the tree kept the upstream body (2484B) while the vendor
+  is 6088B (@0x454484). The size-sweep (nm -D -S on both, common-name
+  size diffs) surfaced it as the largest undocumented delta. Full decode
+  (526 decomp lines): three vendor deltas over the upstream body:
+  1. **Language default "en_US" → "zh_CN"** — vendor .rodata: 0× 'en_US',
+     1× 'zh_CN' (ONE string, shared by both defaults).
+  2. **QPELanguage/QPELANG block** — same readEntry/stripWhiteSpace/
+     isNull||isEmpty/default/setenv/writeEntry pattern, SAME "Language"
+     group (no setGroup between), same zh_CN default.
+  3. **Appearance/DesktopTheme block** (the /Settings/np1000 picture
+     symlink chooser): Config("qpe") (Domain=User=1 — the vendor's
+     Config(str,1) is the tree's 1-arg default materialized) +
+     setGroup("Appearance") + readNumEntry("DesktopTheme", -100):
+     - **1100**: writeEntry DesktopTheme=1100 (INT overload slot
+       0x4d2868) + Theme="blackstorm" (const char* overload slot
+       0x4d2054 — raw .rodata literal as a2) + write + system("sync") +
+       **readNumEntry("DesktopSubTheme", 0) READ-AND-DISCARDED** (vendor
+       quirk) + cmd = np1100.bak script.
+     - **1200**: DesktopTheme=1200 + DesktopSubTheme=0 (int) +
+       Theme="blackstorm" + write + sync + cmd = np1100.bak script.
+     - **everything else** (the -100 default AND unexpected values — the
+       vendor's `!= 1200` check jumps INTO this one block): DesktopTheme=
+       1000 + Theme="bluestorm" + write + sync + cmd = np1000.bak script.
+     - cmd = 'rm -f /Settings/np1000;ln -s %0/pics/npXXXX.bak
+       /Settings/np1000;sync;'.arg(QPEApplication::qpeDir()); EVERY path
+       ends system(cmd.ascii()) (QString::ascii() const — qstring.h:503).
+     Strings: Theme/bluestorm(-0x4304)/blackstorm(-0x4368)/sync(-0x4bf0)/
+     DesktopSubTheme(-0x435c)/Appearance(-0x4f78)/DesktopTheme(-0x4380).
+  - Unchanged parts (tree == vendor): locale/Location/Timezone→TZ with
+    America/New_York default, rotation() call discarded (odebug→nothing),
+    QWS_DISPLAY empty→Transformed:Rot%1:0.arg(rotation*90)→setenv,
+    defaultRotation() at the tail (before the two ~Configs — scope
+    destruction order matches the vendor's release list).
+- **VERIFIED**: build GREEN (bin/qpe 773463 B); initEnvironment 5824B vs
+  vendor 6088B (within 4.3% — was 59% short); strings zh_CN/QPELanguage/
+  QPELANG/Appearance/DesktopTheme/bluestorm/blackstorm/DesktopSubTheme
+  all 1=1; en_US 0=0; both rm -f variants (2); NEEDED identical;
+  vendor-only DEFINED 5 / UNDEFINED 0; tree-only 48 / 0.
+- **SIZE-SWEEP REMAINDER (body-level candidates, largest first)**:
+  FirstUse ctor (7972 vs 3680 — DEFERRED by decision, add47 data recorded);
+  usbChange (tree 9508 vs vendor 5880 — tree FATTER: upstream remnants?);
+  OpieScreenSaver::save (17120 vs 14104 — add58 partial); isRunning (2196
+  vs 872); received (8956 vs 8000 — vendor decomp in hand from add63);
+  cardMessage (2720 vs 1904); resetWifiStatus (1000 vs 220); Calibrate ctor
+  (3032 vs 2260) + paintEvent (1384 vs 868); pidForName (1304 vs 1992 —
+  tree fatter); NMQShutDown ctor (1276 vs 604); timerEvent/AppLauncher
+  (2804 vs 3420 — tree fatter); LayoutManager::layout (172 vs 692 — TREE
+  MUCH FATTER: vendor's layout is a stub?); BatteryMeter::updateBatteryIcon
+  (428 vs 156); SysFileMonitor::timerEvent (1524 vs 1236); Server::
+  desktopMessage (1820 vs 2092 — tree fatter). NOTE: size deltas are
+  noisy (codegen/inlining variance) — the tree-fatter entries (usbChange,
+  pidForName, timerEvent, LayoutManager::layout, desktopMessage) suggest
+  upstream remnants; the vendor-fatter entries suggest vendor additions
+  like initEnvironment's.
