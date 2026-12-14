@@ -5812,3 +5812,32 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   MAJOR multi-week front, but it is now well-mapped (layout standard/add35, status
   icon=NMDesktopBase, mechanism decoded). No unblocked impl step; the Launcher is
   the sustained next front.
+
+### 27z-add37 Launcher tab-less stub pattern + wifi timer; ~23/54 methods decompiled
+- **Decompiled 7 more** (re/qpe-launcher3-decomp.txt): typeRemoved, applicationAdded,
+  destroyIMEGUI, wifiWillStop, showTab, createIMEGUI(396B), executing(440B).
+  **~23/54 Launcher methods decompiled.**
+- **TAB-LESS STUB PATTERN CONFIRMED** (vendor Launcher drops the tree's tab/document
+  logic):
+    typeRemoved(QString)      → **empty stub** (`return;`)  [tree: 704B]
+    destroyIMEGUI()           → **empty stub**               [tree has IME GUI]
+    applicationAdded(QString,AppLnk) (32B) → forwards to the DESKTOP PLUGIN:
+        (**(this[0xa4])[0x194])()  — SI->vtable[0x194]() (NMDesktopBase handles it)
+    showTab(QString) (28B)    → **raise()** only (no tabs to switch; tree: tab select)
+  So the vendor Launcher's "shared" methods are stubs/forwards (the real work moved
+  into the desktop plugin + the np1000 methods).
+- **wifiWillStop() (216B)**: if this[0xd0]==0 → new QTimer(0x2c) + connect
+  (@0x48ab20 → this @0x48ab7c) + this[0xd0]=timer + **timer->start(180000, singleShot
+  =1)**; else timer->start(180000,1). So a **180 s (3 min) wifi-stop timeout timer**
+  (member this[0xd0] = QTimer*, NOT int) → on fire → procWifiTimeout (system cmd
+  + singleShot(1000) retry, add36). Wifi suspend/resume power management.
+- **Launcher members (refined)**: 0xa4 desktop-plugin SI, 0xa8 BatteryMeter,
+  0xac RunningAppBar, 0xb0 bool, 0xb4 QGDict, 0xc4 wifi-timeout flag (int),
+  **0xd0 wifi-stop QTimer***, + the 3-vptr MI layout (0/36/160, standard/add35).
+- **createIMEGUI(396B) + executing(440B)** decompiled (saved; not yet read in detail).
+- **STATUS**: the vendor Launcher is now well-characterized: tab-less (stubs/forwards
+  to the desktop plugin), np1000 status-icon/WiFi/USB/task handlers (NMDesktopBase
+  status bar), standard MI layout. Reconstruction = adapt the tree launcher.cpp:
+  stub the tab methods, add the np1000 methods + NMDesktopBase desktop, wire the
+  wifi/battery/usb/status-icon machinery. MAJOR but well-mapped. ~23/54 methods
+  decompiled; remaining are mostly moc boilerplate + stubs + a few shared.
