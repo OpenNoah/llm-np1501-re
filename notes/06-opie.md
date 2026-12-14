@@ -7255,3 +7255,86 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   s->show() placement vs the vendor's is unverified.
 - **VERIFIED**: build GREEN (bin/qpe 726492 B), mangled symbol matches,
   all 16 strings in .rodata, vendor-only defined 35 -> **34**.
+
+### 27z-add58 OpieScreenSaver::save() rewrite + the NMQShutDown lifecycle (increment O, opie-vendor 5b49fdbe1)
+- **Vendor save() DECODED** (@0x470410, 1963-line decomp — a WHOLESALE
+  np1000 rewrite): upstream's case-0/case-1 dim/lightoff logic is GONE;
+  only case 2 keeps the upstream shape (verified identical — suspend
+  gate, LcdOffOnly path, F34=0x1051 key event; the vendor's
+  m_disable_suspend<3 early return == upstream's >2&&... truth table).
+  Structure: level==1 first, else { level==2, else-if level==0 }.
+- **Member layout CONFIRMED** via the vendor's setIntervals (which
+  writes 0x2c=(dim>0), 0x2d=(lightoff>0), 0x2e=(suspend>0),
+  0x2f=LcdOffOnly): the tree's screensaver.h order == the vendor's —
+  0x28 m_disable_suspend, 0x2c m_enable_dim, 0x2d m_enable_lightoff,
+  0x2e/0x2f suspend/onlylcdoff, 0x32/0x33 AC variants, 0x54
+  m_lcd_status, 0x61 m_on_ac, 0x64 m_level, **0x68 = NEW
+  NMQShutDown* member** (tree header order puts it exactly @0x68).
+  **The vendor gates case 1 on m_enable_dim and case 0 on
+  m_enable_lightoff** — reversed vs upstream semantics; reproduced.
+- **The two isRunning chains** (50 levels each, nested
+  `if (!al->isRunning(app)) {next} else flag=true`, innermost assigns
+  isRunning directly — the compiler's boolean-identity fold; flag
+  uninitialized in the vendor — every path assigns): CASE1: cinema,
+  recorder, nflash, flash, NEClassical, Studysync_{Word,Assist,Text,
+  Integ,Other}, Examaid_{Eng,Chi,Math,Phy,Chy,Pol,Bio,His,Geo,Other},
+  Videoteach_{...×10}, Testroom_{...×10}, tshow, seehear, conversation,
+  vainteract, neplayer, ebook, dc, dv, **rmanager**, engspirit. CASE0:
+  cinema, NEClassical, Studysync×5, Examaid×10, Videoteach×10,
+  Testroom×10, vainteract, nflash, flash, neplayer, tshow, seehear,
+  conversation, recorder, ebook, **photo**, dc, dv, engspirit. (case1
+  has rmanager/no photo; case0 vice versa; orders differ.) Any hit ->
+  return true.
+- **Tails** (both cases): the usb-dialog gates — `*(qApp+0x68)`/
+  `*(qApp+0x64)` = m_usbMsgBox/m_usbDlg1 (this==qApp), widget_state@
+  0x38 & 4 = testWState(4) (the powerChange idiom) -> return true; then
+  **np1000_dspBlocked()** = vendor FUN @0x46f26c: open("/dev/dsp",
+  O_WRONLY) — on failure return !B_IS_SXC_DESKTOP_SOUND_OPENG, else
+  close + false. case1: !blocked -> setBacklightInternal(-1) (normal —
+  the tree impl maps -1 to sensor/normal) + **m_np1000ShutDown = new
+  NMQShutDown(0,"auto-powerdown",0)** (operator_new 0xac=172) +
+  showFullScreen. case0: !blocked -> setBacklightInternal(0). case1
+  head deletes a previous m_np1000ShutDown. Both cases ALWAYS return
+  true; case2 falls through to false.
+- **restore()**: the vendor appends the teardown (@0x46f4a4): when the
+  dialog shows (testWState(4)) -> **virtual hide()** (vtable[40]) ->
+  delete -> clear. ctor: m_np1000ShutDown = 0 (sw zero,104 after the
+  m_level store). The vendor dtor does NOT touch @0x68 (verified).
+- **NMQShutDown — three fixes** (surfaced by the ctor finally being
+  called): (1) **PUBLIC inheritance** — the tree had `: QWidget`
+  (class-default PRIVATE) since 27y; never surfaced because nothing
+  constructed it. showFullScreen/testWState are PUBLIC in the fork's
+  qwidget.h (sections 279/357) — the "inaccessible" errors were the
+  private base ("QWidget is not an accessible base of NMQShutDown" —
+  minimal-repro diagnosed: `class Foo : QWidget` = private!). (2)
+  **hide() VIRTUAL** — vendor vtable @0x4d1508 slot 40 =
+  NMQShutDown::hide (0x474bb0) statically filled (no reloc = local =
+  override; slot 39 = QWidget::show via reloc). Tree verified: vtable
+  @0x4d16a0 slot 40 = hide static, slot 39 = R_MIPS_REL32 ->
+  QWidget::show (zero-in-file + REL32 = normal). (3) **layout**:
+  sizeof = 172 = QWidget(156) + m_timer@156 (the expiry "p[36]" test =
+  QTimer::id@+36) + m_countdown@160 + m_done@164 + m_label@168 — NO
+  pixmap member (ctor image = dead temporary; no setBackgroundPixmap
+  in the vendor ctor — verified scan 0x475300-0x475d00).
+- **serverapp.h**: friend class OpieScreenSaver (the gates read the
+  protected members through qApp).
+- **DEFERRED (found this round)**: the vendor's **setIntervals also
+  differs** — flat writes to 0x2c-0x2f, NO AC-variant writes at all,
+  defaults 600/150/0 (upstream: AC-dependent 60:30/120:20/0:60), and
+  the setScreenSaverInterval(0) condition drops the suspend term
+  (dim==0&&lightoff==0 only). Plus: the initApplication update/store
+  block (lw v0,0(s5); call update; sw s0,228(v0) — member @0xE4) and
+  the full initApplication comparison.
+- **VERIFIED**: build GREEN (bin/qpe 742779 B), operator_new(172)
+  exactly once in save, NMQShutDown ctor in dynsym (now called),
+  vtable slots 39/40 as above, all app-name/auto-powerdown//dev/dsp
+  strings in .rodata, tree-only UNDEFINED = 0, NEEDED identical,
+  vendor-only defined 34 -> **33**.
+- **REMAINING 33**: exappExecute/xxExecute (2 — the big AppLauncher
+  pair), DirectMovie cluster (13 incl. vtable + killed B),
+  SplashScreen cluster (9 incl. vtable + thunks + splash B),
+  DocumentList DiffAppLnks + app2LnkSet B (2), LayoutManager×2 +
+  flashCurrentIcon (export-only — defined in tree, never referenced),
+  execAutoStart (mangled-key artifact), Server::tr, QLabel::metaObject
+  thunk, operator+(QString,char*) (weak-inline artifact), + the
+  deferred setIntervals/initApplication bodies (existing symbols).
