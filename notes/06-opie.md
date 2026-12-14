@@ -5684,3 +5684,37 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   all decoded). The front is fully MAPPED but MAJOR (54 methods + desktop-plugin
   widget class + MI layout), byte-exact payoff uncertain. No implementation step is
   unblocked without first RE'ing the desktop-plugin widget (libnmdesktopbase).
+
+### 27z-add33 server.pro NEEDED delta + libnmdesktopbase/librecorder availability
+- **Vendor qpe NEEDED vs current tree build** (readelf -d):
+    vendor:   libqpe libopiecore2 libnmturnon libpthread libNMEDESKTOPBASE libnm
+              libRECORDER libfreetype libmadplayer libqte libstdc++ libm libgcc_s
+              libc libDL
+    current:  libqpe libopiecore2 libOPIEUI2 libOPIESECURITY2 libfreetype libnm
+              libnmturnon libmadplayer libpthread libqte libstdc++ libm libgcc_s
+              libc libCRYPT
+  ⇒ server.pro restructure: ADD libnmdesktopbase + librecorder + libdl; DROP
+    libopieui2 + libopiesecurity2 + libqrsync + libcrypt. Dropping opieui2/
+    opiecurity2/qrsync REQUIRES excluding the code that uses them — the vendor
+    launcher is TAB-LESS (no LauncherView/LauncherTabWidget; 27y), so the tab UI
+    (launcherview.cpp/launchertab.cpp, which pull opieui2) must be excluded first.
+    The restructure is therefore TIED to the tab-less Launcher reconstruction.
+- **Availability**: libnmdesktopbase.so.1.0.0 + librecorder.so.1.0 ARE in the
+  rootfs (fullrootfs/mnt/ProgFS/QtPalmtop/lib/) — analyzable vendor binaries (the
+  desktop-plugin widget class lives in libnmdesktopbase; headers/enums to
+  reconstruct from it). libnm/libnmturnon already copied to qt-2.3.10/lib.
+- **LAUNCHER FEASIBILITY PICTURE (consolidated add28-33)**: the vendor Launcher is
+  fully MAPPED (54 methods; ctor/initStatusIcon/procTaskChanged/newDesktop/
+  procBatteryValue/resetWifiStatus/checkSdStatus/createGUI decompiled; members
+  0xa4 desktop-plugin/0xa8 BatteryMeter/0xac RunningAppBar/0xb0 bool/0xb4 QGDict;
+  status-icon update(type,val)@vtable[0x198] lives in the libnmdesktopbase plugin
+  widget; complex/vendor-internal MI vptrs 0/0x24/0xa0). Reconstructing it = RE the
+  54 methods + the libnmdesktopbase desktop-plugin widget class + resolve the MI
+  layout — a MAJOR multi-week sub-front, byte-exact payoff uncertain (MI layout may
+  be a vendor wall like the widgets). server.pro restructure follows (tab-less).
+- **BOTTOM LINE**: tractable high-value static work is COMPLETE (libqpe converged;
+  np1000 ServerApplication 3/6 + wiring = functional np1000 power subsystem in a
+  build-green bin/qpe). The remaining bin/qpe (Launcher class + desktop plugin +
+  AppLauncher variants + widgets + apmTimeout gate) is a sustained multi-week front
+  gated on the libnmdesktopbase widget RE + the vendor MI-layout walls. No small
+  delta or unblocked impl step remains.
