@@ -5785,3 +5785,30 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   Launcher MI is RESOLVED (standard). The widget multi-vptr wall (NMQ*/ChargeWidget
   secondary @36 INSIDE a QDialog primary) remains distinct/unresolved (those are
   the np1000 widget classes, a different case from the Launcher's standard layout).
+
+### 27z-add36 Launcher RE cont. — 18/54 methods decompiled; np1000 status handlers decoded
+- **Decompiled 10 more** (Ghidra; saved re/qpe-launcher2-decomp.txt): procWifiTimeout,
+  procStatusIconClicked, procFirstStartUsb, checkAlarmClock, clockMessage,
+  alarmClockMessage, cardMessage(2720B), imeLibFile(984B), desktopLibFile(984B),
+  flashCurrentIcon. **18/54 Launcher methods now decompiled** (ctor, createGUI,
+  initStatusIcon, procTaskChanged, newDesktop, procBatteryValue, resetWifiStatus,
+  checkSdStatus + these 10).
+- **np1000 status handlers DECODED**:
+    procStatusIconClicked(int type, int val) (600B): printf debug; if type<9 →
+      **9-handler jump table** @0x48b3b0 (table[type]()) — the status-icon CLICK
+      dispatcher (type = which icon: battery/wifi/sd/task/...).
+    procWifiTimeout() : if this[0xc4]==0 → system(<cmd@0x48ac18>) + singleShot
+      (1000, this, <retry@0x48ac48>) — a wifi shell-command retry loop.
+    procFirstStartUsb() : fopen(<file@0x48aee8>,"r") + fscanf + strstr(<@0x48aef8>);
+      if found → QCopEnvelope("QPE/System","usb(QString)") << QString(<@0x48af18>)
+      — broadcasts the USB event (→ systemMessage "usb(QString)" → usbChange, add25).
+    procBatteryValue(int v) → SI->setStatusIcon(7, v) (battery icon, add32/34);
+    resetWifiStatus() → popen(wifi cmd)+fgets+toInt → SI->setStatusIcon(6, val).
+- **Launcher members (refined)**: 0xa4 desktop-plugin(SI), 0xa8 BatteryMeter,
+  0xac RunningAppBar, 0xb0 bool, 0xb4 QGDict, 0xc4 (wifi-timeout flag, int), 0xd0 int.
+- **STATUS**: the Launcher RE knowledge base is substantial (18/54 methods, all the
+  np1000 status/message handlers + createGUI + ctor decoded). The reconstruction
+  (tab-less launcher.cpp adaptation + NMDesktopBase + 54 method bodies) remains a
+  MAJOR multi-week front, but it is now well-mapped (layout standard/add35, status
+  icon=NMDesktopBase, mechanism decoded). No unblocked impl step; the Launcher is
+  the sustained next front.
