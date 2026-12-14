@@ -8595,3 +8595,51 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   timerEvent virtual call + member stores add no imports); NEEDED
   identical; BatteryMeter class sweep: only staticMetaObject -4
   remains (pre-existing moc sliver).
+
+### 27z-add77 SysFileMonitor udc-detect — the stab loop replaced + dead-data export parity (increment JJ, opie-vendor f1c087300)
+- **Method**: sweep delta (timerEvent 1524/1236, vendor fatter) →
+  decompile @0x4412e0 → full rewrite. Result: **0x5f4 EXACT,
+  instruction-for-instruction identical** modulo gp constants + 14
+  string-base immediates. **TWO PARITY GAINS**: tree-only DEFINED
+  46→43, tree-only UNDEF 70→69. Counts now **5/43/69/10**.
+- **THE VENDOR REPLACEMENT**: the upstream stab[] stat loop (the three
+  /var/.../stab paths + "stabChanged()" envelope) is REPLACED by
+  /proc/jz/mmc USB-disk detection: fopen("/proc/jz/mmc","r") —
+  **NOT /proc/jz/udc** (that is BatteryMeter's node — increment II —
+  different file, same INSERT/strstr idiom); char buf[30] zero-init'd
+  (7 sw + 1 sh — the sh sits in the **fscanf delay slot**); fscanf
+  ("%s") return UNCHECKED; fclose; strstr "INSERT". INSERT →
+  remove-counter=0, then if insert-counter<2 { insert-counter++; if
+  (system("/sbin/detect_udisk.sh")==0) insert-counter++;
+  QCopEnvelope("QPE/Card","sd_device_changed()") — **EMPTY payload**,
+  the dtor sends }, state=1. Removal mirrors it (counters swapped,
+  state=0). The /proc/mounts part = the tree's upstream #else branch
+  **verbatim** (mtabSize static = vendor BSS @0x4d38c0; "mtabChanged()"
+  @0x48aa30 on "QPE/Card").
+- **RATE-LIMITER COUNTERS** (BSS @0x4d38c8 removal / @0x4d38cc
+  insertion): each branch resets the OPPOSITE counter; a branch fires
+  only while its own < 2; **system() success DOUBLE-increments** — so
+  at most ~2 broadcasts per state, re-armed by the next transition.
+  The state byte @0x4d38c4 is **WRITE-ONLY** (two sb stores @0x4413d0/
+  0x4417b8, no reader anywhere in qpe — quirk reproduced; sb = byte →
+  unsigned char in source).
+- **DEAD-DATA EXPORT PARITY (the add68 rule extends to .data)**: the
+  vendor keeps stab0/stab1/stab2 in .data @0x4d1f10-0x4d1f18
+  (direct string pointers, **NO relocs** — verified via readelf -r)
+  but the tab[] local static is GONE and NOTHING references the three
+  globals — dead data the linker kept (old-ld has no gc-sections). The
+  strings survive (/var/run/stab @0x48aa40, /var/state/pcmcia/stab
+  @0x48aa50, /var/lib/pcmcia/stab @0x48aa68); **"stabChanged" does NOT
+  exist in the vendor**. Tree now matches: globals kept, tab[]+loop
+  removed — and the now-UNREFERENCED stab0/1/2 are no longer EXPORTED
+  by old-ld (drop out of the tree dynsym = tree-only DEFINED -3),
+  exactly as the vendor's local symbols are invisible. The stat()
+  import died with the loop → tree-only UNDEF -1 (stat was never a
+  vendor import).
+- **SOURCE NOTES**: the tree's QFile renamed f2 (the udc block took
+  `f`); the new envelopes wrapped in #ifndef QT_NO_COP (tree
+  convention — only the envelope, NOT the counter/system code);
+  stdio.h/string.h added; sys/stat.h kept (harmless, zero codegen).
+- **VERIFIED**: build GREEN (bin/qpe 781217 B); timerEvent 0x5f4 EXACT
+  + instruction-identical; NEEDED identical; SysFileMonitor ctor/dtor
+  already matched (0x58×2 / 0x50/0x20).
