@@ -4735,3 +4735,24 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - This is a non-visual np1000 battery/net monitor; the visible battery icon
   lives in the UI that connects to setBatteryIcon(int) (Launcher/RunningAppBar
   — ties BatteryMeter RE to the Launcher front).
+
+### 27z-add6 BatteryMeter ctor — exact values
+- ctor (0x4769b8) clean read: QObject(parent, name=0); **operator new(24)** →
+  a 24-byte heap state object stored at **this[36]** with fields init
+  {[0]=0, [4]=32, [8]=32, [12]=-1, [16]=-1} (a small state/cache struct —
+  type unknown, RE-FINE); **this[48]=0 (byte)**; **this[60]=0**;
+  **QObject::startTimer(10000)** (10 s battery poll → timerEvent);
+  **m_timer = new QTimer(this)** (operator new(44)=sizeof(QTimer)) at
+  **this[40]**; **m_timer->start(1000, FALSE)** (1 s); connect(m_timer,
+  SIGNAL(timeout()), this, SLOT(onlineTimeout())).
+- QObject subobject = [0..35]; members: state-ptr@36, QTimer*@40, byte@48,
+  zero@60 ([44]/[52]/[56] unset in ctor). Two independent timers: 10 s
+  (startTimer/timerEvent = battery) + 1 s (QTimer/onlineTimeout = net).
+- connect sig/slot strings read as "2timeout()"/"1timeout()" at base-21728/
+  base-21716 (Qt2 moc encoding oddity — same offsets as NMQPowerOff's
+  connect; semantically QTimer.timeout() → BatteryMeter slot onlineTimeout()).
+- Reconstruction shape is now concrete EXCEPT the method bodies (timerEvent
+  battery-poll logic, updateBatteryIcon battery source + %-→level map,
+  onlineTimeout net logic) + the 24-byte state-struct type — all deep np1000
+  battery/net RE, tied to the Launcher/RunningAppBar that consume the
+  setBatteryIcon(int) signal.
