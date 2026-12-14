@@ -6962,3 +6962,152 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   execute variants + me() consumers + runningApplications drop,
   DirectMovie 9 + SplashScreen 4 + the splash B global, FirstUse
   internals (deferred), QLabel::metaObject thunk + Server::tr artifact.
+
+### 27z-add55 systemMessage dispatch tail + Calibrate qcopReceive (increment L, opie-vendor 99217d372)
+- **ServerApplication::systemMessage DECODED FULLY** (vendor T @0x46bb8c,
+  544-line decomp): a 21-branch strcmp chain. Branches 1-9 = the tree's
+  upstream set (setScreenSaverInterval/Intervals, setBacklight,
+  setScreenSaverMode, reloadPowerWarnSettings, reloadNp1000_light,
+  setDisplayState, suspend, sendBusinessCard) — the tree ALREADY matched
+  (the add54-era "missing reloadNp1000_light" worry was a misread; it's
+  there). **The vendor MOVED setListenModel(int)** from its upstream
+  slot (after reloadNp1000_light) into the np1000 block (@-0x2f88).
+- **The 12 vendor-only branches** (chain order = strcmp order):
+  - setMouseMount(QString) @-0x5050 / setKeyboardMount(QString) @-0x5020:
+    QString s; stream >> s; s.lower().compare("on")==0 -> QCopEnvelope
+    ("QPE/Card" @-0x5600, <method>) << QString("on"); else
+    s.lower().compare("off")==0 -> same with "off". **lower() is called
+    TWICE (once per sub-branch)** — vendor quirk reproduced. Identities:
+    [0x4d26d4]=QString::lower() const (sret: a0=dest,a1=this),
+    [0x4d2a24]=QString::compare(QString const&), [0x4d2190]=free
+    operator<<(QDataStream&,QString const&), envelope ctor [0x4d2cac].
+  - **usb(QString) @-0x50f8 -> usbChange(s)** — THE usbChange dispatch
+    (call @0x46c4bc; makes increment J's handler reachable).
+  - net(QString,QString) @-0x2ff0: 2× stream >> ; QCopEnvelope
+    ("QPE/Card","setNetMount(QString,QString)" @-0x4fec) << s1 << s2.
+  - setJoystick(QString) @-0x2fd8: reads the payload and DROPS it
+    (vendor no-op branch).
+  - NP1000_shutdown(int) @-0x3d0c: stream >> int (discarded); puts the
+    38-byte banner '**********************  suspend !!!!! ' (24 stars,
+    2 spaces, suspend, space, 5 !, trailing space — exact); powerChange
+    ("suspend" @-0x3d7c).
+  - **power(QString) @-0x2f98 -> powerChange(s)** (the @0x46c820/0x46c980
+    call sites — powerChange reachable).
+  - setListenModel(int) @-0x2f88 (moved; tree's `setListenModel( m == 1 )`
+    kept).
+  - test() @-0x2f74: **heap QMessageBox — operator_new(0xb8=184)=
+    sizeof(QMessageBox) — NEVER deleted (vendor leak reproduced)**.
+    Fork's 10-arg ctor (qmessagebox.h:64): (caption, text, icon,
+    button0, button1, button2, parent, name, modal, f): caption = GBK
+    bytes b2 e2 ca d4 (测试), text = 17×'A', NoIcon, button0 =
+    Yes|Default = 0x103, button1 = No|Escape = 0x204, button2 = 0,
+    parent = qApp->activeWindow() ([0x4d35f8] = QApplication::
+    active_window), name = "pmb", modal = TRUE, f = 0x1003 =
+    WStyle_StaysOnTop|WType_Modal|WType_TopLevel. Then setButtonText
+    (Yes=3,"Yes")/(No=4,"No") + exec() ([0x4d2c50]=QDialog::exec).
+  - exitCharge() @-0x2f44: m_np1000Flag3 = FALSE (this+0x9c &= ~8 —
+    the bit-3 flag powerChange sets!) + ChargeWidget::instance()
+    ([0x4d3104]=0x46e9e0 DIRECT) ->accept() (vtable[101]) +
+    m_screensaver->setInterval(-1).
+  - test2() @-0x2f34 / test3() @-0x2f2c: ChargeWidget::instance()
+    ->accept()/->reject() (vtable[102]).
+- **Qt 2.3.10-fork internals NAILED this round** (all verified against
+  the tree's own codegen — the tree's systemMessage prologue is
+  structurally IDENTICAL to the vendor's):
+  - QDataStream( QByteArray, int mode ) is PASS-BY-VALUE (qdatastream.h:
+    52; vendor dynsym U QDataStream::QDataStream(QArray<char>, int)):
+    `QDataStream stream( data, IO_ReadOnly )` compiles to [QByteArray
+    temp copy-ctor + vptr store + ctor(stream,temp,1) + vptr re-store +
+    ~QGArray]. IO_ReadOnly = 0x0001 (qiodevice.h:61 — the vendor's
+    li a2,1).
+  - **QArray<char> is POLYMORPHIC in this fork** ("vtable for
+    QArray<char>" @0x4cf118; [0x4d2170]+8 = the vptr value stored in
+    QArray objects — Itanium vptr = vtable symbol+8).
+  - QString() default ctor = the shared-null dance (qstring.h:644:
+    `d(shared_null ? shared_null : makeSharedNull()); d->ref();`);
+    ~QString = the release pattern (`if (d->deref()) { if (d ==
+    shared_null) shared_null = 0; d->deleteSelf(); }`). So the recurring
+    decompile trio = QString locals: [0x4d2f24]=QString::shared_null,
+    [0x4d2df4]=makeSharedNull(), [0x4d2d00]=deleteSelf().
+  - `msg == "lit"` (QCString) compiles to: data = *( *(msg+4)+4 ) (the
+    QCString double-deref — msg+4 → QGArray-ish part, +4 → char*), NULL
+    check, strcmp(data, lit)==0 — and the compiler MERGES: data==0 at
+    the first comparison exits the whole function (all later comparisons
+    would be false too). The vendor's redundant mid-chain null checks
+    are the same operator== guard, emitted per-branch by the vendor's
+    compiler — semantically identical, not a source difference.
+  - **operator== overload selection is observable**: the vendor's
+    qcopReceive calls operator==(const char*, const QString&)
+    (qstring.h:761; U in the vendor dynsym) → the source spells
+    `"on" == s` (literal FIRST). `s == "on"` would select qstring.h:755
+    instead. All three overloads are U in the vendor.
+  - The vendor's QDataStream QString reads: [0x4d2234] = free
+    operator>>(QDataStream&, QString&) (U in vendor dynsym);
+    [0x4d2550] = QDataStream::operator>>(Q_INT32&) member.
+- **Calibrate — three vendor deltas** (increment L):
+  - **qcopReceive(const QCString&, const QByteArray&) slot** (vendor
+    @0x44ae7c; moc string "1qcopReceive(const QCString&,const
+    QByteArray&)"; the tree's regenerated moc emits it verbatim):
+    msg == "setMouseMount(QString)" -> QString s; stream >> s;
+    if ( "on" == s ) hide(). The GOT slot [0x4d2730] is NEVER loaded by
+    qpe code — nothing connects the slot inside qpe (reachable by name
+    via the meta-object only; the connection lived outside the
+    reconstructed surface or was stripped).
+  - **show()/hide() are VIRTUAL in the vendor**: Calibrate vtable
+    @0x4d0a00 slots 39/40 = 0x44ad08 (Calibrate::show) / 0x44b600
+    (Calibrate::hide) — **statically filled, NO relocs** (local symbols
+    = defined in qpe = overrides; imported entries like slot 20
+    setBackgroundColor HAVE R_MIPS_REL32 relocs). METHOD: readelf -r
+    .rel.dyn — a vtable slot WITHOUT a reloc is a locally-defined
+    override. Tree-verified after the change: vtable @0x4cc9b8 slots
+    39/40 = 0x4502d4/0x450da4. QWidget vtable slot map (both binaries):
+    20=setBackgroundColor, 39=show, 40=hide, 41=sysHide, 42=sysShow,
+    47=move(QDialog), 48=resize(QDialog), 100=QDialog::done,
+    101=accept, 102=reject, 103=setDefault.
+  - **ctor tail** (C1 @0x44b7e8, ~6KB; C2 inlines the same): (1) i18n
+    load — `QTranslator* trans = new QTranslator( qApp ); QString tfn =
+    QPEApplication::qpeDir() + "i18n/" + QTextCodec::locale() +
+    "/calibrate.qm"; load -> qApp->installTranslator or delete` — the
+    SAME idiom as the tree's IrServer::IrServer (irserver.cpp:52-59) and
+    FirstUse::reloadLanguages; the operator+ chain compiles to the
+    vendor's [copy-ctor + fromLatin1(lit,-1) + 2-arg operator+=]
+    sequence (tree IrServer codegen @0x4519a0 verified identical shape —
+    literal→QString in chains goes through fromLatin1, NOT the
+    QString(const char*) ctor). QTextCodec::locale() = qtextcodec.h:78
+    (U in vendor). QTranslator::load has the 4-arg form (filename +
+    3 QString::null defaults — the vendor's 3 null args = materialized
+    defaults). (2) **write-only BSS byte @0x4d38e0**:
+    `global = (usbHidDetected() && access("/Settings/pointercal",
+    F_OK) == 0)` — the access result is captured in the f()-call delay
+    slot (s0), then sltiu v0,s0,1 picks (access==0) when f()!=0; a
+    leading sb zero is the ternary's init. **Only the two ctors touch
+    it — never read inside qpe** (write-only quirk; reproduced as a
+    file-static char). The scanner (vendor FUN @0x44a808, called via
+    [0x4d1f40]-0x57F8): memset 2048 stack buffer; fopen
+    "/proc/bus/usb/devices" "r"; fgets(buf,250) loop; strstr
+    "Cls=03(HID  ) Sub=01 Prot=02 Driver=usbhid" -> 1. The needle sits
+    directly BEFORE this class's moc strings in .rodata (same TU —
+    confirms Calibrate as the defining TU).
+- **RE toolchain notes**: stub-slot identification = Ghidra PTR_ labels
+  + vendor dynsym demangled names (grep DEMANGLED output — mangled
+  `_eq...` vs demangled "operator==" mismatched a grep once); lw opcode
+  = 0x23 (w>>26), NOT 0x8f; sw/lw/sb/lb immediates scan for global
+  refs; nm prints MANGLED names (demangle after); range-scan scripts
+  must offset from the section's file base, not from the range start.
+- **VERIFIED**: build GREEN (bin/qpe 726164 B), NEEDED identical, 22 new
+  strings + GBK bytes in .rodata, moc slot table exact, Calibrate::
+  qcopReceive T, 8 new U imports all vendor-matching, **tree-only
+  UNDEFINED = 0** (no over-import), vendor-only defined 34 -> **33**.
+- **REMAINING 33**: AppLauncher exappExecute/xxExecute (2), DirectMovie
+  cluster (12 incl. vtable+killed B), SplashScreen cluster (8 incl.
+  splash B + non-virtual thunk + vtable), DocumentList DiffAppLnks +
+  app2LnkSet B (2), LayoutManager ctor+addDocked (2 — in tree's
+  serverinterface.cpp but NOT dynsym-exported — likely anon-namespace/
+  local; needs export), NMQShutDown ctor (via OpieScreenSaver::save —
+  "auto-powerdown", operator_new(172), stored at member@0x68; tree's
+  save() lacks it), QLabel::metaObject thunk, Server::tr,
+  Launcher::flashCurrentIcon (tree has the decl+stub comment — check
+  export), displayLogo (build-date banner "Jan 24 2009 22:39:18" + ANSI
+  red NOAH ASCII art, qDebug×3, called from main(31) BEFORE the signal
+  block), np1000_init_mount_usb_mmc (C), operator+/QDateTime-ctor
+  demangle artifacts, vtable for QImageConsumer.
