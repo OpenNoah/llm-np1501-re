@@ -6214,3 +6214,56 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   InputMethods removal (vendor FirstUse ctor/calcMaxWindowRect RE),
   (3) the ServerApplication/AppLauncher execute-variants front, (4) the
   widget classes (ChargeWidget/NMQUSBMsgBox/DirectMovie/SplashScreen).
+
+### 27z-add45b Launcher task dict = QDict<QString> — vendor-exact symbol set (opie-vendor 16d10d1f4)
+- **THE VENDOR LAUNCHER'S TASK DICT (@0xb4) IS A `QDict<QString>`** (Qt2
+  template, qdict.h — derived from QGDict), NOT a bare QGDict and NOT the
+  interim LauncherTaskDict subclass. PROOF CHAIN:
+    * the vendor Launcher ctor calls the QGDict **BASE ctor C2** with exactly
+      (17, StringKey=0, 1, 0) = `QDict(17)` -> `QGDict(17, StringKey,
+      caseSensitive=TRUE, copyKeys=FALSE)` (qdict.h's ctor defaults), then
+      stores the QDict<QString> VTABLE at 0xb4 (the GOT slot 0x4d283c ->
+      0x4cf7e0 = the **V "vtable for QDict<QString>"** weak symbol);
+    * the vendor binary carries the weak QDict<QString> inline family
+      (count/clear/~QDict x2/deleteItem) and **ONLY C2/D2** QGDict refs —
+      the direct-QGDict-member build emitted C1+D1 too (complete-object
+      ctor/dtor); the base-ctor path (C2) is the derived-class signature.
+    * the QGDictIterator x3 + look_string/remove_*/read/write U-syms are
+      shared with appicons/documentlist (QAsciiDict/QDict<void> users) —
+      present identically in both binaries.
+- **THE VENDOR VTABLE ORDER MYSTERY — SOLVED (QCollection!)**: the vendor
+  QDict<QString> vtable blob = [count, clear, D1, D0, 0, deleteItem] —
+  count/clear BEFORE the destructors because **QCollection (qcollection.h:
+  57-70) declares `virtual uint count() const = 0` + `virtual void clear() = 0`
+  BEFORE the virtual dtor** (+ newItem/deleteItem after). My binary's
+  QDict<QString> vtable (built from the SAME headers) is **entry-for-entry
+  identical**: [count, clear, ~QDict, ~QDict, 0, deleteItem]. Slot [4]=0 in
+  both = libqte's newItem (external — filled by the .data.rel.ro dynamic
+  relocs at load; that's also why the .got had no relocs but .data.rel.ro
+  does). The vendor Qt's qdict.h/qgdict.h ≈ the tree's qt-2.3.10 for the
+  vtable structure.
+- **look_string RE-FINE RESOLVED**: the vendor procTaskChanged tracking call
+  is `look_string(key, value, 2)` with **value = operator_new(4) + the
+  VIRTUAL AppLnk::exec() (vtable[2], hidden QString return) writing into
+  it** = `QDict<QString>::replace(app.exec(), new QString(app.exec()))`
+  (replace -> look_string(k,v,2); AppLnk::exec is `virtual QString exec()
+  const` — applnk.h:56). Untracking = `QDict::remove(k)` (=
+  QGDict::remove_string(k)). The dict value is a HEAP QString copy (ck=FALSE
+  -> del_item false -> never deleted: the vendor leaks it — reproduced).
+- **REFACTOR**: launcher.h member -> `QDict<QString> m_taskDict` (ctor init
+  `m_taskDict( 17 )`); LauncherTaskDict subclass REMOVED; the interim
+  qgdict.h vendor-patch **REVERTED** (Qt stays pristine — QDict's derived
+  context reaches QGDict's protected ctor/dtor/clear/remove_string legally;
+  the vendor's Qt needs no qgdict.h patch either).
+- **VERIFIED**: QGDict refs = C2+D2 ONLY (== vendor); W QDict<QString>
+  count/clear/~x2/deleteItem + V vtable == vendor's 6-symbol set; build
+  GREEN (bin/qpe 688576 B).
+- **STATUS**: the Launcher front is now symbol-set-exact against the vendor
+  (modulo codegen residuals). Remaining fronts: firstuse InputMethods
+  removal (vendor FirstUse ctor/calcMaxWindowRect RE), the ServerApplication
+  vendor-only methods (powerChange/usbChange/activate/backlight/home/launch/
+  power/symbol/capsLock+numLock/prepareForRestart/shutdown(Type) — gated on
+  ChargeWidget/NMQUSBMsgBox RE) + tree-only method removal (doRestart/
+  checkMemory/recoverMemory; the allowRestart/ms_is_starting STATICS stay —
+  vendor D @0x4d1f20/21), AppLauncher execute-variants, DirectMovie/
+  SplashScreen (vendor weak/header classes — not in the tree at all).
