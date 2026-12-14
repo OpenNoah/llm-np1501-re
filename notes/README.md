@@ -23,6 +23,30 @@ Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-r
 evidence chain + define list (authoritative for the qconfig reconstruction).
 
 ## Status (opie round 27z, 2026-12-14)
+- **CORRECTION (06 27z-add20) — the 5 np1000 ServerApplication methods are LARGE;
+  earlier "DECODED/RE COMPLETE" was first-pass only.** dynsym sizes: np1100_
+  Shutdown 252B (**FULLY DECODED**: `QCopEnvelope("QPE/System","NP1000_shutdown
+  (int)"); e<<1;` — a slot), apmTimeout 1512B, setListenModel(bool) 3196B,
+  reloadNp1000_light 2240B, powerChange(QString&) 4048B, usbChange(QString&)
+  5880B (~17KB). All 6 now mapped at string/skeleton level via new
+  **scripts/qpe-strings.py**: apmTimeout = battery state machine over 4 file-
+  scope .bss statics (@0x4d3940-0x4d394c: byte flag + 3 counters vs 13/11/13) +
+  thresholds this[144]/[148]; 3 NMMessageDialog::information(0,QString,3000,220,
+  124) w/ GBK texts "电池电量低,请及时充电!"/"充电完成!" + OpenLEDLight_One(-1);
+  auto-shutdown = puts(" shutdown ")→singleShot(3000,this,"np1100_Shutdown()")→
+  processPID("neplayer"). setListenModel = Config apm/Battery/AC + 8 writeEntry +
+  4 QCop (setBacklight/setScreenSaverInterval) + iTmpLightOff/iTmpDim/SaveBattery
+  Config printfs. reloadNp1000_light = Config Light/Brightness/Contrast →
+  GenuineIntel::setNp1000Brightness/Contrast. powerChange = poweroff/suspend/
+  resume → JZ4740 shell (noah_net_power_manager.sh, rmmod g_file_storage/jz4740_
+  udc, /proc/jz/rtc, /proc/jz/amp, /proc/sys/pm/suspend) + calls setListenModel.
+  usbChange = CABLE-ADD/POWER-ADD/POWER-REMOVE → np1000 **U盘模式** dialog "您想
+  进入U盘模式? 是/否" + killall emulators (nflash/sfcplayer/gbcplayer/nesplayer/
+  mame…) + umount + modprobe g_file_storage file=/dev/ssfdc1,/dev/mmcblk0 +
+  vfat cp936 mount. Full control-flow RE (≈15KB) = the big remaining front;
+  powerChange/usbChange depend on vendor classes (NMQUSBMsgBox not recon'd;
+  ChargeWidget multi-vptr blocked). NEXT: implement np1100_Shutdown (build-green),
+  then RE+impl apmTimeout, then the 4 large methods.
 - **Round 27z — bin/qpe BUILD GREEN again + NMQPowerOff done + layout
   mystery.** The nm* link (27y) had silently left bin/qpe **unlinkable** (the
   mkspec has NO --as-needed, so -lnm/-lnmturnon force-linked and libnmturnon's

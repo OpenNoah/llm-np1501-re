@@ -5137,3 +5137,104 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   work is implementation (ServerApplication np1000 + Launcher 52 methods +
   server.pro restructure) — a large phase, much of it full RE (Launcher) +
   tree-source adaptation (ServerApplication).
+
+### 27z-add20 CORRECTION + FULL DECODE: the 5 np1000 ServerApplication methods are LARGE (dynsym sizes) + string/skeleton decode
+- **CORRECTION to 27z-add18's "RE COMPLETE"**: the notes only had the FIRST-PASS
+  structure (string-build + QCop + Config). The dynsym sizes show these are
+  LARGE functions; the bulk (control flow, every config key, every compare
+  string) was undecoded. Authoritative sizes (readelf -sW on vendor qpe):
+    np1100_Shutdown()        0x46460c   252B   ✓ FULLY DECODED (below)
+    eventFilter(QObject*,QEvent*) 0x464708 504B  (vendor override; key-handling)
+    setListenModel(bool)     0x464ae4  3196B   skeleton+strings decoded
+    reloadNp1000_light()     0x467d20  2240B   skeleton+strings decoded
+    apmTimeout()             0x466690  1512B   structure+strings+statics decoded
+    powerChange(QString&)   0x469270  4048B   strings decoded
+    usbChange(QString&)     0x46a494  5880B   strings decoded
+  (~17KB dense np1000 code; full byte-exact RE = the big remaining front.)
+- **np1100_Shutdown() (252B) FULLY DECODED**:
+    QCopEnvelope e("QPE/System", "NP1000_shutdown(int)");  e << 1;  (int=const 1)
+  channel "QPE/System"@0x48987c, member "NP1000_shutdown(int)"@0x48c2f4. This is
+  the EXACT channel+member NMQShutDown::hide() emits (27y) → ONE shutdown system.
+  It is a SLOT (apmTimeout's singleShot(3000,this,"np1100_Shutdown()") fires it).
+- **apmTimeout (1512B) DECODED** (state machine; strings + statics + thresholds):
+  - Skeleton: *m_ps_last=*m_ps; *m_ps=readStatus(); if acStatus changed →
+    OpieScreenSaver::powerStatusChanged(*m_ps) [m_screensaver=this[124]].
+  - if acStatus==1 (Online): reset statics, return (tree parity).
+  - else (Offline) np1000 battery state machine over 4 file-scope STATICS +
+    2 thresholds this[144]/this[148] (m_powerVeryLow/m_powerCritical) +
+    bat=m_ps[12] (batteryPercentRemaining):
+      statics (unnamed .bss, base [0x4d1f4c]=0x4d0000; offsets):
+        F  = byte @0x4d3940 (g+14656)  — a "warned/active" flag
+        C0 = int  @0x4d3944 (g+14660)
+        C1 = int  @0x4d3948 (g+14664)  — counter vs 13 / 11
+        C2 = int  @0x4d394c (g+14668)  — counter vs 13
+    (these sit between DesktopPowerAlerter::metaObj@0x4d392c and
+     ChargeWidget::self@0x4d3950 → file-scope statics in vendor serverapp.cpp)
+  - 3 NMMessageDialog::information(QWidget*=0, QString, 3000, 220, 124) calls
+    (the 3 ints = 3000/220/124 literals) + Global::OpenLEDLight_One(-1) after
+    each. Texts (GBK):
+        #1 @0x48c404 "电池电量低,请及时充电!" (battery low, charge in time)
+        #2 @0x48c404 (same text, 2nd call site @0x4669b0)
+        #3 @0x48c460 "充电完成!" (charge complete)
+  - AUTO-SHUTDOWN (between #2 and #3, @0x466a54): puts(" =========== shutdown
+    ============ ")@0x48c41c → QTimer::singleShot(3000, this, "np1100_Shutdown()")
+    [slot str @0x48c440 "1np1100_Shutdown()"] → OProcess::processPID("neplayer")
+    @0x48c454 (kill the media process) → (then the charge-complete dialog #3).
+  - backup-battery branch (@0x466b54) checks a global object's field[56]&0x4
+    (GOT[0x4d269c], runtime-filled) ×2 (fields [104]/[100]) — RE-FINE (exact obj).
+- **setListenModel(bool) (3196B) skeleton+strings**: Config groups "apm"@0x48c030
+  /"Battery"@0x48c034/"AC"@0x48c048; 8× Config::writeEntry(QString,int),
+  4× Config::setGroup, 4× QCopEnvelope + QDataStream<<int, 2× Config::write,
+  2× readNumEntry. QCop members "setBacklight(int)"@0x48be58 +
+  "setScreenSaverInterval(int)"@0x48abd8. Debug printfs:
+  "-------iTmpLightOff=%d---------------\n", "-------iTmpDim=%d---\n",
+  "-------SaveBatteryConfig=%d-----%d-----------\n". → persists the battery/AC
+  power "listen model" (light-off timeout, dim, battery config) + broadcasts
+  backlight/screensaver. Uses the same statics ([0x4d1f4c]) ×6. RE-FINE: flow.
+- **reloadNp1000_light() (2240B) skeleton+strings**: Config group "Light"@0x48c648
+  keys "Brightness"@0x48c03c/"Contrast"@0x48c650 (+ "Battery"/"AC"); 6×
+  readNumEntry, 4× writeEntry, 3× setGroup. Applies to LCD HW:
+  GenuineIntel::setNp1000Brightness(int) + setNp1000Contrast(int) + ODevice::inst().
+  → reads np1000 LCD brightness/contrast from Config and writes the panel. RE-FINE: flow.
+- **powerChange(QString const&) (4048B) strings DECODED** (QPE power-event handler;
+  lowercases event, operator== ×3): compares "poweroff"@0x48c778 / "suspend"@0x48c284
+  / "resume"@0x48c964. Debug: "#####%s####%s#######\n" + func-name@0x48d150.
+  Drives JZ4740 HW via system()/shell scripts:
+    poweroff: "/sbin/noah_net_power_manager.sh stop_service "@0x48ac18, "np1kill ap"
+      @0x48c7a0, "rmmod g_file_storage;rmmod jz4740_udc"@0x48c7ac, "blackwidget"
+      @0x48c828, "echo  0 > /proc/jz/rtc "@0x48c8b4(ENABLE), "echo 0 > /proc/jz/amp".
+    suspend:  " echo 1 > /proc/sys/pm/suspend  "@0x48c844,
+      "/sbin/noah_net_power_manager.sh suspend"@0x48c264, "echo 0 > /proc/jz/amp".
+    resume:   "hotplug -> resume" dbg@0x48c96c, "qpf"@0x48c784,
+      "/sbin/noah_net_power_manager.sh resume "@0x48c8c8, "resetWifiStatus()"@0x48b34c,
+      "/sbin/noah_net_service_manager.sh  start_net_service telnetd"@0x48c8f0,
+      "resume end!!!"@0x48c930.
+  Also: ChargeWidget::instance ×4, NMTurnonDisplay::instance(bool) ×3 + exec,
+  NMQPowerOff ctor, showFullScreen ×2, OpieScreenSaver::setInterval ×2,
+  Global::OpenLEDLight_Cycle, QColor::setRgb, **calls setListenModel(bool) ×1**,
+  QApplication::processEvents. RE-FINE: exact flow/order.
+- **usbChange(QString const&) (5880B) strings DECODED** (QPE USB-event handler;
+  upper()/operator+ heavy): compares "CABLE-ADD"@0x48c9a8 / "POWER-ADD"@0x48cee8 /
+  "POWER-REMOVE"@0x48cef4 / "flash"@0x48c9b4; reads /proc/jz/mmc@0x48a9d0 +
+  /proc/jz/mmcwp@0x48bd8c ("INSERT"/"RW"/"RO"). The np1000 **U盘模式 (USB pen-drive
+  mode)** feature: NMMessageDialog "serverapp.cpp"@0x48ca8c + "您想进入U盘模式?"
+  (enter USB disk mode?)@0x48ca9c, buttons "是"@0x48cab0 / "否"@0x48cab4. On yes:
+  kills emulators (" killall -23/-25/-9 nflash flash dc dv sfcplayer gbcplayer
+  nesplayer driller bomberclone mame"), umount -f /mnt/UsrDisk + /mnt/mmc,
+  "rmmod g_file_storage; rmmod jz4740_udc", "modprobe jz4740_udc udc_debug=0;
+  modprobe g_file_storage file=/dev/ssfdc1,/dev/mmcblk0" (expose storage to a PC).
+  Mounts: " mount -t vfat -o codepage=936,iocharset=cp936 /dev/ssfdc1 /mnt/UsrDisk"
+  (GBK cp936), "mount -o remount /mnt/UsrDisk|/mnt/mmc", " ro=0,0 "/" ro=0,1 ".
+  Also: OpieScreenSaver::setIntervals ×5 + setBacklight, ChargeWidget::instance ×4,
+  NMQUSBMsgBox ctor (Opie::Ui), Global::Np1000_mmc_fat_check, AppLauncher::
+  isRunning + me, qt_check_pointer. RE-FINE: exact flow.
+- **NEW SCRIPT np1501/scripts/qpe-strings.py**: extracts every .rodata string a
+  vendor-qpe function references (tracks the string-base GOT slot [0x4d1f54]=
+  0x490000 + subsequent addiu REG,REG,-N; decodes GBK). Used for all of the above.
+- **STATUS**: all 6 vendor-only ServerApplication functions are now mapped at the
+  string/skeleton level. np1100_Shutdown is fully decodable+implementable. The
+  other 5 need full control-flow RE (≈15KB) for byte-exact impl. powerChange/
+  usbChange depend on vendor classes (NMQUSBMsgBox — not yet reconstructed;
+  ChargeWidget — multi-vptr blocked). Implementation = modify tree serverapp.{h,cpp}
+  (first tree-source mod; keep build green). NEXT: implement np1100_Shutdown, then
+  RE+impl apmTimeout, then the 4 large methods (decode flow), wiring as we go.
