@@ -6592,3 +6592,52 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   widget_state@0x38 bit-2 gate ties it to the power flow), (6)
   DesktopPowerAlerter slim (no alert/tr; ctor args need the vendor new-site
   RE). B_IS_SXC stopgap stays until powerChange lands (natural reference).
+
+### 27z-add50 ServerApplication LAYOUT RESOLVED + apmTimeout REWRITTEN (increment G, opie-vendor 80d8e0d34)
+- **THE +8 LAYOUT SHIFT — FULLY RESOLVED**: the vendor ServerApplication
+  members before kf are **TWO Opie::Ui::NMQUSBMsgBox* dialogs** (0x64
+  m_usbDlg1 / 0x68 m_usbMsgBox — usbChange creates/deletes BOTH:
+  operator_new(0xcc) + NMQUSBMsgBox(0, name, 1, 0x1003) + exec; the ctor
+  nulls both — raw-disasm `sw zero,100/104` verified, Ghidra had folded one
+  store) + a dead 4-byte slot (0x6c — no method touches it). The tree's `pa`
+  member is REMOVED (vendor has no pa between kf and m_ps; the alerter is
+  dead). Full vendor map: 0x64/0x68 NMQUSBMsgBox*, 0x6c dead, kf@0x70,
+  m_ps@0x74, m_ps_last@0x78, m_screensaver@0x7c, m_apm_timer@0x80,
+  m_suspendTime@0x84 (QDateTime = 12B: **QDate vptr+jd** + QTime),
+  m_powerVeryLow@0x90, m_powerCritical@0x94, m_currentPowerLevel@0x98,
+  bitfield int@0x9c (bits 0-2 sound flags + **vendor bit 3** — the ctor does
+  `0x9c |= 8` and powerChange execs NMTurnonDisplay::instance(FALSE) while
+  it is set).
+- **THE powerChange/apmTimeout GATE — SOLVED**: `qApp->0x64/0x68` (this IS
+  qApp — ServerApplication is the app) = the two NMQUSBMsgBox dialogs; the
+  gate = `widget_state@0x38 & 4` = **testWState(4)** on either dialog -> skip
+  the power flow (the old "blocked on runtime RE" gate was a MEMBER-ACCESS
+  misread, not a runtime mystery).
+- **apmTimeout REWRITTEN to the vendor's state machine** (decomp @ 0x466690,
+  add49 data): Online resets the two low-battery counters (no return —
+  falls through to bat==100); bat <= m_powerVeryLow: rate-limited GBK
+  NMMessageDialog::information(0, 电池电量低请及时充电 (exact vendor bytes
+  \xb5\xe7\xb3\xd8...\x21), 3000, 0xdc, 0x7c) + OpenLEDLight_One(-1); nested
+  bat <= m_powerCritical: + puts(" =========== shutdown ============ ") +
+  **singleShot(3000, this, SLOT(np1100_Shutdown()))**; normal range resets
+  all 4 counters; bat==100: charged-tick, 2nd+ tick -> processPID
+  ("neplayer") < 1 + the NMQUSBMsgBox testWState(4) gate -> GBK 充电完成!
+  dialog; else resets. 4 new file-scope statics (vendor g+0x3940/0x3944/
+  0x3948/0x394c) + gbkMessage helper (QTextCodec GBK->toUnicode).
+- **DesktopPowerAlerter DEAD**: alert() removed (decl + def); the class is
+  never instantiated (ctor nulls the dialog members instead) -> the inline
+  ctor's tr() calls drop out of the dynsym -> **DesktopPowerAlerter dynsym ==
+  vendor 10/10 EXACTLY**.
+- **VERIFIED**: apmTimeout reads 0x74/0x78/0x7c/0x90/0x94 == vendor offsets;
+  qwsEventFilter reads kf@0x70 == vendor; NEEDED still vendor-exact; build
+  GREEN (bin/qpe 678106 B). NMQUSBMsgBox forward-declared only (the
+  usbChange front reconstructs it: 0xcc=204B, ctor(QWidget*, const char*,
+  bool, uint), hide/show/eventFilter — the apmTimeout gate uses
+  void*-casts until then).
+- **REMAINING FRONTS**: (1) **powerChange** (fully decoded in add49 —
+  suspend/resume/charge orchestrator; the B_IS_SXC stopgap retires when it
+  lands — natural reference), (2) **usbChange + NMQUSBMsgBox** (the two
+  dialog members + gates now in place — usbChange @ 0x?? 509-line decomp in
+  /tmp/opencode/usb.txt: creates both dialogs, setIcon, exec, delete),
+  (3) AppLauncher execute-variants + me() (g+0x38b0 singleton), (4)
+  FirstUse internals (deferred — add47 data), (5) DirectMovie/SplashScreen.
