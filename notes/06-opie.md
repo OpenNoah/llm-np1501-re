@@ -7635,3 +7635,69 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   identical; tree-only UNDEFINED 0; tree-only DEFINED 47 (unchanged);
   **vendor-only 9 → 8** (exappExecute, xxExecute, DiffAppLnks,
   LayoutManager×2, execAutoStart key, flashCurrentIcon, operator+).
+
+### 27z-add63 AppLauncher::xxExecute + exappExecute — the GBK exec variants (increment T, opie-vendor c02ddce7c)
+- **The full flow decoded**: Launcher::systemMessage "nmExecuteAppByFileName"
+  (tree launcher.cpp:715, earlier round) builds `tr("%1######%2").arg(val).arg(app)`,
+  GBK-roundtrips it (`codecForName("gbk")->toUnicode(m.local8Bit())` — the
+  local8Bit→toUnicode chain explains the vendor codegen) and fires
+  **Global::xxExecute(ub, null)** (libqpe 2-arg QCop sender — already
+  reconstructed; the "xxEexecute" typo lives in the TWO-ARG message only,
+  the one-arg "xxExecute(QString)" is clean ✓ consistent with the
+  receiver). Global::xxExecute QCops "QPE/System"/"xxExecute(QString)" →
+  **AppLauncher::received** case → **AppLauncher::xxExecute** member.
+  [The vendor's systemMessage call site: codecForName('gbk') → local8Bit
+  → toUnicode → Global::xxExecute(y, QString::null) — the 2-arg GLOBAL
+  static, NOT the AppLauncher member: slot [0x4d37f0] = 0x4873c0 = stub →
+  import. My initial read (a1 = &NMQPowerOff::metaObj) was bad hex
+  arithmetic: -31580 = -0x7B5C → slot 0x4d23d4 = PTR_null ✓.]
+- **xxExecute** (vendor @0x43a9dc, 7360B; tree 7256B) = byte-copy of
+  execute() with THREE deltas (call/string set-diffs): (1) entry marker
+  `printf("xxExecute: ##%s#\n", codecForName("gbk")->fromUnicode(c).data())`
+  (.rodata @0x8a89f; replaces the owarn line that compiles to nothing —
+  debug off, so its presence in the vendor source is undeterminable; NO
+  null check on the codec — quirk); (2) `QStringList::split(QRegExp("######"), c)`
+  — the command splits on '######' not "  *" (docParam split unchanged);
+  (3) argv conversion `slist.append(codecForName("gbk")->fromUnicode(list[j]))`
+  INSTEAD OF `list[j].utf8()` — args reach execv as **GBK bytes, not
+  UTF-8** (codecForName re-runs per iteration in the vendor loop).
+  QStrList = QList<char> (qstrlist.h:53 typedef) → append(const char*)
+  with QCString's `operator const char*()` (qcstring.h:250) — that's the
+  `*(temp+4)` data-load shape in both execute and xxExecute.
+- **exappExecute** (vendor @0x436ef0, 7592B; tree 7448B) = execute() with
+  TWO deltas: (1) the same marker printf ("exappExecute: ##%s#\n" @0x8a7fa);
+  (2) the child execv path uses **"extendapps/program/bin/" INSTEAD OF
+  "bin/"** (exapp = extended-apps folder — the vendor's Chinese-market
+  app dir). Everything else identical (utf8() argv kept, quicklaunch,
+  vfork child).
+- **received()**: the two cases sit immediately after "execute(QString)"
+  (vendor strcmp chain: execute(QString) → xxExecute(QString) →
+  exappExecute(QString) → execute(QString,QString) → processQCop(QString)
+  → raise(QString)); each = executeBuiltin(t,null) || variant(t,null).
+  The vendor TAIL-MERGED the three execute-family call sites into one
+  (pcVar23 function-pointer tail @LAB_0043c9a0) — source = three separate
+  calls.
+- **BONUS: _ZplRK7QStringPKc CLOSED** — the vendor's W operator+ @0x43fad0
+  exists because vendor gcc did NOT inline operator+(const QString&,
+  const char*) on the huge functions' child execv paths (inline budget
+  exhausted); the tree gcc shows the IDENTICAL behavior on the new
+  call sites → W @0x4407c0. (Contrast: splash/initApplication's small
+  functions inline it — the inlined copy-ctor+fromLatin1+operator+= body.)
+- **tree-only +1**: QValueListPrivate<QString>::derefAndDelete W @0x44088c
+  — fresh weak instantiation triggered by the new functions (absent from
+  the pre-T applauncher.o — verified by recompiling HEAD's version); the
+  vendor build never exported it. Codegen artifact, documented.
+- **VERIFIED**: build GREEN (bin/qpe 771655 B); strings 'exappExecute:
+  ##%s#', 'xxExecute: ##%s#', 'extendapps/program/bin/', '######' (count
+  2 = vendor), case messages, 'gbk' all present; NEEDED identical;
+  tree-only UNDEFINED 0; **vendor-only 8 → 5**; tree-only DEFINED 48.
+- **REMAINING 5 = ALL DOCUMENTED ARTIFACTS** (no real functions left):
+  DiffAppLnks (dead-garbage reference @0x42b2c0 — add62), LayoutManager
+  ctor + addDocked, flashCurrentIcon, execAutoStart _GLOBAL__N key
+  (NMQPowerOff vs QCopKeyRegister guard naming — the tree's mirror-image
+  _GLOBAL__N__ZN15QCopKeyRegisterC2Ev variant is tree-only).
+- **NEXT CANDIDATES (body-level, symbols already matched)**: the deferred
+  sigStopped body deltas (vendor's exitStatus==255 branch sends
+  "QPE/System"/"notApp(QString)" + app->exec() vs the tree's QMessageBox
+  "Application not found"; the vendor's 16-way crash switch region) — see
+  add62. Also candidate: any remaining deferred bodies from earlier rounds.
