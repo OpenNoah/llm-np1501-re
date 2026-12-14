@@ -9249,3 +9249,55 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   subtle delta) — OPEN.
 - **VERIFIED**: build GREEN; executeBuiltin 0x644 (-4); counts UNCHANGED
   (4/41/69/10); NEEDED identical.
+
+### 27z-add93 the last vendor-fatter survey (save/powerChange/Calibrate-ctor/initEnvironment) + session checkpoint
+- **OpieScreenSaver::save -3016 CHARACTERIZED (codegen wall, not a gap):**
+  the vendor save @0x470410 (0x42e0) vs the tree @0x4783f4 (0x3718) —
+  the add58 "two ~50-deep isRunning chains are the bulk" were re-counted
+  IN THE DISASM: the vendor's save has EXACTLY 100 AppLauncher::isRunning
+  GOT calls (slot -28468(gp)) and the tree's save has EXACTLY 100
+  (slot -28228(gp)). The chains are the SAME LENGTH — the -3016 is NOT
+  missing app names; it is codegen/structure distribution inside the
+  17KB add58-reworked function (accepted wall).
+- **ServerApplication::powerChange -68 INVESTIGATED (no clean lever):**
+  the call-sequence diff is a DISTRIBUTED reordering (the vendor's
+  QString::lower+operator== comparison block, a puts, the
+  OpenLEDLight_Cycle/exec pair at swapped positions, DestroyPlayWAVfast/
+  fclose ordering) — 133-vs-131-ish calls, no single missing call. The
+  tree source is already addXX-thoroughly-reworked (printf gate,
+  m_np1000Flag3, poweroff/suspend paths, ChargeWidget/NMTurnonDisplay,
+  sysScript). Accepted wall.
+- **Calibrate::Calibrate ctor -48**: add72-thoroughly-reworked (the
+  np1000 PNG loads + FP scaling block + np1000cd init are all in the
+  tree source with detailed comments); the -48 residual is codegen —
+  not re-chased.
+- **initEnvironment -264 INVESTIGATED (complex distributed):** vendor
+  0x454484 (0x17c8) vs tree 0x4600d8 (0x16c0), 133 vs 131 calls — the
+  diff is reordering + a vendor `QString::ascii()+system` region where
+  the tree has the ODevice::inst/setenv sequence; the function is
+  already heavily built out (5824B vs the "2484B upstream body" the
+  stale line-136 comment refers to). No clean single delta. Accepted
+  wall. (The line-136 comment's "tree's 2484B" is STALE — the tree body
+  is now 5824B.)
+- **SESSION CHECKPOINT (after ZZ/add92) — the remaining-delta taxonomy
+  is now COMPLETE:**
+  - CODEGEN WALLS (identical-or-equivalent call sequences, no source
+    lever): execute +1028 residual, received -608, pidForName -452,
+    nextFile +280, xxExecute -296, exappExecute -232, timerEvent +412
+    (TU cascade; the QMessageBox direct-kill finding stays OPEN),
+    cardMessage +112, np1000_init_mount_usb_mmc +100,
+    resetWifiStatus +80, initStatusIcon +52, setBacklight +40,
+    qcopReceive -72, powerChange -68, Calibrate ctor -48, save -3016,
+    initEnvironment -264, main/clockMessage/executeBuiltin residuals
+    (-4/-8/-4... all register-alloc).
+  - DEFERRED CLUSTER: FirstUse ctor -4292 (0x1f24 vs 0xe60), reloadLang-
+    uages +236, FirstUse dtors +48x2, the 37 tree-only InputMethods
+    DEFINED symbols — all one unit (the vendor's FirstUse = InputMethods
+    REMOVED + date/time/bluestorm ADDED; add86/add88).
+  - DOCUMENTED ARTIFACT: usbChange +3812 (inlining artifact).
+  - OPEN BEHAVIORAL: timerEvent's QMessageBox (vendor kills directly;
+    removal cascades +660 pre-UU/VV — revisit only when the whole
+    applauncher.cpp TU converges).
+- **VERIFIED final state**: build GREEN (bin/qpe 782454 B); counts
+  4/41/69/10; NEEDED identical; opie-vendor detached HEAD @ ZZ
+  (772ee8f85), np1501 main @ add92 (a6b7cc8); nothing pushed.
