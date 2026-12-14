@@ -6267,3 +6267,76 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   checkMemory/recoverMemory; the allowRestart/ms_is_starting STATICS stay —
   vendor D @0x4d1f20/21), AppLauncher execute-variants, DirectMovie/
   SplashScreen (vendor weak/header classes — not in the tree at all).
+
+### 27z-add45c ServerApplication/ServerInterface/DocumentList cleanup + the FULL remaining-delta map (opie-vendor f0cad1b10 + ebd1309d5)
+- **Increment E (f0cad1b10)**: checkMemory/recoverMemory/isStarting REMOVED
+  (no vendor symbols; checkMemory's body was all #if QPE_HAVE_MEMALERTER —
+  never compiled — + the MemState enum/memstate file-static died with it).
+  Call sites patched: apmTimeout's `serverApp->checkMemory()` +
+  qwsEventFilter's `checkMemory()`. **VERIFIED: the vendor qwsEventFilter
+  == the tree's minus that line** (decomp @ 0x4644ec: Mouse -> screenClick
+  with the static up flag @g+0x1f2c, Key -> kf->checkButtonAction(false,
+  keycode, is_press, is_auto_repeat), tail-call base). The doRestart (BSS)
+  / allowRestart (D=1) / ms_is_starting (D=1) statics all match the vendor
+  unchanged. The moc-generated signal bodies (power/home/backlight/symbol/
+  launch/capsLock/numLock/activate/prepareForRestart) were a FALSE ALARM —
+  they're signals in serverapp.h's signals: section and my binary HAS them
+  (the earlier "vendor-only methods" diff missed moc_serverapp.o).
+- **Increment F (ebd1309d5)**: Server::storageChanged = JUST the
+  serverGui->storageChanged(storage->fileSystems()) vcall (ServerInterface
+  vtable[18]=0x48; decomp @ 0x41a008 — no system("opie-update-symlinks"),
+  no docList->storageChanged()). DocumentList::storageChanged() + start()
+  REMOVED (dead; no vendor symbols). ServerInterface::dockWidget() REMOVED
+  (vendor keeps DockArea + LayoutManager::addDocked — verified in dynsym —
+  only the static wrapper is gone). createIMEGUI/destroyIMEGUI made PURE
+  (= 0; the vendor emits no weak default bodies; Launcher overrides both —
+  vtable 110/111 unchanged).
+- **THE VENDOR'S apmTimeout IS A REWRITE** (decomp @ 0x466690): a
+  battery-warning state machine — `*m_ps_last = *m_ps` (6-word PowerStatus
+  copy) -> `*m_ps = PowerStatusManager::readStatus()` -> if the first word
+  changed emit powerStatusChanged(this->0x7c, w0..w5) -> if state==1 reset
+  g+0x394c/0x3948 -> low-charge counter (m_ps->w3 <= member0x90 threshold;
+  g+0x3944/0x3948/0x394c counters) -> NMMessageDialog::information(0,
+  GBK-str@0x48C404, 3000, 0xdc, 0x7c) warning when over-threshold.
+  Deferred to the ServerApplication front with powerChange/usbChange (the
+  ONLY remaining ServerApplication method deltas, full symbol diff).
+- **THE FULL REMAINING-DELTA MAP** (T/W/V symbol diff, mine vs vendor —
+  713 vs 656 defined syms):
+    MINE-only: InputMethods::32 + InputMethod::3 (the firstuse rewrite
+      front); **RunningAppBar::7 — THE BIG ONE (below)**; DocumentList
+      tr/start/storageChanged (start/storageChanged FIXED in F; tr()s are
+      usage artifacts); ServerInterface createIMEGUI/destroyIMEGUI/dockWidget
+      (FIXED in F); QueuedRequestRunner::desktopMessage + ctor(QFile*,
+      QWidget*); KeyFilter::unregisterKey; DesktopPowerAlerter::alert
+      (QString,int); BatteryStatus ctor(PowerStatus const*,QWidget*,uint) +
+      updatePercent(int); AppIcons ctor(QWidget*); QCopKeyRegister
+      channel()/message(); NMQShutDown/others tr()x2 (artifacts).
+    VENDOR-only: ChargeWidget::12 + Opie::Ui::NMQUSBMsgBox::9 (widget
+      front); **DirectMovie::9 + SplashScreen::4 — vendor weak/header
+      classes NOT IN THE TREE AT ALL** (vtables @0x4cfa48/0x4cf838 — the
+      vendor's TUs instantiate them; headers missing -> RE-from-binary or
+      skip); **AppLauncher::3 = exappExecute(QString,QString,bool) +
+      xxExecute(QString,QString,bool) + me()**; ServerApplication::2 =
+      powerChange/usbChange; RunningAppBar ctor(QObject*); QLabel::metaObject
+      weak thunk; Calibrate::1.
+- **RUNNINGBARBAR IS QObject-BASED IN THE VENDOR** — the tree's QFrame
+  visual bar is a fundamentally different class. Vendor RunningAppBar (16
+  syms): ctor(**QObject***), received(QCString,QByteArray) [QCop channel
+  handler], applicationLaunched(**QString const&**) /
+  applicationTerminated(**QString const&**) [QString args — NOT the tree's
+  (int,QString)?], addTask(AppLnk const&), removeTask(AppLnk const&),
+  taskChanged(AppLnk const&,int) [signal — increment B ✓], moc boilerplate.
+  **NO paintEvent/mousePressEvent/mouseReleaseEvent/sizeHint/tr** — a pure
+  task-TRACKER object (QCop-driven), not a visual bar. The vendor np1000 UI
+  has no running-app bar widget (the desktop plugin renders everything).
+  RE-FRONT: runningappbar.h/cpp rewrite (: QObject) + launcher.cpp createGUI
+  rewiring + the applicationLaunched/Terminated signature check.
+- **STATUS**: bin/qpe 687648 B, build GREEN, DT_NEEDED vendor-exact, the
+  Server/ServerInterface/DocumentList/ServerApplication(q)-front symbol sets
+  converging. Next fronts (tractability order): RunningAppBar QObject
+  rewrite (well-scoped, vendor symbols known), FirstUse rewrite (vendor
+  ctor/dtor/calcMaxWindowRect decompiled — full-screen, no button bar,
+  global settings array @g+0x3900, members QPixmap@0xa8/0xb8, docList@0xe8,
+  appLauncher@0xec, int@0xd4, QFont@0x100), AppLauncher execute-variants
+  (+me(), runningApplications drop), ServerApplication powerChange/usbChange
+  + apmTimeout rewrite (widget-gated), DirectMovie/SplashScreen.
