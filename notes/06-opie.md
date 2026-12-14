@@ -8319,3 +8319,73 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   (Y: alert/setText) → 11 (Z: strcpy) → 10 (EE: QPixmap::load). The
   remaining 10 all live in FirstUse ctor @0x45dbc0 + the firstuse.cpp
   statics @0x458f1c-0x45ae40.
+
+### 27z-add73 LayoutManager docking removal + the .got PREFILL discovery (increment FF, opie-vendor 3c3e1fdaa)
+- **Method**: decompiled LayoutManager::layout (@0x424908) + swept the
+  whole class's symbol sizes; the two deltas (layout 692/172, addDocked
+  160/28) both resolved to ONE vendor patch: **docking removed**. The
+  class is now **19/19 symbols EXACT vendor size**.
+- **layout()**: the docked-item loop is GONE from source — only the
+  desktop-rect copy + mapToDevice + setMaxWindowRect tail (the tree's
+  existing QT_VERSION<0x030000 branch) remains. After the removal the
+  codegen is **instruction-identical** to the vendor modulo per-function
+  gp constants + .got slot offsets. Key inline facts: `qApp->desktop()`
+  is **STATIC** (qapplication.h:122 — no a0 load, explains the bare
+  `jalr t9`), `QWidget::geometry()` is **INLINE** (qwidget.h:676,
+  `const QRect&`) returning the **cached QRect member @QWidget+0x4C** —
+  hence the four raw field reads (+0x4C/+0x50/+0x54/+0x58) with NO
+  vtable call. `qt_screen->width()/height()` = inline **w@0x41C/
+  h@0x424** members (QScreen layout: screenclut[256]@4..0x404,
+  screencols@0x404, initted@0x408, data@0x40c, entries@0x410, entryp@
+  0x414, lowest@0x418, w@0x41c, lstep@0x420, h@0x424 — matches
+  piVar2[0x107]/[0x109]). mapToDevice = **QScreen vtable slot 27**
+  (0x6c/4 vptr-relative = the `QRect(const QRect&, const QSize&)`
+  overload per qgfx_qws.h; slot math per add71: D1=slot0, user virtuals
+  from slot2 — pixmapDepth=20, cache=21, uncache=22, the 8
+  mapTo/FromDevice overloads = 23-30). QRect = plain 16B struct
+  {x1,y1,x2,y2} (qrect.h:53) → returned via sret, passed straight to
+  QWSServer::setMaxWindowRect (buffer reuse).
+- **addDocked()**: 28B = gp setup + `[lw t9,[0x4d3700]; nop; jr t9;
+  nop]` — a pure **tail call with (this, w, placement) unchanged** →
+  source = `{ layout(); }`. The Item alloc + installEventFilter +
+  docked.append are gone. Tree-verified: the tree's addDocked ALREADY
+  ended in the same tail (the source's final `layout();`) — same
+  mechanism, now the only statement.
+- **THE .got PREFILL DISCOVERY** (resolves the "how do GOT slots fill"
+  question for good): the vendor `.got` is **PROGBITS, prefilled at
+  link time** — external-function slots hold **.MIPS.stubs addresses**
+  (desktop slot @0x4d24c8 → 0x488e30 stub; setMaxWindowRect @0x4d3198
+  → 0x487c00 stub), internal-function slots hold **direct addresses**
+  (0x4d3700 → 0x424908 = layout itself). **No JUMP_SLOT relocations
+  exist at all**; all 2106 R_MIPS_REL32 are in .data.rel.ro (vtable/
+  typeinfo fills); **zero relocations in the .got range** (0x4d2000-
+  0x4d4000). The stubs themselves resolve externals at load time (the
+  li t8,N dynsym-index scheme, add66). gp is **uniform per binary**
+  (vendor 0x4D9F30, tree 0x4E27E0): every prologue computes
+  gp = C_func + own-address (C_func chosen by the linker so the sum is
+  the constant _gp) — so ALL gp-relative slots in the binary share one
+  base, and a slot's gp-offset is a stable fingerprint (e.g. vendor
+  layout-slot = -26672, tree = -26276).
+- **Same-TU calls go through .got too**: the tree's eventFilter/addDocked
+  call layout() (same TU!) via `lw t9,[slot]; jalr/jr t9` with the slot
+  prefilled with layout's DIRECT address (tree slot 0x4dc13c =
+  0x425638 ✓) — the toolchain routes calls to globally-visible
+  functions through .got regardless of TU. Verified against the vendor:
+  eventFilter's two layout() call sites (0x424b0c/0x424b5c) + the tree's
+  two (-29628 slot = findWidget @2 sites, matching source's Destroy +
+  Hide/Show paths) — structurally identical, 0x134 = 0x134.
+- **Behavioral consequence** (reproduced, RE-commented): docked stays
+  empty forever → findWidget → 0 → eventFilter's Destroy/Hide/Show
+  paths inert; layout() no longer arranges docked panels (none exist on
+  np1000). The `Item` struct + `docked` member + removeRef path all
+  remain in codegen (sizes match).
+- **VERIFIED**: build GREEN (bin/qpe 780575 B); ALL 19
+  LayoutManager/QList<LayoutManager::Item>/vtable symbols EXACT vendor
+  size (layout 0xac, addDocked 0x1c new; eventFilter 0x134, findWidget
+  0xec, initMetaObject/staticMetaObject 0xb0, ctor 0x8c, dtors
+  0x84/0x9c, metaObject/className 0x1c/0x18, metaObj 4, QList methods,
+  both vtables 0x44/0x2c); counts UNCHANGED (vendor-only DEFINED 5 /
+  tree-only 46 / tree-only UNDEF 70 / vendor-only UNDEF 10 —
+  installEventFilter still imported by other callers, so no UNDEF
+  delta); NEEDED identical. Warnings: unused parameters w/placement in
+  addDocked (expected — vendor source shape).
