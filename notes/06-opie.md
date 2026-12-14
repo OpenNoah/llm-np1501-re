@@ -6073,3 +6073,44 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   vendor-only), the widget classes' extra secondaries (ChargeWidget @172+), and
   the runtime-RE-blocked pieces (apmTimeout qApp gate, widget layouts). The
   Launcher front — the biggest remaining piece — is DONE (structurally verified).
+
+### 27z-add44 desktop plugin CONFIRMED in rootfs (runtime path resolved) + server.pro restructure survey
+- **The dlopen'd desktop plugin EXISTS in the rootfs** at exactly the path
+  desktopLibFile() computes: `QtPalmtop/plugins/nmdesktop/libnmdesktop.so`
+  (+ .so.1/.so.1.0/.so.1.0.0; 229427 B). It EXPORTS `createNMDesktop` (T
+  @0x224e4 — newDesktop's dlsym target) and IMPORTS the NMDesktopBase ctor/
+  dtor/setAllTask/staticMetaObject/className from `libnmdesktopbase.so.1`
+  (NEEDED) + `librecorder.so.1`. So the two-layer structure is:
+    libnmdesktop.so (plugin, 229KB, exports createNMDesktop, builds NMDesktopBase)
+      -> NEEDED libnmdesktopbase.so.1 (17KB, the NMDesktopBase class) + librecorder.
+  qpe dlopens libnmdesktop.so → createNMDesktop → returns the NMDesktopBase*.
+  **The reconstructed Launcher's runtime desktop path is therefore VALID** (the
+  add43 RE-FINE on the plugin location is RESOLVED).
+- **vendor qpe NEEDEDs libnmdesktopbase + librecorder directly** (add33) even
+  though it reaches NMDesktopBase only via the dlopen'd plugin + vtable calls —
+  the vendor server.pro links them anyway. My reconstructed qpe does NOT link
+  them (pure dlopen + virtual calls) — functionally equivalent (NMDesktopBase
+  loads via the plugin's NEEDED); the direct NEEDED entries are a server.pro-
+  restructure byte-exact detail.
+- **server.pro restructure survey (next front)**: the tab-UI TUs are now DEAD
+  code (the tab-less Launcher no longer references LauncherView/LauncherTab/
+  LauncherTabWidget — the only launcher.cpp/h mentions are comments). BUT:
+    * TaskBar is still referenced by server.cpp / serverapp.h / server.h (NOT
+      just the dead launcher) — taskbar.cpp can't be blindly dropped; the
+      vendor's TaskBar is vestigial (1 symbol), so the vendor Server/
+      ServerApplication dropped most TaskBar usage. Needs a server.cpp/
+      serverapp.cpp pass before excluding taskbar.cpp.
+    * startmenu.cpp references LauncherTab (verify code vs comment).
+    * Excluding launcherview.cpp/launchertab.cpp drops the libopieui2 dep (they
+      pull opieui2); transferserver.cpp (FTP) + qrsync + inputmethods.cpp +
+      qprocess*.cpp + packageslave.cpp are the other vendor-excluded TUs.
+  The restructure is REAL but needs a careful server.cpp/serverapp.cpp TaskBar
+  pass + a safe Makefile regen (the pre-generated Makefile; system qmake
+  corrupts it). DEFERRED to a focused increment.
+- **STATUS**: the Launcher front (the biggest remaining piece) is COMPLETE +
+  build-green + vtable-vendor-exact + runtime-plugin-path-confirmed. Next fronts
+  (each substantial): server.pro restructure (exclude dead TUs, fix NEEDED —
+  gated on a TaskBar usage pass), AppLauncher execute-variants (~15KB vendor-
+  only exappExecute/xxExecute; AppLauncher is QObject-based, independent of the
+  Launcher), the widget classes' extra secondaries (ChargeWidget @172+), and the
+  runtime-RE-blocked pieces (apmTimeout qApp gate).
