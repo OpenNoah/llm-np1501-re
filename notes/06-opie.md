@@ -5550,3 +5550,40 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   decoded. NEXT (sustained): identify the status-icon object class (initStatusIcon
   ctor → vtable[0x198] owner), then RE initStatusIcon/procTaskChanged/newDesktop,
   then the ~19 np1000 methods, then decide integration (rewrite launcher.cpp).
+
+### 27z-add29 Launcher RE cont. — newDesktop = dlopen plugin loader; STRATEGIC picture
+- **Launcher::newDesktop(QWidget*) (0x447eec, 396B) DECODED**: a DESKTOP PLUGIN
+  LOADER. Caches a dlopen handle in the global g+0x38d8 (0x4d38d8); if null →
+  desktopLibFile(this)→QString→QString::local8Bit→**dlopen(path, RTLD_LAZY=1)**→
+  cache handle; **dlsym(handle, sym@0x48b0a4)**→entry fn; on failure fprintf
+  (stderr, dlerror). Then calls `entryFn(QWidget*)`. So the vendor Launcher
+  loads its desktop via a plugin .so (ties to the vendor NEEDED **libnmdesktopbase
+  .so.1**) — the desktop UI is a dynamically-loaded np1000 plugin, not in-tree.
+- **initStatusIcon (0x445f34) DECODED**: reads Config(apm-ish@0x48be70, User)
+  group@0x48ae50; for each (typeKey def 0, valKey def 1) readNumEntry pair with
+  both != -1 → status-icon **update(type, value)** via this[0xa4]->vtable[0x198].
+  Does NOT create the object (this[0xa4] set by createGUI). So initStatusIcon =
+  load initial status-icon states from Config.
+- **Launcher dependencies (all vendor-internal / not in-tree)**: (1) the status-icon
+  object class (this[0xa4], virtual update(type,value)@vtable[0x198] — a LARGE class,
+  102 vtable entries deep; type 6=wifi,7=battery; created by createGUI); (2) the
+  desktop plugin .so (newDesktop dlopen → libnmdesktopbase); (3) complex/vendor-
+  internal MI layout (vptrs @0/0x24/0xa0); (4) RunningAppBar + BatteryMeter
+  (reconstructed, in build). createGUI (decoded 27y) wires these + QCop channels.
+- **STRATEGIC PICTURE (bin/qpe byte-exact)**: the tractable high-value fronts are
+  DONE — libqpe converged; bin/qpe builds green; np1000 ServerApplication 3/6
+  methods + wiring (rest blocked: widget multi-vptr wall + apmTimeout qApp gate).
+  The REMAINING bin/qpe = the vendor Launcher core, which is a DIFFERENT codebase
+  (54 methods, full RE from stripped binary) depending on MULTIPLE vendor-internal
+  pieces (status-icon class, desktop plugin lib, non-standard MI layout) — a
+  MAJOR multi-week/multi-session front, byte-exact payoff uncertain (codegen
+  residual + nameless internal calls + the vendor-layout walls that already block
+  the widgets). The ~360 "shared" symbols (Server/AppLauncher/FirstUse/
+  DocumentList/Calibrate/QCopBridge) are presumably in-tree (verify) — the more
+  tractable sub-front IF the Launcher proves infeasible.
+- **FOUNDATION LAID for the Launcher front**: catalog, qpe-resolve.py + qpe-strings
+  .py + Ghidra decomp workflow, 7 Launcher methods decompiled (re/qpe-launcher-
+  decomp.txt), ctor + status-icon mechanism + newDesktop plugin-loader decoded.
+  NEXT (sustained, if pursued): identify the status-icon class (createGUI's
+  `this[0xa4] = new <Class>` → vtable[0x198] owner) + whether libnmdesktopbase /
+  the status-icon widget are reconstructable or hit the vendor-layout wall.
