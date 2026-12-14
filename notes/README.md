@@ -86,7 +86,13 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   apmTimeout 0x466690 is 1512B ≫ the tree's ~40 lines → extra np1000 power
   logic, RE the body before adapting) + 5 vendor-only methods
   (np1100_Shutdown/powerChange/reloadNp1000_light/setListenModel/usbChange).
-  NMMessageDialog surface matches recon nm/nmmessagedialog.h. The **Launcher
+  **apmTimeout np1000 additions DECODED** (06 27z-add15): the 3 battery
+  warnings use **Chinese i18n texts** (np1000 = Chinese-market device; tree's
+  English tr() texts NOT reusable) each followed by **Global::OpenLEDLight_
+  One**; critical-battery → **OProcess::processPID("neplayer")** (kill the
+  media player) + **QTimer::singleShot(3000, np1100_Shutdown())** = graceful
+  auto-shutdown (np1100_Shutdown is one of the 5 methods — apmTimeout calls
+  it). NMMessageDialog surface matches recon nm/nmmessagedialog.h. The **Launcher
   core** (52 methods; createGUI/makeVisible/systemMessage/newDesktop/
   initStatusIcon structurally decoded) remains FULL RE (genuinely different
   codebase). server.pro restructure follows (needs the tab UI excluded first).
