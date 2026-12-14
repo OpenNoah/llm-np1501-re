@@ -5587,3 +5587,31 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   NEXT (sustained, if pursued): identify the status-icon class (createGUI's
   `this[0xa4] = new <Class>` → vtable[0x198] owner) + whether libnmdesktopbase /
   the status-icon widget are reconstructable or hit the vendor-layout wall.
+
+### 27z-add30 shared-class verification (AppLauncher) — the Launcher CLASS is the lone full-RE front
+- **AppLauncher vendor vs tree (clean demangled compare)**: vendor 26 methods,
+  tree 18 decls (+moc ≈ 26). **17 method NAMES shared** (connected,
+  createQuickLauncher, event, execute, executeBuiltin, isRunning, kill, launched,
+  newQcopChannel, pidForName, processExited, received, removedQcopChannel,
+  signalHandler, sigStopped, terminated, timerEvent). Vendor-only = moc boilerplate
+  (initMetaObject/metaObj/staticMetaObject/tr/me/C1/D0/D1) + **exappExecute,
+  xxExecute** (2 real adds). Tree-only = **runningApplications** (vendor dropped).
+  ⇒ AppLauncher is LARGELY IN-TREE with a SMALL vendor delta (add exappExecute/
+  xxExecute, drop runningApplications). (CAVEAT: names match; bodies unverified —
+  the Launcher CLASS taught that same-name methods can have different bodies, so
+  verify bodies when touching these.)
+- **STRATEGIC CONCLUSION**: the remaining bin/qpe work concentrates on the
+  **Launcher CLASS** (the one genuinely-different codebase — 54 methods, full RE
+  from stripped binary, vendor-internal MI layout @0/0x24/0xa0, status-icon class
+  + desktop-plugin (libnmdesktopbase) deps — MAJOR multi-week front, uncertain
+  byte-exact payoff). The OTHER shared classes (AppLauncher/FirstUse/DocumentList/
+  Server/Calibrate/QCopBridge/PackageSlave/...) are largely in-tree with small
+  vendor deltas (the more tractable sub-front). np1000 ServerApplication 3/6 done
+  (rest blocked: widget wall + qApp gate). Widgets blocked (multi-vptr wall).
+- **PATH FORWARD (options)**: (a) the Launcher-class full RE (multi-week, the big
+  payoff); (b) the small shared-class deltas (exappExecute/xxExecute etc. — verify
+  bodies, tractable); (c) server.pro restructure (align NEEDED: drop
+  opieui2/opiesecurity2/qrsync, add nmdesktopbase/recorder/dl — needs the tab UI
+  excluded + widgets done); (d) runtime RE (qemu VM) for the blocked apmTimeout
+  qApp gate / widget layouts. The tractable high-value static work (libqpe, np1000
+  ServerApplication) is COMPLETE.
