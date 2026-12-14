@@ -5060,3 +5060,26 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   handler). Full RE (exact QCop channels/members, compared strings, branch
   actions) + the apmTimeout adaptation + implementation remain — the big
   qpe-side np1000 integration front.
+
+### 27z-add17 np1000 power-event method strings DECODED (+ NP1000_shutdown tie-in)
+- np1100_Shutdown (0x46460c): QCopEnvelope(**"QPE/System"**, **"NP1000_shutdown
+  (int)"**) << int + ~QCopEnvelope. **KEY TIE-IN**: "NP1000_shutdown(int)" is
+  the EXACT QCop channel+member that NMQShutDown::hide() emits (27y recon:
+  NMQShutDown::hide sends QCopEnvelope("QPE/System","NP1000_shutdown(int)") +
+  stops its timer). So the np1000 shutdown flow is: np1100_Shutdown (or
+  apmTimeout's singleShot→np1100_Shutdown) broadcasts NP1000_shutdown(int) →
+  NMQShutDown (the auto-shutdown dialog) receives it → shows the countdown →
+  its hide() re-broadcasts NP1000_shutdown(int) + stops. The two reconstructed
+  classes (NMQShutDown) + the np1100_Shutdown method are ONE shutdown system.
+- powerChange(QString const&) (0x469270): QPE power-event handler — compares
+  the lowercased event string against **"poweroff"** (operator== ×2; the ' '
+  + printf are debug). Handles a QPE/System power-change event == "poweroff".
+- usbChange(QString const&) (0x46a494): QPE USB-event handler — compares
+  against **"CABLE-ADD"** (USB cable insertion event).
+- So the np1000 ServerApplication power-event methods are QPE/QCop event
+  handlers: np1100_Shutdown broadcasts NP1000_shutdown(int); powerChange/
+  usbChange react to QPE power/USB events ("poweroff"/"CABLE-ADD"). These
+  connect to the QPE event flow (systemMessage handles QCop QPE/System).
+- RE-FINE: the int arg np1100_Shutdown broadcasts, powerChange/usbChange's
+  full branch actions (what they call on match), setListenModel/reloadNp1000_
+  light bodies. But the core strings + the NP1000_shutdown tie-in are decoded.
