@@ -6641,3 +6641,49 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   /tmp/opencode/usb.txt: creates both dialogs, setIcon, exec, delete),
   (3) AppLauncher execute-variants + me() (g+0x38b0 singleton), (4)
   FirstUse internals (deferred — add47 data), (5) DirectMovie/SplashScreen.
+
+### 27z-add51 NMQUSBMsgBox class reconstructed + the 0x68 member correction (increment H, opie-vendor d37ca7420)
+- **Opie::Ui::NMQUSBMsgBox RECONSTRUCTED** (nmqusbmsgbox.h/.cpp — the
+  usbChange dialog #1, ServerApplication member @0x64): a full-screen
+  QDialog with the np1000 USB background image (**qpeDir() +
+  "pics/np1000/systemsettings/usb.png"** — exact string, setBackgroundPixmap),
+  StrongFocus (setFocusPolicy(3)), setFocus, showFullScreen, and a SELF
+  event filter that **CONSUMES ESC** (Qt::Key_Escape = 0x1000 — QKeyEvent's
+  ushort k field; the vendor compares *(short*)(e+0x10) == 0x1000 on
+  KeyPress(6)/KeyRelease(7)). show() = center-on-desktop (the vendor reads
+  the raw crect fields — (desk.w-desk.x+1)/2 - (this.w-this.x+1)/2 per axis;
+  move() IS virtual (qwidget.h:350) == the vendor's vtable[47] call) +
+  QWidget::show(). hide() = pure QWidget::hide(). Size 0xcc = 204:
+  QDialog(168) + **QPixmap@0xa8** (ctor disasm verified: addiu a0,s3,168) +
+  **20 dead bytes (0xb8-0xcb — never touched by ANY method; padded to match
+  the vendor's operator_new(0xcc))**.
+- **VERIFIED**: NMQUSBMsgBox dynsym == **vendor 13/13** (metaObj/className/
+  eventFilter/hide/initMetaObject/~x2/show/staticMetaObject/vtable/thunks x2/
+  metaObject) — the only delta is the CTOR's dynsym entry, which appears when
+  usbChange references it (unused until then — the same export rule as
+  B_IS_SXC). RE-FINE: the .rodata strings adjacent to the vendor's className
+  carry 'hide()' + 'eventFilter(...)' — possibly slot metadata; the tree's
+  NMQShutDown family pattern (hide() non-slot, eventFilter virtual) followed.
+- **THE 0x68 MEMBER CORRECTION (increment G fix)**: 0x68 is a libnm
+  **NMMessageDialog***, NOT NMQUSBMsgBox — usbChange creates it
+  NMMessageDialog(activeWindow, 1, "", 0x1003) + **setIcon(1)** + exec
+  (operator_new(**0xb8**) = 184). serverapp.h: m_usbMsgBox = NMMessageDialog*
+  (forward-declared; full decl in nm/nmmessagedialog.h — which already has
+  the matching ctor (parent, modal, name, ...) + setIcon/setButton/
+  information surface); m_usbDlg1 = Opie::Ui::NMQUSBMsgBox*. The apmTimeout
+  gate casts are now clean static_cast<QWidget*>.
+- **usbChange RECON STILL AHEAD** (509-line decomp, /tmp/opencode/usb.txt):
+  the np1000 USB-notification handler — printf banner, param_1.upper()
+  compared against strings (-0x3658/-0x325c), ChargeWidget::instance()->
+  vtable[0x198] call, fopen/fscanf file reads (-0x5630, -0x4274 paths +
+  strstr checks -0x4264/-0x4260), **Np1000_mmc_fat_check** helper, more
+  system() calls (-0x3148/-0x31b8/-0x316c/-0x3244...), the 0x64
+  NMQUSBMsgBox create+exec+delete and 0x68 NMMessageDialog create+setIcon+
+  exec+delete paths. ~15 strings still to decode — the next increment.
+- **powerChange STILL AHEAD** (add49 data complete; needs ChargeWidget —
+  the unresolved-multi-secondary widget class — or a forward-declared
+  instance() call).
+- **STATUS**: bin/qpe 685067 B, build GREEN, NEEDED vendor-exact, repos
+  clean after commit. Fronts: usbChange (~15 strings + transcription),
+  powerChange (needs ChargeWidget), AppLauncher execute-variants + me(),
+  FirstUse internals (deferred), DirectMovie/SplashScreen.
