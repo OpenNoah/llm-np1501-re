@@ -5371,3 +5371,50 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   that one edge gate is RE-FINE. setListenModel/powerChange/usbChange remain
   (decomps in re/qpe-np1000-decomp.txt); powerChange/usbChange need vendor classes
   (NMQUSBMsgBox NOT reconstructed; ChargeWidget multi-vptr blocked).
+
+### 27z-add24 setListenModel(bool) IMPLEMENTED (3rd tree mod; build GREEN)
+- **setListenModel(bool)** (slot, vendor @0x464ae4, 3196B; opie-vendor 0e820f593).
+  Faithful from the Ghidra decomp. Manages the np1000 "listen model" (battery
+  power-save) via TWO file-scope statics (vendor .data @0x4d1f24/0x4d1f28, init -1):
+    iTmpDim (g+0x1f24), iTmpLightOff (g+0x1f28).
+  ON (param_1 true):
+    QCopEnvelope("QPE/System","setBacklight(int)") << 0;   // backlight off
+    Config cfg("apm", User); cfg.setGroup("Battery");
+    iTmpLightOff = cfg.readNumEntry("LightOff",150);  iTmpDim = cfg.readNumEntry("Dim",600);
+    printf("-------iTmpLightOff=%d---------------\n",iTmpLightOff);
+    printf("-------iTmpDim=%d---------------\n",iTmpDim);
+    if (iTmpLightOff>=1 || iTmpDim>=1) {   // (vendor: skip when both <1)
+        cfg.writeEntry("LightOff",0); cfg.writeEntry("Dim",0);
+        cfg.setGroup("AC"); cfg.writeEntry("LightOff",0); cfg.writeEntry("Dim",0);
+        cfg.write();
+        QCopEnvelope("QPE/System","setScreenSaverInterval(int)") << -1;
+    }
+  OFF (else):
+    QCopEnvelope("QPE/System","setBacklight(int)") << -3;
+    Config cfg("apm", User); cfg.setGroup("Battery");
+    if (iTmpLightOff>0 || iTmpDim>0) {
+        cfg.writeEntry("LightOff",iTmpLightOff); cfg.writeEntry("Dim",iTmpDim);
+        cfg.setGroup("AC"); cfg.writeEntry("LightOff",iTmpLightOff); cfg.writeEntry("Dim",iTmpDim);
+        cfg.write();
+        printf("-------SaveBatteryConfig=%d-----%d-----------\n",iTmpLightOff,iTmpDim);
+        QCopEnvelope("QPE/System","setScreenSaverInterval(int)") << -1;
+    }
+    iTmpDim=-1; iTmpLightOff=-1;
+  Config keys/defaults: "apm"@0x48c030, "Battery"@0x48c034, "AC"@0x48c048,
+  "LightOff"@0x48c30c (def 150), "Dim"@0x48c318 (def 600). QCop members
+  "setBacklight(int)"@0x48be58, "setScreenSaverInterval(int)"@0x48abd8. Backlight
+  values: ON→0, OFF→-3; setScreenSaverInterval→-1 (both inner branches).
+- Build GREEN: #include <stdio.h> added; MOC slot_tbl[7]="setListenModel(bool)";
+  statics iTmpDim/iTmpLightOff ('d' .data, init -1); bin/qpe 1162728→1166449 B.
+- **RE-FINE (byte-exact)**: (1) my statics landed at 0x524eb4/0x524eb8 (linker
+  placement; order SWAPPED vs vendor iTmpDim@0x4d1f24 < iTmpLightOff@0x4d1f28, and
+  not adjacent to ServerApplication::allowRestart@0x4d1f20/ms_is_starting@0x4d1f21).
+  (2) a **"setListenModel(int)"** string ALSO exists in the vendor meta-object
+  (alongside setListenModel(bool)) — likely a signal or a QCop member emitted
+  elsewhere; unresolved (the decoded METHOD is setListenModel(bool)).
+- **3 of 6 np1000 methods now implemented** (np1100_Shutdown, reloadNp1000_light,
+  setListenModel). Remaining: apmTimeout (needs the charge-complete qApp+0x64/0x68
+  [0x38]&4 gate — QApplication non-static members are only app_argv/translators/
+  session_manager; the widget cache is STATIC → gate identity unresolved), powerChange
+  (calls setListenModel ✓ now; needs ChargeWidget/NMTurnonDisplay/NMQPowerOff),
+  usbChange (needs Opie::Ui::NMQUSBMsgBox — NOT reconstructed).
