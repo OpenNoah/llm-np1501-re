@@ -5456,3 +5456,21 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - **systemMessage RECONSTRUCTION** (add the np1000 cases to the tree systemMessage)
   is a substantial next step; the powerChange/usbChange cases are BLOCKED (deps).
   reloadNp1000_light + setListenModel cases ARE addable now.
+
+### 27z-add26 systemMessage np1000 cases WIRED (reloadNp1000_light + setListenModel)
+- Added the two ADDABLE np1000 QCop cases to the tree ServerApplication::
+  systemMessage (opie-vendor 35c0bb33b): "reloadNp1000_light()"→reloadNp1000_light()
+  (placed right after reloadPowerWarnSettings(), matching the vendor case order) +
+  "setListenModel(int)"→`stream>>m; setListenModel(m==1)` (vendor decomp @0x46bb8c
+  rel-823: `if(m==1)setListenModel(1)else setListenModel(0)`). Build GREEN
+  (bin/qpe 1166497→1166657 B).
+- The vendor's OTHER np1000 systemMessage cases stay BLOCKED (methods not impl):
+  "NP1000_shutdown(int)"→puts("**********************  suspend !!!!! ")+
+  powerChange("suspend"); "net(QString,QString)"→powerChange(QString);
+  "setKeyboardMount(QString)"/"usb(QString)"→usbChange(QString). (powerChange/
+  usbChange need ChargeWidget/NMTurnonDisplay/NMQUSBMsgBox — not in the build.)
+- STATE: 3/6 np1000 methods implemented (np1100_Shutdown, reloadNp1000_light,
+  setListenModel) + reloadNp1000_light ctor-wired + 2/6 systemMessage cases wired.
+  apmTimeout = faithful main logic, RE-FINE the charge-complete qApp gate. The
+  shutdown CHAIN (np1100_Shutdown→NP1000_shutdown(int)→systemMessage→powerChange
+  ("suspend")) is incomplete until powerChange lands (blocked).
