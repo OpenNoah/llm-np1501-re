@@ -8824,3 +8824,47 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   identical. Remaining Launcher-class delta: cardMessage +112 (body,
   pre-existing). AppLauncher cluster (execute +1232, sigStopped +632,
   received -612, pidForName -452, ...) untouched — separate class.
+
+### 27z-add82 ServerApplication slot reorder + BatteryMeter protected slot — the staticMetaObject sweep CLOSED (increment OO, opie-vendor e1a8cadb6)
+- **ServerApplication::staticMetaObject 0x78c -> 0x73c EXACT +
+  instruction-identical.** The vendor's meta-object: THIRTEEN slots
+  (new_metadata(13)/new_metaaccess(13), access **2,2,2,1×10**):
+  systemMessage/launcherMessage/rereadVolumes (PUBLIC) + TEN protected
+  in THIS order (moc = declaration order): setListenModel,
+  shutdown(ShutdownImpl::Type), apmTimeout, showSafeMode, clearSafeMode,
+  togglePower, toggleLight, usbChange, powerChange, np1100_Shutdown.
+  Class "ServerApplication" (0x48E24C), super "Opie::Core::OApplication"
+  (0x48E3D8); 10 signals (menu/home/launch/power/backlight/symbol/
+  numLock/capsLock/prepareForRestart/activate — the tree's order
+  already matched; vendor signal_tbl[0] = "menu()" @0x48E2D8 ✓).
+  TWO tree fixes: (1) **reloadNp1000_light() was a SLOT — the vendor's
+  is a plain METHOD** (demoted to private; the method exists in both,
+  0x8c0 EXACT — vendor 0x467d20 / tree 0x46f750; NO SLOT() connections
+  reference it — the systemMessage "reloadNp1000_light()" dispatch
+  (serverapp.cpp:1244) is a direct string call, not moc); (2) the
+  protected order differed (tree: shutdown first, np1100_Shutdown 3rd,
+  reloadNp1000_light 4th) — reordered to the vendor's.
+- **BatteryMeter::staticMetaObject 0x18c -> 0x190 EXACT +
+  instruction-identical** — onlineTimeout's slot access = **1 =
+  PROTECTED** in the vendor (new_metaaccess(1) writes 1) — the tree had
+  it under public slots (access 2). Moved to protected slots; the
+  string-based connect (SLOT(onlineTimeout())) routes through the moc
+  metacall regardless. The slot name "onlineTimeout()" @0x48E4C4 +
+  signal "setBatteryIcon(int)" @0x48E4B0 unchanged.
+- **THE staticMetaObject SWEEP IS NOW CLOSED** — every moc meta-object
+  in qpe is EXACT + instruction-identical: NMQUSBMsgBox 0x184 (add79),
+  ChargeWidget 0x17c (add80), RunningAppBar 0x21c + Launcher 0x608
+  (add81), ServerApplication 0x73c + BatteryMeter 0x190 (add82),
+  AppLauncher 0x380 (already matched). The channel recipe: decode the
+  vendor's lazy-init (new_metadata(n)/new_metaaccess(n) counts, access
+  values, name strings via 0x490000-off, class/super), map to
+  signals/slots declarations + ORDER, remember moc normalizes argument
+  spaces ("taskChanged(const AppLnk&,int)").
+- **ARITHMETIC/EXTRACTION NOTES**: the decompiler's variable reuse
+  (puVar8 = base re-assigned per entry) obscures the name writes —
+  extract from the RAW disasm (all `addiu r,r,-off` -> 0x490000-off ->
+  .rodata string) instead; the slot_tbl entry stride is 12 (name@0,
+  func@4, adj@8); access[] is a separate int array (set_slot_access).
+- **VERIFIED**: build GREEN (bin/qpe 783182 B); both staticMetaObjects
+  EXACT + instruction-identical; counts UNCHANGED (4/43/69/10); NEEDED
+  identical.
