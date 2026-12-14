@@ -8946,3 +8946,23 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   +280/initialize +168, initEnvironment -264 (V-era), reloadLanguages
   +236, calcMaxWindowRect +128, NMQPowerOff ctor -116, cardMessage
   +112, np1000_init_mount_usb_mmc +100.
+
+### 27z-add85 NMQPowerOff ctor operator+ form (increment RR, opie-vendor 6f909aff5)
+- **NMQPowerOff::NMQPowerOff @0x466c78: 0x23c -> 0x2b8 (vendor 0x2b0,
+  +8 residual ACCEPTED).** The vendor builds the path with the
+  SINGLE-EXPRESSION `qpeDir() + fromLatin1(literal, -1)` — operator+'s
+  copy++= pattern (copy ctor local_28 = local_2c, then operator+=) —
+  the tree's two-statement `path = qpeDir(); path += "literal";` bound
+  operator+=(const QString&) directly (-116B). QString has NO
+  operator+=(const char*) (qstring.h:481-483) — the explicit
+  fromLatin1(..., -1) is forced anyway (vendor calls the fromLatin1
+  slot @0x4d2e18 with -1 directly).
+- **The +8 is robust**: implicit-literal form and inlining the temp
+  into QPixmap(...) BOTH = 0x2b8 — the residual (sw s3 spill + sp -88
+  vs -80; the tree keeps the path address in s3 across calls) is a gcc
+  allocation heuristic (same category as NMQUSBMsgBox ctor -8B, LL).
+- The setBackgroundPixmap RE-FINE is RESOLVED: GOT 0x4d36b4 = the SAME
+  slot NMQUSBMsgBox's ctor uses → QWidget::setBackgroundPixmap(const
+  QPixmap&) ✓ (qwidget.h:229).
+- **VERIFIED**: build GREEN; counts UNCHANGED (4/43/69/10); NEEDED
+  identical.
