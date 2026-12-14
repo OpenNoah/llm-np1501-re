@@ -5238,3 +5238,25 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   ChargeWidget — multi-vptr blocked). Implementation = modify tree serverapp.{h,cpp}
   (first tree-source mod; keep build green). NEXT: implement np1100_Shutdown, then
   RE+impl apmTimeout, then the 4 large methods (decode flow), wiring as we go.
+
+### 27z-add21 np1100_Shutdown IMPLEMENTED (first tree-source modification; build GREEN)
+- Added to opie-vendor core/launcher (the FIRST modification of tree source in
+  the reconstruction): serverapp.h `protected slots: void np1100_Shutdown();`
+  (after apmTimeout) + serverapp.cpp impl:
+      void ServerApplication::np1100_Shutdown() {
+          QCopEnvelope e( "QPE/System", "NP1000_shutdown(int)" );
+          e << 1;
+      }
+  QCopEnvelope already included (<qtopia/qcopenvelope_qws.h>, used throughout).
+- Build GREEN: MOC regenerated (moc_serverapp.cpp: slot_tbl[5].name =
+  "np1100_Shutdown()", m1_t5 = &ServerApplication::np1100_Shutdown → the
+  singleShot(3000,this,"np1100_Shutdown()") call resolves). bin/qpe relinks
+  1161093→1161274 B (+181 B: method + meta slot). nm -C confirms
+  `T ServerApplication::np1100_Shutdown()`; string "NP1000_shutdown(int)" present.
+- NOTE: slot landed at slot_tbl[5] (my placement); the vendor's exact slot ORDER
+  in staticMetaObject is a byte-exactness RE-FINE (decode vendor meta-object),
+  but functionally correct now.
+- NEXT: RE the full apmTimeout control flow (the battery state machine: the 4
+  statics F/C0/C1/C2 + thresholds this[144]/this[148] + the exact branch order
+  + the backup-battery global check) → rewrite tree apmTimeout (QMessageBox→
+  NMMessageDialog + the np1000 auto-shutdown) → then the 4 large methods.
