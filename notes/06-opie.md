@@ -8389,3 +8389,73 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   installEventFilter still imported by other callers, so no UNDEF
   delta); NEEDED identical. Warnings: unused parameters w/placement in
   addDocked (expected — vendor source shape).
+
+### 27z-add74 ServerApplication::eventFilter — F-key deviceButton broadcast (increment GG, opie-vendor 4d53210df)
+- **Method**: size-sweep delta (tree 216B vs vendor 504B) → decompile
+  @0x464708 + raw disasm + GOT-slot identity resolution via the
+  add73 prefill map. Result: **504B EXACT, instruction-multiset
+  identical** (only block order/polarity + link constants differ).
+- **THE VENDOR FEATURE**: the upstream `kf->checkButtonAction()` direct
+  call is REPLACED by function-key routing through the deviceButton
+  QCop pipeline. Logic: KeyPress/KeyRelease only (else
+  QPEApplication::eventFilter — slot 0x4d270c); keys **Key_F1..Key_F20
+  (0x1030-0x1043) + Key_F32 (0x104f)** are SWALLOWED (return true for
+  BOTH press and release — **no release broadcast**; the (1, 0) =
+  is_press/is_auto_repeat pair is hardcoded for presses); on KeyPress
+  the vendor re-broadcasts `QCopEnvelope("QPE/Desktop",
+  "deviceButton(int,int,int)") << ke->key() << 1 << 0` — the same
+  message the libqpe QWS key path sends (qpeapplication.cpp:1187/1219,
+  the increment-X RE comments already identified the sender + the
+  launcherMessage receiver that feeds checkButtonAction via the QCop
+  loopback). So the button-action machinery still sees F-keys — just
+  round-tripped through QCop (and other QPE/Desktop watchers see them
+  too).
+- **Qt::Key SPACE decoded**: Qt 2.3 keys start at **0x1000**
+  (qnamespace.h:242 — Key_Escape=0x1000, NOT 0x01000000 as in Qt4/5!):
+  F1=0x1030 … F20=0x1043, F21=0x1044, F32=0x104f. Cross-confirmed:
+  the deviceButton handler's own Key_F21 check (li v0,4164
+  @0x41b5a8 — inside the 0x41b2f4 handler, increment X's 1820B
+  function). The branch structure (beq 0x104f → slti 0x1030 → slti
+  0x1044) reads as `k != F32 && (k < F1 || k > F20)` → base.
+- **CODEGEN FINDING 1 — the << argument reload**: the vendor RE-READS
+  [e+0x10] (`lhu a1,16(s4)`) right before the first operator<< — the
+  source re-evaluates **ke->key() at the call** (the upstream
+  `QKeyEvent *ke` line kept), NOT a local int k. First attempt with
+  `int k = ke->key()` gave **496B (-8B)**: gcc 4.1.2 (a) kept k live in
+  s4 across the QCString/QCopEnvelope ctor calls (no reload) and
+  (b) **folded `k<F1 || k>F20` into the sub+sliu range-test idiom**
+  (`addiu v0,s4,-4144; sltiu v0,v0,20` — the unsigned-subtraction
+  range trick). The repeated ke->key() calls defeat BOTH optimizations:
+  two separate slti comparisons (the vendor's idiom) + the argument
+  reload → 504B EXACT. LESSON: repeated inline-accessor calls in the
+  source are load-bearing for codegen when the vendor's gcc didn't CSE
+  them into a range pattern.
+- **CODEGEN FINDING 2 — slot identities** (add73 prefill map):
+  0x4d270c=QPEApplication::eventFilter, 0x4d24e8=QCString(char
+  const*), 0x4d2cac=QCopEnvelope(QCString const&,QCString const&),
+  0x4d2c30=**QDataStream::operator<<(int)** (the int overload — matches
+  the receiver's `stream >> int` triples; a ushort write would desync
+  the stream), 0x4d2090=~QCopEnvelope (the SENDING dtor),
+  0x4d24a0=~QGArray (QCString temporary cleanup — the
+  `local[0]=vtable+8; call ~QGArray` pattern = inline dtor prologue).
+  Strings: "QPE/Desktop"@0x489814, "deviceButton(int,int,int)"@0x4898B0
+  (the va=0x490000-off scheme; tree refs use +offset — link-level, not
+  source).
+- **QEvent/QKeyEvent layout re-confirmed**: QEvent type @+4 (something
+  @+0 — QEvent : public Qt); QKeyEvent{txt@+0xC, **k@+0x10 (ushort)**,
+  s@+0x12}; key() inline `return k` → lhu @+0x10 ✓.
+- **VERIFIED**: build GREEN (bin/qpe 780831 B); eventFilter 0x1f8
+  EXACT; counts UNCHANGED (5/46/70/10 — checkButtonAction still
+  imported via launcherMessage:1380; QCopEnvelope/operator<<
+  /~QGArray already used at serverapp.cpp:124/307/576/1079); NEEDED
+  identical.
+- **SIBLING SWEEP (45 ServerApplication text symbols)**: 39 EXACT;
+  6 pre-existing deltas triaged — apmTimeout 0x5e8/0x5cc (add10:
+  "vendor much larger than the tree's ~40-line" — known gap), usbChange
+  0x16f8/0x25dc (documented inlining artifact), systemMessage
+  0x1760/0x173c (ServerApplication-scoped — DISTINCT from the
+  26w-converged QPEApplication::systemMessage @0x142c), powerChange
+  0xfd0/0xf8c, staticMetaObject 0x73c/0x78c (+80B tree-fatter,
+  moc-generated), C1 0x518/0x514 (-4B). None caused by this edit
+  (single-function source change; sibling sizes don't shift from
+  neighbors' codegen). Triage pending for the next round.
