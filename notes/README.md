@@ -77,13 +77,19 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   reconstruction is BLOCKED on the multi-vptr layout (member layout unknown)
   — same wall as NMQ*. **STRATEGIC PIVOT**: the widget front has hit the
   vendor-layout wall; the high-value remaining work is the classes that
-  DON'T depend on those layouts — **ServerApplication +5 np1000** (apmTimeout
-  NMMessageDialog::information×3 = the key nm* power-warning integration;
-  np1100_Shutdown/powerChange/reloadNp1000_light/setListenModel/usbChange)
-  and the **Launcher core** (52 methods; createGUI/makeVisible/systemMessage/
-  newDesktop/initStatusIcon already structurally decoded) — both full RE
-  (the vendor's are a different codebase from the tree's, no source).
-  server.pro restructure follows (needs the tab UI excluded first).
+  DON'T depend on those layouts. **ServerApplication is TREE-BASED /
+  ADAPTABLE** (NOT full RE — corrected): the in-tree serverapp.{h,cpp}
+  already has apmTimeout/shutdown/shutdown(Type)/systemMessage (systemMessage
+  already handles the QCop setScreenSaverInterval ChargeWidget broadcasts);
+  the vendor's = tree's + np1000 deltas — apmTimeout swaps QMessageBox→
+  **NMMessageDialog::information(QWidget*,QString,int,int,int)×3** (vendor
+  apmTimeout 0x466690 is 1512B ≫ the tree's ~40 lines → extra np1000 power
+  logic, RE the body before adapting) + 5 vendor-only methods
+  (np1100_Shutdown/powerChange/reloadNp1000_light/setListenModel/usbChange).
+  NMMessageDialog surface matches recon nm/nmmessagedialog.h. The **Launcher
+  core** (52 methods; createGUI/makeVisible/systemMessage/newDesktop/
+  initStatusIcon structurally decoded) remains FULL RE (genuinely different
+  codebase). server.pro restructure follows (needs the tab UI excluded first).
   (06 round 27z.)
 - **Round 27y — bin/qpe RECONSTRUCTION underway** (build+compare loop
   proven). **NMQShutDown** (1st vendor class) reconstructed + wired into the
