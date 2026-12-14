@@ -5474,3 +5474,38 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   apmTimeout = faithful main logic, RE-FINE the charge-complete qApp gate. The
   shutdown CHAIN (np1100_Shutdown→NP1000_shutdown(int)→systemMessage→powerChange
   ("suspend")) is incomplete until powerChange lands (blocked).
+
+### 27z-add27 np1000 ServerApplication STATIC CEILING — apmTimeout/powerChange/usbChange blocked
+- **apmTimeout qApp gate UNRESOLVABLE statically** (charge-complete bat==100 edge
+  case): the gate reads A=*(qApp+0x68), B=*(qApp+0x64), tests A[0x38]&4 / B[0x38]&4.
+  QApplication (Qt2, : QObject — NO QCoreApplication) non-static members are only
+  app_argc/app_argv/quit_now/quit_code/translators(QList<QTranslator>*)/
+  session_manager(QSessionManager*)/session_id(QString)/is_session_restored; the
+  widget cache (main_widget/focus_widget/active_window/popupWidgets) is STATIC.
+  No QObject-base size makes qApp[0x64]/[0x68] two pointers whose [0x38] is a
+  meaningful flag (translators is a ~12B QList → [0x38] OOB; session_manager/
+  app_argv don't fit). _WS_QWS_ adds only METHODS (no member widgets). The vendor
+  libqte (fullrootfs .../qt-2.3.10/lib/libqte.so.2.3.10) is the SAME SIZE as the
+  tree's (md5 differs only by build artifacts) → QApplication NOT structurally
+  patched. ⇒ the gate needs RUNTIME analysis (or vendor source); DEFER apmTimeout
+  (its MAIN logic — battery state machine + WARNING1/2 + auto-shutdown via
+  np1100_Shutdown — is fully reconstructed in add22; only this rare gate blocks).
+- **powerChange/usbChange BLOCKED (widget wall + size + not byte-exact)**: they
+  need ChargeWidget / NMTurnonDisplay / Opie::Ui::NMQUSBMsgBox. NONE are in the
+  build (0 syms). ChargeWidget + NMQUSBMsgBox have NO tree headers (only comment
+  mentions in nmqpoweroff.h/batterystatus.h); NMTurnonDisplay has nm/nmturnondisplay.h.
+  These np1000 widgets carry the vendor non-standard multi-vptr layouts (the
+  documented byte-exactness wall — NMQShutDown was reconstructed FUNCTIONAL
+  single-inheritance, layout RE-FINE). powerChange 4048B / usbChange 5880B. Even a
+  functional reconstruction is large + NOT byte-exact → DEFER.
+- **np1000 ServerApplication = 3/6 methods implemented + wired** (np1100_Shutdown,
+  reloadNp1000_light [+ctor], setListenModel [+systemMessage]) — the cleanly
+  implementable set is DONE. apmTimeout/powerChange/usbChange are blocked (gate /
+  widget wall). This front is at its STATIC CEILING; further progress needs runtime
+  RE (qemu VM — "not ours, left alone") or accepting functional (non-byte-exact)
+  widget reconstruction.
+- **systemMessage np1000 cases** (add25): reloadNp1000_light + setListenModel WIRED;
+  NP1000_shutdown(int)/net/setKeyboardMount/usb cases BLOCKED (powerChange/usbChange).
+- NEXT FRONT (pick): (a) Launcher core (52 methods, full RE — the big untouched
+  qpe front); (b) server.pro restructure; (c) functional widget reconstruction
+  (ChargeWidget/NMTurnonDisplay/NMQUSBMsgBox → powerChange/usbChange, non-byte-exact).
