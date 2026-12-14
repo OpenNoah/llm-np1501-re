@@ -6114,3 +6114,103 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   only exappExecute/xxExecute; AppLauncher is QObject-based, independent of the
   Launcher), the widget classes' extra secondaries (ChargeWidget @172+), and the
   runtime-RE-blocked pieces (apmTimeout qApp gate).
+
+### 27z-add45 server.pro RESTRUCTURE DONE — DT_NEEDED vendor-exact 15/15 (increment D, opie-vendor 5029a7c03)
+- **THE TU-SET + NEEDED RESTRUCTURE IS DONE** (build GREEN, bin/qpe 1156100 ->
+  **688406 B**; vendor 640532). The vendor qpe's dynsym class inventory proved
+  which TUs it compiled (NO TaskBar/TransferServer/SyncAuthentication/
+  LauncherView/Tab/SysTray/StartMenu/PackageHandler/QProcess/Wait/OWait
+  symbols) -> server.pro drops launchertab/taskbar/systray/launcherview/
+  startmenu/transferserver/packageslave/qprocess(+unix)/wait. LIBS reordered
+  to the vendor DT_NEEDED order EXACTLY (-lqpe -lopiecore2 -lnmturnon
+  -lpthread -lnmdesktopbase -lnm -lrecorder -lfreetype -lmadplayer; the
+  nmdesktopbase/recorder .so's copied rootfs->lib/ like the other vendor
+  link libs — the vendor links them with ZERO symbol references: old-ld puts
+  every -l shared lib on the line in DT_NEEDED). **DT_NEEDED now matches the
+  vendor 15/15 entries IN ORDER** (verified); excluded-class symbols = 0.
+- **MECHANISM — where libdl/libcrypt come from**: libqpe.so.1.5.0 itself has
+  DT_NEEDED libdl+libcrypt. ld resolves dlopen (my launcher) from libdl VIA
+  libqpe's DT_NEEDED chain and RECORDS the resolving library in the output's
+  DT_NEEDED (that's my libdl — the vendor's launcher dlopens too: same
+  mechanism, vendor NEEDED has libdl last). libcrypt came from transferserver.o
+  (the only crypt() reference — TransferServer::authorizeConnections) — it
+  left with the TU, so libcrypt drops out exactly like the vendor's.
+  libqrsync is STATIC (libqrsync.a — QRsync class) — never in DT_NEEDED.
+- **Qt2 QDate IS POLYMORPHIC** (qdatetime.h: virtual monthName/dayName;
+  vptr+jd = 8 bytes) — this SOLVED the Server member-layout question: the
+  vendor Server ctor stores the QDate VTABLE at 0xa0 ([0x4d2a58]+8, the
+  QDate-vtable GOT slot) + QDate::currentDate().jd at 0xa4, and the
+  assignment only copies jd. Vendor Server layout: qcopBridge@0x9c,
+  last_today_show@0xa0 (QDate), tid_xfer@0xa8, storage@0xac, syncDialog@0xb0,
+  appLauncher@0xb4, docList@0xb8, serverGui@0xbc (= Launcher+0xa0, the
+  ServerInterface subobject — Server news a Launcher DIRECTLY and takes the
+  +0xa0 secondary-base pointer). The vendor REMOVED the transferServer/
+  packageHandler pointer members (kept the QDate) — verified: my timerEvent
+  now reads 0xa8 + startTransferServer 0x9c == vendor, ctor stores QDate
+  vptr@0xa0.
+- **ServerInterface IS A PLAIN CLASS** (not QObject!) — vtable [0]=D1,
+  [1]=D0, [2]=createGUI, [3]=destroyGUI, [4]=createIMEGUI. The vendor
+  Server ctor calls createGUI ([2]) THEN **createIMEGUI ([4])** (the IME
+  plugin loads at startup — added to the tree ctor). ~Server vcall [3] =
+  destroyGUI (my binary compiles destroyGUI to vptr[3] — byte-match).
+- **Vendor Server ctor deltas added**: QPE/Desktop channel UNCONDITIONAL
+  (tree had it under #ifdef QPE_HAVE_DIRECT_ACCESS; connect strings
+  byte-verified '2received( const QCString &, const QByteArray & )' ->
+  '1desktopMessage(...)' — note the SPACED signature vs the unspaced
+  QPE/System one). All other ctor connects byte-verified identical
+  (launched/terminated/connected/disksChanged/activate/prepareForRestart/
+  timeChanged). DocumentList(serverGui,1,0,0) = the tree's defaults.
+- **Vendor startTransferServer = qcop-bridge-only** (early return if running;
+  no TransferServer 4242 block, NO tid_xfer retry timer — timerEvent's
+  tid_xfer branch is dead vendor code, kept as-is). terminateServers/~Server
+  drop the transferServer delete. systemMsg drops the 3 QRsync rdiff cases
+  (vendor .rodata: "rdiffCleanup()"+"​/tmp/rdiff" YES, "rdiffGenSig..."/
+  "patchApplied..." NO) + the prepareDirectAccess()/postDirectAccess() cases;
+  cardInfoString/postDirectAccess/prepareDirectAccess methods REMOVED (the
+  vendor runDirectAccess = `{ return; }` — decompiled; my #ifdef'd body
+  already compiled to that).
+- **serverapp.cpp Security removal**: login = loggedin check +
+  terminateBuiltin("calibrate") + loggedin=1 + QPE/Desktop unlocked()
+  (decompiled @ 0x465fe8 — at_poweron UNUSED in the vendor); togglePower's
+  needToAuthenticate blackout block gone; multiauthpassword.h include gone.
+  The vendor KEEPS the allowRestart/ms_is_starting STATICS (D @0x4d1f20/21)
+  but not the methods (doRestart/checkMemory/recoverMemory/isStarting —
+  later front).
+- **QCopBridge de-authenticated** (the vendor removed SyncAuthentication
+  entirely — 0 symbols): PI ctor intro = "220 Qtopia "+QPE_VERSION("1.2.0")+
+  ";" only (no challenge/loginname/displayname), state Connected(0)->send->
+  Wait_USER(1); **verifyAuthorised = { return 1; }** (byte-verified);
+  process() drops the USER/PASS checks + "530 Please login..." — ANY message
+  advances USER->PASS->Ready (the vendor has no "USER"/"PASS"/"530" strings;
+  QUIT/NOOP/CALL + 211/200/331/230/500/599 + the &0x20;/&amp; XML-escape
+  strings all survive byte-exact). authorizeConnections KEPT (Config
+  Security/SyncMode/Mode default Sharp=2, m_mode@0x54 — decompiled).
+  closeOpenConnections REMOVED (no vendor symbol; only caller commented out).
+  QCopBridgePI size = 0x50 (vendor ctor new-size), peerport@0x3c,
+  peeraddress@0x40, state@0x38, QCopBridge sendSync@0x50/m_mode@0x54/
+  openConnections@0x30.
+- **VENDOR BUILD PATH EXPOSED**: the qvaluelist.h assert string in the
+  vendor process() = "/home/log/gui/np1500/source/qt-2.3.10/include/
+  qvaluelist.h" — the vendor built from an np1500 source tree with their
+  own qt-2.3.10 (QGDict members accessible there: the vendor has 13 UNDEFINED
+  QGDict syms = direct QGDict usage; my LauncherTaskDict subclass is a
+  documented artifact — refine later against a patched qgdict.h).
+- **REMAINING class-inventory deltas** (mine-vs-vendor, post-D):
+    MINE-only: InputMethod*/IMToolButton/QToolButton (firstuse RE deferred),
+      LauncherTaskDict/QGDict (above).
+    VENDOR-only: ChargeWidget, NMQUSBMsgBox (Opie::Ui namespace!),
+      DirectMovie, SplashScreen (the latter two are WEAK/inline classes from
+      headers — NOT in the tree at all; vendor TUs reference them — widget/
+      screensaver front), QLabel::metaObject weak thunk.
+  ServerApplication vendor-only METHODS (powerChange/usbChange/activate/
+  backlight/home/launch/power/symbol/capsLock+numLock/prepareForRestart/
+  shutdown(ShutdownImpl::Type)) + tree-only methods (doRestart/checkMemory/
+  recoverMemory) = the ServerApplication front (blocked on ChargeWidget/
+  NMQUSBMsgBox RE).
+- **STATUS**: bin/qpe now matches the vendor TU set + DT_NEEDED EXACTLY.
+  Size residual 688406 vs 640532 = InputMethod (~55 syms) + the Server-
+  Application/AppLauncher vendor-only method deltas + codegen residuals.
+  Next fronts: (1) the Qt-header QGDict refinement (small), (2) firstuse
+  InputMethods removal (vendor FirstUse ctor/calcMaxWindowRect RE),
+  (3) the ServerApplication/AppLauncher execute-variants front, (4) the
+  widget classes (ChargeWidget/NMQUSBMsgBox/DirectMovie/SplashScreen).
