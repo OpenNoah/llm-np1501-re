@@ -4826,3 +4826,34 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   Qt, or hand-tuned object code) — a recurring RE-FINE barrier for the
   widget classes. BatteryStatus (QFrame) + BatteryMeter (QObject) are the
   CLEAN ones (standard single inheritance).
+
+### 27z-add9 ChargeWidget method bodies (semantics decoded; reconstruction blocked on layout)
+- resetQpeLaunchTime @0x46e450 (small): QDateTime::currentDateTime() (x2 —
+  stores the qpe launch time).
+- updateStatus @0x46e4c8: fopen("/proc/jz/udc","r")+fscanf("%s")+fclose +
+  strstr("INSERT") (USB state) + PowerStatusManager::readStatus() +
+  QDateTime::currentDateTime()/daysTo/secsTo (elapsed since the launch time
+  set by resetQpeLaunchTime) + puts(str) + system("reboot"). So updateStatus
+  checks USB INSERT + battery + time-since-launch, and can `system("reboot")`
+  (np1000 auto-reboot? RE-FINE the exact condition + the puts/system strings).
+- showBattery @0x46ed5c: QCopEnvelope("QPE/System","setScreenSaverInterval
+  (int)") << int (broadcasts the screensaver interval) + calls updateStatus()
+  + operator new + QTimer::start + printf(str) + QWidget::repaint(...) +
+  ~QCopEnvelope + new QTimer + connect (a "2timeout()"→? timer). So
+  showBattery broadcasts the screensaver interval via QCop, refreshes status,
+  repaints, and arms a timer.
+- Strings: updateStatus uses "/proc/jz/udc"/"r"/"%s"/"INSERT"/"reboot";
+  showBattery uses "QPE/System"/"setScreenSaverInterval(int)"/"void
+  ChargeWidget::showBattery()"/"1showBattery()"/"2timeout()".
+- STILL TO RE: paintEvent @0x46eb48 (the charge-overlay rendering), event
+  @0x46ef70, instance/ctor details, the updateStatus reboot condition, the
+  QCop int value + the showBattery timer interval.
+- RECONSTRUCTION BLOCKED: ChargeWidget's multi-vptr layout (ctor stores
+  vptrs at 0/172/184/196; vtable secondary@106 offset-to-top −36) is
+  unresolved (see 27z-add8) → the member layout is unknown → a faithful
+  reconstruction (which methods access members at specific offsets) is
+  blocked on the layout mystery, same as the NMQ* widgets. The method
+  SEMANTICS are decoded (above) but the object layout is not.
+- This confirms the systematic vendor-widget barrier: NMQ*, ChargeWidget
+  all have unresolvable multi-vptr layouts; only the clean single-inheritance
+  classes (BatteryStatus:QFrame, BatteryMeter:QObject) reconstruct + build.
