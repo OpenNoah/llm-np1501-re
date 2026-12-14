@@ -5332,3 +5332,42 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   decomp gives faithful reconstructions of setListenModel/reloadNp1000_light/
   powerChange/usbChange too (in re/qpe-np1000-decomp.txt) — next: decode each to
   C++, resolve the qApp gate, implement apmTimeout (build-green), then the rest.
+
+### 27z-add23 reloadNp1000_light IMPLEMENTED (2nd tree-source mod; build GREEN) + all-5-are-slots
+- **ALL 5 np1000 methods are SLOTS** (vendor meta-object signature strings):
+  np1100_Shutdown(), reloadNp1000_light(), setListenModel(bool) [+ a
+  setListenModel(int) string too — likely a QCop member/signal], powerChange
+  (const QString&), usbChange(const QString&), apmTimeout(). So each is invoked
+  via a QCop/singleShot slot string → declare as slots.
+- **reloadNp1000_light() IMPLEMENTED** (opie-vendor 6708418e4; serverapp.h slot +
+  serverapp.cpp). Faithful from the Ghidra decomp @0x467d20:
+    Config cfgLight("apm", Config::User);  // Domain{File=0,User=1}; "apm"@0x48c030
+    cfgLight.setGroup("Light");            // "Light"@0x48c648
+    int brightness = cfgLight.readNumEntry("Brightness", 64);  // 0x40
+    int contrast   = cfgLight.readNumEntry("Contrast", 53);    // 0x35
+    GenuineIntel* gi = static_cast<GenuineIntel*>(ODevice::inst());
+    gi->setNp1000Contrast(contrast);       // FIRST
+    gi->setNp1000Brightness(brightness);   // SECOND
+    Config cfg("apm", Config::User);
+    cfg.setGroup("Battery");               // "Battery"@0x48c034
+    int dim=cfg.readNumEntry("Dim",-1), lightOff=cfg.readNumEntry("LightOff",-1);
+    if(dim<0)cfg.writeEntry("Dim",600); if(lightOff<0)cfg.writeEntry("LightOff",150);
+    cfg.write();
+    cfg.setGroup("AC");                    // "AC"@0x48c048; same Dim/LightOff ensure
+    ... cfg.write();
+  Two Config stack objects (cfgLight destroyed LAST = vendor auStack_5c@681;
+  cfg FIRST = auStack_40@680 → reverse-ctor order). "Dim"@0x48c318/"LightOff"
+  @0x48c30c (the setListenModel iTmpDim/iTmpLightOff keys).
+- **GenuineIntel access**: odevice_genuineintel.h IS installed in include/opie2/
+  (identical to libopie2/opiecore/device/), `GenuineIntel : public ODevice,
+  public QWSServer::KeyboardFilter`, setNp1000Brightness/Contrast public
+  NON-virtual (header already notes "Called from vendor qpe reloadNp1000_light").
+  ODevice::inst()→ODevice* ; GenuineIntel primary base @0 → static_cast valid.
+  serverapp.cpp has `using namespace Opie::Core` (line 36). #include added.
+- Build GREEN: MOC slot_tbl[6]="reloadNp1000_light()"; bin/qpe 1161274→1162728 B.
+- **apmTimeout** still needs the charge-complete qApp gate (qApp+0x68/0x64
+  [0x38]&4 — QApplication:QObject in Qt2, no QCoreApplication; members unresolved).
+  The MAIN apmTimeout logic (battery warnings + auto-shutdown) is faithful; only
+  that one edge gate is RE-FINE. setListenModel/powerChange/usbChange remain
+  (decomps in re/qpe-np1000-decomp.txt); powerChange/usbChange need vendor classes
+  (NMQUSBMsgBox NOT reconstructed; ChargeWidget multi-vptr blocked).
