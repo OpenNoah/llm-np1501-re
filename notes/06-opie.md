@@ -5615,3 +5615,37 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   excluded + widgets done); (d) runtime RE (qemu VM) for the blocked apmTimeout
   qApp gate / widget layouts. The tractable high-value static work (libqpe, np1000
   ServerApplication) is COMPLETE.
+
+### 27z-add31 CORRECTION to add30 — the shared-class deltas are NOT small (AppLauncher carries ~15KB vendor-only)
+- **add30's "AppLauncher largely in-tree" was too optimistic** (it compared method
+  NAMES; bodies/adds are large). Ghidra + dynsym sizes:
+    AppLauncher::execute(QString,QString,bool)   vendor 7492B  |  TREE build 8276B
+    AppLauncher::exappExecute(...)               vendor 7592B  |  TREE: ABSENT
+    AppLauncher::xxExecute(...)                  vendor 7552B  |  TREE: ABSENT
+  - execute sizes DIFFER (tree 8276 vs vendor 7492, −784B) — ambiguous: vendor
+    source change OR codegen/inlining variance (the vendor toolchain ≠ the tree
+    mipseltools-gcc412 build; libqpe had codegen-state size residuals). NOT
+    conclusive either way without a body diff.
+  - exappExecute + xxExecute are VENDOR-ONLY and HUGE (~7.5KB EACH, ~1900 MIPS
+    insns) — they are NOT small additions; reconstructing them is major RE.
+- ⇒ the "tractable small shared-class delta" option (add30) is DEAD. AppLauncher
+  alone carries ~15KB of vendor-only execute variants + a possibly-changed execute.
+  Combined with add28-30: the ENTIRE vendor core/launcher (Launcher 54 methods +
+  AppLauncher execute-variants + ServerApplication + widgets) is a large RE front;
+  the shared classes are NOT drop-in in-tree equivalents.
+- **REVISED STRATEGIC PICTURE**: the tractable high-value STATIC work is COMPLETE
+  (libqpe converged; np1000 ServerApplication 3/6 + wiring). Everything remaining
+  is MAJOR (Launcher class 54-method full RE; AppLauncher ~15KB execute variants)
+  or BLOCKED (widgets multi-vptr wall; apmTimeout qApp gate needs runtime RE).
+  Byte-exact bin/qpe is a sustained multi-week/multi-session front with several
+  vendor-internal walls; it is NOT closable by small deltas.
+- **WHAT THE COMPLETED WORK DELIVERS**: a build-green bin/qpe with the np1000 power
+  subsystem integrated (np1100_Shutdown auto-shutdown broadcast, reloadNp1000_light
+  LCD brightness/contrast + ctor-wired, setListenModel battery power-save, the
+  systemMessage QCop cases) — functional np1000 power management, though the binary
+  is not yet byte-exact (the vendor Launcher/AppLauncher/widgets remain).
+- **PATH (honest)**: (a) commit to the multi-week Launcher-class + AppLauncher-
+  variants RE (the big payoff, uncertain, may hit vendor walls); (b) runtime RE
+  (qemu VM) to crack the blocked widget layouts + apmTimeout gate; (c) treat the
+  current build-green np1000-integrated bin/qpe as the deliverable and document the
+  residual vendor-only front. No small/tractable delta remains.
