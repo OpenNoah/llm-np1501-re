@@ -4912,3 +4912,41 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   build green (serverapp.o is already in bin/qpe).
 - STATUS: ServerApplication confirmed tree-based + adaptable; the apmTimeout
   np1000 delta + the +5 np1000 methods are the remaining RE+adapt work.
+
+### 27z-add12 the np1000 POWER SYSTEM is in libqpe (already reconstructed) + apmTimeout flow
+- library/global.cpp IMPLEMENTS the np1000 Global methods: OpenLEDLight_Cycle
+  (:438), OpenLEDLight_One (:442), Np1000_restartScreenSaver (:837). The
+  tree's **libqpe.so.1.5.0 EXPORTS them** (T Global::OpenLEDLight_One@0x3ce88,
+  OpenLEDLight_Cycle, Np1000_getSdSize x2, Np1000_getDeviceInfo,
+  Np1000_mmc_fat_check, Np1000_version_check, Np1000_getUsrDiskSize x2,
+  terminateBuiltin). library/power.cpp → PowerStatusManager (readStatus/
+  getStatus) + getNp1000BattryPower also in libqpe (confirmed: readStatus
+  resolved from libqpe when BatteryMeter linked).
+- => **the np1000 power system (Global::OpenLEDLight_*, Np1000_*,
+  PowerStatusManager, getNp1000BattryPower) is ALREADY RECONSTRUCTED +
+  converged in libqpe (rounds 26-27)**. The vendor qpe binary just IMPORTS
+  these (U syms). The tree's library/ (global.h/cpp, power.h/cpp) IS the
+  np1000 power system (built into libqpe); the tree's core/launcher
+  (launcher.cpp, serverapp.cpp) is UPSTREAM (no np1000). So the vendor qpe
+  = tree's libqpe (np1000 power) + vendor's core/launcher (np1000 launcher
+  wiring). The qpe-side np1000 work is the LAUNCHER/SERVERAPP integration
+  that CALLS this power system — not the power system itself.
+- Vendor apmTimeout (0x466690, 1512B) flow (calls resolved):
+  PowerStatusManager::readStatus (0x4666f0) → OpieScreenSaver::
+  powerStatusChanged (0x466774) → [battery-threshold logic] →
+  **NMMessageDialog::information #1 (0x466918) + Global::OpenLEDLight_One
+  (0x466980)** → [logic] → **information #2 (0x4669d4) + OpenLEDLight_One
+  (0x466a3c)** → puts (0x466a58) + QTimer::singleShot (0x466a74) →
+  OProcess::processPID (0x466aec) → **information #3 (0x466bd0) +
+  OpenLEDLight_One (0x466c38)**. So 3 battery warnings, each followed by
+  OpenLEDLight_One (np1000 LED feedback), interleaved with singleShot/
+  processPID (np1000 power actions). Much richer than the tree's QMessageBox
+  version (serverapp.cpp:390).
+- ADAPTATION: feasible (Global::OpenLEDLight_One + NMMessageDialog +
+  OProcess::processPID + QTimer::singleShot all linkable) but needs the full
+  1512B vendor apmTimeout RE'd (battery thresholds, the 3 warning texts, the
+  OpenLEDLight_One int args, the singleShot/processPID logic) then rewrite
+  tree serverapp.cpp:390 apmTimeout (keep build green — serverapp.o is in
+  bin/qpe). The 5 vendor-only ServerApplication np1000 methods
+  (np1100_Shutdown/powerChange/reloadNp1000_light/setListenModel/usbChange)
+  are the same story (tree-based class + vendor np1000 methods to RE+add).
