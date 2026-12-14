@@ -8104,3 +8104,54 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
     then VENDOR-ADDED ints 0x204/0x208/0x20C/0x210 — the vendor's
     calibrate.h grew members the tree's header lacks; the full np1000
     Calibrate rework needs paintEvent/reset/timeout too).
+
+### 27z-add69 wifi-status cluster — getWifiStatus + resetWifiStatus vendor shape (increment AA, opie-vendor 550076ba9)
+- **Sweep's biggest small-function delta RESOLVED**: resetWifiStatus
+  vendor 1000B vs tree 220B. Root cause: the add5x-era tree had
+  normalized the vendor's code into a GENERIC looping runWifiCmd(cmd)
+  helper — **the vendor has no generic helper**. Pieces:
+  1. **Specialized popen helper @0x44433C** (788B; name unrecoverable,
+     tree: getWifiStatus): FIXED "/sbin/noah_net_power_manager.sh
+     get_status" script; **ONE fgets (first line only — no loop)**;
+     gbk toUnicode → stripWhiteSpace → **toInt on the STRIPPED copy**
+     (the tree's runWifiCmd discarded the strip result — semantic bug
+     vs vendor: unstripped "5\r\n" toInt → 0); **UNCONDITIONAL pclose**
+     — popen-failure path calls **pclose(NULL)** (latent vendor bug —
+     reproduced with comment). Two function-scope null QStrings (s,t)
+     = the entry shared-null refcount pairs + exit cleanup (makeSharedNull
+     dance) in the vendor codegen — the tell for function-scope
+     `QString s, t;` + in-loop ASSIGNMENTS (not block-scoped ctors).
+  2. **resetWifiStatus @0x444650 rewritten**: INLINED noah_net_valid
+     popen loop (EVERY line read, "#result:%s#\n" printf per line, last
+     stripped toInt wins); failure path qDebug("Could not execute :%s\n")
+     + pclose(NULL) then STILL falls through to icon(6,0); result!=0 →
+     getWifiStatus()==0 ? setStatusIcon(6,1) : (6,2); else icon(6,0);
+     **NO m_desktop guard** (tree's `if (!m_desktop) return;` was a
+     normalization — vendor derefs m_desktop@0xa4 unconditionally;
+     setStatusIcon = virtual slot 98/0x198).
+  3. **procTaskChanged**: runWifiCmd(get_status) → getWifiStatus() —
+     the rest was already the faithful add45 reconstruction (verified
+     vs decomp: QPE/IME imeEnableShow() on state==1 via QCopChannel::
+     send; AppLnk::property("WifiCheck").toInt()==1 gate; printf
+     "##wifi:%s,%d###\n" (app.exec() = vtable[2]); m_wifiTimer stop
+     gate ([0xd0] QTimer, id@+0x24 > -1 → isActive()); m_wifiFlag@0xc4
+     gate; start_service %1 script + printf/system; singleShot(1000,
+     resetWifiStatus()); QGDict::look_string(m_taskDict@0xb4, exec,
+     new QString(exec), 2) / remove_string; tail m_desktop vtable[103]
+     = setTask). runWifiCmd DELETED (no callers left).
+- **Helper callers via the PIC static idiom**: scan found EXACTLY
+  resetWifiStatus + procTaskChanged call 0x44433C (base slot
+  [0x4d1f5c]=0x440000, addiu 0x433c) — no other users.
+- **VERIFIED**: build GREEN (bin/qpe 775452 B); resetWifiStatus 1080B
+  vs 1000 (was 220); getWifiStatus 860B vs 788; procTaskChanged 1668B
+  vs 1648; NEEDED identical; counts unchanged (5/46/70/11).
+- **NEXT TARGETS (sweep, vendor-bigger = missing logic)**: cardMessage
+  2720 vs 1904 (816 — decomp in hand, /tmp/opencode/cardmsg.txt, NO
+  wifi refs); NMQShutDown ctor 1276 vs 604 (672); checkSdStatus 1244
+  vs 820 (424); Calibrate ctor 3032 vs 2260 (772 — the QPixmap::load
+  UNDEF cluster: target.png member load + calibrate.png temp bg + the
+  FP scaling block (0x20c=(int)(W*71.4/61.2), 0x210=(int)(H*53.9/46.0))
+  + vendor member additions (two 5-QPoint arrays @0x17C/0x1A4, 6 ints
+  @0x1CC, 4 ints @0x204-0x210 after showCross@0x200) — needs the whole
+  Calibrate class rework incl. paintEvent 1384 vs 868); OpieScreenSaver::
+  save 17120 vs 14104 (3016 — add58 partial).
