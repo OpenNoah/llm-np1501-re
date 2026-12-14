@@ -49,14 +49,20 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
   a hard vendor-internal contradiction (overlapping subobjects, not
   producible by standard C++) → UNRESOLVED, needs vendor source (RE-FINE).
   QObject=36B; QTimer id@36. ChargeWidget = vendor SINGLETON (instance()
-  lazily new; ctor QDialog+setFixedSize+resetQpeLaunchTime). BatteryMeter =
-  vendor-MODIFIED (onlineTimeout/setBatteryIcon/updateBatteryIcon vs tree's
-  chargeTimeout/paintEvent/mouse — full RE, not a tree adapt). libnmturnon
-  also refs Global::Np1000_restartScreenSaver/Global::terminate/objectDict
-  (vendor np1000 additions, ld-resolved — verify definition site for
-  Launcher RE). NEXT: ChargeWidget (full RE) + BatteryMeter (full RE) →
-  ServerApplication +5 np1000 (apmTimeout NMMessageDialog) → Launcher core
-  → server.pro restructure. (06 round 27z.)
+  lazily new; ctor QDialog+setFixedSize+resetQpeLaunchTime). **BatteryMeter
+  DONE** (opie-vendor c5c74fd59): it is a **QObject controller, NOT the
+  tree's BatteryMeter:QWidget** (vendor rewrote it; tree source is not a
+  reference) — 10s startTimer→timerEvent(*m_status=PowerStatusManager::
+  readStatus()), 1s QTimer→onlineTimeout(fopen /proc/jz/udc + strstr
+  "INSERT" → updateBatteryIcon), updateBatteryIcon maps batteryStatus()→
+  icon (High→4/Low→3/VeryLow→2/Critical→1/NotPresent→0/Np1000Ac→5) + emits
+  the **setBatteryIcon(int) SIGNAL** (UI connects + renders battery<N>.png);
+  m_status = cached PowerStatus (the 24B ctor object). bin/qpe 1161093 B.
+  libnmturnon also refs Global::Np1000_restartScreenSaver/Global::terminate/
+  objectDict (vendor np1000 additions, ld-resolved — verify definition site
+  for Launcher RE). NEXT: ChargeWidget (full RE) → ServerApplication +5
+  np1000 (apmTimeout NMMessageDialog) → Launcher core → server.pro
+  restructure. (06 round 27z.)
 - **Round 27y — bin/qpe RECONSTRUCTION underway** (build+compare loop
   proven). **NMQShutDown** (1st vendor class) reconstructed + wired into the
   qpe build + verified vs vendor (ctor call-order matched after an
