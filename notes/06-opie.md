@@ -5749,3 +5749,39 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   fully mapped end-to-end (structure, createGUI, status-icon, newDesktop plugin,
   MI layout, members, AppLauncher variants, server.pro delta, lib availability).
   It is a MAJOR multi-week front; the only hard unknown is the MI layout (wall?).
+
+### 27z-add35 CORRECTION — the Launcher MI layout is STANDARD (producible), NOT a wall
+- **add34 flagged the Launcher MI layout (vptrs @0/0x24/0xa0) as a potential
+  vendor wall** ("a 2nd vptr @0x24 inside the large QMainWindow primary is
+  non-standard MI"). **WRONG — corrected by comparing the TREE's Launcher ctor**:
+    tree Launcher::Launcher (0x465fcc, compiled from launcher.cpp = standard C++):
+      QMainWindow base ctor(this@0) → stores s3[0]=vtable+8, s3[160]=vtable+0x238,
+      s3[36]=vtable+0x20c  → vptrs at object offsets **0 / 36 / 160**.
+    vendor Launcher::Launcher (0x445cc8):
+      QMainWindow base ctor(this@0) → s1[0]=vtable+8, s1[36]=vtable+0x214,
+      s1[160]=vtable+0x240  → vptrs at object offsets **0 / 36 / 160**.
+  **IDENTICAL object layout (0/36/160).** The tree's is standard C++ (gcc-compiled
+  from `class Launcher : public QMainWindow, public ServerInterface`), so the
+  vendor's 3-vptr layout is PRODUCIBLE — NOT a vendor wall. (The vtable-internal
+  offsets differ — tree +8/+0x20c/+0x238 vs vendor +8/+0x214/+0x240 — because the
+  vtable CONTENT differs (different virtual-method sets/sizes), but the OBJECT
+  layout (vptr offsets) is the same.)
+- **IMPLICATION (Launcher feasibility — de-risked)**: the vendor Launcher has the
+  SAME class hierarchy / object layout as the tree's Launcher (same bases → same
+  0/36/160 vptr layout). So the vendor launcher.cpp is NOT "a fundamentally
+  different codebase with an unproducible layout" — it's the SAME Launcher class
+  hierarchy (QMainWindow + ServerInterface + the 3rd vptr source) with DIFFERENT
+  method BODIES (np1000 mods: makeVisible 284B runs NMTurnonDisplay, etc.) + the
+  ~19 np1000 methods. Reconstruction = adapt the tree launcher.cpp's Launcher to
+  the vendor's method bodies + add the np1000 methods + drop the tab UI — NOT a
+  from-scratch different-codebase RE. The MI-layout wall concern is RESOLVED.
+- **REVISED Launcher front**: tractable-in-principle (layout matches the tree's;
+  NMDesktopBase small/tractable). The work = RE the ~54 vendor Launcher method
+  BODIES (they differ from the tree's) + the np1000 methods + NMDesktopBase header
+  + tab-less restructuring of launcher.cpp + server.pro. Still MAJOR (54 method
+  bodies) but NOT blocked by a layout wall. The status-icon (NMDesktopBase) +
+  newDesktop (dlopen libnmdesktopbase) + createGUI wiring are decoded (add32/34).
+- **NET**: the two "walls" I'd flagged (widget multi-vptr, Launcher MI) — the
+  Launcher MI is RESOLVED (standard). The widget multi-vptr wall (NMQ*/ChargeWidget
+  secondary @36 INSIDE a QDialog primary) remains distinct/unresolved (those are
+  the np1000 widget classes, a different case from the Launcher's standard layout).
