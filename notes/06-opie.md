@@ -7365,3 +7365,152 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - **STILL DEFERRED**: the initApplication update/store block (lw
   v0,0(s5); call [0x4d25fc] update; sw s0,228(v0) — member @0xE4) +
   the full initApplication comparison (vendor @0x45632c, ~4.1KB).
+
+### 27z-add60 DirectMovie + SplashScreen boot-movie cluster (increment Q, opie-vendor 0ad55f3cd)
+- **add59's deferred block CORRECTED**: the `lw v0,0(s5); call; sw s0,228(v0)`
+  sequence @0x45705c-0x45706c is NOT a "[0x4d25fc] update" call — raw
+  disasm shows `lw t9,-30964(gp)` = **[0x4d263c] = Global::CloseLEDLight()**
+  (no-arg), with the store `splash->0xE4 = s` in its DELAY SLOT. The
+  earlier "update" label was a Ghidra misread of a zeroed GOT slot.
+- **QWidget hierarchy** (qwidget.h:61): `class QWidget : public QObject,
+  public QPaintDevice` — the QPaintDevice subobject vptr lives at +0x24
+  (the SplashScreen ctor's second vptr store, vtable+0x1e8), and every
+  `QPainter(this)`/`new QPainter(this)` converts to this+0x24 (raw
+  paintEvent @0x457730: `addiu a1,s1,36` — NO null check; splash()
+  @0x458114 HAS one (`beqz s0` → cold `move a1,zero`) — same conversion,
+  different codegen context; behavior identical, this is never null).
+- **crect @0x4C**: width()/height() are INLINE in qwidget.h (692/695:
+  `return crect.width()`) — the child's `*(0x54)-*(0x4C)+1` reads are
+  plain `int w = width(); int h = height();`. (qt_vendor_reserved@0x30
+  from add58 anchors the layout.)
+- **DirectMovie** (: QImageConsumer, sizeof 0x44): vptr@0, m_rect@4
+  (union-accumulated via QRect::operator|= — changed() tail-calls it),
+  decoder@0x14, pixmap@0x18, m_w@0x1C, m_h@0x20, m_dx@0x24, m_dy@0x28
+  (=**214 constant**), m_looping@0x2C, m_framePeriod@0x30, pixmapFlag@
+  0x34 (BYTE), scaleExitFlag@0x35 (BYTE), painter@0x38, deadline
+  timeval@0x3C/0x40. **Ctor quirk: decoder/pixmap/flags/painter/
+  deadline UNINITIALIZED** (vendor inlined ctor @0x4580dc-0x458104
+  stores only vptr/m_rect/w/h/m_dx=0/m_dy=0/m_looping=0/m_framePeriod=
+  0; splash() then assigns painter/pixmap/decoder and overrides
+  m_dx=-1, m_looping=-1). **Dtor quirk: deletes painter+pixmap ONLY —
+  decoder leaks on every path**. setSize (raw @0x457ca0): byte sb
+  stores; pixmapFlag=(w!=m_w||h!=m_h), scaleExitFlag=(w>m_w||h>m_h),
+  m_dx=(m_w-w)/2 sign-correcting div, m_dy=214. frameDone(): virtual
+  setSize(decoder->image().width/height) when m_dx==-1; scaleExitFlag
+  path = `painter->drawImage(0,0,decoder->image().smoothScale(m_w,m_h),
+  0,0,-1,-1); exit(0)` (drawImage takes **const QImage&** → the
+  smoothScale temporary binds directly; ~QImage before exit matches the
+  temporary's lifetime); bounds gate = **!m_rect.isEmpty()** (isEmpty =
+  x1>x2||y1>y2 — the raw slt(x2,x1)/slt(y2,y1) skip pair); drawImage at
+  (m_dx+m_rect.left(), m_dy+m_rect.top()) with left()/top() inline
+  member reads (QRect x1/y1 are PRIVATE in Qt2). Pacing (raw
+  @0x457dc0-0x457e3c): remain = period*1000 - elapsed-vs-OLD-deadline,
+  deadline fields stored BEFORE the blez branch + usleep(remain) —
+  source order: compute remain, advance deadline, if(remain>0)
+  usleep(remain). frameDone(pos,rect): same sizing, draws when
+  !scaleExitFlag at (m_dx+pos.x(), m_dy+pos.y()), then tail-calls
+  frameDone() via vtable[2]. Both frameDone variants call setSize via
+  vtable[6] (plain member call on this — vendor gcc emits the virtual
+  dispatch). splashsig(int): `killed=1` (static member; SIGTERM
+  handler). static int killed — vendor B @0x4d38f4.
+- **QImageDecoder** (qasyncimageio.h): {actual_decoder@0, consumer@4,
+  img@8, d@0xC} = operator_new(16); public inline `const QImage&
+  image()` — the vendor's `*(decoder+8)` reads ARE image()/img member
+  accesses. QImageConsumer vtable (V @0x4cfa78) = 7 __cxa_pure_virtual
+  slots (relocs; zeros in file) — emitted in qpe by the subclass
+  machinery; the tree now grows it too.
+- **SplashScreen** (: QLabel, NO Q_OBJECT, sizeof 240): QLabel base
+  0xE4 + m_widget@0xE4 (the Server) + m_image@0xE8 (QImage — **never
+  written; paintEvent always draws null** — vendor quirk) + m_pid@0xEC
+  (**ctor does NOT initialize it**; dtor kills/waits regardless). Ctor
+  = operator_new(240) + QLabel(0,0,0) + vptr stores + QImage ctor +
+  m_widget=0 — QLabel(0) binds the **(QWidget\*, const char\*, WFlags)**
+  overload (qlabel.h:61; the (QString&,...) overload would deref the
+  null a1). Dtor (D1 @0x457ab8): kill(m_pid, **15**=SIGTERM), waitpid
+  (m_pid,0,0), then ~m_image + ~QLabel; D0 @0x4579ec adds operator
+  delete. vtable @0x4cf838 **identical slot-for-slot in the tree**:
+  D1/D0@0/1, metaObject stub@4, timerEvent@10, setGeometry@50,
+  paintEvent@73, setWState@93, setWFlags@94 (+ the neighboring data
+  word@118 matches). paintEvent @0x457704: QPainter(this);
+  drawImage(0,0,m_image) with default source rect. timerEvent @0x4578f0:
+  killTimers(); if(!m_widget) startTimer(200); else m_widget->show()
+  (vtable[39]), hide() (vtable[40]), m_widget->lower() (**NON-virtual**
+  — qwidget.h:348, GOT call), delete this (vtable[1]=D0).
+- **splash(const QString&)** @0x457fc4: **the argument is DEAD** (a1
+  never read; Ghidra mis-typed the signature as QString* param). Parent
+  side: setBackgroundMode(**NoBackground**=2) via vtable[19] (reloc
+  _ZN7QWidget17setBackgroundModeENS_14BackgroundModeE @0x4cf88c),
+  startTimer(3000), showFullScreen() (**non-virtual in 2.3** — qwidget
+  .h:341 "// virtual 3.0"), qApp->processEvents(), m_pid=fork(). Child:
+  w/h = width()/height(); stack DirectMovie(w,h); painter = new
+  QPainter(this); pixmap = new QPixmap(qpeDir() +
+  **"/pics/np1000/system/boot.png"**) — pure temporary (released right
+  after the statement); **dir/gifPath are NAMED locals** (QString dir =
+  qpeDir(); gifPath = dir + "/pics/np1000/system/progress.gif" — their
+  releases happen at scope end AFTER ~QFile, proving the names: cleanup
+  @0x4583ac order = ~QFile, ~gifPath, ~dir, inlined ~DirectMovie
+  (painter/pixmap), exit(0)); signal(SIGTERM, splashsig) **BEFORE** the
+  m_dx=-1/m_looping=-1 stores (raw @0x458354-0x45837c — stores sit
+  below the call); QFile(gifPath); open(**IO_ReadOnly**=1, qiodevice.h
+  macro; open(int) — QFile::open takes int in Qt2) fail → scope-exit
+  cleanup + exit(0). decoder = new QImageDecoder(&dm); gettimeofday
+  (&dm.deadline, 0) — **once only; restarts do NOT re-run it**. Loop
+  @0x458518: n = readBlock(buf, **2048**); n>0 → inner drain @0x45853c
+  (decode(p,n); used<=0 → next readBlock; n-=used; n<=0 → next
+  readBlock; p+=used). n<=0 (EOF) @0x45856c: killed → cleanup; looping
+  <0 → cleanup; **looping==0 → restart WITHOUT decrementing** (the
+  beqz @0x45858c skips the decrement — GIF "loop forever" convention);
+  else --looping (stored even on the cleanup path — delay slot), ==0 →
+  cleanup; restart = signal(SIGTERM, **SIG_DFL**=0), **file.at(0) via
+  vtable[7]** (QIODevice::at(int) IS virtual — qiodevice.h:121;
+  readBlock devirtualized to a direct GOT call by the vendor's gcc),
+  delete decoder (null-checked), decoder = new QImageDecoder(&dm).
+  **decoder is never deleted on ANY exit path — leaked** (vendor
+  quirk; the cleanup's inlined ~DirectMovie frees only painter+pixmap).
+- **The QString path shape** (everywhere): `qpeDir() + "literal"` =
+  the INLINE operator+(const QString&, const char*) body (qstring.h:
+  774: copy-ctor tmp + `tmp += QString::fromLatin1(s2)` + return) —
+  the vendor's copy-ctor [0x4d2df8] + fromLatin1 [0x4d2e18] +
+  **2-arg** operator+= [0x4d35b0] triples are that body inlined (a
+  3-arg operator+ is impossible — only two args are ever set up).
+- **initApplication** (full comparison DONE): after the inlined
+  firstUse() block — Global::**Np1000_restartScreenSaver()** (no-arg
+  import @0x488c60, slot 0x4d2614; already declared in the tree's
+  library/global.h:105), then `splash = new SplashScreen` (inlined
+  ctor), then `splash->splash(qpeDir() + "/pics/np1000/system/boot.png")`
+  (dead arg). Later: **the upstream `s->show()` is GONE** — replaced by
+  `splash->m_widget = s` (delay-slot store @0x45706c) +
+  Global.**CloseLEDLight()** (@0x457068) — the Server is shown later by
+  the splash timerEvent (show+lower after the 3s timer / 200ms retries).
+  The rest (QCopEnvelope setBacklight(-3), AlarmServer::initialize,
+  new Server 0xd0, SysFileMonitor, Network::createServer, exec,
+  remove_pidfile, delete s, ~ServerApplication) matches the tree as
+  already reconstructed.
+- **QLabel::metaObject stub mechanism SOLVED**: vendor `W
+  _ZNK6QLabel10metaObjectEv` @0x4579ac is a 28-byte GOT trampoline
+  (lui/addiu/addu gp; lw t9,slot(gp); jr t9) — old-ld emits such a
+  local stub when an EXECUTABLE vtable references a WEAK symbol defined
+  in a DSO (libqte's moc metaObject is weak); vtable slot 4 then holds
+  a static fill (no reloc). The tree's SplashScreen vtable grows the
+  identical stub @0x45ca20 — closing the 33rd vendor-only name and
+  confirming the vendor's vtable slot 4 was never an import.
+- **Header-only decision**: the vendor defines BOTH classes inline in
+  a header (all methods W, vtables V, killed/splash COMMON-B adjacent
+  @0x4d38f0/4, NO ctor symbols) — the tree reproduces this with
+  directmovie.h + splashscreen.h (all inline; `int DirectMovie::killed;`
+  + `SplashScreen* splash;` as header-scope COMMON definitions; single
+  includer main.cpp). This matches the vendor's symbol TYPES one-for-
+  one (W/V/B) — superseding add58-era's .cpp (T) plan for this cluster.
+- **VERIFIED**: build GREEN (bin/qpe 751366 B); DT_NEEDED identical;
+  tree-only UNDEFINED = 0; **vendor-only defined 33 → 10**; DM vtable
+  slot order end/changed/frameDone()/frameDone(QPoint,QRect)/setLooping/
+  setFramePeriod/setSize/D1/D0 + 4-byte pad before the QIC vtable —
+  tree-identical; SS vtable slot-identical (above); strings
+  /pics/np1000/system/boot.png + progress.gif byte-exact vs .rodata
+  @0x48bdbc/0x48bddc; killed+splash adjacent in BSS.
+- **REMAINING 10**: exappExecute + xxExecute (2 — the 7.5KB AppLauncher
+  pair, biggest remaining), DocumentList DiffAppLnks + app2LnkSet (2),
+  Server::tr (1) — the five real functions — plus the five documented
+  export-only/artifact entries (LayoutManager×2, flashCurrentIcon,
+  execAutoStart _GLOBAL__N key-mangling, operator+(QString,char*)
+  weak-inline artifact).
