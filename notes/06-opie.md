@@ -9583,3 +9583,52 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   placement, TU budget). Closing them requires restructuring code to the
   vendor's exact inline shape per function; those restructurings were tried
   earlier (add66/add95/add97) and several regressed the neighbouring functions.
+
+### 27z-add102..103 parity pass: guard removals, dispatch shapes, a behaviour fix (increments KKK-TTT, opie-vendor 7e10e8a3d)
+Method: per-function call-sequence diff (fnseq) + size; the vendor-larger
+functions with an extra branch/call were checked against the decomp; tree-
+larger functions were checked for null guards the vendor does not have.
+- **KKK checkAlarmClock**: `if(!m_desktop)` guard removed; two setStatusIcon
+  dispatch sites (4,0)/(4,1). 0x218 -> 0x238 EXACT (instr-identical modulo consts).
+- **LLL RunningAppBar::applicationLaunched**: the leading latin1() call is the
+  operand of a debug statement (odebug no-op, operand still evaluated). 0xe8 ->
+  0x104 EXACT in SIZE. CORRECTION: NOT instruction-identical — register
+  allocation and branch shape (bnez vs beqz) differ; the commit wording
+  "instruction-identical" was too strong.
+- **MMM ServerApplication::systemMessage**: setListenModel(int) is two call
+  sites (m == 1 -> true, else false). 0x1760 EXACT; call sequence 159 == 159;
+  normalised instruction diff EMPTY (instruction-identical).
+- **NNN apmTimeout / ChargedDone byte flag**: s_np1100ChargedDone -> unsigned
+  char (sb/lbu). Size unchanged (0x5cc vs 0x5e8, -28): register choice + compare
+  form; no source lever found.
+- **OOO FirstUse::nextDialog**: Config::write() after writeEntry("FirstUse",0).
+  0x8dc EXACT in SIZE, 55 == 55 calls; instruction diff not empty (28 lines).
+- **PPP Calibrate ctor**: unconditional access()+np1000_usbHidDetected() probes
+  (no &&). Call sequence 52 == 52; 0xbd8 vendor, 0xb9c now (-60).
+- **QQQ/RRR Launcher guards**: procBatteryValue, typeAdded, applicationStateChanged,
+  applicationAdded, initStatusIcon, procTaskChanged — the vendor dereferences
+  the desktop / RunningAppBar member and tail-calls the slot. Sizes: procBattery
+  0x20 EXACT, typeAdded 0x20 EXACT, applicationStateChanged 0x38 EXACT,
+  applicationAdded 0x20 EXACT, initStatusIcon 0x7bc EXACT, procTaskChanged
+  0x66c (vendor 0x670, -4).
+- **SSS NMQPowerOff::timeout**: the stop is guarded by isActive() (inline
+  id >= 0) — the tree's comment described it but the code did not. 0xb8 EXACT.
+- **TTT NMQShutDown::hide — BEHAVIOUR FIX**: the tree sent NP1000_shutdown(int)
+  on EVERY hide with the countdown value; the vendor sends it only when m_done is
+  set (cleared first) with the constant 1. 0x154 EXACT; 9 == 9 calls.
+- **Corrections recorded**: (1) two commits described results as
+  "instruction-identical" where only the size matched (LLL, OOO) — the size is
+  exact, the instruction stream is not; (2) the launcher object-file timestamps
+  were stale after calibrate edits; a clean launcher rebuild (rm .obj/*.o) was
+  done and every measurement after it is from a clean build.
+- **Tried and reverted**: a do-while rewrite of createGUI's desktop loop
+  (0x584, worse than 0x590); a `C > 11` rewrite of apmTimeout's counter test (no change).
+- **Remaining sweep (clean build)**: save -2992, FirstUse ctor +900 (QString
+  temporaries), sigStopped -612, received +492, isRunning -460, execute -408,
+  nextFile +280, initEnvironment -264 (ODevice/setenv block order; the vendor
+  has the same blocks, order differs), xxExecute -252, timerEvent +224,
+  exappExecute -144, cardMessage +112, usbChange +88, resetWifiStatus +80,
+  Calibrate::qcopReceive -72, powerChange -68, setBacklight +40, initStatusIcon
+  EXACT, FirstUse dtors +48 each (member dtor inline code; tree has taskBar).
+- **Open question carried**: whether the vendor FirstUse has a taskBar (its ctor
+  does not create one; updateButtons is identical to the tree's). Unresolved.
