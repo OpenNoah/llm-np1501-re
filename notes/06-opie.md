@@ -4857,3 +4857,36 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
 - This confirms the systematic vendor-widget barrier: NMQ*, ChargeWidget
   all have unresolvable multi-vptr layouts; only the clean single-inheritance
   classes (BatteryStatus:QFrame, BatteryMeter:QObject) reconstruct + build.
+
+### 27z-add10 ServerApplication is TREE-BASED (adaptable, not full-RE) + apmTimeout delta
+- PIVOT FINDING: unlike BatteryMeter (vendor-rewritten QObject), **ServerApplication
+  is tree-based** — the in-tree core/launcher/serverapp.{h,cpp} ALREADY has
+  apmTimeout() (serverapp.cpp:390), shutdown()/shutdown(ShutdownImpl::Type)
+  (:700/:710), systemMessage() (:433, which already handles the QCop
+  "setScreenSaverInterval(int)" that ChargeWidget::showBattery broadcasts). So
+  ServerApplication is ADAPTABLE from tree source (like BatteryStatus), not a
+  full RE — the vendor's is the tree's + np1000 deltas.
+- Vendor apmTimeout (0x466690, **1512B** — much larger than the tree's ~40-line
+  version) uses **NMMessageDialog::information(QWidget*,QString,int,int,int)**
+  ×3 (call sites 0x466918 / 0x4669d4 / 0x466bd0, all via GOT slot 0x4d2084→
+  libnm). The tree's apmTimeout uses **QMessageBox** for the same battery
+  warnings (critical-battery "<p>The battery level is critical!..." +
+  backup-battery "<p>The Back-up battery is very low..." + pa->alert for
+  very-low). So the vendor delta = QMessageBox → NMMessageDialog swap PLUS
+  extra np1000 power logic (the 1512B size ≫ a pure swap → RE the vendor
+  apmTimeout body fully before adapting).
+- NMMessageDialog surface (U syms in qpe, confirms recon nm/nmmessagedialog.h):
+  information(QWidget*,QString,int,int,int) + information(QWidget*,QString,
+  QString,QString,QString) + exec/close/setIcon(Icon)/setText/setButton(Button,
+  QString,QObject*,char*) + ctor(QWidget*,bool,char*,uint). The int-variant
+  (3 plain ints) is what apmTimeout + NMQPowerOff use.
+- Vendor ServerApplication ALSO has +5 np1000 methods (np1100_Shutdown,
+  powerChange, reloadNp1000_light, setListenModel, usbChange) — vendor-only,
+  full RE.
+- ADAPTATION PATH (next): copy/extend the tree serverapp into the launcher
+  reconstruction; RE the vendor apmTimeout (1512B) body for the exact
+  NMMessageDialog::information int args + the np1000 power logic; add the 5
+  np1000 methods. NOTE: the tree serverapp.cpp is ALREADY compiled into
+  bin/qpe (serverapp.o) — adapting it in-place must keep the build green.
+- This reframes the two big fronts: ServerApplication = tree-adaptable +
+  np1000 deltas (tractable); Launcher = still full RE (different codebase).
