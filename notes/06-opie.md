@@ -4614,3 +4614,34 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   adapt-tree+vendor-deltas, ChargeWidget full-RE), then ServerApplication +5
   np1000 (apmTimeout NMMessageDialog), then Launcher core, then server.pro
   restructure.
+
+### 27z-add2 BatteryStatus adapted from tree batteryapplet — BUILD GREEN
+- Copied core/applets/batteryapplet/batterystatus.{h,cpp} → core/launcher/
+  (the vendor MERGED the applet into qpe; the tree source IS the vendor base —
+  the vendor BatteryStatus method set matches the tree's EXACTLY). Wired into
+  server.pro (HEADERS+SOURCES). Fixed 2 "extra qualification" errors the tree
+  header had (`void BatteryStatus::UpdateBatteryStatus();` /
+  `bool BatteryStatus::getProcApmStatusIpaq();` inside the class — gcc 4.1.2
+  rejects; the vendor's merged copy must have de-qualified them). **bin/qpe
+  BUILDS** (1155021 B; BatteryStatus fully linked: paintEvent/drawSegment/
+  UpdateBatteryStatus/getProcApmStatusIpaq/statusText(Ipaq)/sizeHint/ctor/dtor
+  + moc).
+- BUILD+COMPARE verified faithful: vendor BatteryStatus::UpdateBatteryStatus
+  (0x47ab24) calls ODevice::inst / ODevice::model / getProcApmStatusIpaq (3
+  calls); the tree source uses `ODevice::inst()->series()`, and series() is an
+  INLINE wrapper (odevice.h:245 `inline OModel series() const { return
+  (OModel)(model() & Model_Series_Mask); }`) → compiles to model()+mask. So
+  the vendor's direct model() call == the tree's series() inlined — a MATCH,
+  not a delta. My compiled UpdateBatteryStatus has the same 3-call structure.
+- RE-FINE (vendor deltas, not yet applied): the vendor build INLINED or DROPPED
+  the BatteryStatus ctor + updatePercent symbols (mine has both — harmless);
+  the vendor carries the offset-36 secondary vptr (mystery, see nmqpoweroff.h)
+  — mine is single-inheritance QFrame. BatteryStatus is not yet WIRED to a
+  user (ChargeWidget/Launcher) — dead code in the binary until then.
+- NEXT battery classes: BatteryMeter (vendor HEAVILY modified vs tree: vendor
+  has onlineTimeout/setBatteryIcon(int)/updateBatteryIcon/timerEvent +
+  ctor(QObject*); tree has chargeTimeout/paintEvent/mousePress/Release/
+  sizeHint/position + ctor(QWidget*) — needs full RE, NOT a tree adapt) and
+  ChargeWidget (pure vendor singleton: instance()/self/resetQpeLaunchTime/
+  updateStatus/showBattery/paintEvent/event + ctor(QWidget*,char const*,uint)
+  — full RE).
