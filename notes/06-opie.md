@@ -9152,3 +9152,35 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   usbChange +3812 (documented inlining artifact). The vendor-fatter
   functions need per-function deep work.
 - **VERIFIED**: build GREEN; counts 4/41/69/10; NEEDED identical.
+
+### 27z-add90 main — CloseLEDLight + the SIXTH signal SIGINT (add56 CORRECTED), 0x304 -> 0x334 EXACT (increment XX, opie-vendor b7f485187)
+- **main @0x457390: 0x304 -> 0x334 EXACT + INSTRUCTION-IDENTICAL.** TWO
+  vendor deltas that add56 had merged into one "signal leftover" note:
+  1. **CloseLEDLight()** — the vendor's main calls
+     Global::CloseLEDLight() right before `return retVal;` (jalr
+     @0x457684; move v0,s2; epilogue). main opens the LED with
+     OpenLEDLight_Cycle(1) at the top but the tree NEVER closed it (the
+     LED would stay lit after qpe exits). Reached on the non-restart
+     path (the execl does not return on success). Global::CloseLEDLight()
+     is static void (global.h:83). +24 B.
+  2. **SIGINT — add56 CORRECTED.** add56 claimed "the vendor's main
+     registers NO SIGINT handler (5 calls, then a dead li a0,2 before
+     setsid() — a leftover the source cannot reproduce)." WRONG — the
+     vendor registers a SIXTH handler. signal #6 @0x457468 is
+     `jalr signal` with a1=handle_sigterm (lw @0x457464) and **a0=2 in
+     the DELAY SLOT** (@0x45746c); the Ghidra decomp shows it explicitly
+     as `signal(2, handle_sigterm)`. asm-mips/signal.h: SIGINT=2 (and
+     SIGILL=4/SIGBUS=10/SIGSEGV=11/SIGTERM=15/SIGCHLD=18 match the
+     vendor's li a0 immediates 4/10/11/15/18). add56 misread the
+     delay-slot ARGUMENT as a dead leftover. The vendor order is
+     SIGCHLD(IGN), SIGSEGV, SIGBUS, SIGILL, SIGTERM, SIGINT — added
+     `::signal(SIGINT, handle_sigterm);` after SIGTERM. +24 B. The
+     add56 comment in main.cpp is corrected to point at add90.
+- **LESSON (important for re-auditing):** a MIPS `li aN,imm` in a jalr's
+  DELAY SLOT is the CALL'S ARGUMENT, not dead code — add56's "dead li
+  a0,2" was exactly this misread. Other "dead leftover / cannot
+  reproduce" conclusions from earlier increments may deserve the same
+  re-look (delay-slot argument scheduling is used throughout this
+  toolchain's codegen).
+- **VERIFIED**: build GREEN; main 0x334 EXACT + instruction-identical;
+  counts UNCHANGED (4/41/69/10); NEEDED identical.
