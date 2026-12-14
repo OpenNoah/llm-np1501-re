@@ -4582,3 +4582,35 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   (52 methods); server.pro/server.cpp restructure (drop opieui2/opiesecurity2/
   qrsync/libcrypt + excluded TUs; add libnmdesktopbase/librecorder/libdl +
   reorder to match vendor NEEDED).
+
+### 27z-add: battery-class scoping (tree batteryapplet = reference)
+- The vendor's ChargeWidget/BatteryStatus/BatteryMeter were "merged from the
+  batteryapplet into qpe" — and the batteryapplet SOURCE IS IN-TREE at
+  core/applets/batteryapplet/ (battery.h/.cpp = BatteryMeter, batterystatus.
+  h/.cpp = BatteryStatus). Use as the structural reference (not identical —
+  vendor modified):
+  - tree BatteryStatus : QFrame (batterystatus.h:27): ctor(PowerStatus*,
+    parent, WFlags), UpdateBatteryStatus, updatePercent(int), sizeHint(),
+    drawSegment(...), paintEvent, getProcApmStatusIpaq, statusText(Ipaq) +
+    members ps/percent/ipaqPercent/jackPercent/jackMinutes/perc1..2/sec1..2/
+    ipaqStatus/jackStatus/ipaqChem/jackChem/bat2/bat2inserted/screenW/H.
+    Vendor BatteryStatus vtable (124 slots): dtor/metaObject/className/
+    initMetaObject/setGeometry/sizeHint/paintEvent/setWState/setWFlags +
+    secondary@112 — matches tree (QFrame-primary: sizeHint+paintEvent).
+  - tree BatteryMeter : QWidget (battery.h:30): ctor(parent), sizeHint,
+    position(), timerEvent, paintEvent, mousePress/ReleaseEvent,
+    chargeTimeout() slot + members batteryView(QGuardedPtr<BatteryStatus>)/
+    ps/chargeTimer/percent/charging/style. VENDOR BatteryMeter vtable (22
+    slots): dtor/metaObject/className/initMetaObject/timerEvent/
+    setBatteryIcon(int)/onlineTimeout() — MODIFIED (vendor: setBatteryIcon +
+    onlineTimeout; tree: chargeTimeout + paintEvent + mouse). RE the vendor
+    deltas.
+  - ChargeWidget: NO tree counterpart — pure vendor addition (vtable 122
+    slots: dtor/event/metaObject/className/initMetaObject/paintEvent/
+    setWState/setWFlags + secondary@106{updateStatus,showBattery}). Full RE.
+- All three carry the SAME offset-36 secondary-vptr mystery (see 27z) —
+  reconstruct single-inheritance, secondary = RE-FINE.
+- NEXT FRONT: these 3 battery classes (BatteryStatus adapt-tree, BatteryMeter
+  adapt-tree+vendor-deltas, ChargeWidget full-RE), then ServerApplication +5
+  np1000 (apmTimeout NMMessageDialog), then Launcher core, then server.pro
+  restructure.
