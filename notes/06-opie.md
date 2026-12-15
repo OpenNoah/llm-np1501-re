@@ -9802,3 +9802,16 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
 - Verified by read-only subagent audits, not yet by this round's own checks: resetWifiStatus,
   procWifiTimeout, wifiWillStop, cardMessage, initStatusIcon, procStatusIconClicked,
   createGUI, AppLauncher received/isRunning/sigStopped.
+
+### 27z-add113 device and screensaver audit (opie-vendor 71a782252)
+- FIXED: getNp1000BattryPower (libqpe; tree library/power.cpp) — the strikes>=5 branch
+  reports charging only when strikes == 5 (vendor disassembly 0xe8a18-0xe8a50). The tree
+  compared with 0. Syntax-checked only; takes effect when the tree's libqpe is built.
+- Checked and matching: readStatus, getStatus (5 reads, qsort, sums, bands, priming,
+  udc INSERT), setBacklight (keys, defaults, steps), setBacklightInternal, screensaver
+  timerEvent, save (100 isRunning names, level 0/1 lists), BatteryMeter timerEvent and
+  onlineTimeout, updateBatteryIcon, ChargeWidget::updateStatus.
+- Light-sensor timer (LS_Interval default 2000 ms) does not read the battery: the 5-second
+  battery reads come from ServerApplication::apmTimeout (fixed in add111).
+- Not verified: the save /dev/dsp probe, the usb-dialog flags and the level-2 gates.
+- Multi-read note: each readStatus is five /dev/jz-pw opens, so one apm tick is five opens.
