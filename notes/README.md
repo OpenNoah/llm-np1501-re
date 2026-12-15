@@ -24,9 +24,17 @@ compiled output matches byte-for-byte.
 | [13-libmadplayer.md](13-libmadplayer.md) | libmadplayer = upstream libmad 0.15.1b + libid3tag 0.15.1b + madplay 0.15.2b + vendor mp3wrap.c; audit |
 | [14-scical-libs.md](14-scical-libs.md) | libsciparser + libscical + scical app: parser/formatter/state-machine RE, difftest harness, audit rounds 2-8 |
 | [15-rmanager.md](15-rmanager.md) | rmanager file manager (11 classes + main) reconstruction + approximation audit |
+| [../audit/README.md](../audit/README.md) | **audit log** (separate): independent audits of the work and these notes; findings, corrections applied, open fixes |
 
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
 evidence chain + define list (authoritative for the qconfig reconstruction).
+
+**Audit log:** [../audit/README.md](../audit/README.md) holds independent audits of the
+work and the notes, with detailed reports per component. **2026-12-15 audit:** the build and
+tool numbers mostly reproduce, but LOGIC differences from the vendor were found in
+librecorder, libnmturnon, libnm, libscical, rmanager and libqpe (NMQMainWindow::event), and
+several verification claims were overstated. The notes below carry inline
+"[audit 2026-12-15]" corrections.
 
 ## Status (noah-libs reconstruction, 2026-12-15)
 
@@ -40,17 +48,17 @@ disassembly / build-only). Harness caveat on record: qemu-mipsel mis-executes
 FP code in static binaries of this toolchain, so all difftests link
 dynamically (14-scical-libs round 6).
 
-| lib / app | state | audit C/F/U | remaining blockers |
-|---|---|---|---|
-| librecorder.so.1 | done (28a); 8 qemu scenarios stdout+syscall-identical | 3/0/4 (note 10) | worker threads need the product VM |
-| libnmdesktopbase.so.1 | done (28b); shape-identical 26/26 | — | QWS runtime |
-| libnmturnon.so.1 | done (28c; rounds 1-4, note 11) | 10/0/3 (+1 N/A) | QWS paint/state items |
-| libnm.so.1 | done (29+, note 12) | 11/0/29 | QWS/device: NMStyle drawing, dialog layouts |
-| libmadplayer.so | done (note 13) | 10/0/12 (+2 build-level, 4 N/A) | thread paths + mode-1 need the product VM |
-| libsciparser.so | done; difftests green (note 14) | 16/6/0 | — |
-| libscical.so | C level difftest fully green (18 cases x 2000 x 3 seeds); Qt classes read-verified (note 14) | 14/2/11 | QWS/device; vendor-UB deviations kept |
-| scical app | done (shim, note 14) | 1 N/A | device |
-| rmanager | 11 classes + main reconstructed, links over vendor libs (note 15) | 0/0/41 (+6 N/A) | QWS/product Qt/device |
+| lib / app | state | audit C/F/U | audit 2026-12-15 | remaining blockers |
+|---|---|---|---|---|
+| librecorder.so.1 | done (28a); 8 qemu scenarios stdout+syscall-identical (open-failure paths only: no /dev/dsp under qemu) | 3/0/4 (note 10) | 4 LOGIC deviations | worker threads need the product VM |
+| libnmdesktopbase.so.1 | done (28b); shape-identical 26/26 | — | none found | QWS runtime |
+| libnmturnon.so.1 | done (28c; rounds 1-4, note 11) | 10/0/3 (+1 N/A) | gotoPlayCarton 2 LOGIC; 3 UNRESOLVED closed (code-identical) | QWS paint/state items |
+| libnm.so.1 | done (29+, note 12) | 11/0/29 | 12 LOGIC (partial audit) | QWS/device: NMStyle drawing, dialog layouts |
+| libmadplayer.so | done (note 13) | 10/0/12 (+2 build-level, 4 N/A) | 1 DEAD patch missed; wrapper is in player.c's TU | thread paths + mode-1 need the product VM |
+| libsciparser.so | done; difftests green (note 14) | 16/6/0 | none; difftests re-run green | — |
+| libscical.so | C level difftest fully green (18 cases x 2000 x 3 seeds); Qt classes read-verified (note 14) | 14/2/11 | 4 medium + 3 low LOGIC (Qt side) | QWS/device; vendor-UB deviations kept |
+| scical app | done (shim, note 14) | 1 N/A | `make check` imports FAIL (needs `<qglist.h>`) | device |
+| rmanager | 11 classes + main reconstructed, links over vendor libs (note 15) | 0/0/41 (+6 N/A) | many LOGIC (moc tables, file ops) | QWS/product Qt/device |
 
 Most recent rounds (2026-12-15, note 14): **round 7** took libsciparser to
 UNRESOLVED 0 (UI-globals types/meanings verified against the vendor symbol
@@ -63,6 +71,20 @@ and traced the NK2SimpleCal ctor's unset +0xc8 to the GetButtonImage speaker
 icon read.
 
 ## Status (opie round 27z, 2026-12-14)
+
+> **[Audit 2026-12-15] This block is stale.** It stops at 27z-add20, while note 06 runs to
+> 27z-add118. Several items below were done later, so they are no longer "blocked" or "next":
+> - ChargeWidget was reconstructed at add52 and NMQUSBMsgBox at add51.
+> - apmTimeout was rewritten at add50; usbChange (add53) and powerChange (add54) were
+>   reconstructed.
+> - The Launcher core was reconstructed at add43, and server.pro was restructured at add45
+>   (DT_NEEDED 15/15).
+> - Runtime differential tests in the product VM ran at add106-110, and the tree-library swaps
+>   at add114-118.
+>
+> For the current bin/qpe state, read note 06 from 27z-add21 onward. The audit did **not** check
+> the bin/qpe classes against the disassembly. The untracked `opie-vendor/bin/qpe` artifact
+> predates launcher commits 92e1be979 and 54282561e.
 - **CORRECTION (06 27z-add20) — the 5 np1000 ServerApplication methods are LARGE;
   earlier "DECODED/RE COMPLETE" was first-pass only.** dynsym sizes: np1100_
   Shutdown 252B (**FULLY DECODED**: `QCopEnvelope("QPE/System","NP1000_shutdown
@@ -226,7 +248,23 @@ icon read.
   same-size 2042** (round 26e start: ~99 sz-diff → 55 now; 27c full
   rebuild corrected a stale-.o baseline 60→57). File size 1720596
   vendor vs ~1923242 ours (+202646 — .rodata/.got layout,
-  convergence-phase). gp: vendor constant 0x1D4730, ours shifts per
+  convergence-phase). **[Audit 2026-12-15: re-measured 0/3/56/2041,
+  file 1,923,258.** The extra size-diff is getNp1000BattryPower (+20),
+  which comes from the deliberate behaviour fix in 71a782252 (27z-add113).
+  The audit verified that fix against vendor 0xe8958-0xe8a74.]
+- **[Audit 2026-12-15] libqpe is not free of source-level differences.**
+  A callee sweep over all 1,899 common functions (27n covered only the
+  size-diff ones) found:
+  - a **LOGIC bug**: `NMQMainWindow::event` (library/nmqmainwindow.cpp:25)
+    calls `QWidget::event`, but the vendor calls `QMainWindow::event`;
+  - paint source levers: the vendor keeps the 2nd QPainter/QPixmap/QImage
+    alive to the end of the function and builds the path with
+    `qpeDir()+"…"`, which likely explains the +48 residual;
+  - const-overload bindings in getDesktopBackgroupMode/Pixmap;
+  - AppLnk::pixmap default-construct + assign;
+  - an AlarmServer file-local helper.
+
+  See ../audit/2026-12-15/qt-opie.md. gp: vendor constant 0x1D4730, ours shifts per
   rebuild (27v: 0x1D38F0; 27w: 0x1D3BA0) — derive per fn
   lui_imm+addiu_imm+funcaddr (round 26h — vendor build root
   /home/np1500/source discovered; ±4 rounding differences normal).
@@ -409,7 +447,11 @@ icon read.
 - Git: opie-vendor@5c98a722e (vendor-mods ledger; rounds through 27w;
   detached HEAD as before), np1501@8ac4e5c (notes rounds 26e-27w,
   reports, scripts), qt-2.3.10@852947c (ime45), qt-2.3.10-mt@dd5695f.
-  Nothing pushed.
+  Nothing pushed. **[Audit 2026-12-15: stale.** The heads at the audit
+  were opie-vendor@8ce8a3e16 (branch `noah-libs-work`), np1501@35c307c,
+  qt-2.3.10@6aea536 and qt-2.3.10-mt@dd5695f. The MT tree does **not**
+  include 6aea536 (qt_vendor_reserved bool), and the MT artifact predates
+  it. Use `git log` for current heads.]
 
 ### Qt phase (done — through round mt1)
 - **libqte.so.2.3.10 rebuild: 6,342,115 B = vendor file size EXACT**
@@ -419,7 +461,12 @@ icon read.
     vendor 6,369,248 (Δ +352); mt1: v/l-only 100/100, size-diff **73**,
     same-size **13,652** (99.5%)
   - ALL remaining size-diffs call-verified (callcmp2 + jalrscan2): ZERO
-    semantic call deltas left — they are gcc layout/regalloc/tail-dup
+    semantic call deltas left [audit 2026-12-15: this holds for the
+    size-diff functions only. A full cmp-callseq sweep found 18 libqte
+    functions with differing callees, including same-size real source
+    differences: QVNCServer/newMouseHandler use printf/puts vs qDebug;
+    updateSize/popupMenuItemHeight call `QIconSet::pixmap(Size,Mode)`;
+    validateAndSet calls maxLength vs maxMark (uninspected)] — they are gcc layout/regalloc/tail-dup
     coin-flips (inlined QMap/QGList/QGlyphTree monsters dominate:
     setExtensionType +156, paintCell was +156 → fixed, balance +104,
     sendMouseEvent +64 wake-dup, ...). Parked for byte-exact phase.
@@ -429,7 +476,8 @@ icon read.
   (tryMenuBar removed), QSharedMemoryManager ctors + internal_free
   (PAGE_SIZE=4096), fillQueue (Focus get_focus removed + prepend→append,
   instruction-identical), QTable::paintFocus (colorGroup foreground),
-  qcopReceive ×2 (by-value QDataStream), QMultiLineEdit::paintCell
+  qcopReceive ×2 (by-value QDataStream) [audit 2026-12-15: call-matched only, NOT exact; −40 B
+  residual each, as note 05 says], QMultiLineEdit::paintCell
   (word-wrap arrow removed, instruction-identical).
 
 ## Constraints (user)
@@ -438,8 +486,9 @@ icon read.
   (xLab archives add vendor *headers* from an EARLIER device — helpful,
   not authoritative for np1500/1501 codegen.)
 - Toolchain rebuilt natively on x86_64 (done; prebuilt stays codegen ground truth).
-- All code changes recorded in git repos; never push; commit footer
-  `Generated with AI assistance: Qwen4 35B A3B MXFP8 (model: basalt/Qwen4-35B-A3B-MXFP8)`.
+- All code changes recorded in git repos; never push. Commit footer names the model that
+  produced the change: `Generated with AI assistance: <model name> (model: <provider-id>/<model-id>)`
+  (the fixed Qwen4 footer previously quoted here was wrong for later commits).
 - JZ4740 = XBurst MIPS32**R1** + MXU (NOT R2; mainline kernel info wrong).
 
 ## Plan (current)
@@ -452,7 +501,9 @@ icon read.
 5. **opie libs + qpe** (06): fork pinned @589bf9e74 window (opie-vendor
    tree); libs all built (libqpe.so.1.5.0 + opie2 family, versions/
    NEEDED/SONAME exact); libqpe vendor RE **DONE through 27w**: v-only 0 /
-   size-diff 55 / same 2042; rounds 26-27n converged eventFilter,
+   size-diff 55 / same 2042 [now 56/2041 after the 27z-add113 behaviour fix;
+   audit 2026-12-15 found the NMQMainWindow::event LOGIC bug and paint
+   source levers, so "no source-fixable diffs remain" no longer holds]; rounds 26-27n converged eventFilter,
    Config TU, Np1000 cluster, languageList/invoke/timerEvent/raise-
    AppropriateWindow/applyStyle/systemMessage, MimeType::extension,
    QPEApplication ctor (unifont font), setFileTypeToApp (const
@@ -476,7 +527,8 @@ icon read.
    ≥ libqpe's effort. A working baseline exists if pursued (06 27x).
    **27y: IN PROGRESS** — build+compare loop proven; NMQShutDown
    reconstructed + wired; nm* libs linked; NMQPowerOff ctor decoded
-   (see Status above). (06 27y.)
+   (see Status above). (06 27y.) [Stale: bin/qpe has progressed to
+   27z-add118; see note 06.]
 6. libqte-mt: build+validate DONE (mt0/mt1); remaining MT-unique diffs
    (insertSubstitution +224 etc.) parked with the codegen set
 7. byte-exact libqte+mt (layout, strings, DWARF surgery, mirror paths,
@@ -489,3 +541,7 @@ icon read.
    a QWS/product-Qt runtime and the device (libnm/libnmturnon/rmanager
    paint, layouts, GUI bodies), plus the calculator window-size question
    (14-scical-libs "Window size" section).
+10. **Fix the LOGIC deviations from the 2026-12-15 audit** (../audit/README.md
+   "Findings"). They are recorded but not fixed. Then re-audit the parts the audit
+   did not cover: bin/qpe classes, the libnm NMStyle/dialog classes, NK2SimpleCalImpl,
+   the rmanager non-NMFileView classes, and libmad/libid3tag vs upstream.

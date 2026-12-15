@@ -1,0 +1,260 @@
+# Audit log
+
+Independent audits of the np1501 reproduction work. Each audit checks two things: whether the
+recorded work was done as the notes say, and whether the reconstructed code does what the vendor
+binary does. This log is kept separate from the topic notes (`../notes/`) so audit results don't
+get mixed into the RE history. The topic notes link back here wherever an audit changed a claim.
+
+Conventions:
+- Finding IDs are `<audit-date>/<component>/<id>`, for example `2026-12-15/rec/D1`.
+- Severity:
+  - **LOGIC**: observable behaviour differs from the vendor's.
+  - **DEAD**: the logic differs, but only in code the vendor never reaches.
+  - **CODEGEN**: layout, register or size only.
+  - **DOC**: a notes or comment claim is wrong.
+- Evidence level: runtime (harness), disassembly (objdump read by hand), or build/tool rerun.
+- Path placeholders: `<workspace>` is the checkout root (the parent of `np1501/`, `opie-vendor/`
+  and the other trees); `<scratch>` is a throw-away directory used during the audit (not kept).
+
+## Index
+
+| date | scope | detailed reports | verdict |
+|---|---|---|---|
+| 2026-12-15 | noah-libs (librecorder, libnmdesktopbase, libnmturnon, libnm, libmadplayer, libsciparser, libscical, SciCal, rmanager); Qt libqte/libqte-mt and opie libqpe status claims | [2026-12-15/](2026-12-15/) | Builds and recorded tool numbers mostly reproduce. **Several LOGIC differences** from the vendor in every C++ target except libnmdesktopbase and libsciparser. Notes overstate verification in several places. Partial audit: see "Not covered". |
+
+---
+
+## 2026-12-15: noah-libs and Qt/opie status audit
+
+Source state audited:
+- opie-vendor `8ce8a3e16` (branch `noah-libs-work`)
+- np1501 `35c307c`
+- qt-2.3.10 `6aea536`
+- qt-2.3.10-mt `dd5695f`
+
+Vendor files are under `np1501/fullrootfs/mnt/ProgFS/`. Seven read-only audit passes ran in
+parallel, one per component. Each built a private copy, re-ran the recorded checks, then compared
+the source against objdump of the vendor binary. All passes were stopped early on request, so
+coverage is partial (see each report's "unchecked" section). **No source code was changed by this
+audit.** The notes were corrected as listed under "Doc corrections applied".
+
+### Summary by component
+
+| component | build/check claims | runtime/harness claims | logic vs vendor | report |
+|---|---|---|---|---|
+| librecorder | reproduce (exports, NEEDED, 18/28 sizes, shape) | stdout/strace identical **but the harness never opens /dev/dsp or /dev/mixer and never runs a thread**, so mixer/DSP ioctls, the WAV writer and all thread bodies are untested | 4 LOGIC (D1 open_dsp compares st_ino, not st_rdev; D2 fd leak kept in vendor; D3 playbuffer uninitialised count; D4 wav_thread stale arg = buf+44), 1 dead helper missing, several minor | [librecorder-nmdesktopbase.md](2026-12-15/librecorder-nmdesktopbase.md) |
+| libnmdesktopbase | reproduce (shape 26/26, vtables identical) | none (QWS) | none found | same |
+| libnmturnon | reproduce (85/91 shape, 86/91 callseq) | none (QWS) | gotoPlayCarton: 2 LOGIC (tests exec instead of `isValid()`; formats `name()` instead of `exec()`), "GBK" vs "gbk". The 3 UNRESOLVED NMTurnonLabel rows are code-identical. The .bss gap is explained by moc built as separate objects. | [libnmturnon.md](2026-12-15/libnmturnon.md) |
+| libnm | exports/NEEDED reproduce; callseq 448/611 reproduces; **shape "190/186/235" does not reproduce** | none (QWS) | 12 LOGIC (wrong base in NMPushButton/NMTapButton focus events; NMLineEdit::text; NMSlider release and alignment; NMPopupDialog setTitle/flags/bg mode; NMImageSets setLineWidth/setFocus; NMRadiosView setMargin; NMRadioButton palette; NMDialog Tab ascii) | [libnm.md](2026-12-15/libnm.md) |
+| libmadplayer | reproduce (2 NEEDED, 259 exports); `memcmp` import difference not noted | not re-run | wrapper compiled inside player.c in the vendor (file statics), DEAD `tty_filter` patch `stop_audio(player,0)`; rest CODEGEN; 134/147 madplay functions identical under strict comparison | [libmadplayer.md](2026-12-15/libmadplayer.md) |
+| libsciparser | reproduce | run-diff 177 lines and fmt-diff 275968 cases re-run green; mutation-tested | none found | [scical.md](2026-12-15/scical.md) |
+| libscical | NEEDED reproduces; the "known 8-line export delta" has **fixable source causes** | difftest 18×2000×3 re-run green (mutation sensitivity thin: 3/2000) | 4 medium LOGIC (F1 title-bar repaint, F2 sync close event, F3 ~NK2Scical leak, F4 ~NK2SimpleCalImpl mp3 cleanup), 3 low | same |
+| SciCal app | **`make check` imports FAIL** (8 QGList names) | none | equivalent (stack vs heap window) | same |
+| rmanager | NEEDED/imports/callseq reproduce; shape table only with `--disasm`, not `--shape`; "351 exports" not reproducible | none | **many LOGIC**: moc signal/slot tables differ (hideTip connects fail); paste/cut/copy/del/newFolder/rename/click semantics differ; `QObject::tr` context; chPerm note wrong | [rmanager.md](2026-12-15/rmanager.md) |
+| libqte / libqte-mt | status numbers reproduce exactly | — | full callseq sweep: 18 libqte functions call different things, incl. same-size printf/puts vs qDebug and `QIconSet::pixmap(Size,Mode)` | [qt-opie.md](2026-12-15/qt-opie.md) |
+| libqpe | **56/2041, not 55/2042** (getNp1000BattryPower +20 by design, fix verified correct) | — | LOGIC: `NMQMainWindow::event` calls `QWidget::event` (vendor `QMainWindow::event`); paint scope/concat lever; several const-binding / source-form differences | same |
+| bin/qpe | artifact `opie-vendor/bin/qpe` predates 2 launcher commits | — | **not audited** | same |
+
+### Findings (LOGIC and DEAD; CODEGEN/DOC items are in the reports)
+
+Evidence for each is in the linked report: vendor addresses, instructions, and the source line.
+
+librecorder (`2026-12-15/rec/…`), `noah-libs/librecorder/librecorder.c`:
+- D1 LOGIC `open_dsp`: the vendor compares `st_ino` (struct stat +16), not `st_rdev`. On stat()
+  failure it compares against an uninitialised local. The source comment at :802 and note 10 are
+  wrong.
+- D2 LOGIC `playfile_thread` DSP_SPEED error: the vendor does not close the WAV fd. Ours does (:439).
+- D3 LOGIC `playbuffer`: the vendor's write count and len decrement come from an uninitialised
+  stack slot. Ours uses `chunk`.
+- D4 LOGIC (static inference, not run) `wav_thread`: the stale second argument to `test_wavefile` is
+  `a->buf+44`, so in-memory playback normally fails on the vendor. No firmware binary calls
+  `wav_set_filestream`.
+- D5 DEAD: the vendor has a sample-converter static at 0x2b3c, reachable only with flags that are
+  always 0.
+- D6/D7 minor: the "+++++++ -1" diagnostic is missing; the vendor `g_play_fd` starts at 0 (.bss),
+  not −1.
+
+libnmturnon (`2026-12-15/nmturnon/…`), `noah-libs/libnmturnon/nmturnondisplay.cpp`:
+- 2b LOGIC `gotoPlayCarton`: the vendor tests `lnk.isValid()` (mLinkFile +64); ours tests
+  `!lnk.exec().isEmpty()` (:266).
+- 2c LOGIC `gotoPlayCarton`: the vendor formats `lnk.exec()` into `%1######%2`; ours uses
+  `lnk.name()` (:269).
+- 2d minor: codec name `"gbk"` vs `"GBK"` (:271).
+
+libnm (`2026-12-15/nm/…`), `noah-libs/libnm/`:
+1. NMPushButton/NMTapButton focusIn/OutEvent call `QButton::` instead of `QPushButton::`.
+2. `NMLineEdit::text()` returns the comment; the vendor returns a null string.
+3. `NMSlider::mouseReleaseEvent`: the vendor calls `mousePressEvent(e)` and emits `clicked`; ours
+   calls `releaseMouse()`.
+4. `NMSlider::paintContent` alignment: vendor 33/34 (VCenter), ours 9/10 (Top).
+5. `NMPopupDialog::setTitle` = `setCaption(title)`, not `update()`.
+6. The `NMPopupDialog` ctor adds 0x40 when `(f & 0x30) == 0`.
+7. `NMPopupDialog::init` is missing `setBackgroundMode(PaletteBase)`.
+8. `NMImageSets::initRadios`: `setLineWidth(0)`, not `setExclusive(FALSE)`.
+9. `NMImageSets::LoadConfig`: `setFocus()`, not `show()`.
+10. `NMRadiosView::initRadios`: `setMargin(10)`, not `setSpacing(10)` (inferred from slot order).
+11. `NMRadioButton::init` sets only Foreground, not Text as well.
+12. `NMDialog::keyPressEvent` synthetic Tab: the vendor uses ascii 1.
+- Unverified lead: `RCBButton::drawButton` may have the same wrong-base problem as item 1.
+
+libmadplayer (`2026-12-15/mad/…`):
+- D2 DEAD: vendor `tty_filter` `stop:` calls `stop_audio(player, 0)`; upstream passes 1
+  (madplay/player.c:2417). Never installed.
+- D1 CODEGEN (structural): the vendor wrapper lives in player.c's translation unit (file-static
+  state).
+
+libscical / SciCal (`2026-12-15/scical/…`):
+- F1 LOGIC `NK2Calculator::ButtonClicked` button 5: the vendor posts a `QPaintEvent` for the
+  title-bar strip to `topData()->qwsManager`; ours calls `update()` (nk2calculator.cpp:99).
+- F2 LOGIC `NK2ScicalImpl::timerEvent`: the vendor does
+  `QApplication::sendEvent(pErrBox, new QCloseEvent)`; ours posts `QCustomEvent(19)`, which also
+  reads an uninitialised accept flag.
+- F3 LOGIC `~NK2Scical`: the vendor calls `wm_delete_process()`; ours is empty (display buffers
+  leak).
+- F4 LOGIC `~NK2SimpleCalImpl`: the vendor calls `calcStopMp3(); DestroyMp3();`; ours is empty,
+  although its own comment says otherwise.
+- F5 low `dealmemoryBtnGrp` MR: the vendor always redisplays, and its loop runs len+1 times.
+- F7 low (tentative) `execCalcTwice`: the vendor normalises −0.0.
+- Build: the 8-line export delta comes from F1, F2, the out-of-line `NMTagButton::getTag` and the
+  implicit `NK2ScicalImpl` dtor. The SciCal app needs `#include <qglist.h>` for `make check`.
+
+rmanager (`2026-12-15/rman/…`), `noah-apps/rmanager/`:
+- S1 LOGIC: the moc tables differ from the vendor's.
+  - NMFileView toRootDir/textViewActivated/textViewDeactivated are signals in the vendor.
+  - NMFileBrowser and NMSearchResult have `showTip`/`hideTip` slots in the vendor, so our
+    `SLOT(hideTip())` connects fail at runtime.
+  - NMResultView is missing four signals.
+- S2 LOGIC: `QObject::tr` instead of the class `tr` (wrong translation context).
+- S3 LOGIC: dialogs. The vendor caches one instance per dialog, parented to `parent()`, and shows
+  it with `showMaximized()`. Ours creates a new dialog per call (a leak).
+- NMFileView LOGIC:
+  - cut/copy keep only the first selection and emit `NMSelectionChanged(TRUE)`.
+  - paste:
+    - self-paste is refused;
+    - copying in the same directory adds a "复件_" prefix;
+    - the destination given to `mv`/`cp` is the directory;
+    - "No" aborts the whole paste;
+    - exit code 256 shows the disk-full text;
+    - the clipboard is cleared afterwards.
+  - del: `rm -rf "P";sync`, no removeItem, endDeleting emitted twice on failure.
+  - endCreating: requires `result()==Accepted`; ours creates the folder on cancel.
+  - endRenaming: result() check, caption "Rename file".
+  - search connects `fileChanged`→`treatFileChanged`, and treatFileChanged loads the clipboard.
+  - itemClicked: second tap opens.
+  - currentItemChanged: button-enable state machine.
+  - selectAll: files only.
+  - setDir: setSorting.
+  - setNameFilter: calls updateDir.
+  - resizeEvent: also subtracts colW(2).
+- NMFileBrowser::ButtonClicked LOGIC: actions gated by enable bytes, progress tips,
+  `sync;cat /proc/jz/ssfdc` after every button.
+- Triage-only leads, not verified in disassembly:
+  - NMDirectoryCreate::procOK validation;
+  - NMFileItem::rename asks before replacing;
+  - NMFileSearch progress messages;
+  - `%08d` sort key;
+  - possible popen leak (no pclose);
+  - NMFileBrowser::init "TRUE"/"FALSE".
+- `NMFileTypeIconSet` has a vtable in ours; the vendor class has none.
+
+Qt / opie (`2026-12-15/qt/…`):
+- LOGIC `NMQMainWindow::event` (opie-vendor `library/nmqmainwindow.cpp:25`) calls
+  `QWidget::event`; the vendor calls `QMainWindow::event`. Re-verified by cmp-callseq during
+  consolidation.
+- Source-form (behaviour likely equal):
+  - QPEDecoration::paint keeps the 2nd QPainter/QPixmap/QImage alive to the end of the function
+    and builds the path with `qpeDir()+"…"`;
+  - getDesktopBackgroupMode/Pixmap bind const Config overloads;
+  - AppLnk::pixmap default-constructs then assigns;
+  - AlarmServer has a file-local filename helper.
+- libqte same-size callee differences: QVNCServer and newMouseHandler use puts/printf vs qDebug;
+  updateSize and popupMenuItemHeight call `QIconSet::pixmap(Size,Mode)`; validateAndSet calls
+  maxLength vs maxMark (uninspected).
+
+### Tool defects found (affect earlier claims)
+
+- `cmp-callseq.py` ignores `jr t9` tail calls. At least 7 rmanager functions reported as identical
+  actually differ, and libscical's dtor tail calls are invisible.
+- `vt.py` (libnm) compares equal-size functions only. It missed libnm findings 3, 5, 7, 8, 9 and
+  10.
+- The callee-sequence sweeps in notes 05/06 ("ZERO semantic call deltas", "0 hidden real diffs")
+  covered size-diff functions only.
+- Callee-multiset comparisons can't see which object member is passed (libnmturnon 2b/2c passed the
+  round-4 check).
+- `compare-symbols.py` silently reports 0 vendor-only symbols for a missing or stripped input.
+  `opie-compare.py` writes into `np1501/re/opie/`.
+- libsciparser `run-diff.sh` with a relative cases path passes vacuously ("IDENTICAL (0 lines)").
+- librecorder `norm-strace.sh` strips return values. qemu-user has no /dev/dsp or /dev/mixer.
+
+### Doc corrections applied (this audit)
+
+Applied to `np1501/notes/` and `np1501/RE-NOTES.md` in the same commit as this log:
+- README.md:
+  - status table, with an audit column and a pointer here;
+  - libqpe 56/2041;
+  - qcopReceive is not EXACT;
+  - "ZERO semantic call deltas" limited to size-diff functions;
+  - stale 27y/27z bin/qpe summary marked superseded (see note 06 27z-add21…add118);
+  - git heads;
+  - commit-footer constraint.
+- 09-re-tooling.md: tool caveats above.
+- 10-noah-libs.md: librecorder harness coverage, GOT wording, function counts, audit-table rows,
+  open items 2/3, nmdesktopbase vtable wording, 3rdParty librecorder variant.
+- 11-libnmturnon.md: GCC 3.3.1 claims corrected (vendor is 4.1.2), gotoPlayCarton demoted, the 3
+  UNRESOLVED rows closed, .bss item resolved, stopAll/eventFilter descriptions.
+- 12-libnm.md: jump-table address, shape numbers, stale open item, setTitle/parent rows, vt.py
+  caveat, NMStyle rows flagged stale.
+- 13-libmadplayer.md: commit branch, memcmp import, tty_filter patch, size metric, wrapper TU.
+- 14-scical-libs.md: 8-line delta, SciCal `make check`, 83968 vs 275968, stale header,
+  run-diff path trap.
+- 15-rmanager.md: shape method, export count, helper list, tail-call caveat, QObject +0xc, chPerm,
+  newFolder text, tips/images, main, logic-difference summary.
+
+### Not changed (needs a decision): code fixes
+
+The LOGIC findings above are recorded but **not fixed**. Each report gives a suggested fix. Source
+comments that the audit found wrong were also left alone:
+- `librecorder.c:275` and `:802`
+- `nmturnondisplay.h` field comments
+- `scical_conv.cpp:27` (0xa00 → 0xa0000)
+- `nmfileview.cpp:497`
+- `nmfilesearch.h` / `nmfileview.h` offset comments
+- `qpedecoration_qws.cpp` "FIRST DRAFT"
+
+They should change together with the code.
+
+### Repo hygiene observed
+
+- np1501 tracked files contain absolute host paths:
+  - build logs under `re/reports/`;
+  - `notes/02-vendor-firmware.md` and `notes/06-opie.md`;
+  - NAS URLs in notes 03 and 07 and in `re/libqte-trim-map.md`.
+  
+  Left as is (history); new text uses `<workspace>`.
+- Untracked build output with no ignore rule:
+  - opie-vendor: `bin/qpe`, uic-generated `*base.cpp/.h`, rmanager `*.o`/`*.moc`/binaries/lists;
+  - np1501: `scripts/__pycache__`;
+  - qt trees: generated headers.
+- Untracked np1501 RE dumps (`re/qpe-*-decomp.txt`, `re/ghidra-got-labels.txt`,
+  `re/reports/round-bool-ctor-*`): not checked whether the notes reference them.
+- qt-2.3.10-mt lacks qt-2.3.10 commit 6aea536 (qt_vendor_reserved bool); the MT artifact predates
+  it.
+- `opie-vendor/bin/qpe` (untracked) predates launcher commits 92e1be979 and 54282561e.
+
+### Not covered (follow-up audit scope)
+
+- bin/qpe classes (NMQShutDown, NMQPowerOff, BatteryStatus/BatteryMeter, ChargeWidget,
+  ServerApplication power cluster, Launcher) vs disassembly.
+- libnm:
+  - NMStyle round-30 bodies;
+  - NMPopupMenu, NMAnimationDialog, NMInputDialog, NMPopupInputDialog, RingConfirmBox;
+  - the rest of NMMessageDialog, and NMLabel.
+- libscical NK2SimpleCalImpl (dealStdBtnGrp, processMinusSubProgram, execCalc, sound functions),
+  NK2LineEdit::keyPressEvent, the pixmap/geometry tables, and a sample of the round-8
+  GetButtonImage claims.
+- rmanager classes other than NMFileView and NMFileBrowser::ButtonClicked (triage only), and
+  generateDir.
+- libmadplayer: harness re-run, `get_free_mem`, libmad/libid3tag vs upstream (util.c patch,
+  FPM/ASO).
+- librecorder: direct-call experiment on wav_thread (prepared, not run); product-VM thread runs.
+- libqte-mt callseq sweep; 6aea536 instruction-level check.

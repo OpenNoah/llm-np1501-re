@@ -151,3 +151,31 @@ reconstructed. Pair by (function key, rank) not by name.
 - grep -E doesn't support \x/\b/\s escapes (use LC_ALL=C [ -~] ranges)
 - nm output: names contiguous (`...E5C.448` — no space before C.n); use
   python regex on split fields, not grep ' C\.'
+
+## Tool limits found by the 2026-12-15 audit (see ../audit/README.md)
+
+- **cmp-callseq.py ignores `jr t9` tail calls.** It records `jalr t9`/`jal` only, so a function that
+  differs only in its tail call is reported identical. In rmanager, at least 7 "identical"
+  functions differ.
+- **Callee-multiset checks do not see arguments.** They cannot tell which member, field or
+  constant is passed. libnmturnon gotoPlayCarton passed round 4 with two wrong AppLnk fields
+  (exec vs name, isValid vs exec). Use a full-immediate comparison (resolve GOT slots and local
+  string/data addresses, keep all immediates) before calling a function "confirmed".
+- **vt.py compares equal-size functions only.** It missed 6 wrong virtual calls in libnm. Compare
+  per-function multisets of virtual-call offsets across all functions.
+- **The earlier callee sweeps covered size-diff functions only.** These are the libqte "ZERO
+  semantic call deltas" (note 05/README) and the libqpe 27n "0 hidden real diffs" (note 06). A
+  full sweep over all common functions found 18 libqte and 33 libqpe functions with differing
+  callees. Most are duplication or ordering, but some are real: NMQMainWindow::event,
+  printf/puts vs qDebug, and `QIconSet::pixmap(Size,Mode)`.
+- **compare-symbols.py** silently reports "vendor-only: 0" for a missing or stripped input (vendor
+  libqpe is stripped, so use the dynsym tool). It and diff-fn.py hardcode
+  `/opt/mipsel-linux-16.2.0-…/bin/`, which is a different toolchain from mipseltools-gcc412-lnx26.
+- **opie-compare.py writes into the repo** (`np1501/re/opie/cmp-*.txt`).
+- **diff-fn-sem.py** uses a CWD-relative script path, so run it from the workspace root.
+- **libsciparser run-diff.sh** `cd`s first, so a relative cases path reads nothing on both sides
+  and prints "IDENTICAL (0 lines)". Always pass an absolute path.
+- **librecorder norm-strace.sh** strips return values. qemu-user has no /dev/dsp or /dev/mixer, so
+  device paths are never exercised.
+- **Shape numbers must name the classifier.** cmp-dynfuncs `--disasm` and `--shape` give very
+  different counts: rmanager 87 vs 162 identical, libnm 190 vs 263.

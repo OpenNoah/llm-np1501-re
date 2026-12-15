@@ -10,6 +10,35 @@ Build: `make` (MIPS toolchain on PATH, host moc from qt-2.3.10/bin), `make check
 The library leaves StopMp3, repeatPlaymp3, playmp3, InitMp3, IsMp3OnIdle and DestroyMp3
 undefined, as the vendor does (libmadplayer is not in NEEDED).
 
+**Independent audit 2026-12-15** ([../audit/2026-12-15/libnmturnon.md](../audit/2026-12-15/libnmturnon.md)).
+Build and tool numbers reproduce (85/91 shape, 86/91 callseq). A full-immediate comparison,
+which keeps constants, member offsets and strings, gives 82/91 identical. Corrections, also
+applied inline below:
+- **gotoPlayCarton has 2 LOGIC differences** that the round-4 callee-multiset check could not
+  see:
+  - The vendor tests `lnk.isValid()` (mLinkFile +64, 0x7f4c); ours tests
+    `!lnk.exec().isEmpty()` (nmturnondisplay.cpp:266).
+  - The vendor formats `lnk.exec()` (+40, 0x7fc8) into `%1######%2`; ours uses `lnk.name()`
+    (:269).
+  - The codec name is `"gbk"` (0x8154); ours uses `"GBK"`.
+- **The vendor compiler is GCC 4.1.2** (vendor `.comment`: 8 × `GCC: (GNU) 4.1.2`), not 3.3.1.
+  Every "GCC 3.3.1" explanation below is wrong. The extra QString copies in
+  showCarton/gotoPlayCarton/showText come from Qt's inline `operator+(const QString&, const char*)`
+  (`qpeDir() + "…"`). Rewriting showCarton that way makes it full-immediate identical (tested in
+  a copy).
+- The .bss 16-byte gap is **resolved**: the vendor compiled each moc output as a separate object
+  (two extra `.comment` entries, `.pdr` 0xc40 vs 0xc00, static initialisers at 0xd318/0xd6c8).
+  Building moc_*.cpp separately reproduces .bss 0x40 at the vendor addresses and the
+  .data.rel.ro layout.
+- The 3 UNRESOLVED NMTurnonLabel rows (drawContents, movieUpdated, movieStatus) are
+  **full-immediate identical** to the vendor, so they are closed statically. Only the on-screen
+  appearance still needs a runtime check.
+- All 6 vtables (all 131 NMTurnonLabel entries included) and the moc slot tables were compared
+  in full: identical.
+- The function breakdown is: 52 NMTurnonLabel functions (including 2 `_ZThn36_` thunks),
+  26 NMTurnonDisplay functions (including tr ×2 and metaObject), 11 non-class inline copies, and
+  `_init`/`_fini`. The "13 inline/thunk copies" below is mislabelled.
+
 ## What is reconstructed
 
 - NMTurnonLabel (52 functions): stock QLabel 2.3.10 bodies (`widgets/qlabel.cpp`) with the
@@ -51,7 +80,8 @@ resolved through the GOT), `make check` (exports, NEEDED), and a compile probe (
   size-differing functions.
 - .bss: 0x30 (ours) against 0x40 (vendor). The vendor aligns td and both metaObj pointers to
   16 bytes and reserves 16 more bytes before them; no code references those bytes (GOT scan),
-  so the cause is not reproduced here.
+  so the cause is not reproduced here. **Resolved (audit 2026-12-15):** the cause is that moc
+  output was compiled as separate objects (see the audit block at the top).
 - Runtime: NOT tested. The code needs a QWS server, the device input and libmadplayer; none
   is available on this host.
 
@@ -70,8 +100,9 @@ resolved through the GOT), `make check` (exports, NEEDED), and a compile probe (
 - The NMTurnonDisplay constructor sets focus policy StrongFocus, calls setFocus(), aligns
   the label AlignHCenter|AlignVCenter and sets its background to Qt::black. m_stop (+0x34) is
   not zeroed by the constructor.
-- stopAll(): clears busy and the label loop flag, calls label->close(FALSE), stops the three
-  timers, stops mp3 and removes the event filter.
+- stopAll(): in order: busy=0, the three timers stop, loop=0, label->close(FALSE), stopMp3,
+  removeEventFilter, then a tail call to Global::Np1000_restartScreenSaver() (order corrected by
+  the 2026-12-15 audit).
 - checkStatus(): a 500 ms poll; stops when isDefaultStop().
 - showCarton(): shows bg.gif (movie, loop), pumps events 5 times, plays bg.mp3 with
   repeatPlaymp3(-1), and arms a 20 s stop timer.
@@ -79,11 +110,14 @@ resolved through the GOT), `make check` (exports, NEEDED), and a compile probe (
   TYPE 1 shows PICTURE (MUSIC plays too); each arms a 4 s timer. Default is busy-off.
 - showText(): wraps at 300 px (fm.width) by inserting "\n".
 - gotoPlayCarton(): if the UsrDisk swf exists, looks up the app through the resource manager
-  config (const readEntryDirect), runs it through Global::terminate/xxExecute, then arms a
-  3.5 s stopAll(); if the swf is missing, shows a GBK warning box.
+  config (const readEntryDirect). **Only if `lnk.isValid()`**, it runs Global::terminate and then
+  xxExecute of `"<exec>######<swf>"` (exec, not name; codec "gbk"), then arms a 3.5 s stopAll().
+  If the swf is missing, it shows a GBK warning box. (The audit 2026-12-15 found the source
+  deviates on the isValid test and on exec vs name.)
 - eventFilter(): Escape on KeyRelease stops, Enter plays; a MouseButtonRelease inside
   x 0x88..0xeb, y 0xd4..0xeb plays, and inside x 0xf2..0x13c, y 0xd4..0xeb stops; FocusOut on
-  the label stops.
+  the label stops. When not in carton mode, any mouse press/release/double-click or key
+  press/release stops, and WindowDeactivate on the label stops.
 - GBK string literals are written as octal escapes; the strings match the vendor's
   .rodata bytes.
 
@@ -100,7 +134,8 @@ resolved through the GOT), `make check` (exports, NEEDED), and a compile probe (
 - Prototypes of the libmadplayer entry points are guessed from their call sites (no header in
   the tree): int InitMp3(), int IsMp3OnIdle(), void playmp3(const char*), void
   repeatPlaymp3(const char*, int), void StopMp3(), void DestroyMp3().
-- The .bss alignment difference (16 bytes) is open; see above.
+- ~~The .bss alignment difference (16 bytes) is open~~: resolved (moc compiled as separate
+  objects; audit 2026-12-15).
 - resizeEvent, drawContentsMask, sizeForWidth and updateLabel are written from the stock
   QLabel 2.3.10 bodies. They match the vendor in shape, size and callees, so no vendor change
   is visible in them; a difference that does not change code shape would not show up here.
@@ -136,6 +171,16 @@ Numbers: the table has 14 rows: CONFIRMED 10, N/A 1, UNRESOLVED 3 (the three NMT
 paint/state items, all blocked on a running QWS/QMovie). The header note (nmturnonlabel.cpp:4)
 is not an approximation.
 Blocker: runtime (QWS, movie playback) for the paint and state items.
+
+**Audit 2026-12-15 reclassification** (the table above is kept as written):
+- The three UNRESOLVED rows become CONFIRMED (code): full-immediate identical.
+- The gotoPlayCarton row is **demoted**: there are 2 LOGIC differences (isValid test, exec vs
+  name) plus the codec-name case.
+- The showCarton row's "GCC 3.3.1 does not elide" explanation is wrong (the vendor uses 4.1.2;
+  the copies come from inline operator+).
+- Addresses: row 130 quotes the stopAll sites at jalr (0x8458/0x848c), while round 4 and the
+  source comment quote them at `lw t9` (0x8450/0x8484). Both refer to the same sites.
+- Revised: CONFIRMED 12, N/A 1, deviating 1, UNRESOLVED 0.
 
 ## Audit follow-up, round 3
 

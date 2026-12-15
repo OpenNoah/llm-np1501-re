@@ -4,6 +4,56 @@ Vendor binary (read-only): `np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/rmanager`
 (300 KB, stripped, EXEC; text 0x346c0 bytes). NEEDED: libqpe.so.1, libopiecore2.so.1,
 libnmui.so.1, libfreetype.so.6, libqte.so.2, libstdc++.so.6, libm.so.6, libgcc_s.so.1, libc.so.6.
 Exports: 351 dynamic FUNC/OBJECT symbols (C++ names, executable with exported classes).
+[Audit 2026-12-15: not reproducible. `nm -D --defined-only` gives 352, or 346 excluding the 6
+ABS symbols.]
+
+**Independent audit 2026-12-15** ([../audit/2026-12-15/rmanager.md](../audit/2026-12-15/rmanager.md), partial):
+NEEDED, imports (461/500) and the callee check (310/228/82) reproduce, and all 82 are
+size-differs. The reconstruction is further from the vendor than this note says. **LOGIC
+differences found:**
+- **moc tables differ.**
+  - NMFileView toRootDir/textViewActivated/textViewDeactivated and NMFileBrowser::toRootDir are
+    *signals* in the vendor.
+  - NMFileBrowser and NMSearchResult have `showTip(const QString&)`/`hideTip()` *slots* in the
+    vendor. Ours declares plain methods, so `connect(…, SLOT(hideTip()))`
+    (nmfilebrowser.cpp:119-120, nmsearchresult.cpp:115) fails at runtime.
+  - NMResultView is missing the lostFocus/textViewActivated/textViewDeactivated signals.
+  - NMFileSearch is missing the setSearchDir slot.
+- **Translation context:** ours calls `QObject::tr`; the vendor uses the class `tr`.
+- **Dialogs:** the vendor caches one rename/new-folder/search dialog with parent = `parent()` and
+  shows it with `showMaximized()`. Ours creates a new dialog per call with parent = this and uses
+  `show()`.
+- **NMFileView file operations:**
+  - cut/copy keep only the first selected item, set the paste-available byte and emit
+    `NMSelectionChanged(TRUE)`.
+  - paste (fully decoded, vendor 0x424184):
+    - self-paste is refused;
+    - same-directory copy adds a "复件_" prefix, and same-directory cut is a no-op;
+    - the `mv`/`cp` destination is the *directory*;
+    - "No" aborts the whole paste;
+    - exit code 256 shows "磁盘空间不足!";
+    - the clipboard and mode are cleared afterwards.
+  - del: `rm -rf "P";sync`, no removeItem, endDeleting emitted twice on failure.
+  - endCreating: the folder is created only if `result()==Accepted`. On failure the caption is
+    the folder name and the text is "Folder creation failed!".
+  - endRenaming: result() check; caption "Rename file".
+  - search: connects `fileChanged`→`treatFileChanged`, which loads the clipboard.
+  - itemClicked: a second tap opens; a single tap opens only "..", /mnt/UsrDisk and /mnt/mmc.
+  - currentItemChanged: a button-enable state machine.
+  - selectAll: files only.
+  - setDir: calls setSorting(0,TRUE).
+  - setNameFilter: calls updateDir.
+  - resizeEvent: also subtracts columnWidth(2).
+- **NMFileBrowser::ButtonClicked:** actions are gated by the enable bytes; "删除中…"/"粘贴中…"
+  tips are shown; `sync;cat /proc/jz/ssfdc` runs after every button.
+- **Triage leads (not verified):**
+  - NMDirectoryCreate::procOK validates the name;
+  - NMFileItem::rename asks before replacing;
+  - NMFileSearch shows progress texts;
+  - `%08d` sort key;
+  - pclose;
+  - NMFileBrowser::init "TRUE"/"FALSE".
+- `NMFileTypeIconSet` has a vtable in ours; the vendor class has no virtual dtor.
 
 Source: `opie-vendor/noah-apps/rmanager/` (branch `noah-libs-work`). Build: `make rmanager`
 (MIPS toolchain on PATH); `make partial` (librmanager-partial.so, for classes built so far);
@@ -33,14 +83,19 @@ approximate (see RE below). Runtime testing was not possible (QWS and the device
 NEEDED: identical to the vendor (`make check`).
 Imports: ours 461, vendor 500 (the vendor's bodies use more Qt entry points).
 Exports (`make check`): not identical. Ours-only: C2/D2 aliases for NMShiftLabel, NMSearchResult,
-NMDirectoryCreate, NMResultView, NMFileSearch, NMFileView, NMFileItem, NMResultItem; NMFileTypeIconSet D0;
+NMDirectoryCreate, NMResultView, NMFileSearch, NMFileView, NMFileItem, NMResultItem; NMFileTypeIconSet D0
+and vtable `_ZTV17NMFileTypeIconSet` (the vendor class has no virtual dtor; audit 2026-12-15); linker
+symbols (`__data_start`, `data_start`, `_gp_disp`, `__start`);
 NMFileView::showFileMenu/cancelMenuTimer/viewAsText; NMResultView::launch; tr helpers.
 Vendor-only: Opie::Core::OApplicationFactory<NMFileBrowser> (queryInterface, createMainWindow,
 addRef, release, applications), QPaintEvent and QUnknownInterface vtables and dtors,
 NMResultView::textViewActivated/textViewDeactivated/lostFocus.
 
-## Shape counts (vendor vs ours, `cmp-dynfuncs.py --shape` method: identical = same bytes or same
+## Shape counts (vendor vs ours, `cmp-dynfuncs.py --disasm` method: identical = same bytes or same
 normalised disassembly; layout = same size, different code; differs = size changed)
+
+[Audit 2026-12-15: this table reproduces only with `--disasm`; the heading used to say
+`--shape`, which gives 162/47/101. The helper row also includes QArray (3) and QList (5).]
 
 | class | identical | layout | differs | total |
 |---|---|---|---|---|
@@ -65,11 +120,17 @@ Functions whose callee sequence differs, per class: NMFileView 31, NMFileBrowser
 NMFileItem 7, NMSearchResult 6, NMResultItem 5, NMFileSearch 3, NMFileRename 2, NMDirectoryCreate 2,
 NMFileTypeIconSet 1, main 1. The differences are QString temporary order, the vendor's per-message
 codecForName calls, and the approximated bodies listed below.
+[Audit 2026-12-15: this understates the differences. Many are real logic differences (see the
+audit block at the top). cmp-callseq also ignores `jr t9` tail calls, and at least 7 "identical"
+functions differ: NMFileBrowser::toRootDir, NMFileView::textViewDeactivated / setShowHidden /
+setShowSymlinks / entrySearchDir, NMResultView::run, and NMFileItem::isLib.]
 
 ## RE: approximations (also marked in the source)
 
 - NMFileItem::privateLaunch: owner window recovered as `listView()->parent()`. The vendor reads
   `*(listView + 0xc)` (Qt 2.3.10 QObject +0xc is childObjects), so the owner is not confirmed.
+  [Audit 2026-12-15: wrong. Per qobject.h:110-125, QObject +0xc is **parentObj**; childObjects
+  is at +0x10. So the owner = `listView()->parent()` is confirmed statically.]
   unipk loop exit: `!file.atEnd()` (vendor: vtable slot 0x20 of an uninitialised-looking pointer).
 - NMFileItem::getFileDate: vendor copies the QDateTime through a stack object; reconstructed as
   `lastModified().date()`.
@@ -86,13 +147,21 @@ codecForName calls, and the approximated bodies listed below.
   reproduced); setDir/lastDir QStringList bookkeeping; del ends with endDeleting on success (assumed).
 - NMFileView: paste (vendor 860-line body; /bin/mv -f and /bin/cp -fpR with collision handling; the
   common path only); del; rename/endRenaming; newFolder/endCreating (vendor failure text not recovered);
-  search; chPerm (confirmation only); showFileMenu; generateDir root-column setup (/mnt root: TotalSize
+  search; chPerm (confirmation only) [audit 2026-12-15: the vendor never changes permissions
+  either; NMFileView shows the confirmation and calls updateDir() on Yes, and NMResultView does
+  nothing further]; newFolder failure text [recovered: "Folder creation failed!", caption = the
+  folder name, button "Ok"]; showFileMenu; generateDir root-column setup (/mnt root: TotalSize
   and UsableSize columns; widths approximate); the SD entry shown only when Global::Np1000_getSdSize
   succeeds (vendor order of the three calls reproduced as one call in NMFileItem only).
 - NMFileBrowser: GetButtonImageSrc: search (button 4) image name not recovered (the other names are the
   vendor's: delete, paste, cut, copy, rename, new); GetButtonIntervalWidth returns 0 and GetButtonTip is
   empty (vendor values not recovered); updateStateLabel, updateDirMenu, eventFilter approximate;
   SIGRTMIN+1 action installed with SIG_IGN (vendor sa_handler not recovered); movingPath scroll step -1.
+  [Audit 2026-12-15: the images and tips are recoverable. The image names include "search.png",
+  with `X.png`/`X_clk.png`/`X_gry.png` (disabled) states. The tips are NMFileBrowser::tr of
+  "clicked to search", "clicked to creat new folder", "clicked to rename the select file",
+  "clicked to copy the select file", "clicked to cut the select file", "clicked to paster the
+  file" and "clicked to delete the select item". The per-button mapping is not yet decoded.]
 - rmanager main: argv[0] basename and the argument QStringList (debug path) not reproduced.
 - Opie OApplicationFactory<NMFileBrowser> (exported by the vendor, probably a static instance in the
   vendor source) is not reproduced.
@@ -111,12 +180,14 @@ codecForName calls, and the approximated bodies listed below.
 - NMFileBrowser: path label setFixedSize(290,20); path shift label setFixedWidth(290); tip label centred
   in 320x200; alignment 0x24; SetCustomButtons(7).
 - NMResultView: column 0 width = (width-1) - 2*lineWidth - col1 - col2 - 19 (resizeEvent).
-- NMFileView: resizeEvent column 0 width = (width-1) - 2*lineWidth - col1 - 19; /mnt root columns
+- NMFileView: resizeEvent column 0 width = (width-1) - 2*lineWidth - col1 - 19 [audit 2026-12-15:
+  the vendor also subtracts col2 (0x40e760); ours omits it]; /mnt root columns
   170/60/80; other directories 240/60 (approximate, from the vendor's column setup); rest derived.
 - NMShiftLabel: scrolls over width() (moveText), text height from QFontMetrics.
 - NMResultItem / NMFileItem: no geometry.
 - Not yet checked: the Opie QPEApplication showMainWidget/showMainDocumentWidget use (main) with
-  nomax=FALSE.
+  nomax=FALSE. [Audit 2026-12-15: the vendor main uses **showMainDocumentWidget**; ours uses
+  showMainWidget.]
 
 ## Open items
 
@@ -214,3 +285,21 @@ and none exists. No code change this round.
 Numbers: 47 rows (46 rmanager markers and the scical one): N/A 6 (header notes and the
 RPATH), UNRESOLVED 41, CONFIRMED 0. The blocker is the same for every row: the application needs QWS, the product Qt
 and the device to be run; the window-size pass (Window size inventory above) is also still open.
+
+**Audit 2026-12-15 reclassification** (the table above is kept as written). The premise that every
+row needs a run is too strong, because several rows are settled statically:
+- owner window (nmresultitem.cpp:189, nmfileitem.cpp:226) → CONFIRMED (QObject +0xc =
+  parentObj).
+- accept() slot 101 (nmdirectorycreate.cpp:92) → CONFIRMED (`_ZTV17NMDirectoryCreate` slot 101 =
+  QDialog::accept).
+- slot 139 (nmfilesearch.cpp:9/:122) = QListView::clear() (identified; still not reproduced).
+- folder failure text (nmfileview.cpp:473) → recovered ("Folder creation failed!"); the source
+  still deviates.
+- chPerm (nmfileview.cpp:497): the evidence was **wrong**. The vendor does not change mode bits;
+  it asks and then calls updateDir() on Yes.
+- button images and tips (nmfilebrowser.cpp:153/:222) → recoverable (strings found; mapping not
+  decoded).
+- cut/copy/delete (nmfileview.cpp:364/:400) → the command strings are right, but the surrounding
+  semantics deviate (see the audit block at the top).
+- Revised: CONFIRMED 3, N/A 6, deviating or recoverable 6, UNRESOLVED 32. The new LOGIC findings
+  at the top have no RE: markers yet.

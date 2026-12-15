@@ -3,6 +3,36 @@
 Source: `opie-vendor/noah-libs/libnm/` (one `<group>.h/.cpp` pair per class group, Makefile
 with `GROUPS`/`MOCGROUPS`, `.gitignore`). Vendor: `np1501/fullrootfs/mnt/ProgFS/QtPalmtop/lib/libnm.so.1`.
 
+**Independent audit 2026-12-15 (partial)**: [../audit/2026-12-15/libnm.md](../audit/2026-12-15/libnm.md).
+
+`make check` reproduces: 611 FUNC; the check diffs 670 names because it includes objects. The
+built .so is byte-identical to the tree's. cmp-callseq gives 448/611, which reproduces.
+
+**12 LOGIC differences** from the vendor were found in classes the notes treat as done (vendor
+addresses are in the report):
+1. NMPushButton/NMTapButton focusIn/OutEvent call `QButton::`; the vendor calls
+   `QPushButton::focus*Event`.
+2. `NMLineEdit::text()` returns the comment while the comment is shown; the vendor returns a null
+   string.
+3. `NMSlider::mouseReleaseEvent` = `mousePressEvent(e)` + `emit clicked(m_value)`; it is not
+   `releaseMouse()`.
+4. `NMSlider::paintContent` text flags are 33/34 (VCenter), not 9/10.
+5. `NMPopupDialog::setTitle` = `setCaption(title)` (slot 30); it is not `update()`.
+6. The `NMPopupDialog` ctor does `if ((f & 0x30) == 0) f |= 0x40`.
+7. `NMPopupDialog::init` calls `setBackgroundMode(PaletteBase)`.
+8. `NMImageSets::initRadios` calls `setLineWidth(0)`, not `setExclusive(FALSE)`.
+9. `NMImageSets::LoadConfig` calls `setFocus()`, not `show()`.
+10. `NMRadiosView::initRadios` calls `setMargin(10)`, not `setSpacing(10)` (inferred from slot
+    order).
+11. `NMRadioButton::init` sets only Foreground.
+12. `NMDialog::keyPressEvent` synthetic Tab has ascii 1.
+
+Unverified lead: `RCBButton::drawButton` calls `QPushButton::drawButton` in the vendor and
+`QButton::drawButton` in ours.
+
+Not audited: the NMStyle round-30 bodies, NMPopupMenu, NMAnimationDialog, NMInputDialog,
+NMPopupInputDialog, RingConfirmBox, the rest of NMMessageDialog, and NMLabel.
+
 ## Survey
 
 - 611 exported functions (`readelf -DWs`, FUNC, defined). Per class (demangled prefix):
@@ -84,7 +114,10 @@ NMPopupInputDialog ctor).
 ## Vtable slots (checked with vt.py; the shape check cannot see these)
 
 `vt.py OURS.so` compares the non-gp `lw t9,N(reg)` loads with the vendor and is the real check
-for virtual slots (the shape check masks immediates). Slots as the vendor and our Qt 2.3.10
+for virtual slots (the shape check masks immediates). **Caveat (audit 2026-12-15):** vt.py only
+compares functions of equal size. It missed audit findings 3, 5, 7, 8, 9 and 10, all wrong
+virtual calls in functions whose size differs. A per-function multiset of virtual-call offsets
+over all functions is needed. Slots as the vendor and our Qt 2.3.10
 headers agree (index = offset/4):
 
 - QWidget: setEnabled 15, setMinimumSize 16, setMaximumSize 17, setSizeIncrement 18,
@@ -138,7 +171,10 @@ headers agree (index = offset/4):
   NMMessageDialog and RingConfirmBox layout (adjustForm/adjustString), NMPopupMenu item
   numbering and drawContents, NMAnimationDialog layout, NMInputDialog and NMPopupInputDialog
   constructors and dictionary search, NMDialog::keyPressEvent key switch (jump table not
-  recovered), NMPopupDialog::bodyRect tail, NMFontSetting T_FONTINFO (2 shorts, guess).
+  recovered; **stale**, round 30 recovered it), NMPopupDialog::bodyRect tail (**resolved by
+  the 2026-12-15 audit**: `moveTopLeft(QPoint(0,0))`, so the result equals rect() and matches
+  ours), NMFontSetting T_FONTINFO (2 shorts, guess).
+  Round 30 reconstructed the NMStyle drawing, so "all drawing: forwarders" is stale.
 - Register allocation differences (vendor keeps locals in other s-registers) are the main
   source of "differs" in the drawing and init functions; not chased.
 - Missing exports: QPointArray/QArray<QRect>/QArray<QPoint>/QKeyEvent dtors and vtables (10 functions
@@ -163,6 +199,10 @@ classifier, so numbers below are not comparable with the earlier rounds):
 - Shape (identical = normalised disassembly equal; layout = equal once immediate signs are
   ignored; differs = otherwise or size differs): 190 / 186 / 235 of 611. HEAD gave 164 / 187 /
   250 of 601 with the same classifier.
+  **Not reproducible (audit 2026-12-15):** no available tool gives layout=186. The figures that
+  do reproduce are: `cmp-dynfuncs.py --disasm` 190 identical / 208 differ / 213 size-differ;
+  `--shape` 263 identical; the scratch sum.py gives 263/116/232. The per-group table below uses
+  the same unreproducible classifier.
 
 Per class group (identical / layout / differs):
 
@@ -190,7 +230,9 @@ What changed (verified by the checks above, not by running the device):
   buttonMargin 2, getButtonShift 1,1, scrollBarExtent 22, popupPanelFrameWidth 5, sliderLength 12.
   The three NMStyle-own virtuals are declared in vendor order: drawPushButtonMask,
   drawPopupPanelMask(QPainter*), drawPopupPanelMask(QRegion&) (vptr offsets 0x110..0x118).
-- NMDialog::keyPressEvent: the 0x1000..0x1030 table is at vaddr 0x3e720 (gp 0x4ab60 + entry).
+- NMDialog::keyPressEvent: the 0x1000..0x1030 table is at vaddr **0x3e7a0** (corrected by the
+  2026-12-15 audit: `lw -32740(gp)` = 0x40000, then `addiu -6240`; the earlier 0x3e720 was
+  wrong). Esc/Backspace/F1 → 0x1fb6c, Up → 0x1fa8c, Down → 0x1fbbc, others → 0x1fb84.
   Escape, Backspace, F1 do nothing; Up sends Tab with ShiftButton; Down sends Tab; others
   clear the 0x100 bit and go to QDialog. Synthetic events go through qApp->notify, which is
   where the QKeyEvent vtable and destructors come from.
@@ -289,3 +331,13 @@ notes already describe (vtables, layouts from the vendor stores, export names). 
 Numbers: 40 markers, 40 rows; CONFIRMED 11, UNRESOLVED 29. Blocker for the UNRESOLVED rows: the
 classes are Qt GUI (NMStyle drawing, dialogs) and need QWS and the product Qt to run; NMStyle
 also needs its drawing functions (not reconstructed: 36 callee differences in drawPushButton).
+
+**Audit 2026-12-15 reclassification** (the table above is kept as written):
+- "parent (QButtonGroup) gets the same background mode" → CONFIRMED (code). Vendor
+  0x31fec-0x320d0: `parent && parent->inherits("QButtonGroup")` → setBackgroundMode(11).
+- "virtual slot 30 as a redraw with no arguments" → **deviation**. Slot 30 is
+  `setCaption(title)`, so the source should call setCaption.
+- All NMStyle rows still say "forwarders; not reconstructed (7/0/39)". This is stale after round
+  30 and the rows need re-evaluation against the round-30 code.
+- The 12 audit findings at the top of this note add LOGIC deviations that had no RE: marker.
+- Revised (rows only): CONFIRMED 12, deviating 1, UNRESOLVED 27.

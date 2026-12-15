@@ -38,5 +38,9 @@ Topic files:
 - [notes/15-rmanager.md](notes/15-rmanager.md) — rmanager reconstruction
   + approximation audit
 
+Audit log (independent audits of the work and notes; separate from the topic notes):
+[audit/README.md](audit/README.md). The latest audit is 2026-12-15, with per-component reports
+in [audit/2026-12-15/](audit/2026-12-15/).
+
 Campaign ledger (per-round evidence): [re/libqte-trim-map.md](re/libqte-trim-map.md)
 Ghidra dumps + symbol reports: [re/](re/) · Scripts: [scripts/](scripts/)

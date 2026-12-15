@@ -6,7 +6,42 @@ Status after this round:
   checked against the vendor for the parser under qemu-user. Formatter and some numeric
   helpers are approximate (see below).
 - libscical.so: PARTIAL (round 2). Six class parts built (see the section below); the rest
-  is open.
+  is open. **[Stale header: superseded by rounds 3-8.** The library is fully built, the C level
+  difftest is green, and the Qt classes are read-verified; see note 10's status table.]
+
+**Independent audit 2026-12-15** ([../audit/2026-12-15/scical.md](../audit/2026-12-15/scical.md), partial):
+- Re-ran green, from copies:
+  - libsciparser run-diff (177 lines);
+  - fmt-diff (275968 cases);
+  - libscical difftest (18 × 2000 × 3 seeds).
+
+  All three harnesses really execute the vendor code (dlopen or mmap + GOT patch). Two
+  sensitivity notes: a libscical log10→log mutation was caught in only 3/2000 trials, and
+  run-diff.sh with a *relative* cases path passes vacuously ("IDENTICAL (0 lines)"), so use an
+  absolute path.
+- **The libscical "known 8-line export delta" is not pre-existing noise.** Each line has a
+  source cause:
+  - QPaintEvent D0/D1/vtable: the vendor constructs a QPaintEvent (F1).
+  - QCloseEvent D0/D1/vtable: the vendor constructs a QCloseEvent (F2).
+  - `NMTagButton::getTag`: out-of-line in the vendor (12 bytes at 0x487c0).
+  - `NK2ScicalImpl` D2: the vendor dtor is implicit (D0/D1 WEAK); ours declares one.
+- **SciCal app `make check` fails** on 8 QGList/QCollection imports. Adding
+  `#include <qglist.h>` (plus the Qt include path) to main.cpp makes it pass (verified in a copy).
+- LOGIC differences in the Qt side (not covered by the difftest):
+  - F1 `NK2Calculator::ButtonClicked` button 5: the vendor posts
+    `QPaintEvent(QRect(0,-24,width,24))` to `topData()->qwsManager` to repaint the title-bar
+    speaker icon; ours calls `update()`.
+  - F2 `NK2ScicalImpl::timerEvent`: the vendor does
+    `QApplication::sendEvent(pErrBox, new QCloseEvent)`; ours posts `QCustomEvent(19)`, which is
+    asynchronous and reads an uninitialised accept flag.
+  - F3 `~NK2Scical`: the vendor calls `wm_delete_process()`; ours is empty (display buffers
+    leak per page switch).
+  - F4 `~NK2SimpleCalImpl`: the vendor calls `calcStopMp3(); DestroyMp3();`; ours is empty.
+  - F5 MR key: the vendor always redisplays, and its loop runs len+1 times.
+  - F6 the main window is a stack object (equivalent).
+  - F7 (tentative) `execCalcTwice` normalises −0.0.
+- Not audited: most of NK2SimpleCalImpl (several real-looking call differences),
+  NK2LineEdit::keyPressEvent, and the pixmap/geometry tables.
 
 Source: `opie-vendor/noah-libs/libsciparser/` (Makefile, sciparser.c, sciparser.h).
 Commit: opie-vendor `efa56a5e0`.
@@ -357,6 +392,8 @@ Commits (opie-vendor, detached HEAD; noah-libs-work fast-forwarded to the last o
 Status of the classes:
 - NK2SimpleCal (round 3), NK2SimpleCalImpl, NK2Scical, NK2ScicalImpl: built; exports present
   (NK2ScicalImpl: one extra export, the complete-object dtor D2, a compiler alias; RE).
+  [Audit 2026-12-15: the vendor never declares this dtor; its D0/D1 are WEAK, i.e. implicit.
+  Removing our user-declared dtor should drop the D2 export.]
 - NK2Calculator: built; exports present; GetButtonImage APPROXIMATE (see below).
 - NK2LineEdit::keyPressEvent: PARTIAL (4660-byte vendor function; the key table, the
   marked-text and decimal-point rules are not reconstructed). BLOCKER: each branch must be
@@ -429,7 +466,9 @@ Verification (tests/difftest.c, run with `make -C tests run`):
   are compared.
 - Matches: LastType, FormulaInit, CalKeyTransC/S, CalcStr2Double2/8/16, GetInput, CalParamInit
   (integer part), and FormulaButton except the final InitDspBuf output.
-- NOT checkable here: qemu-mipsel mis-executes the mips1 floating-point compare and conversion
+- [Superseded by round 6: the artifact affects only static binaries, and the difftest now
+  links dynamically, so these FP paths are runtime-checked.]
+  NOT checkable here: qemu-mipsel mis-executes the mips1 floating-point compare and conversion
   sequences (c.cond compares the first operand with itself; mtc1/cvt chains return wrong values),
   so the vendor's floating-point paths (CalcDouble2Str*, InitDspBuf, CalEqual/CalDOpr/CalSOpr
   trig, CalButton sign/memory, CalcStr2Double conversions inside the tokenizer) give results that
@@ -580,6 +619,8 @@ Two more statically tractable libscical items resolved (no QWS needed):
     pic_degree_btn_.png. Everything else matched. Deviation kept: the vendor reads
     pSimplePage without a NULL check; the reconstruction guards.
   - The export delta is unchanged after the fix (the known 8-line pre-existing set).
+    [Audit 2026-12-15: the 8 lines have fixable causes (F1/F2 event constructions,
+    out-of-line getTag, implicit NK2ScicalImpl dtor); see the audit block at the top.]
 - **NK2SimpleCal ctor +0xc8: claim verified, first use traced.** The vendor ctor
   (0x49460..0x49f00) contains zero stores to offset 200 (0xc8). The first use is
   GetButtonImage's button-5 speaker-icon check above. Effect: on first paint the
@@ -635,7 +676,8 @@ and made the difftest disagree. That fault was ours, not the vendor's.
 
 Numbers: 22 items; CONFIRMED 16, FIXED 6, UNRESOLVED 0 (round 7 resolved the last two:
 UI globals, unmatched ')'). The formatter row moved to FIXED in round 3 (83968 cases,
-0 mismatches; round 7 re-ran it: 275968 cases, 0). Note: the libsciparser test harnesses
+0 mismatches; round 7 re-ran it: 275968 cases, 0). The two figures are the same harness with
+different random counts: 128 settings × 656 values vs 128 × 2156 values (default nrandom). Note: the libsciparser test harnesses
 (fmt-diff.sh, run-diff.sh) also run the reconstruction under qemu-mipsel -- they link
 dynamically already (qemu -L), so they are not affected by the static-FP artifact; but
 any FUTURE static test binary must be avoided (round 6).
@@ -681,11 +723,25 @@ UNRESOLVED items are the vendor-UB deviations (kept), the FormulaButton s5 regis
 the myselfnewline/scical_conv/scical_keys/GetButtonImage reading items, and the device-only
 sound/key mapping. The difftest must stay DYNAMICALLY linked (qemu static-FP artifact).
 
+**Audit 2026-12-15 reclassification** (the table above is kept as written):
+- "NK2Calculator update() vs region event" → **deviation**, resolved statically (F1). The vendor
+  posts a QPaintEvent for the title strip to the qwsManager.
+- "scical_conv byte cleared at offset 7137" → CONFIRMED (harmless). The GOT value is 0xa0000
+  (the source comment's 0xa00 is wrong), so the target is 0xa1be1, a file-static in .bss whose
+  only reference is this store.
+- The "NK2LineEdit::keyPressEvent CONFIRMED" row is confirmed by reading only. It repeats a
+  sentence, and the earlier text at "NK2LineEdit" says PARTIAL.
+- New deviations without RE: markers: F2, F3, F4 (medium), F5, F7 (low).
+- Revised: CONFIRMED 15, FIXED 2, deviating 1 (F1), UNRESOLVED 9, plus the new F2-F7 rows.
+
 ### scical app (noah-apps/scical)
 
 | Item | Class | Evidence |
 |---|---|---|
 | RPATH to the build machine's SDK path (main.cpp:9) | N/A (deliberate) | Build metadata; not reproduced by design. |
+
+Audit 2026-12-15: the app's `make check` imports **fail** (8 QGList/QCollection names). The
+vendor main.cpp pulled in qglist.h through some Qt header; `#include <qglist.h>` fixes it.
 
 ### CalcDouble2Str: facts from the vendor routine (round 2, for the next pass)
 

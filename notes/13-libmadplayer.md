@@ -48,13 +48,36 @@ matches that split:
 ## Verification
 
 Exports and NEEDED: identical (`make check`): 231 FUNC + 28 OBJECT, same names and OBJECT
-sizes; NEEDED `libm.so.6 libc.so.6`.
+sizes; NEEDED `libm.so.6 libc.so.6`. Imports differ by one symbol, which the audit of
+2026-12-15 found: the vendor imports `memcmp` and ours does not. It comes from 12 vendor
+`memcmp` calls, 10 in `id3_compat_fixup` and 2 in tag.c. These match one-to-one the
+`strcmp(id, "XXXX")` calls in our source, so GCC 3.3.1 folded them into memcmp. That is a
+compiler artifact (inferred from the count match), not a source change.
+
+**Independent audit 2026-12-15** ([../audit/2026-12-15/libmadplayer.md](../audit/2026-12-15/libmadplayer.md), partial):
+- Build reproduces, byte-identical to the tree's .so.
+- Strict comparison (immediates, strings, call targets, jump tables): 134 of 147 madplay
+  functions are identical, and the 13 that differ have codegen explanations.
+- **The vendor wrapper is compiled inside player.c**, not as a separate file. Evidence:
+  - only `static` variables get the GOT-page + offset access form (replica compile);
+  - the same addresses are accessed that way from both wrapper and player.c functions;
+  - the vendor player.c assert line numbers are about 540 higher than ours.
+- **Undocumented vendor patch:** `tty_filter`'s `stop:` calls `stop_audio(player, 0)`; upstream
+  and ours pass 1 (player.c:2417). It is dead code (tty_filter is never installed).
+- The harness was not re-run by the audit, and libmad/libid3tag were not compared against
+  upstream function by function.
 
 Function comparison. The vendor's dynsym sizes are 0 for the libmad exports and the
 `cmp-dynfuncs.py` metric is not usable for them, so the comparison uses the vendor's
 `.pdr` table (one entry per compiled function; a function ends at its last `jr $ra` plus the
 delay slot). The GP prologue is skipped on both sides. Shape = opcodes and registers with
 immediates, GOT offsets and branch targets masked.
+**Metric caveat (audit 2026-12-15):** "ends at its last `jr $ra`" undercounts the GCC 3.3.1
+objects, because they place out-of-line blocks after the epilogue. For example,
+`id3_utf8_length` is 96 bytes by this metric and 688 by `.pdr` span. Using the span, the audit
+measured libmad at 7 size-equal / 4 shape-equal and libid3tag at 10 / 5. The function counts
+also differ (libmad 64 vendor vs 53 ours, libid3tag 156 vs 143) because GCC 4.1.2 inlines
+statics. So the libmad/libid3tag rows below are not meaningful.
 
 | Family | Functions | Size identical | Shape identical (size-equal) |
 |---|---|---|---|
@@ -71,6 +94,11 @@ unpatched ones match; patched ones are within a few instructions (`decode` 1656 
 identical in size; `play_one` 2520 vs 2524; `setup_filters` 348 vs 336 (prologue); `message`
 52 = 52; `mp3_cmd_filter` 800 vs 792; `decode_input_read` 1796 vs 1872, mostly addressing of
 the file-local state).
+**Correction (audit 2026-12-15):** the vendor order is tty_filter → **mp3_cmd_filter** →
+addfilter → setup_filters. With correct pairing, `addfilter` and `setup_filters` are identical;
+the "348 vs 336" came from a misaligned pairing. The `decode_input_read` figures mix measures
+(vendor span vs our size); with the GP prologue excluded they are vendor 1860, ours 1784.
+`message()` matches in result, but the vendor keeps a 40-byte frame (unused locals).
 
 Runtime (qemu-user, `np1501/tests/libmadplayer/run-diff.sh VENDOR OURS WORK MP3`):
 
@@ -87,6 +115,9 @@ stdout, exit status, stderr (PIDs masked) and all written files compare equal fo
 ## Vendor code and patches
 
 Upstream code is unchanged except the points below. Each is marked `RE:` in the source.
+**Missed patch (audit 2026-12-15):** vendor `tty_filter` (0x15e18) calls `stop_audio(player, 0)`
+at its `stop:` label; upstream passes 1. It is not reproduced and not marked, and it is dead in
+the vendor because tty_filter is never installed.
 
 madplay (`madplay/madplay.c`, `madplay/player.c`):
 
@@ -115,7 +146,10 @@ Wrapper (`mp3wrap.c`): the state is one block addressed from GOT slot 0x8b24c (v
 0x90000; fields at negative offsets, e.g. the path at -0x4834, the command byte at -0x4530,
 the callback at -0x4734, the playing flag at -0x4730, the membuf descriptor at -0x4854, the
 range descriptor at -0x4844, the start/stop strings at -0x5c4c/-0x5c3c, the argv table at
--0x5dec). The thread entry is 0xb5e8 (the `pthread_create` start routine); the format helper
+-0x5dec). **Audit 2026-12-15:** this GOT-page + negative-offset form is how GCC addresses
+*file-static* variables. The same addresses are used by player.c functions, so the vendor
+wrapper and player.c are one translation unit (wrapper code placed at the top of player.c).
+The thread entry is 0xb5e8 (the `pthread_create` start routine); the format helper
 at 0xcc3c returns the address of a local buffer (RE: kept as is).
 
 Command protocol: the wrapper writes one byte (`'p'`, `'q'`, `'r'`) and waits for madplay to
@@ -137,7 +171,9 @@ strings "00:00:00.0" / "23:59:59.9", the argv template `madplayer -v -s START -t
    shape (7 of 39 and 8 of 126 sizes). Only a GCC 3.3.1 toolchain would close this.
 3. The wrapper's 13 non-matching functions differ by 4..16 bytes (branch layout and locals
    at -O0). `decode_input_read` is 76 bytes short because the file-local state is
-   addressed through GOT bases in the vendor and as hidden globals here.
+   addressed through GOT bases in the vendor and as hidden globals here. (The audit of
+   2026-12-15 explains why: the vendor state is file-static, in player.c's TU. Merging
+   mp3wrap.c into player.c should reproduce the addressing.)
 4. Vendor quirks kept, not fixed: `FUN_0001cc3c`-style formatter returns a local buffer;
    `setPlayerPostion()` has a 256-byte scratch buffer; the divisor in `getTotalTime()`
    is not checked; `PlayMp3File()` does not rewrite the time strings; the mode-2 `decode()`
@@ -147,7 +183,7 @@ strings "00:00:00.0" / "23:59:59.9", the argv template `madplayer -v -s START -t
 
 ## Commits
 
-opie-vendor (branch master):
+opie-vendor (branch noah-libs-work; these commits are not on master):
 
 - `e2794cacf` upstream sources (as shipped in the Debian orig tarballs)
 - `e427b569d` build configuration (Makefile, config.h, .gitignore)
