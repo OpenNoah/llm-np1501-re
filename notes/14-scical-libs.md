@@ -552,6 +552,43 @@ Findings and changes:
 - Harness re-run after the round: run-diff.sh cases-num.txt IDENTICAL (177
   lines); fmt-diff.sh 275968 cases 0 mismatches, qemu-vs-host identical.
 
+## libscical: round 8 (GetButtonImage verified; NK2SimpleCal +0xc8 traced)
+
+Two more statically tractable libscical items resolved (no QWS needed):
+
+- **GetButtonImage branch tree: verified against the disassembly, one error fixed.**
+  The vendor function (0x10730..0x129f4, 8900 bytes, -O0 with inlined QString
+  refcounting) was mapped block by block. Mechanics decoded:
+  - Entry: pressed = state&1 (0x10770); alt = (state>>1)&1 when pressed (0x107c0),
+    else forced 0 (0x10788). Button dispatch: 5 -> 0x107d0, 6 -> 0x10a84,
+    4 -> 0x10cdc, anything else -> empty QImage (0x107a0).
+  - String references use the reference-point trick: `lw a1,[gp-32732]` (a GOT slot
+    holding 0x60000 at link time) + `addiu a1,a1,-OFF`; the GOT slots bind
+    POSITIONALLY to dynsym entries (idx = GOTSYM + slot - LOCAL_GOTNO, no .rel.got
+    relocations -- the same mechanism gen_got.py already used for difftest).
+    Slot -30688 (0xa1630) binds to dynsym 594 = iCalSort.
+  - Button 6: !bSciMode (this+0xd8) -> empty; else alt ? pic_to_simplecal_btn2 :
+    pic_to_simplecal_btn. Button 5: bSciMode -> alt ? pic_jinzhi_btn2 :
+    pic_jinzhi_btn (0x10f34); else reads pSimplePage (this+0xd0) and
+    `*(int*)(pSimplePage+0xc8) == 1` -> speaker-on icons, else speaker-off icons
+    (alt picks the 2 variants). Button 4: !bSciMode -> alt ? pic_to_scical_btn2 :
+    pic_to_scical_btn; bSciMode -> iCalSort == 1 ? (alt ? pic_degree_btn2 :
+    pic_degree_btn) : **pic_degree_btn_.png for BOTH alt states** (the two identical
+    blocks at 0x111a4/0x11ce4, string at rodata 0x59ad8).
+  - The reconstruction's button-4 sci non-decimal path had the jinzhi pair (a
+    decompile-nesting misread, exactly what the audit row flagged); fixed to
+    pic_degree_btn_.png. Everything else matched. Deviation kept: the vendor reads
+    pSimplePage without a NULL check; the reconstruction guards.
+  - The export delta is unchanged after the fix (the known 8-line pre-existing set).
+- **NK2SimpleCal ctor +0xc8: claim verified, first use traced.** The vendor ctor
+  (0x49460..0x49f00) contains zero stores to offset 200 (0xc8). The first use is
+  GetButtonImage's button-5 speaker-icon check above. Effect: on first paint the
+  vendor may show the speaker-on icon when the uninitialized heap word happens to
+  equal 1 (nondeterministic); the reconstruction stores 0 and deterministically
+  shows speaker-off. Deviation kept.
+
+libscical audit after round 8: CONFIRMED 14, FIXED 2, UNRESOLVED 11 (of 27).
+
 ## Approximation audit, round 2 (libsciparser, libscical, scical app)
 
 Scope: every `RE:` marker in `opie-vendor/noah-libs/libsciparser/`, `noah-libs/libscical/`
@@ -617,7 +654,7 @@ The libsciparser `make check` (exports, NEEDED) passes after the changes.
 | NMTagButton clicked picture at (1,1) (nmtagbutton.cpp:78) | UNRESOLVED | Paint code; no Qt runtime here (QWS and the device needed). |
 | NMTagButton mouse handlers test the button word (+0x1c) (nmtagbutton.cpp:92) | CONFIRMED | Read from the vendor handlers (round 2). |
 | NK2MultiLineEdit::focusInEvent empty (nk2multilineedit.cpp:22) | CONFIRMED | Vendor body is a plain return. |
-| NK2SimpleCal ctor does not store +0xc8 (nk2simplecal.cpp:59) | UNRESOLVED | The vendor ctor leaves the speaker flag unset; ours stores 0. The effect depends on heap contents; kept as 0 until the vendor's first use is traced. |
+| NK2SimpleCal ctor does not store +0xc8 (nk2simplecal.cpp:59) | CONFIRMED (round 8; deviation kept) | Verified: the vendor ctor (0x49460..0x49f00) has zero stores to +0xc8. First use traced: GetButtonImage's button-5 branch reads `*(int*)(pSimplePage+0xc8) == 1` (0x107e0..0x107f0) to pick the speaker icon. Effect: the vendor may show the speaker-on icon on first paint if the heap word happens to be 1 (nondeterministic); ours stores 0 and deterministically shows speaker-off. Deviation kept (an uninitialized read is environment-dependent). |
 | NK2Calculator update() vs region event (nk2calculator.cpp:95) | UNRESOLVED | Paint and event path; needs the Qt runtime. |
 | Slot access of NK2SimpleCal, NK2SimpleCalImpl, NK2Scical, NK2ScicalImpl (.h) | UNRESOLVED | The moc table gives the names only; the access bits are not recovered. No ABI effect. |
 | NK2SimpleCalImpl sound and key mapping (nk2simplecalimpl.h:20) | UNRESOLVED | Button ids are QButtonGroup insertion order; needs the device to confirm the sound and key pairs. |
@@ -633,12 +670,12 @@ The libsciparser `make check` (exports, NEEDED) passes after the changes.
 | myselfnewline temporaries and scalar delete (myselfnewline.cpp:103, :110, :127) | UNRESOLVED | Inline and temporary details; no test. |
 | scical_conv: byte cleared at offset 7137 (scical_conv.cpp:27) | UNRESOLVED | Field of the window object not identified. |
 | scical_keys: static constructor (scical_keys.cpp:32) | UNRESOLVED | Not run (Qt). |
-| GetButtonImage branch tree (nk2calculator.cpp) | UNRESOLVED | Branches follow the decompile nesting; not checked against the disassembly. |
+| GetButtonImage branch tree (nk2calculator.cpp) | FIXED | Round 8: full tree verified against the disassembly (0x10730..0x129f4) -- dispatch (5/6/4 else empty), pressed/alt bits, bSciMode (this+0xd8), speaker flag (*(pSimplePage+0xc8)==1), all 14 file-name blocks. One error found and fixed: button 4 sci mode with iCalSort != 1 uses pic_degree_btn_.png (rodata 0x59ad8) for BOTH alt states (two identical blocks 0x111a4/0x11ce4); the reconstruction had the jinzhi pair (decompile-nesting misread). The jinzhi pair belongs to button 5 sci mode (0x10f34), which the reconstruction had right. Deviation kept: the vendor reads pSimplePage without a NULL check; ours guards. |
 | CalButton key 10 (scical_calc.c case 0) | CONFIRMED | Round 6: the iCalCurKey store is unconditional (branch delay slot) and the display edit keeps pos-1 characters (the exit increment is in the delay slot); fixed and verified across sorts/lengths and in the fully green difftest. |
 
 Numbers: the 33 libscical markers collapse to 27 items (header and general notes are not
-approximations; several markers describe one item). After round 6: CONFIRMED 13, FIXED 1,
-UNRESOLVED 13.
+approximations; several markers describe one item). After round 8: CONFIRMED 14, FIXED 2,
+UNRESOLVED 11.
 Blocker summary: no QWS/Qt runtime (the Qt classes and the paint/state items); the remaining
 UNRESOLVED items are the vendor-UB deviations (kept), the FormulaButton s5 register defect,
 the myselfnewline/scical_conv/scical_keys/GetButtonImage reading items, and the device-only
