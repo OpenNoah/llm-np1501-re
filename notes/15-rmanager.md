@@ -71,14 +71,14 @@ approximate (see RE below). Runtime testing was not possible (QWS and the device
 | NMFileTypeIconSet | 6 | nmfiletypeiconset.{h,cpp} | 26244056a | reconstructed (icon lookup RE for empty name) |
 | NMShiftLabel | 13 | nmshiftlabel.{h,cpp} (moc) | 7228d3f2a | reconstructed |
 | NMFileRename | 21 | nmfilerename.{h,cpp} (moc) | 7228d3f2a | reconstructed |
-| NMDirectoryCreate | 19 | nmdirectorycreate.{h,cpp} (moc) | ccbb7b8a7 | reconstructed |
+| NMDirectoryCreate | 19 | nmdirectorycreate.{h,cpp} (moc) | ccbb7b8a7, 2600e78a8 | reconstructed; procOK empty test isNull()||isEmpty() (0x4299d0) |
 | NMResultItem | 8 | nmresultitem.{h,cpp} | e526a8203 | privateLaunch = NMFileItem ipk/unipk; ctor/sizeString reconstructed |
-| NMFileSearch | 21 | nmfilesearch.{h,cpp} (moc), nmtreattype.h | 733450395 | reconstructed |
-| NMSearchResult | 41 | nmsearchresult.{h,cpp} (moc) | c6b34ffc2 | reconstructed; vtable slot 139 call and dtor order RE |
-| NMResultView | 36+3 | nmresultview.{h,cpp} (moc) | cef219562 | approximate (showFileMenu, chPerm, history); textViewActivated/Deactivated/lostFocus not exported by ours |
-| NMFileView | 54 | nmfileview.{h,cpp} (moc) | a82bb0216, a819f3010 | slot/signal tables + members rebuilt from the vendor metaobject; paste/cut/copy/del/rename/endRenaming/newFolder/endCreating/search/itemClicked/currentItemChanged/treatFileChanged decoded from disassembly; setDir/generateDir column setup still approximate |
-| NMFileBrowser | 47 | nmfilebrowser.{h,cpp} (moc) | 6cb95e0fe | init reconstructed; button images/tips/interval, eventFilter, updateDirMenu approximate |
-| main | 1 | main.cpp | 6cb95e0fe | reconstructed |
+| NMFileSearch | 21 | nmfilesearch.{h,cpp} (moc), nmtreattype.h | 733450395, 24eed637f, 2600e78a8 | reconstructed; S1 tables (2 slots + 3 signals); showResult re-search clears the result view (vtable 139, 0x42bf40) |
+| NMSearchResult | 41 | nmsearchresult.{h,cpp} (moc) | c6b34ffc2, 24eed637f | reconstructed; S1 tables (17 slots + 3 signals — the SLOT(hideTip()) connects); vtable slot 139 call and dtor order RE |
+| NMResultView | 36+3 | nmresultview.{h,cpp} (moc) | cef219562, 24eed637f, 2600e78a8 | approximate (showFileMenu, chPerm, history); S1 tables (14 slots + 7 signals — textViewActivated/Deactivated/lostFocus now exported); setDir/lastDir no longer emit dirChanged (0x42fb80/0x42f2b4) |
+| NMFileView | 54 | nmfileview.{h,cpp} (moc) | a82bb0216, a819f3010, 2600e78a8 | slot/signal tables + members rebuilt from the vendor metaobject; paste/cut/copy/del/rename/endRenaming/newFolder/endCreating/search/itemClicked/currentItemChanged/treatFileChanged decoded from disassembly; generateDir setFilter/enable-bytes/mmc-check/tail-selection decoded (0x416e64); entryInfoList(1,-1) + /mnt entry filtering still open |
+| NMFileBrowser | 47 | nmfilebrowser.{h,cpp} (moc) | 6cb95e0fe, be4515b70, 24eed637f, 003d2ea88 | ButtonClicked/GetButtonImageSrc/GetButtonTip/GetButtonIntervalWidth decoded (0x41ce80/0x410dfc/0x40fa4c/0x40e320); init defaults verified (Symlinks/KeepOpen "TRUE", 0x41a044); S1 tables (10 slots + 2 signals); eventFilter, updateDirMenu approximate |
+| main | 1 | main.cpp | 6cb95e0fe | reconstructed; show path verified against the vendor (0x427660 — slot-check showMainDocumentWidget/showMainWidget, already matched) |
 
 NEEDED: identical to the vendor (`make check`).
 Imports: ours 461, vendor 500 (the vendor's bodies use more Qt entry points).
@@ -143,30 +143,46 @@ setShowSymlinks / entrySearchDir, NMResultView::run, and NMFileItem::isLib.]
   vtable slot 102 = QDialog::reject (confirmed from the disassembly).
 - NMSearchResult::updateStateLabel: the vendor posts a QPaintEvent to the top-level widget; reproduced
   as `update()`. The destructor's six virtual deletes are reproduced as explicit deletes (order not
-  recovered). The vtable slot 139 call on the result view (QListView::clear) in NMFileSearch::showResult
-  is not reproduced.
+  recovered). [Fix pass `2600e78a8`: the vtable slot 139 call on the result view (QListView::clear)
+  in NMFileSearch::showResult IS reproduced — `m_pResult->m_pView->clear()` on re-search, 0x42bf40.]
 - NMResultView: showFileMenu entries and conditions; chPerm (confirmation only; the mode change is not
   reproduced); setDir/lastDir QStringList bookkeeping; del ends with endDeleting on success (assumed).
+  [Fix pass `2600e78a8`: setDir/lastDir no longer emit dirChanged — the vendor never emits from
+  either and never writes +0xc8; the m_currentDir assignments are kept as documented deviations.]
 - NMFileView: [fix pass `a819f3010`: paste, del, rename/endRenaming, newFolder/endCreating, search,
   itemClicked/itemDblClicked, currentItemChanged, cut/copy and treatFileChanged are now decoded
   from the disassembly (vendor addresses in the source comments); showFileMenu/cancelMenuTimer/
   viewAsText/copyFile deleted -- not vendor members; toRootDir/textViewActivated/textViewDeactivated
-  are pure signals]. Still approximate: generateDir root-column setup (/mnt root: TotalSize
-  and UsableSize columns; widths approximate); the SD entry shown only when Global::Np1000_getSdSize
-  succeeds (vendor order of the three calls reproduced as one call in NMFileItem only);
-  setDir/setSorting re-verification. chPerm was settled earlier (audit 2026-12-15: the vendor never
+  are pure signals]. [Fix pass `2600e78a8`, generateDir 0x416e64: setFilter polarity fixed
+  (m_showHidden → 0x107 else 3, 0x417044/0x41777c); enable bytes (at /mnt m_enPaste/m_enNewFolder=0,
+  0x417994/0x417ba0 + delay slots; else m_enPaste=(m_pasteMode!=0) normalised to a literal 1 and
+  m_enNewFolder=1, 0x417118-0x417134); the mmc entry check uses the QString& overload of
+  Np1000_getSdSize with the vendor's true/false puts markers and skips the entry on failure
+  (0x4172a0/0x4172c8/0x417898); the tail selection is unconditional setCurrentItem/setSelected
+  of firstChild() (0x417460/0x417488); clear() confirmed via vtable slot 139, 0x4170ec).
+  Still open: the vendor's entryInfoList(1,-1) (0x4170b4 — Dirs-only in stock Qt2, so the vendor
+  libqte evidently differs) and the /mnt per-entry filtering flow (per-entry "/mnt" re-test
+  0x417178, UsrDisk compare 0x4177a0 → 0x417874) — undecoded, our flow kept; the column setup
+  ([A] 0x417a04 / [B] 0x417bbc blocks) matches the vendor's vtable-call sequence (addColumn slot
+  140, setColumnWidth 144 ×3 = 170/60/80 at 0x417b20-0x417b50, setColumnWidthMode 145,
+  setColumnAlignment 146 ×2; [B]: removeColumn×2 (import), addColumn "Size" (140),
+  setColumnWidth 144 = 240/60 at 0x417c74-0x417c8c, setColumnWidthMode 145 = (0,Manual),
+  setColumnAlignment 146 = (1,2) — the same sequence as ours).
+  chPerm was settled earlier (audit 2026-12-15: the vendor never
   changes permissions either; NMFileView shows the confirmation and calls updateDir() on Yes, and
   NMResultView does nothing further); the newFolder failure text was recovered ("Folder creation
   failed!", caption = the folder name, button "Ok") and is now implemented.
-- NMFileBrowser: GetButtonImageSrc: search (button 4) image name not recovered (the other names are the
-  vendor's: delete, paste, cut, copy, rename, new); GetButtonIntervalWidth returns 0 and GetButtonTip is
-  empty (vendor values not recovered); updateStateLabel, updateDirMenu, eventFilter approximate;
-  SIGRTMIN+1 action installed with SIG_IGN (vendor sa_handler not recovered); movingPath scroll step -1.
-  [Audit 2026-12-15: the images and tips are recoverable. The image names include "search.png",
-  with `X.png`/`X_clk.png`/`X_gry.png` (disabled) states. The tips are NMFileBrowser::tr of
-  "clicked to search", "clicked to creat new folder", "clicked to rename the select file",
-  "clicked to copy the select file", "clicked to cut the select file", "clicked to paster the
-  file" and "clicked to delete the select item". The per-button mapping is not yet decoded.]
+- NMFileBrowser: [fix pass `be4515b70`: ButtonClicked (0x41ce80) decoded — enable-byte gating per
+  button, delete confirm 删除/确定删除?/是/否 + tip 删除中...\n请稍候.. + singleShot(0, fileView,
+  SLOT(del())), paste tip 粘贴中... + singleShot(paste()), system("sync;cat /proc/jz/ssfdc") after
+  EVERY button incl. out-of-range/disabled; GetButtonImageSrc (0x410dfc) full X.png/X_clk.png/
+  X_gry.png table with clk = (state&1)&&((state>>1)&1), bare dir for out-of-range;
+  GetButtonIntervalWidth (0x40e320) returns 2 (ours used to return 0); GetButtonTip (0x40fa4c)
+  strings verbatim incl. the "paster"/"creat" typos. `003d2ea88`: init config defaults verified —
+  Symlinks/KeepOpen default "TRUE" (were "FALSE"), Hidden/Thumbnails "FALSE".] Still approximate:
+  updateStateLabel, updateDirMenu, eventFilter; SIGRTMIN+1 action installed with SIG_IGN (vendor
+  sa_handler not recovered); movingPath scroll step -1. [Audit 2026-12-15: the images and tips are
+  recoverable — now recovered, see the fix-pass note.]
 - rmanager main: argv[0] basename and the argument QStringList (debug path) not reproduced.
 - Opie OApplicationFactory<NMFileBrowser> (exported by the vendor, probably a static instance in the
   vendor source) is not reproduced.
@@ -192,15 +208,24 @@ setShowSymlinks / entrySearchDir, NMResultView::run, and NMFileItem::isLib.]
 - NMResultItem / NMFileItem: no geometry.
 - Not yet checked: the Opie QPEApplication showMainWidget/showMainDocumentWidget use (main) with
   nomax=FALSE. [Audit 2026-12-15: the vendor main uses **showMainDocumentWidget**; ours uses
-  showMainWidget.]
+  showMainWidget.] [Fix pass `003d2ea88`: verified — ours already matches the vendor's
+  slot-check structure (0x427660: the browser's slotNames are probed for
+  "setDocument(const QString&)"; present → showMainDocumentWidget, else showMainWidget);
+  no change needed.]
 
 ## Open items
 
 1. Runtime test (QWS and the device needed): not done. Every class is untested.
-2. Exports: C2/D2 aliases and the missing OApplicationFactory and textView/lostFocus exports (see above).
-3. Approximated bodies (above): NMFileView generateDir column setup;
-   NMResultView menu and chPerm; NMFileBrowser images/tips/updateDirMenu/eventFilter.
+2. Exports: C2/D2 aliases and the missing OApplicationFactory exports (see above).
+   [Fix pass `24eed637f`: the NMResultView textViewActivated/textViewDeactivated/lostFocus
+   signal exports now exist (moc-generated emitters); export counts for those symbols match
+   the vendor.]
+3. Approximated bodies (above): NMResultView menu and chPerm; NMFileBrowser updateDirMenu/
+   eventFilter.
    [Fix pass `a819f3010` settled the NMFileView paste/del/rename/newFolder/search/menu items.]
+   [Fix passes `be4515b70`/`003d2ea88`/`2600e78a8` settled ButtonClicked/GetButton*/init
+   defaults/generateDir sub-fixes; generateDir's entryInfoList(1,-1) + /mnt entry filtering
+   and NMFileView::lastDir's operator== remain open — see audit/README.md pending.]
 4. Imports: 461 ours vs 500 vendor.
 5. The vendor's dynamic RPATH (a build-machine path) is not reproduced (by design).
 6. The window-size pass has not been applied (the inventory above is the input).
@@ -233,6 +258,14 @@ c6b34ffc2 NMSearchResult (batch 6)
 cef219562 NMResultView (batch 7)
 a82bb0216 NMFileView (batch 8)
 6cb95e0fe NMFileBrowser and main; full executable (batch 9)
+cf3d4ce5a rmanager fix pass: class tr() contexts (S2)
+ad02a48b5 rmanager fix pass: resizeEvent/setNameFilter/selectAll/chPerm
+f559ec93c rmanager fix pass: entrySearchDir/keyReleaseEvent
+a819f3010 rmanager fix pass: NMFileView subsystem decoded
+be4515b70 rmanager fix pass: NMFileBrowser ButtonClicked + GetButton* decoded
+24eed637f rmanager fix pass: S1 moc tables for the remaining four classes
+003d2ea88 rmanager fix pass: NMFileBrowser::init defaults verified
+2600e78a8 rmanager fix pass round 3: procOK/showResult/NMResultView/generateDir
 
 ## Approximation audit, round 2
 
@@ -387,3 +420,52 @@ Build green; `make check` NEEDED-identical. GUI behaviour read-verified only (no
 Remaining rmanager work: the S1 tables of NMResultView/NMFileBrowser(showTip/hideTip)/
 NMSearchResult/NMFileSearch, ButtonClicked gating+tips, the triage leads, main
 showMainDocumentWidget — see audit/README.md.
+
+## Fix pass 2026-12-15 (round 3): S1 completion, toolbar, triage leads, generateDir — opie-vendor `be4515b70`, `24eed637f`, `003d2ea88`, `2600e78a8`
+
+The round-2 "remaining rmanager work" list is now done (superseded above). What was applied,
+all verified in the vendor disassembly (addresses in the source comments; see audit/README.md
+"fix pass" for the per-commit detail):
+
+- **S1 moc tables completed** (`24eed637f`): NMResultView 14 slots (8 public + 6 protected incl.
+  addToDocuments/run) + 7 signals (incl. lostFocus/textViewActivated/textViewDeactivated — the
+  exports the notes used to list as missing); NMSearchResult 17 slots + 3 signals (fixes the
+  runtime-failing `SLOT(hideTip())` connects); NMFileSearch 2 slots + 3 signals; NMFileBrowser
+  10 slots + 2 signals. Extracted from the vendor staticMetaObjects (counts, strings, access
+  arrays) and diffed against the generated .moc — all five classes match name/order/access.
+- **NMFileBrowser::ButtonClicked + GetButton*** (`be4515b70`): enable-byte gating; delete/paste
+  confirm+tip+singleShot; `system("sync;cat /proc/jz/ssfdc")` after every button; image/tip/
+  interval tables verbatim (interval width 2, not our old 0; tips incl. the "paster"/"creat"
+  typos). showTip/hideTip confirmed matching (NMFileBrowser 0x40e338/0x40e398 and
+  NMSearchResult 0x42ca90/0x42caf0 are the same bodies modulo m_pTip at +0x100/+0x104:
+  slot 39 show + slot 113 setText tail / slot 40 hide tail).
+- **NMFileBrowser::init defaults** (`003d2ea88`): Symlinks/KeepOpen default "TRUE" (verified
+  0x41a044); main's show path verified to already match.
+- **Round-3 fixes** (`2600e78a8`): NMDirectoryCreate::procOK `isNull()||isEmpty()` (0x4299d0) +
+  comment fixes; NMFileSearch::showResult re-search clear via `m_pResult->m_pView->clear()`
+  (0x42bf40, vtable 139; m_pView made public — the vendor reads +0xd8 directly, no accessor
+  symbol exists); NMResultView::setDir/lastDir dirChanged emits removed (0x42fb80/0x42f2b4
+  never emit, never write +0xc8; assignments kept as documented deviations); NMFileView::
+  generateDir (0x416e64): setFilter polarity fixed (m_showHidden → 0x107 else 3 — the old code
+  set both unconditionally), enable bytes (at /mnt both 0; else m_enPaste = (m_pasteMode != 0)
+  normalised to a literal 1 by the delay-slot `li v0,1`, m_enNewFolder = 1), mmc entry check via
+  the QString& overload of Np1000_getSdSize with the vendor's true/false puts markers (failure
+  skips the entry), unconditional firstChild() tail selection, and the column-setup sequences
+  confirmed identical ([A] 0x417a04: addColumn 140 ×2, setColumnWidth 144 = 170/60/80,
+  setColumnWidthMode 145, setColumnAlignment 146 ×2; [B] 0x417bbc: removeColumn×2, addColumn
+  "Size", 240/60, widthMode, alignment (1,2)). clear() confirmed present via vtable slot 139
+  (0x4170ec) — the earlier import-based "no clear()" reading was wrong.
+- **Triage leads verified, no fix needed**: NMSearchResult::ButtonClicked (button 5 = cut gated
+  m_cut@+264, 6 = copy, 4 = delete → confirm + tip + singleShot; tail plain `system("sync")`),
+  the showResult messages (present; only the clear() was missing), procOK's message bytes
+  (文件(夹)名已存在，请重新输入! without 称), privateLaunch's pclose (guarded by `fp != 0` at all
+  four sites — no leak), main's show path.
+
+Still open (see audit/README.md pending): generateDir's `entryInfoList(1, -1)` (0x4170b4 —
+Dirs-only in stock Qt2, so the vendor's libqte evidently differs) and the /mnt per-entry
+filtering flow (0x417178 re-test, UsrDisk compare 0x4177a0 → 0x417874); NMFileView::lastDir's
+extra operator== (0x417cfc); NMFileItem::key branch equivalence (3× vs 2× `%08d`);
+NMResultView::showFileMenu icon menu; NMFileSearch progress; S5 offset comments.
+
+Build green; `make check` NEEDED-identical (export delta pre-existing). GUI behaviour
+read-verified only (no QWS/device).

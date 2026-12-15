@@ -266,7 +266,7 @@ They should change together with the code.
 The "Not changed (needs a decision): code fixes" items above were then acted on. This pass
 applies the audit's LOGIC/DEAD findings as source fixes, each verified by a rebuild and
 `make check` (NEEDED/exports), plus the difftests/harnesses where they exist. Work is on
-opie-vendor branch `noah-libs-work`, commits `a103b970e`..`a819f3010` (12 commits). The
+opie-vendor branch `noah-libs-work`, commits `a103b970e`..`2600e78a8` (16 commits). The
 target remains behaviour equivalence; every fix cites the vendor address from the report.
 
 ### Applied (component — commit — what)
@@ -342,6 +342,44 @@ target remains behaviour equivalence; every fix cites the vendor address from th
   return-value quirks reproduced (forbidden chars / leading dot / ::rename(2) failure all
   return NON-ZERO — "Rename failed!" fires only for the empty name). Build green;
   make check NEEDED-identical (the copyFile export is gone, matching the vendor).
+- **rmanager (NMFileBrowser toolbar)** — `be4515b70` — `ButtonClicked` (0x41ce80) decoded:
+  enable-byte gating per button, delete confirm (删除/确定删除?/是/否) + tip 删除中...\n请稍候..
+  + `singleShot(0, fileView, SLOT(del()))`, paste tip 粘贴中... + `singleShot(paste())`, and
+  `system("sync;cat /proc/jz/ssfdc")` after EVERY button including out-of-range/disabled.
+  `GetButtonImageSrc` (0x410dfc) X.png/X_clk.png/X_gry.png table with the vendor's
+  `clk = (state&1)&&((state>>1)&1)` rule and bare-dir for out-of-range; `GetButtonIntervalWidth`
+  (0x40e320) returns 2; `GetButtonTip` (0x40fa4c) strings verbatim incl. the "paster"/"creat"
+  typos. Also `showTip`/`hideTip` (0x40e338/0x40e398) confirmed to match ours (hideTip is a
+  tail call to `QLabel::hide`).
+- **rmanager (S1 moc tables, remaining classes)** — `24eed637f` — NMResultView 14 slots
+  (8 public + 6 protected incl. addToDocuments/run) + 7 signals; NMSearchResult 17 slots + 3
+  signals (fixes the runtime-failing `SLOT(hideTip())` connects); NMFileSearch 2 slots
+  (showResult public, setSearchDir slot) + 3 signals; NMFileBrowser 10 slots + 2 signals.
+  Extracted from the vendor staticMetaObjects (counts, strings, access arrays) and diffed
+  against the generated .moc — all five classes now match name/order/access.
+- **rmanager (NMFileBrowser::init config defaults)** — `003d2ea88` — verified against vendor
+  0x41a044: Symlinks default "TRUE" (was "FALSE"), KeepOpen "TRUE" (was "FALSE");
+  Hidden/Thumbnails "FALSE" unchanged. main's show path confirmed to already match.
+- **rmanager (fix pass round 3)** — `2600e78a8` — NMDirectoryCreate::procOK empty test is
+  `text().isNull() || text().isEmpty()` (0x4299d0); NMFileSearch::showResult clears the stale
+  result list on re-search via `m_pResult->m_pView->clear()` (0x42bf40, vtable 139) with
+  m_pView made public (vendor reads +0xd8 directly, no accessor symbol); NMResultView::setDir/
+  lastDir no longer emit dirChanged (0x42fb80/0x42f2b4 never emit and never write +0xc8; the
+  m_currentDir assignments are kept as documented deviations); NMFileView::generateDir
+  (0x416e64) — setFilter polarity fixed (m_showHidden → 0x107 else 3, 0x417044/0x41777c; the
+  old code set both unconditionally), enable bytes (at /mnt m_enPaste/m_enNewFolder = 0,
+  0x417994/0x417ba0 + delay slots; elsewhere m_enPaste = (m_pasteMode != 0) normalised to a
+  literal 1 by the delay-slot `li v0,1` and m_enNewFolder = 1, 0x417118-0x417134), the mmc
+  entry check now uses the QString& overload of Np1000_getSdSize and prints the vendor's
+  true/false markers (0x4172a0/0x4172c8/0x417898), and the tail selection is the vendor's
+  unconditional `setCurrentItem(firstChild())` / `setSelected(firstChild(), TRUE)`
+  (0x417460/0x417488). clear() confirmed present in the vendor via vtable slot 139 (0x4170ec)
+  — the earlier import-based "vendor has no clear()" reading was wrong. Also verified (no fix
+  needed): NMSearchResult::showTip/hideTip (0x42ca90/0x42caf0) are byte-identical to the
+  NMFileBrowser pair modulo m_pTip at +0x104, and ours match; the TRIAGE leads
+  NMSearchResult::ButtonClicked, the showResult messages and privateLaunch's pclose (guarded
+  by `fp != 0` at all four sites — no leak) all match the vendor already. Build green;
+  make check NEEDED-identical.
 
 ### The audit's "wrong source comments" list — status
 
@@ -359,20 +397,23 @@ target remains behaviour equivalence; every fix cites the vendor address from th
 These need either a large reimplementation that cannot be runtime-verified (no QWS server, no
 device), are triage-only in the audit, or live in a separate component:
 
-- **rmanager** (remainder after `a819f3010`): S1 moc tables for the OTHER classes
-  (NMResultView signals +lostFocus/textViewActivated/textViewDeactivated, NMFileBrowser
-  showTip/hideTip → slots — toRootDir is done, NMSearchResult showTip/hideTip slots — the
-  `SLOT(hideTip())` connects fail at runtime until then, NMFileSearch setSearchDir slot);
-  NMFileView setDir/setSorting + generateDir re-verification; NMFileBrowser::ButtonClicked
-  (enable-byte gating via the new enSearch()/enDelete()/... accessors, progress tips
-  删除中.../粘贴中... + showTip + singleShot, `system("sync;cat /proc/jz/ssfdc")` after every
-  button, GetButtonTip/GetButtonImageSrc strings); the triage-only leads (NMDirectoryCreate::
-  procOK, NMFileSearch progress, `%08d` sort key, pclose leak, NMFileBrowser::init
-  "TRUE"/"FALSE" defaults) — note the NMFileItem::rename replace-confirm lead is now
-  RESOLVED (decoded in `a819f3010`: 信息提示/文件重名,确定替换?/是/否 with parent 0, and the
-  non-zero return quirks); main `showMainDocumentWidget`. NMFileTypeIconSet vtable stays a
-  documented non-issue (QCache→QGCache→QCollection forces virtuality; the audit's
-  "non-virtual dtor" fix does not apply — harmless for a private app class).
+- **rmanager** (remainder after `2600e78a8`): generateDir open questions — the vendor calls
+  `entryInfoList( 1, -1 )` (0x4170b4; filterSpec 1 = Dirs in stock Qt2, which would list
+  directories only and contradicts the file manager's behaviour, so the vendor's libqte
+  evidently differs) and its /mnt per-entry filtering flow (per-entry "/mnt" re-test at
+  0x417178, UsrDisk compare 0x4177a0 → 0x417874) could not be decoded reliably — our flow is
+  kept and documented; NMFileView::lastDir's extra operator== (0x417cfc, TRIAGE);
+  NMFileItem::key branch equivalence (vendor 3× `%08d` vs our 2× inside a 4420-byte function —
+  diminishing returns, documented); NMResultView::showFileMenu icon menu (vendor 4112 B, still
+  an admitted approximation); NMFileSearch progress (TRIAGE lead, unverified); S5
+  member-offset comments (cosmetic). RESOLVED since the last update: the S1 moc tables for
+  all five classes (`24eed637f`), S3 dialogs, ButtonClicked + GetButton* (`be4515b70`),
+  procOK / showResult clear / NMResultView emits (`2600e78a8`), the NMFileItem::rename
+  replace-confirm lead (`a819f3010`), the init "TRUE"/"FALSE" defaults (`003d2ea88`), main
+  `showMainDocumentWidget` (already matched), the pclose-leak and ButtonClicked-NMSearchResult
+  leads (verified — no fix needed). NMFileTypeIconSet vtable stays a documented non-issue
+  (QCache→QGCache→QCollection forces virtuality; the audit's "non-virtual dtor" fix does not
+  apply — harmless for a private app class).
 - **libnm**: the classes the audit paused on (NMStyle round-30 bodies, NMPopupMenu,
   NMAnimationDialog, NMInputDialog, NMPopupInputDialog, RingConfirmBox, the rest of
   NMMessageDialog, NMLabel).
