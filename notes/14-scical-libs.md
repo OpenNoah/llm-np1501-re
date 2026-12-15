@@ -444,6 +444,58 @@ Still open:
 - Exports: all C-level names present; missing only the earlier-batch inline names
   (NMTagButton::getTag, QCloseEvent/QPaintEvent members). NEEDED identical.
 
+## libscical: round 6 (CalSOpr semantics, difftest harness fixes)
+
+Method: resolved the vendor's CalSOpr/CalEqual GOT slots (DT_MIPS_GOTSYM mapping, `_gp` =
+.got + 0x7ff0) and walked the disassembly branch by branch; fixed the difftest harness
+where it generated unreachable states or ran the mocks through broken libm helpers.
+
+Findings and changes:
+
+- **CalSOpr operand**: the vendor's `CalSOpr(p, key)` ignores `p`. `(double)p` is stored on
+  the stack (0x16924) but overwritten by the `GetInput()` result (0x1693c) before the
+  dispatch, and every handler works on f0 (the GetInput result). The reconstruction used
+  `(double)p` -- fixed to `GetInput()` (scical_calc.c). `p` kept in the signature (vendor
+  ABI) but marked dead.
+- **Trig family no-op path**: the vendor's `iCalHyp == 0` path (reached via `blez` with
+  `li v0,-1` in the delay slot) resets BOTH flags to -1 before falling into the common
+  block; the reconstruction stored 0/0. Fixed (scical_calc.c). The full trig mapping was
+  verified against the vendor slots: sin = Sin/Sinh/Asin/Asinh, cos = Cos/Cosh/Acos/Acosh,
+  tan = Tan/Tanh/Atan/Atanh, selected by (iCalInv, iCalHyp) with both flags reset to -1
+  after every operation.
+- **CalSOpr special handlers**: all 11 verified against the vendor table (0x5a2fc, 51
+  entries): 0x11 pi (rodata constant); 0x12 CalcExp; 0x17 CalcSqrt; 0x19 CalcSquare;
+  0x1a CalcLog; 0x1b CalcLog10; 0x1c CalcFact (called with f12 only -- a1/a2 are leftovers
+  in the vendor too); 0x1d CalcInverse; 0x2a (double)(~(int)x); 0x2f modf(x,&ip) -> ip;
+  0x43 CalcDivide(x, 100.0). All match the reconstruction's switch.
+- **CalEqual operator dispatch**: the 24-entry table (0x5a23c) maps tagA 0x16/0x18/0x22/
+  0x23/0x25/0x28/0x2d to CalcExp1Y/CalcExpY/CalcDivide/CalcMod/CalcMultiply/CalcMinus/
+  CalcPlus and 0x24/0x26/0x27/0x29 to inline (double)(ia&ib)/(ia|ib)/(ia^ib)/(ia<<(ib&31));
+  the other entries are no-ops (loop continues). The vendor's loop CONTINUES after the call
+  (the Ghidra "return" was a misread of the tail jump); the reconstruction matches.
+- **difftest harness**: (a) iCalOpIndex clamped to -1..4 (the vendor sCalOp is 80 bytes =
+  5 entries; values above made both sides run past the array into different .bss
+  neighbours). (b) The modf/fmod mocks no longer use (long long) casts -- under -static the
+  toolchain libm.a soft-float __fixdfdi/__floatdidf win over libgcc's and read their
+  argument from a0/a1 instead of f12/f13, returning layout-dependent garbage. (c) **The
+  difftest binary is now linked DYNAMICALLY**: qemu-mipsel mis-executes FP code in
+  STATIC binaries of this toolchain. Isolated with small test programs: in a static
+  binary the FP comparisons return contradictory results (`ip==7 && ip==0 && ip==-99`
+  all true for the same ip; `ax==0.4375 && ax==7` both true; the base formatter's loop
+  never terminates and always ends in the error path), while the identical dynamic binary
+  is correct (and 7.9+0.5 == 8.4 holds only in the dynamic one). The vendor image is
+  mapped by the test itself, so only the test binary's own FP behaviour depends on the
+  linking. All earlier static difftest disp-field results are therefore suspect; the
+  state fields (integers) were unaffected.
+- difftest after the fixes, DYNAMIC (2000 trials, seed 12345): **CalEqual 0, CalDOpr 0,
+  CalSOpr 0, InitDspBuf 0, FormulaButton 0, CalButton 79; everything else 0.** The whole
+  Cal* mismatch cluster (660/205/64 under the static binary) was the qemu static-FP
+  artifact -- the reconstruction matches the vendor on all of them. The InitDspBuf
+  sort-3 quirk (missing `mov.d f12,f20`) does not show: with the dynamic libc the memset
+  leaves f12/f13 alone, so the vendor's sort-3 path formats x correctly (as on the
+  device); the reconstruction passes x explicitly and matches. Remaining: CalButton 79
+  of 2000 (the digit-entry/dispatch function -- the next target).
+
 ## Approximation audit, round 2 (libsciparser, libscical, scical app)
 
 Scope: every `RE:` marker in `opie-vendor/noah-libs/libsciparser/`, `noah-libs/libscical/`
@@ -488,7 +540,7 @@ and made the difftest disagree. That fault was ours, not the vendor's.
 | UI globals (sciparser.h:14, sciparser.c:23: iCalTm .. iCalType, iShift, ...) | UNRESOLVED | Names and types follow the libscical imports; the meanings need the libscical use sites (see libscical). |
 | General notes (sciparser.h:5, sciparser.c:13-14) | N/A | Not approximations. |
 
-Numbers: 22 items; CONFIRMED 14, FIXED 5, UNRESOLVED 3 (formatter output, UI globals, unmatched ')').
+Numbers: 22 items; CONFIRMED 14, FIXED 6, UNRESOLVED 2 (UI globals, unmatched ')'). The formatter row moved to FIXED in round 3 (83968 cases, 0 mismatches). Note: the libsciparser test harnesses (fmt-diff.sh, run-diff.sh) also run the reconstruction under qemu-mipsel -- they link dynamically already (qemu -L), so they are not affected by the static-FP artifact; but any FUTURE static test binary must be avoided (round 6).
 The libsciparser `make check` (exports, NEEDED) passes after the changes.
 
 ### libscical
@@ -499,7 +551,7 @@ The libsciparser `make check` (exports, NEEDED) passes after the changes.
 | CalcDouble2Str2/8/16 output (scical_calc.c, scical_double2str_base) | FIXED (NaN) and CONFIRMED | NaN gave an empty string with -3; the vendor gives "0" with no error (fixed, commit 94b5cc514). On 1272 values in the three bases (basetest.c on MIPS vs the dlopen'd vendor libscical): identical. |
 | CalcStr2Double2/8/16 (sign, digits, error 0xf9) | CONFIRMED | 5454 strings identical with the vendor libscical (dlopen harness). |
 | GetInput, LastType | CONFIRMED | difftest cases 6 and 7: 0 mismatches in 300 trials each. |
-| InitDspBuf | UNRESOLVED | Sorts 0, 2, 3 use the base formatters (verified above); 1 of 300 difftest trials differ (vendor image "6" for 7.0, standalone vendor "7"; harness). Sort 1 uses the decimal CalcDouble2Str, which is KNOWN WRONG (libsciparser). |
+| InitDspBuf | CONFIRMED (dynamic difftest) | Round 6: two harness bugs made the earlier results meaningless -- the modf/fmod mocks used (long long) casts (under -static these resolve to the toolchain libm.a SOFT-FLOAT __fixdfdi/__floatdidf, argument in a0/a1 instead of f12/f13 -> garbage), and the static difftest binary itself mis-executes FP code (see the round-6 section). Mocks rewritten with (int) casts; difftest linked dynamically. Now 0 of 2000. Vendor quirk kept as a note: the sort-3 (binary) path tail-calls CalcDouble2Str2 WITHOUT reloading f12 from f20 (the sort 0/1/2 paths have "mov.d f12,f20"; 0x15258 does not), so the binary display depends on f12 surviving the memset call; with the device's and the dynamic libc's memset it does, and the reconstruction (which passes x explicitly) matches. |
 | MyPushButton size 30x23 (mypushbutton.h:6, .cpp:9) | CONFIRMED | Constructor immediates (setFixedSize(0x1e, 0x17)) read from the vendor (round 2 notes). |
 | NMTagButton clicked picture at (1,1) (nmtagbutton.cpp:78) | UNRESOLVED | Paint code; no Qt runtime here (QWS and the device needed). |
 | NMTagButton mouse handlers test the button word (+0x1c) (nmtagbutton.cpp:92) | CONFIRMED | Read from the vendor handlers (round 2). |
@@ -510,12 +562,12 @@ The libsciparser `make check` (exports, NEEDED) passes after the changes.
 | NK2SimpleCalImpl sound and key mapping (nk2simplecalimpl.h:20) | UNRESOLVED | Button ids are QButtonGroup insertion order; needs the device to confirm the sound and key pairs. |
 | NK2LineEdit::keyPressEvent (nk2lineedit.h:7, .cpp:14) | CONFIRMED | COMPLETE: the vendor function is 4660 bytes (key table, marked-text and decimal-point rules); The full vendor function (4660 bytes) is translated; no Qt runtime to test. |
 | mouseInputFlag writers (nk2lineedit.cpp:21) | CONFIRMED | All four writers reproduced in round 4 (Return/Enter, simplecalImplInit, processACKey, simplecaDigitDelKeyProcess). |
-| Operator int conversion clamp (scical_calc.c:357) | UNRESOLVED | CalEqual, CalDOpr and CalSOpr differ in the difftest (106, 60 and 63 of 300 trials; vendor fields such as fCalEquOpd and sCalCurOp differ). The clamp is not isolated from the state difference. |
+| Operator int conversion clamp (scical_calc.c:357) | CONFIRMED (dynamic difftest) | Round 6: the CalEqual/CalDOpr/CalSOpr differences were the qemu static-FP artifact, not a clamp difference. With the dynamic difftest all three are 0 of 2000 (fCalEquOpd, sCalCurOp, sCalOp and the displays all match), so the clamp and the (int) conversion behaviour agree with the vendor on the tested set. |
 | disp[-1] read when the index is negative (scical_calc.c:960) | UNRESOLVED (deviation kept) | The vendor reads one byte before the display buffer; the reconstruction uses 0. Undefined in the vendor. |
 | Negative result word before the table (scical_calc.c:982) | UNRESOLVED (deviation kept) | Same kind: the vendor reads the word before the table; 0 is used. |
 | Display start instead of s5 (scical_calc.c:1157, tests/difftest.c:11) | UNRESOLVED | Vendor FormulaButton [36,60] path reads a register the caller leaves; the test sets it, so the vendor's real behaviour is not measured. |
-| CalOpCur fields and sCalOp depth 5 (scical_c.h:11, :22; scical_calc.c:20) | UNRESOLVED | Layout from the constructor and handlers; the difftest shows sCalCurOp differences after CalEqual. |
-| formula[360] table (scical_c.h:24) | UNRESOLVED | FormulaButton: 1 of 300 trials differ. |
+| CalOpCur fields and sCalOp depth 5 (scical_c.h:11, :22; scical_calc.c:20) | CONFIRMED | Round 6: the vendor sCalOp symbol is 80 bytes = 5 x 16 (readelf symbol size), stride 0x10 confirmed in the CalEqual/CalDOpr dispatch. The earlier difftest sCalCurOp differences came from the harness generating iCalOpIndex values above the depth (up to 10 -- both sides ran past the array into different .bss neighbours; clamped to -1..4) and from the qemu static-FP artifact; with the dynamic difftest CalEqual/CalDOpr/CalSOpr are 0 of 2000 including sCalOp/sCalCurOp. |
+| formula[360] table (scical_c.h:24) | CONFIRMED (tested set) | The "1 of 300 trials differ" was the qemu static-FP artifact; with the dynamic difftest FormulaButton is 0 of 2000 (token texts, types and the display output all match on the generated cases). |
 | myselfnewline wrap: word-continue characters (myselfnewline.cpp:4, :11) | UNRESOLVED | QString code; the vendor QString is not built for qemu here. |
 | myselfnewline temporaries and scalar delete (myselfnewline.cpp:103, :110, :127) | UNRESOLVED | Inline and temporary details; no test. |
 | scical_conv: byte cleared at offset 7137 (scical_conv.cpp:27) | UNRESOLVED | Field of the window object not identified. |
@@ -523,9 +575,12 @@ The libsciparser `make check` (exports, NEEDED) passes after the changes.
 | GetButtonImage branch tree (nk2calculator.cpp) | UNRESOLVED | Branches follow the decompile nesting; not checked against the disassembly. |
 
 Numbers: the 33 libscical markers collapse to 26 items (header and general notes are not
-approximations; several markers describe one item). CONFIRMED 7, FIXED 1, UNRESOLVED 18.
-Blocker summary: no QWS/Qt runtime (the Qt classes); formatter output and the difftest operator
-mismatches need the vendor state traced.
+approximations; several markers describe one item). After round 6: CONFIRMED 12, FIXED 1,
+UNRESOLVED 13.
+Blocker summary: no QWS/Qt runtime (the Qt classes and the paint/state items); the remaining
+UNRESOLVED items are the vendor-UB deviations (kept), the FormulaButton s5 register defect,
+the myselfnewline/scical_conv/scical_keys/GetButtonImage reading items, and the device-only
+sound/key mapping. The difftest must stay DYNAMICALLY linked (qemu static-FP artifact).
 
 ### scical app (noah-apps/scical)
 
