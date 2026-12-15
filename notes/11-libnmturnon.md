@@ -123,19 +123,19 @@ this round; the runtime needs QWS and the device (not available), so only static
 | movie that ends is paused and left (nmturnonlabel.cpp:606) | UNRESOLVED | Movie status 3 needs a running QMovie. |
 | loop flag at +0xc8 (nmturnonlabel.h:94) | CONFIRMED | sizeof 0xe8 and offsets match the vendor layout (compile probe, round 2). |
 | GBK strings as octal escapes (nmturnondisplay.cpp:4) | N/A | Encoding note, not a behaviour approximation. |
-| m_file compared with != and never assigned (nmturnondisplay.cpp:192) | UNRESOLVED | showFile: same size, same callees, branch polarity of the gif/image cache test differs; not analysed. |
+| m_file compared with != and never assigned (nmturnondisplay.cpp:192) | CONFIRMED | Round 4: showFile is 752 bytes in both and every branch target sits at the same function-relative offset (vendor 0x74d4/0x74f0/0x752c/0x75d8/0x75f0/0x7620/0x7670 vs ours 0x6cf8/0x6d14/0x6d50/0x6dfc/0x6e14/0x6e44/0x6e94, all +0x1bc/+0x254/+0x28c/+0x1f0/+0x2d4/+0x2a8/+0xf0). The cache-reuse polarity is identical; the round-2 "polarity differs" was an artifact of the delay-slot `addiu a0,s2,64` (a0 = m_file for the operator!= call) confusing an instruction-order comparison. The quirk itself (m_file compared with != but never assigned) is kept and marked RE in the source. |
 | const readEntryDirect overload (nmturnondisplay.cpp:262) | CONFIRMED | The callee in that function is the vendor's (cmp-callseq). |
-| shared stopAll / gotoPlayCarton call site (nmturnondisplay.cpp:297) | UNRESOLVED | eventFilter and gotoPlayCarton call orders differ from the vendor (below). |
-| NMTurnonDisplay::showCarton (size 844 vs 1056) | UNRESOLVED | Callee order differs only by QString temporaries (QStringData::deleteSelf placement and one extra deleteSelf); not behaviour-tested. |
-| NMTurnonDisplay::eventFilter (376 vs 420) | UNRESOLVED | Vendor calls gotoPlayCarton before the two stopAll calls; ours calls it after. |
-| NMTurnonDisplay::gotoPlayCarton (3064 vs 3124) | UNRESOLVED | QString temporaries placed differently; one QString copy order differs. |
-| NMTurnonDisplay::exec (2048 vs 2072) | UNRESOLVED | Call order differs: the vendor calls showCarton early; ours calls codecForName, playMp3 and showText in a different order. |
-| NMTurnonDisplay::showText (1204 vs 1224) | UNRESOLVED | Different call set: ours adds QFontMetrics, colorGroup, showFullScreen calls; the vendor's jalr targets are not resolved by cmp-callseq. |
+| shared stopAll / gotoPlayCarton call site (nmturnondisplay.cpp:297) | CONFIRMED | Round 4: no behaviour difference. The vendor's static order (gotoPlayCarton block first) is pure block layout by GCC 3.3.1; each call site is guarded by a different branch, so exactly one executes per event. See the eventFilter row. |
+| NMTurnonDisplay::showCarton (size 844 vs 1056) | CONFIRMED | Round 4: callee multiset identical except the vendor has 2 extra `QString::QString(const QString&)` and 2 extra `deleteSelf`. The vendor (GCC 3.3.1) does not elide the explicit `QString( QPEApplication::qpeDir() )` cast temporaries (T1 = qpeDir() result, T2 = copy, T1 destroyed via detach); ours (-O2, GCC 4.1.2) constructs `gif`/`mp3` directly. Same strings, same call order otherwise (the codec/repeatPlaymp3 block is a cold block after the QMovie dtor in both). |
+| NMTurnonDisplay::eventFilter (376 vs 420) | CONFIRMED | Round 4: callee multiset identical. The vendor's static order (gotoPlayCarton at 0x8408 before the two stopAll sites 0x8458/0x848c) is block layout only: FocusOut → stopAll+return; !m_carton-with-non-key-event and WindowDeactivate → stopAll+return; KeyRelease+Enter → gotoPlayCarton. Exactly one site runs per event; the runtime order cannot differ. |
+| NMTurnonDisplay::gotoPlayCarton (3064 vs 3124) | CONFIRMED | Round 4: callee multiset identical; only QString temporary placement differs (deleteSelf positions around the Config/AppLnk blocks). |
+| NMTurnonDisplay::exec (2048 vs 2072) | CONFIRMED | Round 4 CFG walk: the vendor shares the tail {installEventFilter, showFullScreen, QString/Config cleanup} between the type==4, type==3 and type==1 branches with jumps (type 3/1 also share m_timer->start at 0x9054); our compiler duplicates the tail per branch, which is why our static callee list has 2x QTimer::start / installEventFilter / showFullScreen. Per-branch runtime order is identical: type 3: [playMp3 music] → showText → timer(4000) → installEventFilter → showFullScreen → cleanup; type 4: showCarton → installEventFilter → showFullScreen → cleanup; type 1: [playMp3 music] → showFile(picture) → timer(4000) → installEventFilter → showFullScreen → cleanup; busy → early return; other → m_busy = FALSE + cleanup. The vendor's `li v0,1` is the beqz delay slot (m_busy = TRUE store at 0x8a48); exec returns no meaningful value on the normal path (void, matching the reconstruction; the tree header's `int exec()` is an old inference — the launcher ignores the result). |
+| NMTurnonDisplay::showText (1204 vs 1224) | CONFIRMED | Round 4: callee multiset identical. The round-3 claim ("ours adds QFontMetrics, colorGroup, showFullScreen that the vendor doesn't have") was WRONG: the vendor calls QFontMetrics::QFontMetrics (GOT -31472), QFontMetrics::width (-32172), QWidget::colorGroup (-32368) and QWidget::showFullScreen (-32412) — cmp-callseq had not resolved the vendor's jalr targets. The remaining difference is QString temporary placement only. |
 
-Numbers: the table has 14 rows: CONFIRMED 3, N/A 1, UNRESOLVED 10 (the five functions are
-their own rows). The header note (nmturnonlabel.cpp:4) is not an approximation.
-Blocker: runtime (QWS, movie playback) for the paint and state items; for the five functions
-a walk through the vendor disassembly (not done in this round).
+Numbers: the table has 14 rows: CONFIRMED 10, N/A 1, UNRESOLVED 3 (the three NMTurnonLabel
+paint/state items, all blocked on a running QWS/QMovie). The header note (nmturnonlabel.cpp:4)
+is not an approximation.
+Blocker: runtime (QWS, movie playback) for the paint and state items.
 
 ## Audit follow-up, round 3
 
@@ -150,3 +150,65 @@ Investigated the five call-order differences in libnmturnon:
 - **showText**: real call set difference. Our code calls `colorGroup()` and `showFullScreen()` that the vendor doesn't have. Both have 24 jalr calls, but they call different functions. The vendor's showText is complex (24 calls); our version is simpler but calls different functions.
 
 The exec and showText differences are not just compiler layout issues; they're real logic differences in the call sequences. These remain unresolved.
+
+**CORRECTION (round 4): the two bullets above are wrong.** Resolving the vendor's GOT slots
+(DT_MIPS_GOTSYM mapping; `np1501/scripts`-style lookup) shows the vendor's showText calls
+`QFontMetrics::QFontMetrics` (slot -31472), `QFontMetrics::width` (-32172), `QWidget::colorGroup`
+(-32368) and `QWidget::showFullScreen` (-32412) -- cmp-callseq had simply not resolved the vendor's
+jalr targets. And the exec walk (below) shows identical per-branch runtime order. See round 4.
+
+## Audit follow-up, round 4
+
+Method: resolved every vendor `lw t9,N(gp); jalr` call site through the GOT (DT_MIPS_GOTSYM /
+DT_MIPS_LOCAL_GOTNO, `_gp` = .got + 0x7ff0) and compared the callee MULTISETS (not the static
+order) of the five differing functions; walked the vendor CFG branch by branch where the multiset
+was equal but the order differed.
+
+Findings (all five rows moved to CONFIRMED in the table above):
+
+- **showCarton (1056 vs 844)**: identical callee multiset except the vendor has 2 extra
+  `QString::QString(const QString&)` + 2 extra `deleteSelf`. The vendor (GCC 3.3.1) does not
+  elide the explicit `QString( QPEApplication::qpeDir() )` cast temporaries: T1 = qpeDir()
+  result (sp+36/sp+32), T2 = copy (sp+40/sp+48 = gif/mp3), T1 destroyed through detach after
+  `operator+=`. Ours (-O2, GCC 4.1.2) constructs gif/mp3 directly. Same strings, same order.
+- **eventFilter (420 vs 376)**: identical callee multiset. Static order differs (vendor places
+  the gotoPlayCarton block 0x8408 before the two stopAll blocks 0x8450/0x8484) but each call
+  site is guarded by a different branch: FocusOut (o == m_label) -> stopAll; !m_carton with a
+  mouse/key type -> stopAll; KeyRelease+Enter -> gotoPlayCarton; the m_carton MouseButtonRelease
+  hit test -> stopAll or gotoPlayCarton. Exactly one site runs per event.
+  The hit test itself matches exactly: x = e->p.x (offset 12), y = e->p.y (offset 16)
+  (QEvent: vptr@0, t@4, posted@8; QMouseEvent p@12; QKeyEvent k@16 as ushort -- `lhu a2,16`),
+  regions {x<136, y<212, x>=236} -> {x<242 ? FALSE : (y<212 ? FALSE : (x>=317 ? FALSE :
+  (y>=236 ? FALSE : stopAll)))}, else {y>=236 ? FALSE : gotoPlayCarton}. The vendor's three
+  `slti v0,v1,242` in branch delay slots are GCC 3.3.1 scheduling the x<0xf2 test for the
+  merged 0x841c block; our build has the same constants (136/242/212/236/317, keys 4096/4101).
+- **gotoPlayCarton (3124 vs 3064)**: identical callee multiset; QString temporary placement only.
+- **exec (2072 vs 2048)**: identical callee multiset except our static list has 2x
+  QTimer::start / installEventFilter / showFullScreen. CFG walk: the vendor shares the tail
+  {installEventFilter, showFullScreen, QString/Config cleanup} between the type==4 block
+  (0x8e28: showCarton -> falls into 0x8e40) and the type==3/1 blocks (both jump to 0x8e40;
+  type 3/1 also share m_timer->start at 0x9054). Our compiler duplicates the tail per branch.
+  Per-branch runtime order is identical:
+  - busy (m_busy @ +0x24) -> early return (the `li v0,1` at 0x8a0c is the beqz delay slot;
+    m_busy = TRUE is the `sb v0,36(s2)` at 0x8a48 -- 36 decimal = 0x24);
+  - type 3: [music non-empty -> codecForName/fromUnicode/playMp3] -> showText(greeting) ->
+    m_timer->start(4000, TRUE) -> installEventFilter -> showFullScreen -> cleanup;
+  - type 4: showCarton -> installEventFilter -> showFullScreen -> cleanup;
+  - type 1 with picture: [music -> playMp3] -> showFile(picture) -> timer -> installEventFilter
+    -> showFullScreen -> cleanup;
+  - other/empty-greeting/empty-picture: m_busy = FALSE -> cleanup (greeting, picture, music
+    QStrings destroyed in reverse construction order, then Config dtor).
+  exec has no meaningful return value on the normal path -> void (the tree header's
+  `int exec()` is an old inference; the launcher ignores the result, and the object is
+  72 bytes: instance() does `li a0,72` + operator new, matching sizeof 0x48; m_carton @ +0x44
+  is written as `sb v0,68(a0)` -- 68 decimal = 0x44).
+- **showText (1224 vs 1204)**: identical callee multiset; the round-3 "different call set"
+  claim was wrong (see correction above). QString temporary placement only.
+
+showFile (not in the five): 752 bytes in both; every branch target at the same function-relative
+offset; the cache-reuse polarity is identical (round-2 "polarity differs" was an artifact of the
+delay-slot `addiu a0,s2,64` feeding a0 = m_file to operator!=). The m_file-never-assigned quirk
+is kept and marked RE.
+
+No code changes this round (one source comment corrected in nmturnondisplay.cpp:297).
+Remaining UNRESOLVED: the three NMTurnonLabel paint/state items (QWS runtime blocker).
