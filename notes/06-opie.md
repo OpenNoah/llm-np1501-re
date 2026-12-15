@@ -8046,7 +8046,7 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   absent) — counts unchanged (5/46), vendor-only UNDEF 13→12.
 - **np1300_mount_check vendor shape** (increment Z, bf8625dbd): the 9
   vendor-only strcpy calls = the add53-reconstructed /proc/mounts loop
-  cleanup (@0x4671D8, called from usbChange @0x46bab0 — the ONLY caller,
+  cleanup (inlined into initApplication @0x45632c; NOT @0x4671D8 — that address is np1300_mount_check; the caller note below is unverified; called from usbChange @0x46bab0 — the ONLY caller,
   confirmed by the generalized scan). The add53 normalization had:
   * dropped the per-branch `char mp[30]; strcpy(mp, mnt);` (9 distinct
     buffers at 0x1E stride: auStack_130/112/f4/d6/b8/9a/7c/5e/40) in
@@ -9769,3 +9769,20 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
   (runs only while charging), suspendmonitor.
 - Next: find the vendor timer with the 5 s period (decompile xrefs to readStatus), then
   compare the tree's matching code.
+
+### 27z-add111 subagent logic audit; battery-poll root cause and fixes (opie-vendor, see git log)
+- Four read-only audits (serverapp; launcher and applauncher; device and screensaver;
+  dialog and shutdown) ran against the vendor decompile.
+- Root cause of the idle battery reads: ServerApplication::reloadPowerWarnSettings,
+  checkinterval default. Vendor 5000 ms (@0x466364, readNumEntry(..., 5000)); tree had
+  10000. The 5-s apmTimeout reads are the single bursts seen in the idle traces.
+  Verified: the tree's idle jz-pw burst times now match the vendor's.
+- Pointercal: the vendor checks /mnt/ProgFS/QtPalmtop/Settings/pointercal (rodata
+  literal at 0x48de2c, verified); the tree had /etc/pointercal in initApplication and
+  FirstUse::FirstUse. Fixed both.
+- Correction: cleanup is inlined into initApplication; 0x4671D8 is np1300_mount_check.
+- Open, not fixed: FirstUse::message TZ handling (vendor unsets TZ on an empty string;
+  the null-pointer branch needs a decompile read before changing the tree); the
+  FirstUse back/next button question (the constructor creates none, but updateButtons
+  uses slots +0xcc/+0xf0 with no visible writer); opie-login/main.cpp:321 has the same
+  /etc/pointercal path (not in this audit's scope).
