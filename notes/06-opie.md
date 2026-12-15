@@ -9751,3 +9751,21 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
 - Identical binaries: not a compiler randomness problem (the compilers are
   deterministic). The gap is that the source is reconstructed, so the code generation
   of each function differs. Behaviour and per-function code are the achievable targets.
+
+### 27z-add110 scenario runs: resetWifiStatus and idle battery polling (vendor vs tree)
+- SCN2.SH sends QPE/System resetWifiStatus() (the message is on QPE/System, not
+  QPE/Launcher); the popen fork and the "#result" output appear in both runs. The
+  popen itself matches (one fork per run; the noah_net script runs in both).
+- Timer-driven activity differs. Over an idle 30 s window with no message (SCN3.SH):
+  - tree: battery-read bursts (5 x /dev/jz-pw opens) at 12.5, 22.5, 32.5 s, each with
+    a second burst 0.3 s later. A 10 s cycle.
+  - vendor: the same 10 s cycle, PLUS single bursts at 17.4, 27.4, 37.4 s, offset 5 s
+    from the 10 s cycle. The tree never makes these reads.
+  - Verdict: a real behaviour difference in periodic battery polling, not timing noise
+    (same windows, same binaries otherwise, repeated over several periods).
+- Root cause: not yet located. Checked and ruled out as the source: BatteryMeter (10 s
+  + 1 s udc, same in both), apm checkinterval (config has no key, default 10 s in both).
+  Candidates still open: screensaver light-sensor interval, rotate applet timer, ChargeWidget
+  (runs only while charging), suspendmonitor.
+- Next: find the vendor timer with the 5 s period (decompile xrefs to readStatus), then
+  compare the tree's matching code.
