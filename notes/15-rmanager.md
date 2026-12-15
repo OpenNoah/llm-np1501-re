@@ -1,0 +1,155 @@
+# rmanager (NP1501 file manager) reconstruction
+
+Vendor binary (read-only): `np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/rmanager`
+(300 KB, stripped, EXEC; text 0x346c0 bytes). NEEDED: libqpe.so.1, libopiecore2.so.1,
+libnmui.so.1, libfreetype.so.6, libqte.so.2, libstdc++.so.6, libm.so.6, libgcc_s.so.1, libc.so.6.
+Exports: 351 dynamic FUNC/OBJECT symbols (C++ names, executable with exported classes).
+
+Source: `opie-vendor/noah-apps/rmanager/` (branch `noah-libs-work`). Build: `make rmanager`
+(MIPS toolchain on PATH); `make partial` (librmanager-partial.so, for classes built so far);
+`make check VENDOR=<vendor rmanager>` (NEEDED and exports).
+
+## Status
+
+Status: all 11 classes and `main` are reconstructed as source and the executable links over the
+vendor libraries. Behaviour is reconstructed from the decompile and disassembly; many bodies are
+approximate (see RE below). Runtime testing was not possible (QWS and the device are needed).
+
+| class | exports (vendor) | files | commit (opie-vendor) | state |
+|---|---|---|---|---|
+| NMFileItem | 13 | nmfileitem.{h,cpp} | 26244056a | body reconstructed; privateLaunch owner window RE |
+| NMFileTypeIconSet | 6 | nmfiletypeiconset.{h,cpp} | 26244056a | reconstructed (icon lookup RE for empty name) |
+| NMShiftLabel | 13 | nmshiftlabel.{h,cpp} (moc) | 7228d3f2a | reconstructed |
+| NMFileRename | 21 | nmfilerename.{h,cpp} (moc) | 7228d3f2a | reconstructed |
+| NMDirectoryCreate | 19 | nmdirectorycreate.{h,cpp} (moc) | ccbb7b8a7 | reconstructed |
+| NMResultItem | 8 | nmresultitem.{h,cpp} | e526a8203 | privateLaunch = NMFileItem ipk/unipk; ctor/sizeString reconstructed |
+| NMFileSearch | 21 | nmfilesearch.{h,cpp} (moc), nmtreattype.h | 733450395 | reconstructed |
+| NMSearchResult | 41 | nmsearchresult.{h,cpp} (moc) | c6b34ffc2 | reconstructed; vtable slot 139 call and dtor order RE |
+| NMResultView | 36+3 | nmresultview.{h,cpp} (moc) | cef219562 | approximate (showFileMenu, chPerm, history); textViewActivated/Deactivated/lostFocus not exported by ours |
+| NMFileView | 54 | nmfileview.{h,cpp} (moc) | a82bb0216 | approximate (paste, del, rename, newFolder, search, chPerm, menu) |
+| NMFileBrowser | 47 | nmfilebrowser.{h,cpp} (moc) | 6cb95e0fe | init reconstructed; button images/tips/interval, eventFilter, updateDirMenu approximate |
+| main | 1 | main.cpp | 6cb95e0fe | reconstructed |
+
+NEEDED: identical to the vendor (`make check`).
+Imports: ours 461, vendor 500 (the vendor's bodies use more Qt entry points).
+Exports (`make check`): not identical. Ours-only: C2/D2 aliases for NMShiftLabel, NMSearchResult,
+NMDirectoryCreate, NMResultView, NMFileSearch, NMFileView, NMFileItem, NMResultItem; NMFileTypeIconSet D0;
+NMFileView::showFileMenu/cancelMenuTimer/viewAsText; NMResultView::launch; tr helpers.
+Vendor-only: Opie::Core::OApplicationFactory<NMFileBrowser> (queryInterface, createMainWindow,
+addRef, release, applications), QPaintEvent and QUnknownInterface vtables and dtors,
+NMResultView::textViewActivated/textViewDeactivated/lostFocus.
+
+## Shape counts (vendor vs ours, `cmp-dynfuncs.py --shape` method: identical = same bytes or same
+normalised disassembly; layout = same size, different code; differs = size changed)
+
+| class | identical | layout | differs | total |
+|---|---|---|---|---|
+| NMFileItem | 4 | 1 | 8 | 13 |
+| NMFileTypeIconSet | 4 | 1 | 1 | 6 |
+| NMShiftLabel | 4 | 9 | 0 | 13 |
+| NMFileRename | 5 | 14 | 2 | 21 |
+| NMDirectoryCreate | 2 | 14 | 3 | 19 |
+| NMResultItem | 3 | 0 | 5 | 8 |
+| NMFileSearch | 2 | 15 | 4 | 21 |
+| NMSearchResult | 18 | 14 | 9 | 41 |
+| NMResultView | 5 | 15 | 16 | 36 |
+| NMFileView | 5 | 13 | 36 | 54 |
+| NMFileBrowser | 13 | 18 | 16 | 47 |
+| NM classes (279 names) | 65 | 114 | 100 | 279 |
+| helper names (Q*, 26 names: QWidget, QStrList, QCString, QGList, QCache) | 22 | 4 | 0 | 26 |
+| all common (305 names) | 87 | 118 | 100 | 305 |
+
+## Callee check (`cmp-callseq.py`, 310 common names: identical 228, differs 82)
+
+Functions whose callee sequence differs, per class: NMFileView 31, NMFileBrowser 14, NMResultView 10,
+NMFileItem 7, NMSearchResult 6, NMResultItem 5, NMFileSearch 3, NMFileRename 2, NMDirectoryCreate 2,
+NMFileTypeIconSet 1, main 1. The differences are QString temporary order, the vendor's per-message
+codecForName calls, and the approximated bodies listed below.
+
+## RE: approximations (also marked in the source)
+
+- NMFileItem::privateLaunch: owner window recovered as `listView()->parent()`. The vendor reads
+  `*(listView + 0xc)` (Qt 2.3.10 QObject +0xc is childObjects), so the owner is not confirmed.
+  unipk loop exit: `!file.atEnd()` (vendor: vtable slot 0x20 of an uninitialised-looking pointer).
+- NMFileItem::getFileDate: vendor copies the QDateTime through a stack object; reconstructed as
+  `lastModified().date()`.
+- NMFileTypeIconSet::icon: empty-name test approximated; the vendor's replacement of a null pixmap
+  leaks the first pixmap (reproduced).
+- Closing handlers (NMFileRename, NMDirectoryCreate, NMFileSearch, NMSearchResult, NMFileBrowser):
+  `hideInputMethod(); reject(); emit lostFocus(); QDialog::closeEvent(e)`. The virtual call is
+  vtable slot 102 = QDialog::reject (confirmed from the disassembly).
+- NMSearchResult::updateStateLabel: the vendor posts a QPaintEvent to the top-level widget; reproduced
+  as `update()`. The destructor's six virtual deletes are reproduced as explicit deletes (order not
+  recovered). The vtable slot 139 call on the result view (QListView::clear) in NMFileSearch::showResult
+  is not reproduced.
+- NMResultView: showFileMenu entries and conditions; chPerm (confirmation only; the mode change is not
+  reproduced); setDir/lastDir QStringList bookkeeping; del ends with endDeleting on success (assumed).
+- NMFileView: paste (vendor 860-line body; /bin/mv -f and /bin/cp -fpR with collision handling; the
+  common path only); del; rename/endRenaming; newFolder/endCreating (vendor failure text not recovered);
+  search; chPerm (confirmation only); showFileMenu; generateDir root-column setup (/mnt root: TotalSize
+  and UsableSize columns; widths approximate); the SD entry shown only when Global::Np1000_getSdSize
+  succeeds (vendor order of the three calls reproduced as one call in NMFileItem only).
+- NMFileBrowser: GetButtonImageSrc: search (button 4) image name not recovered (the other names are the
+  vendor's: delete, paste, cut, copy, rename, new); GetButtonIntervalWidth returns 0 and GetButtonTip is
+  empty (vendor values not recovered); updateStateLabel, updateDirMenu, eventFilter approximate;
+  SIGRTMIN+1 action installed with SIG_IGN (vendor sa_handler not recovered); movingPath scroll step -1.
+- rmanager main: argv[0] basename and the argument QStringList (debug path) not reproduced.
+- Opie OApplicationFactory<NMFileBrowser> (exported by the vendor, probably a static instance in the
+  vendor source) is not reproduced.
+
+## Window size and position inventory (do not change; the window-size pass decides)
+
+- NMFileRename: line edit setGeometry(18,32,218,24); OK button setGeometry(240,30,60,28); setMaxLength(30);
+  prompt "Input:" painted at (18,26).
+- NMDirectoryCreate: line edit setGeometry(18,32,218,24); OK button setGeometry(240,30,60,28);
+  setMaxLength(30); prompt at (18,26).
+- NMFileSearch: line edit setGeometry(18,32,218,24) (no max length); OK button (240,30,60,28); prompt at
+  (18,26); search page pixmap tis_1.png centred in 320 px at y=60; status texts at (x+60,88), (x+60,110);
+  repaint(0,0,width(),height()).
+- NMSearchResult: title label setFixedWidth(290), alignment 1; tip label centred in 320x200
+  (x=(320-w)/2, y=(200-h)/2), alignment 0x24; SetCustomButtons(3); icon from resourcemanager.desktop.
+- NMFileBrowser: path label setFixedSize(290,20); path shift label setFixedWidth(290); tip label centred
+  in 320x200; alignment 0x24; SetCustomButtons(7).
+- NMResultView: column 0 width = (width-1) - 2*lineWidth - col1 - col2 - 19 (resizeEvent).
+- NMFileView: resizeEvent column 0 width = (width-1) - 2*lineWidth - col1 - 19; /mnt root columns
+  170/60/80; other directories 240/60 (approximate, from the vendor's column setup); rest derived.
+- NMShiftLabel: scrolls over width() (moveText), text height from QFontMetrics.
+- NMResultItem / NMFileItem: no geometry.
+- Not yet checked: the Opie QPEApplication showMainWidget/showMainDocumentWidget use (main) with
+  nomax=FALSE.
+
+## Open items
+
+1. Runtime test (QWS and the device needed): not done. Every class is untested.
+2. Exports: C2/D2 aliases and the missing OApplicationFactory and textView/lostFocus exports (see above).
+3. Approximated bodies (above): NMFileView paste/del/rename/newFolder/search/chPerm/menu;
+   NMResultView menu and chPerm; NMFileBrowser images/tips/updateDirMenu/eventFilter.
+4. Imports: 461 ours vs 500 vendor.
+5. The vendor's dynamic relocations and RPATH (/home/np1500/...) are not reproduced (by design).
+6. The window-size pass has not been applied (the inventory above is the input).
+
+## Method notes (for the next round)
+
+- GOT calls: resolve `lw t9,N(gp)` through the MIPS global GOT (slot k -> dynsym[GOTSYM + k - LOCAL_GOTNO]),
+  gp = `_gp` (0x48ea10). Helper used: a small script in the agent scratchpad (not committed; it hardcodes
+  the toolchain path).
+- Virtual slots: vtable entries of shared libraries are zero in the file and filled by .rel.dyn records at
+  each slot address; the record names the function (e.g. QDialog 40=hide, 101=accept, 102=reject;
+  QListView 138=removeItem, 144=setColumnWidth(int,int), 149=setSelected, 151=setCurrentItem,
+  152=setAllColumnsShowFocus; QLabel 110=setAlignment, 113=setText, 114=setPixmap; QWidget 6=setName,
+  20=setBackgroundColor, 21=setBackgroundPixmap, 30=setCaption, 31=setIcon, 39=show, 40=hide, 94=setWFlags).
+- Literal strings: at `0x440000 + offset`; some end in `\n` (shell command lists).
+- The E_TreatType enum is `typedef enum tagTreatType` (the mangled names use the tag; the moc signal
+  strings use the typedef). Values: TreatCut = 1, TreatCopy = 2.
+
+## Commits (opie-vendor, branch noah-libs-work, all fast-forwarded with update-ref)
+
+26244056a NMFileItem, NMFileTypeIconSet (batch 1)
+7228d3f2a NMShiftLabel, NMFileRename (batch 2)
+ccbb7b8a7 NMDirectoryCreate (batch 3)
+e526a8203 NMResultItem (batch 4)
+733450395 NMFileSearch (batch 5)
+c6b34ffc2 NMSearchResult (batch 6)
+cef219562 NMResultView (batch 7)
+a82bb0216 NMFileView (batch 8)
+6cb95e0fe NMFileBrowser and main; full executable (batch 9)
