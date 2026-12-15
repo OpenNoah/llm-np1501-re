@@ -34,7 +34,17 @@ work and the notes, with detailed reports per component. **2026-12-15 audit:** t
 tool numbers mostly reproduce, but LOGIC differences from the vendor were found in
 librecorder, libnmturnon, libnm, libscical, rmanager and libqpe (NMQMainWindow::event), and
 several verification claims were overstated. The notes below carry inline
-"[audit 2026-12-15]" corrections.
+"[audit 2026-12-15]" corrections. **2026-12-15 fix pass:** the audit's LOGIC/DEAD findings
+were then applied as source fixes (opie-vendor `noah-libs-work`, commits `a103b970e`..
+`ad02a48b5`): libqpe NMQMainWindow::event, libscical F1-F4/F7 (+ the export delta is now
+EMPTY), SciCal `<qglist.h>`, libnmturnon 2a-2f (gotoPlayCarton/showCarton now vendor-exact),
+libnm findings 1-12 + RCBButton, librecorder D1/D2/D7/D8, libmadplayer D2, the rmanager S2
+tr-context + five NMFileView fixes, and the test-harness/comment defects. Each is
+build+`make check` verified (difftests/harnesses re-run green where they exist); the Qt/C++
+behaviour fixes are read-verified against the vendor disassembly. The larger rmanager
+reimplementations (S1 moc tables, S3 dialog caching, paste/cut/copy/del, ButtonClicked), the
+libnm classes the audit paused on, and the qt/opie source-form items remain **pending** — see
+the "2026-12-15 fix pass" section of the audit log.
 
 ## Status (noah-libs reconstruction, 2026-12-15)
 

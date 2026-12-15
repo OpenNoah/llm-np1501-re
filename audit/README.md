@@ -258,3 +258,105 @@ They should change together with the code.
   FPM/ASO).
 - librecorder: direct-call experiment on wav_thread (prepared, not run); product-VM thread runs.
 - libqte-mt callseq sweep; 6aea536 instruction-level check.
+
+---
+
+## 2026-12-15 fix pass (post-audit; code fixes applied)
+
+The "Not changed (needs a decision): code fixes" items above were then acted on. This pass
+applies the audit's LOGIC/DEAD findings as source fixes, each verified by a rebuild and
+`make check` (NEEDED/exports), plus the difftests/harnesses where they exist. Work is on
+opie-vendor branch `noah-libs-work`, commits `a103b970e`..`ad02a48b5` (10 commits). The
+target remains behaviour equivalence; every fix cites the vendor address from the report.
+
+### Applied (component — commit — what)
+
+- **libqpe** — `a103b970e` — `NMQMainWindow::event` now calls `QMainWindow::event` (was
+  `QWidget::event`), the qt-opie 2c.1 LOGIC bug. Verified instruction-identical to the
+  vendor (60 bytes, same GOT slot → `_ZN11QMainWindow5eventEP6QEvent`).
+- **libscical** — `63e98ec54` — F1 (ButtonClicked(5) posts the title-bar `QPaintEvent` to
+  `topData()->qwsManager`, rect decoded as `QRect(0,-24,width(),24)`), F2 (timerEvent
+  `QApplication::sendEvent(pErrBox, new QCloseEvent)`), F3 (`~NK2Scical` calls
+  `wm_delete_process()`), F4 (`~NK2SimpleCalImpl` calls `calcStopMp3(); DestroyMp3();`),
+  F7 (`execCalcTwice` normalises -0.0). Plus the export-delta causes: `NMTagButton::getTag`
+  made out-of-line, the `NK2ScicalImpl` user dtor removed (vendor's is implicit). **The
+  "known 8-line export delta" is now EMPTY** (`make check`: exports identical) — the audit's
+  prediction confirmed. F5 (dealmemoryBtnGrp) kept as the safer form, documented. difftest
+  re-run green (18 cases × 500 trials).
+- **SciCal app** — `60ce82ef3` — `#include <qglist.h>` + `-I$(QTDIR)/include`; `make check`
+  imports now identical (was 8 short).
+- **libnmturnon** — `8be8548cf` — 2b (`gotoPlayCarton` tests `lnk.isValid()`), 2c (formats
+  `lnk.exec()`), 2d (`"gbk"` + one-expression `toUnicode`), 2e (inline operator+ forms),
+  2f (showCarton operator+ forms), 2a (moc as separate TUs). **gotoPlayCarton now 3124 bytes
+  = vendor, showCarton 1056 = vendor, .bss 0x40 = vendor.** Header field comments corrected.
+- **libnm** — `8fb3205d6` — findings 1-12 (focus events → `QPushButton::`, `NMLineEdit::text`
+  null, `NMSlider` release/alignment, `NMPopupDialog` setTitle/flags/bg-mode, `NMImageSets`
+  setLineWidth/setFocus, `NMRadiosView` setMargin, `NMRadioButton` Foreground-only, `NMDialog`
+  Tab ascii 1) **plus the RCBButton::drawButton lead, now verified** (vendor calls
+  `QPushButton::drawButton`, 0x2befc). Each cross-checked against the vendor vtable slot /
+  disassembly. Cosmetic items (names.clear, m_radios.clear, pix roles) left as-is.
+- **librecorder** — `23e78585c` — D1 (`open_dsp` compares `st_ino`, verified 0x47c0/0x4804),
+  D2 (no `close(fd)` on the DSP_SPEED error path, matching the vendor leak), D7 (global
+  initialisers g_rate=16000 / g_seek_factor=1.0f / g_play_fd in .bss), D8 (wav_thread header
+  buffer 44→1024, removes an out-of-bounds read). D3/D4/D5/D6 kept as documented deviations
+  (uninitialised-read UB / dead paths). Harness re-run: all 8 scenarios stdout-identical.
+- **libmadplayer** — `3f64cc677` — D2 (dead `tty_filter` `stop:` calls `stop_audio(player,0)`).
+  D1 (wrapper-in-player.c TU) documented in mp3wrap.h as a kept codegen-only deviation (the
+  restructure is large and semantics-identical).
+- **tests/docs** — `14d0a75dd` — the libsciparser `run-diff.sh` vacuous-pass trap (relative
+  cases path → absolute + empty-check), and the stale difftest.c/Makefile/scical_conv.cpp
+  comments.
+- **rmanager** — `cf3d4ce5a` (S2: `QObject::tr` → class `tr()` in the three Q_OBJECT classes)
+  and `ad02a48b5` (NMFileView resizeEvent -columnWidth(2), setNameFilter +updateDir,
+  setShowHidden/Symlinks store-only, selectAll files-only, chPerm updateDir-on-Yes + the
+  wrong "vendor changes the mode bits" comment corrected).
+
+### The audit's "wrong source comments" list — status
+
+- `librecorder.c:275` and `:802` — **fixed** (D4/D1 comments rewritten).
+- `nmturnondisplay.h` field comments — **fixed** (m_timer, m_file).
+- `scical_conv.cpp:27` (0xa00 → 0xa0000) — **fixed**.
+- `nmfileview.cpp:497` (chPerm "vendor changes mode bits") — **fixed**.
+- `nmfilesearch.h` / `nmfileview.h` offset comments — **not done** (tied to the S5 layout,
+  which is cosmetic and unchanged).
+- `qpedecoration_qws.cpp` "FIRST DRAFT" — **not done** (tied to the qt-opie paint source-form
+  item, pending below).
+
+### Pending (not fixed in this pass; recorded here so the state is trackable)
+
+These need either a large reimplementation that cannot be runtime-verified (no QWS server, no
+device), are triage-only in the audit, or live in a separate component:
+
+- **rmanager** (the bulk): S1 moc tables (NMFileView signals, NMResultView signals,
+  NMFileBrowser showTip/hideTip/toRootDir, NMSearchResult showTip/hideTip — the `SLOT(hideTip())`
+  connects fail at runtime; NMFileSearch setSearchDir); S3 dialog caching (parent=parent(),
+  showMaximized(), cached members — `rename()`'s selected-list is *not decoded* in the audit);
+  NMFileView paste (9280 B), cut/copy, del, itemClicked (second-tap-to-open), currentItemChanged
+  (enable-byte state machine), keyReleaseEvent, treatFileChanged, setDir/setSorting, generateDir,
+  ctor state/enable bytes; NMFileBrowser::ButtonClicked (enable-byte gating, progress tips,
+  `sync;cat /proc/jz/ssfdc`); NMFileTypeIconSet vtable (ours exports `_ZTV`+D0 via
+  QCache→QGCache→QCollection virtuals; the audit's "non-virtual dtor" fix does not apply
+  because the base chain forces virtuality — harmless for a private app class); the triage-only
+  leads (NMDirectoryCreate::procOK, NMFileItem::rename confirm, NMFileSearch progress, `%08d`
+  sort key, pclose leak, NMFileBrowser::init "TRUE"/"FALSE"); main `showMainDocumentWidget`.
+- **libnm**: the classes the audit paused on (NMStyle round-30 bodies, NMPopupMenu,
+  NMAnimationDialog, NMInputDialog, NMPopupInputDialog, RingConfirmBox, the rest of
+  NMMessageDialog, NMLabel).
+- **libscical**: NK2SimpleCalImpl dealStdBtnGrp/processMinusSubProgram/execCalc/sound,
+  NK2LineEdit::keyPressEvent, the pixmap/geometry tables (audit "not checked").
+- **qt/opie**: the libqte same-size callee differences (QVNCServer/setPixelFormat/newMouseHandler
+  `puts`/`printf` vs `qDebug`; updateSize/popupMenuItemHeight `QIconSet::pixmap(Size,Mode)`;
+  validateAndSet maxLength/maxMark — unverified) and the libqpe source-form items
+  (QPEDecoration::paint scope/concat, AppLnk::pixmap, the const Config bindings, AlarmServer
+  file-local helper) — behaviour-likely-equal, build-verification pending.
+- **libmadplayer**: D1 (wrapper TU restructure); the memcmp import is a compiler artifact
+  (3.3.1 folds strcmp→memcmp), not a source change.
+
+### Verification note
+
+Every applied fix is at least build+`make check` verified; the libscical C-level difftest, the
+libsciparser run-diff/fmt-diff, and the librecorder 8-scenario harness were re-run green. The
+Qt/C++ behaviour fixes (libnm, libscical Qt classes, libnmturnon, rmanager) are read-verified
+against the vendor disassembly / vtable slots, as the audit's own reports are — none can be
+runtime-tested without QWS/device.
+
