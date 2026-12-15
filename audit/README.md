@@ -266,7 +266,7 @@ They should change together with the code.
 The "Not changed (needs a decision): code fixes" items above were then acted on. This pass
 applies the audit's LOGIC/DEAD findings as source fixes, each verified by a rebuild and
 `make check` (NEEDED/exports), plus the difftests/harnesses where they exist. Work is on
-opie-vendor branch `noah-libs-work`, commits `a103b970e`..`a6e81b735` (23 commits). The
+opie-vendor branch `noah-libs-work`, commits `a103b970e`..`13a36dec8` (24 commits). The
 target remains behaviour equivalence; every fix cites the vendor address from the report.
 
 ### Applied (component — commit — what)
@@ -542,6 +542,21 @@ target remains behaviour equivalence; every fix cites the vendor address from th
   name set AND order (520/260/392/1320/1048/664/1048/176 B). The 35 connect literals are
   identical between the binaries and every SLOT name is now in its receiver chain. No data
   members move. Build green; NEEDED+exports identical; difftest green; msnl_test 289/0.
+- **libscical (fix pass round 2e)** — `13a36dec8` — the last two items, both verified with
+  zero deltas (comment-only): **NK2SimpleCal::createAllPushButton** (vendor 0x4a9a0, 28044 B
+  vs our 2240 B — the vendor inlines qpeDir()+literal+QPixmap+set per button, 54 path builds;
+  we hoist the dir): creation order, all 27 geometries, store offsets (+0xd8+4*i), the plain
+  NMTagButton for the first created button (btn[2], 0x4a9e0) vs 26 label ctors, the single
+  tr() (btn[22]) and the two pixmap loops all match; the 54 picture literals match our
+  dir+name[+"s"]+".png" byte-for-byte. **NK2Calculator::GetButtonImage** (vendor 0x10730,
+  8900 B vs our 1008 B — 14 inlined path blocks vs one): the round-8 claims re-verified in
+  full — dispatch 5/6/4 else empty; the entry `srl v0,s1,0x1` (0x1077c) is the DELAY SLOT of
+  `bnez v0,107c0` feeding `andi a3,v0,0x1` — the pressed alt marker IS (state>>1)&1 (unpressed
+  a3=0); button 5 bSciMode->jinzhi / speaker check (pSimplePage+0xc8==1); button 6 !bSciMode->
+  empty else to_simplecal; button 4 the iCalSort import read (lw &iCalSort GOT -30688 @0x11184,
+  beq 1 -> 0x1216c: alt ? degree_btn2 : degree_btn; != 1 -> pic_degree_btn_.png for both alts,
+  refs 0x11274/0x11db4); all 13 name + 14 dir literals match. With this the WHOLE libscical
+  audit list is addressed. Build green; NEEDED+exports identical.
 
 ### The audit's "wrong source comments" list — status
 
@@ -583,9 +598,9 @@ device), are triage-only in the audit, or live in a separate component:
 - **libnm**: the classes the audit paused on (NMStyle round-30 bodies, NMPopupMenu,
   NMAnimationDialog, NMInputDialog, NMPopupInputDialog, RingConfirmBox, the rest of
   NMMessageDialog, NMLabel).
-- **libscical** (remainder after `a6e81b735`): the NK2SimpleCal::createAllPushButton
-  tables (0x4a9a0, 28044 B — not yet decoded; distinct from the NK2Scical ones verified in
-  `e8c4e2656`) and the GetButtonImage round-8 sample claims. RESOLVED since the last update:
+- **libscical** (remainder after `13a36dec8`): NONE — the whole audit list is addressed
+  (rounds 1, 2, 2b-2e). RESOLVED in `13a36dec8`: the NK2SimpleCal::createAllPushButton
+  tables and the GetButtonImage round-8 claims (both verified, zero deltas). RESOLVED since:
   drawButtonPixmap and NK2MultiLineEdit::keyPressEvent (verified identical — delay-slot
   analysis, round-2d section); the Q_OBJECT meta-object tables (`a6e81b735` —
   NK2SimpleCalImpl's six connects FIXED (slots were missing → connect failed at runtime),

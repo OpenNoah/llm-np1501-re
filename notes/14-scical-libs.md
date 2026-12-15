@@ -957,5 +957,27 @@ Round 2d — `a6e81b735` (drawButtonPixmap, NK2MultiLineEdit, the moc metadata s
   are identical between the binaries; every SLOT name is now in its receiver chain. No data
   members move. Build green; NEEDED+exports identical; difftest green; msnl_test 289/0.
 
-Still open: the NK2SimpleCal::createAllPushButton tables (0x4a9a0, 28044 B — distinct from
-the NK2Scical ones) and the GetButtonImage round-8 sample claims.
+Round 2e — `13a36dec8` (the last two items; comment-only, zero deltas):
+
+- VERIFIED identical: NK2SimpleCal::createAllPushButton (vendor 0x4a9a0, 28044 B vs our
+  2240 B — the vendor inlines qpeDir()+literal+QPixmap+set per button, 54 path builds;
+  we hoist the dir, codegen only): creation order, all 27 geometries (x=21..263, y=80..170,
+  30x23, '=' 30x51), store offsets (+0xd8+4*i), the plain NMTagButton(QWidget*,const char*)
+  for the first created button (btn[2], 0x4a9e0) vs 26 label ctors, the single tr() (btn[22],
+  0x4b940) and the two pixmap loops (27x setPixmapData, then 27x setClkPixmapData) all match;
+  the 54 picture literals match our dir+name[+"s"]+".png" byte-for-byte.
+- VERIFIED identical: NK2Calculator::GetButtonImage (vendor 0x10730, 8900 B vs our 1008 B
+  — 14 inlined path blocks vs one). The round-8 claims re-verified in full: dispatch
+  5/6/4 else empty QImage; the entry `srl v0,s1,0x1` (0x1077c) is the DELAY SLOT of
+  `bnez v0,107c0` feeding `andi a3,v0,0x1` — the pressed alt marker IS (state>>1)&1
+  (unpressed a3=0 at 0x10788); button 5: bSciMode (lbu this+0xd8) -> 0x10f34 jinzhi
+  (alt ? jinzhi2 : jinzhi), else iSpeakerOn (*(pSimplePage+0xc8)==1, pSimplePage this+0xd0)
+  -> 0x11f24 speakeron else speakeroff; button 6: !bSciMode -> empty (0x10a8c beqz ->
+  0x107a4) else to_simplecal (alt ? btn2 : btn); button 4: !bSciMode -> to_scical
+  (alt ? btn2 : btn); bSciMode -> the iCalSort import read (lw &iCalSort via GOT -30688
+  @0x11184, lw, beq 1 -> 0x1216c: alt ? degree_btn2 : degree_btn); iCalSort != 1 ->
+  pic_degree_btn_.png for BOTH alts (0x1119c bnez a3 -> 0x11ce4 and the 0x111a4
+  fallthrough; literal refs 0x11274/0x11db4). All 13 unique name literals + 14 dir literals
+  match. The documented pSimplePage NULL-guard deviation is kept.
+
+The WHOLE libscical audit list is now addressed (rounds 1, 2, 2b-2e).
