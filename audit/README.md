@@ -266,7 +266,7 @@ They should change together with the code.
 The "Not changed (needs a decision): code fixes" items above were then acted on. This pass
 applies the audit's LOGIC/DEAD findings as source fixes, each verified by a rebuild and
 `make check` (NEEDED/exports), plus the difftests/harnesses where they exist. Work is on
-opie-vendor branch `noah-libs-work`, commits `a103b970e`..`13a36dec8` (24 commits). The
+opie-vendor branch `noah-libs-work`, commits `a103b970e`..`724599c92` (28 commits). The
 target remains behaviour equivalence; every fix cites the vendor address from the report.
 
 ### Applied (component — commit — what)
@@ -557,6 +557,53 @@ target remains behaviour equivalence; every fix cites the vendor address from th
   beq 1 -> 0x1216c: alt ? degree_btn2 : degree_btn; != 1 -> pic_degree_btn_.png for both alts,
   refs 0x11274/0x11db4); all 13 name + 14 dir literals match. With this the WHOLE libscical
   audit list is addressed. Build green; NEEDED+exports identical.
+- **rmanager (fix pass round 6)** — `7c57b1d67`, `62dacd717`, `cddf808ba`, `724599c92` —
+  the WHOLE rmanager remainder is now addressed:
+  **FIXED NMResultView::del** (`7c57b1d67`; vendor 0x439130, 3412 B): the failure path emits
+  endDeleting BEFORE the warning (0x4398c4) and falls into endDeleting AGAIN after it
+  (0x439a44); the loop-end check (0x4396bc) jumps to the same second site, so the success path
+  emits it once — the old "assumed emitted on success" note is now verified, and the single-
+  emit failure flow matched. The rm command has NO ";sync" (that is NMFileView::del, a
+  different function); removeItem(selectedItem()) per success matches (vtable slot 552 =
+  QListView::removeItem — virtual, and OUR compiled code uses the same slot).
+  **FIXED NMFileBrowser updateStateLabel/movingPath/eventFilter + the SIGRTMIN+1 handler**
+  (`62dacd717`): updateStateLabel (0x40e5c8) — false does NOTHING; true posts the title-bar
+  QPaintEvent to topData()->qwsManager (QRect(0,-24,width(),24), erase=FALSE — same recipe as
+  libscical F1; crect at +0x4c after fpos +0x44; the vendor computes width() as
+  crect.p2.x-crect.p1.x directly). movingPath (0x40e3b8) — moveText(-2) (not -1) AND
+  m_timer->changeInterval(200). eventFilter (0x419d04) — KeyPress only: Escape -> cd()=="/mnt"
+  ? close() (VIRTUAL QWidget::close(bool) FALSE, vtable 204) : fileView->generateDir(cd()+
+  "/.."); Backspace -> ButtonClicked(5) (the delete button, vtable 424); every path ends in
+  QObject::eventFilter (returns FALSE — event NOT consumed). NMFileView::generateDir had to
+  become PUBLIC (the vendor calls it from NMFileBrowser — impossible with protected); it is
+  NOT a slot (the vendor's 22-name table has no generateDir string). The SIGRTMIN+1 handler is
+  a REAL function at 0x419468 — { if (fileView) fileView->updateDir(); } — installed with
+  SA_SIGINFO + empty mask; the old "sa_handler not set / SIG_IGN" note missed the DELAY-SLOT
+  stores (handler address via the sigemptyset delay slot, SA_SIGINFO=8 via the sigrtmin delay
+  slot; glibc struct: sa_flags@0, handler@4, mask@8).
+  **FIXED NMFileBrowser::updateDirMenu** (`724599c92`; vendor 0x40fe94, 2520 B; ours was a
+  180-B setText stub, now 2300 B): GBK round-trip of fileView->m_currentDir (codecForName
+  ("gbk",0) + local8Bit + toUnicode); "/mnt" -> tr("My Disks")/icon LOCAL; startsWith
+  "/mnt/mmc" -> tr("storage:")+mid(8)/icon SD_CARD; startsWith "/mnt/UsrDisk" ->
+  tr("local:")+mid(12)/icon LOCAL; else text stays; contains('/',TRUE) (a COUNT —
+  qstring.cpp:13062; the vendor skips on count<=0 via blez) -> icon FOLDER;
+  NMFileTypeIconSet::Instance()->icon(name) -> m_pIcon->setPixmap (VIRTUAL, vtable 456);
+  m_pPathShift->setText; QFontMetrics(m_pPathShift->font()).width(text,-1) < 291 ->
+  m_timer->isActive() (inline id>=0 — the vendor reads QTimer::id at +36, bgez) -> stop();
+  else m_timer->start(3000, FALSE) — the 3000 arrives via the beqz DELAY SLOT (0x410228) so
+  BOTH paths get it (a REPEATING 3 s scroll driver); updateStateLabel(TRUE). The general-path
+  icon default (a global carried through a zero GOT slot) is UNOBSERVABLE — every absolute cd
+  contains '/', so FOLDER always overwrites it.
+  **DOCUMENTED** (`cddf808ba`): main's argv[0] launch-identity guard (the vendor derives the
+  program name from argv[0] and compares it / list elements against "rmanager"; on the device
+  the guard always passes and the normal flow == ours — the ~2.4 KB guard + list machinery
+  incl. a dead latin1("rmanager") computation on the exit path is kept as a deviation); the
+  S5 offset comments (the "placeholders kept so the offsets match" claims were FALSE — our
+  members sit 8 bytes lower, verified in our binary); NMFileTypeIconSet's _ZTV export is a
+  VERIFIED NON-ISSUE — the audit's "make the dtor non-virtual" fix is IMPOSSIBLE (QCollection's
+  dtor is virtual, qcollection.h:65) — the vendor's ctor simply points the vptr at the BASE
+  vtable (_ZTV6QCacheI7QPixmapE+8) while ours emits a dedicated one; both D1s are structurally
+  IDENTICAL (80 B) and the dtor body is EMPTY, so destruction is identical either way.
 
 ### The audit's "wrong source comments" list — status
 
@@ -574,10 +621,10 @@ target remains behaviour equivalence; every fix cites the vendor address from th
 These need either a large reimplementation that cannot be runtime-verified (no QWS server, no
 device), are triage-only in the audit, or live in a separate component:
 
-- **rmanager** (remainder after `8eaefbaad`): S5 member-offset comments (cosmetic);
-  NMResultView::del's endDeleting-on-success assumption; NMFileBrowser updateStateLabel/
-  updateDirMenu/eventFilter approximations, the SIGRTMIN+1 sa_handler and the movingPath
-  scroll step; main's argv[0] basename debug path. RESOLVED since the last
+- **rmanager** (remainder after `724599c92`): NONE — the whole list is addressed (rounds
+  1-5 + round 6: NMResultView::del `7c57b1d67`, updateStateLabel/movingPath/eventFilter/
+  sa_handler `62dacd717`, main/S5/iconset docs `cddf808ba`, updateDirMenu `724599c92`).
+  RESOLVED earlier:
   update: generateDir is now FULLY decoded — the `entryInfoList(1,-1)` "vendor libqte differs"
   theory was a delay-slot misread (the `li a1,-1` at 0x4170c0 is the call's own delay slot, so
   the vendor calls `entryInfoList(-1,-1)` = our no-argument call), and the /mnt entry filtering

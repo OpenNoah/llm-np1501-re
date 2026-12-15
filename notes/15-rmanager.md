@@ -594,7 +594,63 @@ execute — the earlier reads had applied it inconsistently):
   saved" state and the absence of any up-navigation from /mnt).
 
 Build green; `make check` NEEDED-identical (export delta pre-existing). GUI behaviour
-read-verified only (no QWS/device). Remaining rmanager open items: S5 offset comments
-(cosmetic), NMResultView::del's endDeleting-on-success assumption, NMFileBrowser
-updateStateLabel/updateDirMenu/eventFilter + sa_handler + movingPath step, main's argv[0]
-basename debug path, NMFileTypeIconSet vtable (documented non-issue).
+read-verified only (no QWS/device).
+
+## Fix pass 2026-12-15 (round 6): the whole remainder — opie-vendor `7c57b1d67`, `62dacd717`, `cddf808ba`, `724599c92`
+
+- `7c57b1d67` — NMResultView::del (vendor 0x439130, 3412 B): the failure path emits
+  endDeleting BEFORE the warning (0x4398c4) and falls into endDeleting AGAIN after it
+  (0x439a44); the loop-end check (0x4396bc) jumps to the same second site, so success emits
+  once. The old "assumed emitted on success" note is verified; the single-emit failure flow
+  was the deviation (fixed). No ";sync" in the rm command (that is NMFileView::del); 
+  removeItem(selectedItem()) per success matches — vtable slot 552 = QListView::removeItem,
+  virtual, and our compiled code uses the same slot.
+- `62dacd717` — NMFileBrowser updateStateLabel/movingPath/eventFilter + the SIGRTMIN+1
+  handler: updateStateLabel (0x40e5c8) false -> NOTHING, true -> postEvent
+  (topData()->qwsManager, QPaintEvent(QRect(0,-24,width(),24), FALSE)) — the F1 recipe;
+  crect at +0x4c (fpos +0x44 + 8), width = crect.p2.x-crect.p1.x (lw 0x4c/0x54, subu).
+  movingPath (0x40e3b8): moveText(-2) + m_timer->changeInterval(200). eventFilter
+  (0x419d04): KeyPress (type 6, key ushort @16 lhu): Escape (0x1000) -> cd()=="/mnt" ?
+  close() (VIRTUAL QWidget::close(bool) FALSE — vtable 204 = the relocated entry) :
+  fileView->generateDir(cd()+"/.."); Backspace (0x1003) -> ButtonClicked(5) (delete button,
+  vtable 424); every path -> QObject::eventFilter (FALSE, event not consumed; no
+  NMQDialog/QWidget override in this tree). NMFileView::generateDir -> PUBLIC (the vendor
+  calls it from NMFileBrowser; NOT a slot — the vendor's 22-name table has no generateDir
+  string; our 22-slot/7-signal order verified to match). SIGRTMIN+1 handler = a REAL
+  function at 0x419468 { if (fileView) fileView->updateDir(); } — the old "sa_handler not
+  set / SIG_IGN" note missed the DELAY-SLOT stores (handler address via the sigemptyset
+  delay slot 0x41b238, SA_SIGINFO=8 via the sigrtmin delay slot 0x41b250; glibc struct
+  sa_flags@0/handler@4/mask@8 matches the vendor's sp+304/308/312 stores).
+- `724599c92` — NMFileBrowser::updateDirMenu (vendor 0x40fe94, 2520 B; our stub was 180 B,
+  now 2300 B): GBK round-trip of fileView->m_currentDir (codecForName("gbk",0) +
+  local8Bit + toUnicode); "/mnt" -> tr("My Disks")/icon LOCAL; startsWith("/mnt/mmc") ->
+  tr("storage:")+mid(8)/icon SD_CARD; startsWith("/mnt/UsrDisk") -> tr("local:")+mid(12)/
+  icon LOCAL; else text stays; contains('/',TRUE) — a COUNT (qstring.cpp:13062), the vendor
+  skips on count<=0 (blez) — -> icon FOLDER; NMFileTypeIconSet::Instance()->icon(name) ->
+  m_pIcon->setPixmap (VIRTUAL, vtable 456, qlabel.h:101; m_pIcon at this+0xfc);
+  m_pPathShift->setText; QFontMetrics(m_pPathShift->font() — inline fnt at +0x68).width
+  (text,-1) < 291 -> m_timer->isActive() (inline id>=0; the vendor reads QTimer::id at +36,
+  bgez) -> stop(); else m_timer->start(3000, FALSE) — the 3000 arrives via the beqz DELAY
+  SLOT (0x410228) so BOTH paths get it (REPEATING 3 s scroll driver; movingPath then
+  steps -2/tick and re-times to 200 ms); updateStateLabel(TRUE). The general-path icon
+  default (a global through a zero GOT slot, retained/released with clear-on-last-ref
+  thunks) is UNOBSERVABLE — every absolute cd contains '/', so FOLDER always overwrites.
+- `cddf808ba` — docs: main's argv[0] launch-identity guard decoded (derives the program
+  name from argv[0] via findRev/right, compares a QGList of names against "rmanager"
+  (s2 != 0 -> CMP3 0x427e80: (name=="rmanager") ? normal flow : dead latin1 computation ->
+  silent return; s2 == 0 -> CMP2 0x427c2c: element vs "rmanager"; match -> normal flow
+  0x427efc); the normal flow == ours exactly (NMFileBrowser(0,0,0,0) 264 B,
+  slotNames->contains("setDocument(const QString&)"), showMainDocumentWidget vs
+  showMainWidget, exec, cleanup). On the device the guard always passes -> kept as a
+  deviation (~2.4 KB incl. the dead computation). S5 offset comments corrected (the
+  "placeholders kept so the offsets match" claims were FALSE — our members sit 8 bytes
+  lower: vendor m_pLineEdit +0xdc, ours +0xd4, verified in our binary). NMFileTypeIconSet
+  _ZTV export = VERIFIED NON-ISSUE — the audit's "make the dtor non-virtual" is IMPOSSIBLE
+  (QCollection's dtor virtual, qcollection.h:65; virtuality inherited) — the vendor's ctor
+  points the vptr at the BASE vtable (_ZTV6QCacheI7QPixmapE+8; GOT slot 0x486a78 holds
+  0x4855c8) while ours emits a dedicated one; both D1s structurally IDENTICAL (80 B: reset
+  vptr to base, call base D1, tail-call operator delete), dtor body EMPTY -> destruction
+  identical either way; class private to the app.
+
+Build green; `make check` NEEDED-identical (export delta pre-existing). GUI behaviour
+read-verified only (no QWS/device). The WHOLE rmanager audit list is now addressed.
