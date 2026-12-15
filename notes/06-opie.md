@@ -9849,3 +9849,14 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
   vendor's bound is the immediate 4, the tree's 48. Garbage entries reached QFile::exists.
 - Fixed in libopie2 (element count). The treecore image (tree libqpe, tree qpe, tree
   libopiecore2) now boots to the desktop with no fault; idle battery reads match the vendor.
+
+### 27z-add117 libopiemm2 and libopiepim2 replaced with tree builds
+- libopiemm2: exports and NEEDED identical to the vendor's. Image treemm boots; idle
+  battery pattern matches.
+- libopiepim2: 1252 exports on both sides. The 22 names that differ are file-local symbols
+  from anonymous namespaces whose hash suffix differs; the names are otherwise identical.
+  NEEDED identical. Image treepim boots; idle battery pattern matches.
+- Image chain (each adds one replacement): treelib -> treecore -> treemm -> treepim. The
+  last image has the tree qpe, libqpe, libopiecore2, libopiemm2 and libopiepim2.
+- Still vendor-only: libnmdesktopbase (no source), libnm, libnmturnon, librecorder,
+  libmadplayer, libfreetype/libqte (libqte has tree source in qt-2.3.10 but is not built yet).
