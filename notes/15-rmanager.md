@@ -125,7 +125,7 @@ codecForName calls, and the approximated bodies listed below.
 3. Approximated bodies (above): NMFileView paste/del/rename/newFolder/search/chPerm/menu;
    NMResultView menu and chPerm; NMFileBrowser images/tips/updateDirMenu/eventFilter.
 4. Imports: 461 ours vs 500 vendor.
-5. The vendor's dynamic relocations and RPATH (/home/np1500/...) are not reproduced (by design).
+5. The vendor's dynamic RPATH (a build-machine path) is not reproduced (by design).
 6. The window-size pass has not been applied (the inventory above is the input).
 
 ## Method notes (for the next round)
