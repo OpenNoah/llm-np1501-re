@@ -136,3 +136,17 @@ Numbers: the table has 14 rows: CONFIRMED 3, N/A 1, UNRESOLVED 10 (the five func
 their own rows). The header note (nmturnonlabel.cpp:4) is not an approximation.
 Blocker: runtime (QWS, movie playback) for the paint and state items; for the five functions
 a walk through the vendor disassembly (not done in this round).
+
+## Audit follow-up, round 3
+
+Investigated the five call-order differences in libnmturnon:
+
+- **eventFilter**: swapped the labels so `play:` (gotoPlayCarton) comes before `stop:` (stopAll) in the source, matching the vendor's structure. The compiler still places the code in the same order, so the cmp-callseq check still shows a difference, but the source now matches the vendor's structure. Committed as 97ffee77b.
+
+- **showCarton, gotoPlayCarton**: the differences are QString temporary lifetimes (extra `QStringData::deleteSelf` calls and one `QStringC1ERKS_` in the vendor). Not logic differences; the callee set is the same.
+
+- **exec**: real call order difference. The vendor calls `showCarton` early (after `ConfigD1Ev`), but our code calls `codecForName`, `playMp3`, `showText` and `QTimer::start` first, then `installEventFilter`, then `showCarton` later. The vendor's disassembly shows a complex structure with multiple paths; the call order is determined by the code layout, not just the source order.
+
+- **showText**: real call set difference. Our code calls `colorGroup()` and `showFullScreen()` that the vendor doesn't have. Both have 24 jalr calls, but they call different functions. The vendor's showText is complex (24 calls); our version is simpler but calls different functions.
+
+The exec and showText differences are not just compiler layout issues; they're real logic differences in the call sequences. These remain unresolved.
