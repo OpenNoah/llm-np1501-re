@@ -9741,3 +9741,13 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
   addresses (>= 6 digits) before comparing.
 - Scope: two messages, one scenario. The other QCop-driven functions (WWW
   setBacklight defaults, the NMQShutDown expiry, resetWifiStatus) need their own scenarios.
+
+### 27z-add109 first scenario unit test: setBacklight(int) (tests/qpe-scenarios)
+- test_setbacklight.py compares the backlight-device syscalls of a scenario run (qpe
+  /dev/jz-pw opens and ioctls, with arguments, pointers normalised) against a reference
+  recorded from the vendor qpe (expected/setbacklight-jz-pw.txt, 70 lines).
+- Tree build (1724a4bc1 binary): PASS. Vendor reference re-checked: PASS.
+- Scope: two messages (-3, -1). Other QCop-driven functions need their own scenario.
+- Identical binaries: not a compiler randomness problem (the compilers are
+  deterministic). The gap is that the source is reconstructed, so the code generation
+  of each function differs. Behaviour and per-function code are the achievable targets.

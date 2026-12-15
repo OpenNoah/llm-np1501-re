@@ -1,0 +1,70 @@
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_open(filename: PTR "/dev/jz-pw", flags: 0, mode: 0)
+sys_open(filename: PTR "/dev/jz-pw", flags: 0, mode: 0)
+sys_open(filename: PTR "/dev/jz-pw", flags: 0, mode: 0)
+sys_open(filename: PTR "/dev/jz-pw", flags: 0, mode: 0)
+sys_open(filename: PTR "/dev/jz-pw", flags: 0, mode: 0)
+sys_open(filename: PTR "/dev/jz-pw", flags: 0, mode: 0)
+sys_open(filename: PTR "/dev/jz-pw", flags: 0, mode: 0)
+sys_open(filename: PTR "/dev/jz-pw", flags: 0, mode: 0)
+sys_open(filename: PTR "/dev/jz-pw", flags: 0, mode: 0)
+sys_open(filename: PTR "/dev/jz-pw", flags: 0, mode: 0)
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
+sys_ioctl(fd: 0x10, cmd: 0x467f, arg: PTR)
+sys_ioctl -> 0x0
