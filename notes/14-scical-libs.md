@@ -218,8 +218,12 @@ Per class (built parts):
   +0x24. Mouse handlers test the int button word at event +0x1c (button(), not state()).
   qDebug("mousePressEvent") / qDebug("mouseReleaseEvent") kept.
   Shape: drawButtonPixmap 364 vs 348 bytes: the vendor has three drawPixmap sites for the
-  tag==1 path (clicked picture, normal picture when clicked is null), ours two; same tests
-  and draw calls by reading (not byte-matched). getTag is inline here (not exported).
+  tag==1 path (clicked picture, normal picture when clicked is null), ours two. VERIFIED
+  identical 2026-12-15 (round 2d): the vendor's extra site is a separate setup block, but
+  its `lw data->w`+`bnez` (0x489b4/b8) feeds only the branch — the delay slot `li v0,-1`
+  (0x489bc) always runs, so BOTH vendor sub-paths draw (1,1,pm,0,0,-1,-1) like ours; the
+  isNull guard is the vendor-patched inline (!data || data->w==0, qpixmap.h:234) and
+  begin() gets this+0x24 on both sides. getTag is inline here (not exported).
   Not reproduced: the file-scope static init FUN_000587d4 is std::ios_base::Init (vendor TU
   pulls in iostream), not a user object.
 - MySelfNewLineClass (base QString, no vtable). 3 ctors (char* / unsigned char* / QString),
@@ -245,7 +249,13 @@ Per class (built parts):
   sets "0"; '.' passes once (find); other keys are swallowed; Up/Down/PageUp/PageDown go to
   the base. textChangeEvent: scroll bar setValue(maxValue). focusInEvent: empty (as vendor).
   Shape: keyPressEvent size 944 vs 872; callee order differs for the QString temporary in the
-  '.' branch (same tests and calls).
+  '.' branch (same tests and calls). VERIFIED identical 2026-12-15 (round 2d): call-for-call
+  the same — setReadOnly (vtable 568,0), key as ushort @16 (lhu), Return/Enter (0x1004/5) ->
+  signal + setReadOnly(568,1) + return, digits -> compare("0")==0 -> backspace (vtable 612),
+  Up/Down/Prior/Next (0x1013/15/16/17) -> base, Backspace (0x1003) -> length()<2 ->
+  setText("0", vtable 564) + setReadOnly + return (no base call), '.' -> find(".",0,TRUE)!=-1
+  -> setReadOnly + return, other keys -> setReadOnly + return (no base call); the 944-vs-872
+  delta is the vendor's ten-way digit beq chain vs our (key-48)<10 range check.
 
 Callee check (cmp-callseq, 85 common): 83 identical, 2 differ (the two keyPressEvent functions
 above).
@@ -921,6 +931,31 @@ Round 2c — `e8c4e2656` + `f7db87701` (the pixmap/geometry tables + MySelfNewLi
   len+buffer comparison stays apples-to-apples; the distinct dlsym addresses rule out
   comparing one library to itself.
 
-Still open: NMTagButton drawButtonPixmap, NK2MultiLineEdit, the moc metadata strings, the
-NK2SimpleCal::createAllPushButton tables (0x4a9a0, 28044 B — distinct from the NK2Scical
-ones above).
+Round 2d — `a6e81b735` (drawButtonPixmap, NK2MultiLineEdit, the moc metadata strings):
+
+- VERIFIED identical, no change: NMTagButton::drawButtonPixmap (vendor 0x488dc, 364 B vs our
+  348 B) and NK2MultiLineEdit::keyPressEvent (vendor 0x470f4, 944 B vs our 872 B). The
+  drawButtonPixmap delay-slot analysis and the keyPressEvent call-for-call match are in the
+  per-class shape notes above and in the source RE comments.
+- FIXED — the Q_OBJECT meta-object tables (5 headers). Decoding the vendor's
+  staticMetaObject functions (string-base GOT refs incl. tail-merged bare forms,
+  new_metadata counts, access-array stores) showed NK2SimpleCalImpl's SIX connects failed at
+  runtime in our build: the vendor declares TEN slots there (dealDigitBtnGrp/
+  dealmemoryBtnGrp/dealCommandBtnGrp/dealStdBtnGrp/dealFuncBtnGrp/saveCalcSpeakerSet/
+  setSoundEnable/calcStopMp3/simplecalImplInit/keyPressEvent, all Public), our header had
+  only simplecalImplInit(). QObject::connect resolves the SLOT against the RECEIVER's meta
+  chain at connect time (qobject.cpp: rmeta->slot(member,TRUE); if (!rm) return FALSE), so
+  the grp1..grp5 clicked(int) connects and calcSpeakerChange -> saveCalcSpeakerSet all failed
+  and the simple-calculator buttons did nothing. Declarations moved into public slots in the
+  vendor's order (keyPressEvent protected -> public slots; widening an override is
+  compile-time only). Also: NK2Scical jinzhiPopupMenu/anglePopupMenu were plain methods, the
+  vendor has them as slots (12 total; 1176 -> 1320 B = vendor) + slot/signal order fixed;
+  NK2Calculator ToSimpleCal/ToSciCal were protected methods, the vendor has them as slots
+  (4 total; 384 -> 520 B = vendor) + order fixed; NK2SimpleCal and NK2ScicalImpl order-only
+  fixes. After the rebuild ALL EIGHT classes' staticMetaObject functions match the vendor in
+  size, name set AND order (520/260/392/1320/1048/664/1048/176 B). The 35 connect literals
+  are identical between the binaries; every SLOT name is now in its receiver chain. No data
+  members move. Build green; NEEDED+exports identical; difftest green; msnl_test 289/0.
+
+Still open: the NK2SimpleCal::createAllPushButton tables (0x4a9a0, 28044 B — distinct from
+the NK2Scical ones) and the GetButtonImage round-8 sample claims.

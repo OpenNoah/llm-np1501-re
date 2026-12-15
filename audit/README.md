@@ -266,7 +266,7 @@ They should change together with the code.
 The "Not changed (needs a decision): code fixes" items above were then acted on. This pass
 applies the audit's LOGIC/DEAD findings as source fixes, each verified by a rebuild and
 `make check` (NEEDED/exports), plus the difftests/harnesses where they exist. Work is on
-opie-vendor branch `noah-libs-work`, commits `a103b970e`..`f7db87701` (22 commits). The
+opie-vendor branch `noah-libs-work`, commits `a103b970e`..`a6e81b735` (23 commits). The
 target remains behaviour equivalence; every fix cites the vendor address from the report.
 
 ### Applied (component — commit — what)
@@ -502,6 +502,46 @@ target remains behaviour equivalence; every fix cites the vendor address from th
   qemu-mipsel stores the QChars byte-swapped — common-mode (both sides call the same
   libqte), so the len+buffer comparison stays apples-to-apples. Build green; NEEDED+exports
   identical.
+- **libscical (fix pass round 2d)** — `a6e81b735` — drawButtonPixmap, NK2MultiLineEdit and
+  the moc metadata strings; the metadata item hid a REAL runtime bug:
+  **VERIFIED, no change — NMTagButton::drawButtonPixmap** (vendor 0x488dc, 364 B vs our
+  348 B): the vendor's three drawPixmap setup blocks (tag==0; tag==1 with null clk; tag==1
+  with clk) vs our two (the compiler merges the tag==1 blocks through one -1 block) are
+  behaviour-identical — the vendor's `lw data->w` + `bnez` at 0x489b4/0x489b8 feeds ONLY the
+  branch; its delay slot `li v0,-1` (0x489bc) always executes, so BOTH vendor sub-paths draw
+  (1,1,pm,0,0,-1,-1) exactly like ours. The isNull guard is the vendor-patched inline
+  (!data || data->w == 0, qpixmap.h:234) — same two-level check both sides; begin() gets
+  this+0x24 (QPaintDevice subobject) on both sides. **VERIFIED, no change —
+  NK2MultiLineEdit::keyPressEvent** (vendor 0x470f4, 944 B vs our 872 B — codegen: the
+  vendor's ten-way digit beq chain vs our (key-48)<10 range check): call-for-call identical
+  — setReadOnly (vtable 568, 0); key as ushort @16 (lhu); Return/Enter (0x1004/0x1005) ->
+  signal + setReadOnly(568,1) + return; digits -> compare("0")==0 -> backspace (vtable 612);
+  Up/Down/Prior/Next (0x1013/0x1015/0x1016/0x1017) -> base; Backspace (0x1003) ->
+  txt.length() (QStringData len @+12, slti 2) < 2 -> setText("0", vtable 564) +
+  setReadOnly + return (no base call); '.' -> find(".",0,TRUE) != -1 -> setReadOnly + return;
+  every other key -> setReadOnly + return (0x471e4 bne -> 0x47358, also no base call); tail
+  base + setReadOnly(568,1). All three vtable slots match ours (568/564/612).
+  **FIXED — the Q_OBJECT meta-object tables** (5 headers): decoding the vendor's
+  staticMetaObject functions (string-base GOT refs incl. tail-merged bare forms,
+  new_metadata counts, access-array stores) showed **NK2SimpleCalImpl's six connects failed
+  at runtime in our build**: the vendor declares TEN slots there (dealDigitBtnGrp/
+  dealmemoryBtnGrp/dealCommandBtnGrp/dealStdBtnGrp/dealFuncBtnGrp/saveCalcSpeakerSet/
+  setSoundEnable/calcStopMp3/simplecalImplInit/keyPressEvent — all Public, access array
+  uniformly 2; vendor 0x585f4, 1048 B vs our 396 B), our header had only
+  simplecalImplInit(). QObject::connect resolves the SLOT against the RECEIVER's meta chain
+  at connect time (qobject.cpp: rmeta->slot(member,TRUE); if (!rm) return FALSE) — with the
+  slots missing, the grp1..grp5 clicked(int) connects and the calcSpeakerChange ->
+  saveCalcSpeakerSet connect all failed and the simple-calculator buttons did nothing. The
+  declarations moved into public slots in the vendor's order (keyPressEvent protected ->
+  public slots; widening an override is compile-time only). Also fixed: NK2Scical
+  (jinzhiPopupMenu/anglePopupMenu were plain methods, the vendor has them as slots — 12
+  total; slot+signal order fixed; 1176 -> 1320 B = vendor), NK2Calculator (ToSimpleCal/
+  ToSciCal were protected methods, the vendor has them as slots — 4 total; 384 -> 520 B =
+  vendor), NK2SimpleCal (slot/signal order only), NK2ScicalImpl (slot order only).
+  After the rebuild ALL EIGHT classes' staticMetaObject functions match the vendor in size,
+  name set AND order (520/260/392/1320/1048/664/1048/176 B). The 35 connect literals are
+  identical between the binaries and every SLOT name is now in its receiver chain. No data
+  members move. Build green; NEEDED+exports identical; difftest green; msnl_test 289/0.
 
 ### The audit's "wrong source comments" list — status
 
@@ -543,12 +583,14 @@ device), are triage-only in the audit, or live in a separate component:
 - **libnm**: the classes the audit paused on (NMStyle round-30 bodies, NMPopupMenu,
   NMAnimationDialog, NMInputDialog, NMPopupInputDialog, RingConfirmBox, the rest of
   NMMessageDialog, NMLabel).
-- **libscical** (remainder after `f7db87701`): NMTagButton drawButtonPixmap (the vendor's
-  three drawPixmap sites for the tag==1 path vs our two), NK2MultiLineEdit, the moc metadata
-  strings, the NK2SimpleCal::createAllPushButton tables (0x4a9a0, 28044 B — not yet decoded;
-  distinct from the NK2Scical ones verified in `e8c4e2656`) and the GetButtonImage round-8
-  sample claims. RESOLVED since the last update: the
-  whole NK2SimpleCalImpl "not checked" list (`b9ef76762` — dealStdBtnGrp/dealDigitBtnGrp/
+- **libscical** (remainder after `a6e81b735`): the NK2SimpleCal::createAllPushButton
+  tables (0x4a9a0, 28044 B — not yet decoded; distinct from the NK2Scical ones verified in
+  `e8c4e2656`) and the GetButtonImage round-8 sample claims. RESOLVED since the last update:
+  drawButtonPixmap and NK2MultiLineEdit::keyPressEvent (verified identical — delay-slot
+  analysis, round-2d section); the Q_OBJECT meta-object tables (`a6e81b735` —
+  NK2SimpleCalImpl's six connects FIXED (slots were missing → connect failed at runtime),
+  NK2Scical/NK2Calculator slots added, orders fixed; all 8 classes now match the vendor);
+  the whole NK2SimpleCalImpl "not checked" list (`b9ef76762` — dealStdBtnGrp/dealDigitBtnGrp/
   simplecaDigitDelKeyProcess/callKuPlayMp3File/playSoundOneByOne fixed;
   processMinusSubProgram/execCalc/dealmemoryBtnGrp/playResultSound/playSound verified
   identical); the three small NK2 items (`ec5325707` — anglePopupMenu FIXED (iMode guard,
