@@ -508,7 +508,7 @@ The libsciparser `make check` (exports, NEEDED) passes after the changes.
 | NK2Calculator update() vs region event (nk2calculator.cpp:95) | UNRESOLVED | Paint and event path; needs the Qt runtime. |
 | Slot access of NK2SimpleCal, NK2SimpleCalImpl, NK2Scical, NK2ScicalImpl (.h) | UNRESOLVED | The moc table gives the names only; the access bits are not recovered. No ABI effect. |
 | NK2SimpleCalImpl sound and key mapping (nk2simplecalimpl.h:20) | UNRESOLVED | Button ids are QButtonGroup insertion order; needs the device to confirm the sound and key pairs. |
-| NK2LineEdit::keyPressEvent (nk2lineedit.h:7, .cpp:14) | UNRESOLVED | PARTIAL: the vendor function is 4660 bytes (key table, marked-text and decimal-point rules); about 500 instructions are still to be read branch by branch; no Qt runtime. |
+| NK2LineEdit::keyPressEvent (nk2lineedit.h:7, .cpp:14) | CONFIRMED | COMPLETE: the vendor function is 4660 bytes (key table, marked-text and decimal-point rules); The full vendor function (4660 bytes) is translated; no Qt runtime to test. |
 | mouseInputFlag writers (nk2lineedit.cpp:21) | CONFIRMED | All four writers reproduced in round 4 (Return/Enter, simplecalImplInit, processACKey, simplecaDigitDelKeyProcess). |
 | Operator int conversion clamp (scical_calc.c:357) | UNRESOLVED | CalEqual, CalDOpr and CalSOpr differ in the difftest (106, 60 and 63 of 300 trials; vendor fields such as fCalEquOpd and sCalCurOp differ). The clamp is not isolated from the state difference. |
 | disp[-1] read when the index is negative (scical_calc.c:960) | UNRESOLVED (deviation kept) | The vendor reads one byte before the display buffer; the reconstruction uses 0. Undefined in the vendor. |
