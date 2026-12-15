@@ -5,7 +5,8 @@ Status after this round:
 - libsciparser.so: reconstructed (source, build, exports and NEEDED match). Behaviour
   checked against the vendor for the parser under qemu-user. Formatter and some numeric
   helpers are approximate (see below).
-- libscical.so: NOT reconstructed. Survey only (inventory below). Needs its own rounds.
+- libscical.so: PARTIAL (round 2). Six class parts built (see the section below); the rest
+  is open.
 
 Source: `opie-vendor/noah-libs/libsciparser/` (Makefile, sciparser.c, sciparser.h).
 Commit: opie-vendor `efa56a5e0`.
@@ -145,3 +146,129 @@ Open items:
    libsciparser's parser only, and not the formatter (vendor fault above).
 4. The vendor's CalcDouble2Str fault under qemu-user: check whether it also faults on the
    device image (would point at a loader issue on the rootfs, not at the code).
+
+## libscical.so: class batches 1-2 (partial round)
+
+Status: PARTIAL. Reconstructed: MyPushButton, NMTagButton, MySelfNewLineClass, NMQTextView,
+NK2LineEdit (keyPressEvent partial), NK2MultiLineEdit. Not reconstructed: NK2SimpleCal,
+NK2SimpleCalImpl, NK2Scical, NK2ScicalImpl, NK2Calculator, and the C-level part of the
+library (ScicalProgram, scical_*, Cal* helpers, ns_CalcSearch, CalTry9588, help_key_process,
+vk_escape_process, wm_*, FormulaInit/Button, GetInput, InitDspBuf, LastType, CalParamInit).
+
+Source: opie-vendor/noah-libs/libscical/ (Makefile, mypushbutton.*, nmtagbutton.*,
+myselfnewline.*, nmqtextview.*, nk2lineedit.*, nk2multilineedit.*).
+Commits (opie-vendor, detached HEAD): c5428df64 (batch 1), 12a6824d2 (batch 2).
+
+Build and link: TC/QTDIR/moc as libnmdesktopbase; g++ -shared -nodefaultlibs with
+`-Wl,--no-as-needed`, NEEDED in the vendor order. libqpe.so.1, libopiecore2.so.1 and
+libnmui.so.1 are passed as files from the vendor rootfs copy (VENDORLIB, relative path)
+only to record their SONAMEs; no symbol is bound to them. libsciparser.so comes from
+../libsciparser and libmadplayer.so from ../libmadplayer (`-l`, because the vendor
+libmadplayer.so has no SONAME).
+
+- NEEDED: identical (make check).
+- Exports: 103 of 351 vendor names so far (all 103 are vendor names; no extra names).
+
+Per class (built parts):
+
+- MyPushButton (base QPushButton, no moc). Ctors x2 (T), dtors implicit (W), thunks.
+  Shape: layout-only. Callees: identical. RE: none. Window: setFixedSize(30,23) in both ctors.
+- NMTagButton (base QPushButton, no moc). 8 ctors, 3 dtors, setTag, setPixmapData/Path,
+  setClkPixmapData/Path, mousePress/ReleaseEvent, paintEvent, drawButtonPixmap.
+  Layout: tag int +0xb0, QPixmap +0xb4 (normal), QPixmap +0xc4 (clicked), vptr +0 and
+  +0x24. Mouse handlers test the int button word at event +0x1c (button(), not state()).
+  qDebug("mousePressEvent") / qDebug("mouseReleaseEvent") kept.
+  Shape: drawButtonPixmap 364 vs 348 bytes: the vendor has three drawPixmap sites for the
+  tag==1 path (clicked picture, normal picture when clicked is null), ours two; same tests
+  and draw calls by reading (not byte-matched). getTag is inline here (not exported).
+  Not reproduced: the file-scope static init FUN_000587d4 is std::ios_base::Init (vendor TU
+  pulls in iostream), not a user object.
+- MySelfNewLineClass (base QString, no vtable). 3 ctors (char* / unsigned char* / QString),
+  dtor, text(). The char* ctor wraps at the width argument (blank or word-end break; the
+  wrap loop follows the decompile). Shape: char* ctor size 860 vs 880 (differs); the other
+  ctors and the dtor differ in the inlined QString code only. RE: wrap logic not
+  behaviour-tested (needs the vendor QString under qemu; not done).
+- NMQTextView (base QTextView, Q_OBJECT). Ctor, dtors, moc. Shape: className/tr/ctor/dtor
+  layout-only; initMetaObject/staticMetaObject differ in call order (moc output; the
+  metadata strings were not compared).
+- NK2LineEdit (base QLineEdit, Q_OBJECT, signal signalLineEditkeyPressEvent). Ctors (QString
+  and plain), dtors, moc, signal. keyPressEvent PARTIAL: the mouseInputFlag switch, Return or
+  Enter, and the base call are reconstructed; the 560-line vendor path (17-entry key table,
+  QString temporaries, marked-text hooks) is not. Global mouseInputFlag (int) is defined in
+  nk2lineedit.cpp; its writers are not reconstructed.
+- NK2MultiLineEdit (base QMultiLineEdit, Q_OBJECT, signal calculator_equ_process_signal,
+  private slot textChangeEvent). Ctors connect textChanged ("2textChanged ()") to the slot.
+  keyPressEvent: setReadOnly(0/1) around the key filter; Return/Enter emit the signal; digits
+  call backspace() when the text is "0" and fall into the base; Backspace with length < 2
+  sets "0"; '.' passes once (find); other keys are swallowed; Up/Down/PageUp/PageDown go to
+  the base. textChangeEvent: scroll bar setValue(maxValue). focusInEvent: empty (as vendor).
+  Shape: keyPressEvent size 944 vs 872; callee order differs for the QString temporary in the
+  '.' branch (same tests and calls).
+
+Callee check (cmp-callseq, 85 common): 83 identical, 2 differ (the two keyPressEvent functions
+above).
+Shape (classify over the 85 common names, C1/C2 variants counted separately): identical 8,
+layout-only 59, differs 13, size-differs 5.
+
+Vtable and layout facts (for the remaining classes):
+
+- Slot 0xc4 (vptr+0xc4) is QWidget::setGeometry(int,int,int,int). Dump offset of the slot is
+  0xc4+8 (vptr = vtable+8). vptr+0xc0 is resize(int,int), vptr+0xbc is move(int,int).
+- Bases (from the vtables): NMTagButton, MyPushButton: QPushButton. NMQTextView: QTextView.
+  NK2LineEdit: QLineEdit. NK2MultiLineEdit: QMultiLineEdit. NK2Calculator: NMQMainWindow
+  (NMTitleButtonsInterface subobject at +0xa0; QPaintDevice at +0x24). NK2SimpleCal:
+  NMQWidget (NMTitleButtonsInterface subobject at +0x9c). NK2SimpleCalImpl: NK2SimpleCal.
+- NK2Calculator members (decompile): +0xcc NK2ScicalImpl* (object size 0x878), +0xd0
+  NK2SimpleCalImpl* (size 0x640), +0xd4 pointer with virtual dtor (not identified), +0xd8 bool
+  (display mode), +0xd9 bool (set when the Sci page is created).
+- NK2SimpleCal members: +0xcc QLabel* (size 0xe4), +0xd0 QLabel* (size 0xe4), +0xd4 NK2LineEdit*
+  (size 0xcc). NK2SimpleCalImpl: +0x144, +0x238, +0x32c, +0x420, +0x514: five objects of 0xf4
+  spacing, constructed with (0,0) (type not identified); +0x608, +0x60c ints; +0x630 int.
+- Vendor NEEDED libraries resolve as follows: NMQMainWindow, NMQWidget,
+  NMTitleButtonsInterface are defined by libNMGui.so.1 (not in NEEDED; the vendor resolves them
+  at run time through the global scope); Mp3 functions by libmadplayer; Global::hideInputMethod
+  by libqpe.
+- CalDouble2Str and CalStr2Double: no function in libscical calls them (callseq over all
+  vendor functions: 0 callers).
+- The notes said NMTagButton, NMQTextView, MyPushButton and the NMQ* family are in libnm: they
+  are not. The first four are in libscical itself; NMQMainWindow, NMQWidget and
+  NMTitleButtonsInterface are in opie-vendor/library/ (headers) and libNMGui.so.1 (binary).
+- The three FUN_ static-init helpers (FUN_000587d4, FUN_00056a98, FUN_0001fac8) call
+  std::ios_base::Init (ctor/dtor). They are not user globals.
+
+Window size (fixed sizes, positions, screen reads). Built classes: only MyPushButton
+setFixedSize(30,23). Others from the decompile (not yet built):
+
+- NK2Calculator::paintEvent: setFixedSize(320,240) before the base paint, on every paint.
+  Keep (the user's 320x240 issue starts here).
+- ScicalProgram (SciCal entry, C): setFixedSize(0x140,0xf0) (decompile; the scan shows the
+  240 argument).
+- NK2Calculator::GetButtonWidth: 0x27 (39), or the base width for button 5 while the flag
+  d8 is 0. GetButtonIntervalWidth: 1.
+- NK2Calculator page switch: setName, setCaption via tr, setCentralWidget (vptr+0x190),
+  SetCustomButtons(3) for Sci and (2) for SimpleCal; QTimer singleShot(10, ...) in ToSciCal.
+- NK2SimpleCal ctor: display NK2LineEdit setGeometry(37,8,262,48) (0x25,8,0x106,0x30);
+  label 1 setGeometry(21,8,16,24); label 2 setGeometry(21,32,16,24) (0x15,0x20,0x10,0x18);
+  fonts: QFont(family, 32, 75) on the edit and QFont(family, 16, 75) on the labels (size,
+  weight as passed); background pixmap loaded from the Qt pics directory.
+- NK2SimpleCal::createAllPushButton: 27 NMTagButton placements; the scan shows setGeometry
+  rows with y = 80, 110, 140, 170 and width 30 (x in a1, not fully resolved by the scan).
+- NK2Scical::createAllPushButton: 44 setGeometry calls (vptr+0xc4); y = 74, 102, 130, 158,
+  186 with width 30 (from the previous round); x values as the previous round.
+- NK2SimpleCalImpl: no fixed sizes in the constructor.
+
+Open items (ordered):
+
+1. NK2SimpleCal (ctor both variants, ~0xaa0 bytes each; createAllPushButton 0x6d8c bytes,
+   27 buttons, 2331 decompile lines; speakerBtnProcess, calcSpeakerChange, singalCreatePushButton,
+   signals CalToScicalSignal and signalLineEditkeyPressEvent (moc), tr, dtors).
+2. NK2SimpleCalImpl (45 functions, ctor, calcStopMp3, playSound, processACKey, execCalc*).
+3. NK2Scical and NK2ScicalImpl (41 and 34 functions), including the 0x878-byte layout.
+4. NK2Calculator (24 functions; GetButtonImage is 0x22c4 bytes; ButtonClicked 0x27c bytes).
+5. C-level functions: ScicalProgram, scical_*, Cal* helpers, FormulaInit, GetInput.
+6. NK2LineEdit::keyPressEvent full path (partial above).
+7. Behaviour tests: MySelfNewLineClass wrap and NK2 key filters (qemu harness pattern used by
+   np1501/tests/libmadplayer; needs the vendor libqte and the other NEEDED libraries).
+8. Global objects behind the MOC and static data exports (formula, tempBuffer, sCalOp,
+   sCalCurOp, pCalHelpData, g_CJGS_Opie_Path, mouseInputFlag): only mouseInputFlag is
+   defined so far.
