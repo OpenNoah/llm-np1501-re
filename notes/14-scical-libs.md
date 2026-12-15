@@ -487,14 +487,26 @@ Findings and changes:
   mapped by the test itself, so only the test binary's own FP behaviour depends on the
   linking. All earlier static difftest disp-field results are therefore suspect; the
   state fields (integers) were unaffected.
-- difftest after the fixes, DYNAMIC (2000 trials, seed 12345): **CalEqual 0, CalDOpr 0,
-  CalSOpr 0, InitDspBuf 0, FormulaButton 0, CalButton 79; everything else 0.** The whole
-  Cal* mismatch cluster (660/205/64 under the static binary) was the qemu static-FP
-  artifact -- the reconstruction matches the vendor on all of them. The InitDspBuf
-  sort-3 quirk (missing `mov.d f12,f20`) does not show: with the dynamic libc the memset
-  leaves f12/f13 alone, so the vendor's sort-3 path formats x correctly (as on the
-  device); the reconstruction passes x explicitly and matches. Remaining: CalButton 79
-  of 2000 (the digit-entry/dispatch function -- the next target).
+- difftest after the fixes, DYNAMIC (2000 trials, seed 12345): CalEqual 0, CalDOpr 0,
+  CalSOpr 0, InitDspBuf 0, FormulaButton 0; the remaining CalButton 79 was the key-10
+  handler (below). The whole Cal* mismatch cluster (660/205/64 under the static binary)
+  was the qemu static-FP artifact -- the reconstruction matches the vendor on all of
+  them. The InitDspBuf sort-3 quirk (missing `mov.d f12,f20`) does not show: with the
+  dynamic libc the memset leaves f12/f13 alone, so the vendor's sort-3 path formats x
+  correctly (as on the device); the reconstruction passes x explicitly and matches.
+- **CalButton key 10** (the last 79 mismatches): two vendor quirks, both fixed.
+  (a) The "iCalCurKey = 10" store sits in the DELAY SLOT of the "iCalState != 0"
+  branch (0x17254/0x17258) -- it is UNCONDITIONAL (the reconstruction guarded it).
+  (b) The display edit (iCalState == 0 only, 0x1725c..0x172b4): with pos = the display
+  length (count capped at 32), lengths 0 and 1 become "0", lengths 2..31 keep their
+  first pos-1 characters, a full 32-character buffer is truncated to 31. The keep
+  length is pos-1 (not pos-2) because the loop's exit increment (0x17288) is in the
+  branch delay slot and runs on the NUL exit too. Verified across sorts and lengths
+  with the DT_*FORCE hooks (added to difftest: DT_DISPFORCE/DT_KEYFORCE/
+  DT_CSTATEFORCE/DT_ERRCFORCE).
+- **difftest is now fully green: 18 cases x 2000 trials x 3 seeds (12345, 777,
+  20261215) -- 0 mismatches everywhere.** The libscical C-level reconstruction matches
+  the vendor on every tested state and buffer.
 
 ## Approximation audit, round 2 (libsciparser, libscical, scical app)
 
@@ -573,9 +585,10 @@ The libsciparser `make check` (exports, NEEDED) passes after the changes.
 | scical_conv: byte cleared at offset 7137 (scical_conv.cpp:27) | UNRESOLVED | Field of the window object not identified. |
 | scical_keys: static constructor (scical_keys.cpp:32) | UNRESOLVED | Not run (Qt). |
 | GetButtonImage branch tree (nk2calculator.cpp) | UNRESOLVED | Branches follow the decompile nesting; not checked against the disassembly. |
+| CalButton key 10 (scical_calc.c case 0) | CONFIRMED | Round 6: the iCalCurKey store is unconditional (branch delay slot) and the display edit keeps pos-1 characters (the exit increment is in the delay slot); fixed and verified across sorts/lengths and in the fully green difftest. |
 
-Numbers: the 33 libscical markers collapse to 26 items (header and general notes are not
-approximations; several markers describe one item). After round 6: CONFIRMED 12, FIXED 1,
+Numbers: the 33 libscical markers collapse to 27 items (header and general notes are not
+approximations; several markers describe one item). After round 6: CONFIRMED 13, FIXED 1,
 UNRESOLVED 13.
 Blocker summary: no QWS/Qt runtime (the Qt classes and the paint/state items); the remaining
 UNRESOLVED items are the vendor-UB deviations (kept), the FormulaButton s5 register defect,
