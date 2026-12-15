@@ -4,7 +4,8 @@
 (was: 561-line session log; full history preserved in git @5dc9566).
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
-status dashboard (opie round 27n), constraints, plan.
+status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15),
+constraints, plan.
 
 Topic files:
 - [notes/01-environment.md](notes/01-environment.md) — host, trees, CPU
@@ -24,6 +25,18 @@ Topic files:
   subsystem end-to-end + reconstruction plan
 - [notes/09-re-tooling.md](notes/09-re-tooling.md) — Ghidra, scripts, ELF
   address facts, diff methodology, C.n artifact
+- [notes/10-noah-libs.md](notes/10-noah-libs.md) — vendor-only-library
+  reconstruction program (librecorder, libnmdesktopbase) + status table
+- [notes/11-libnmturnon.md](notes/11-libnmturnon.md) — libnmturnon
+  reconstruction + approximation audit
+- [notes/12-libnm.md](notes/12-libnm.md) — libnm (NM* widget classes)
+  reconstruction + approximation audit
+- [notes/13-libmadplayer.md](notes/13-libmadplayer.md) — libmadplayer
+  (libmad/libid3tag/madplay + vendor mp3wrap wrapper)
+- [notes/14-scical-libs.md](notes/14-scical-libs.md) — libsciparser +
+  libscical + scical app: RE log, difftest harness, audit rounds 2-8
+- [notes/15-rmanager.md](notes/15-rmanager.md) — rmanager reconstruction
+  + approximation audit
 
 Campaign ledger (per-round evidence): [re/libqte-trim-map.md](re/libqte-trim-map.md)
 Ghidra dumps + symbol reports: [re/](re/) · Scripts: [scripts/](scripts/)

@@ -18,9 +18,49 @@ compiled output matches byte-for-byte.
 | [07-vendor-archives.md](07-vendor-archives.md) | NAS inventory: Ingenic FTP backups, xLab archives, NP1300-sys container |
 | [08-ime-architecture.md](08-ime-architecture.md) | vendor IME subsystem end-to-end (QPE/IME, InputClass, KeyBD plugins, widget integration) |
 | [09-re-tooling.md](09-re-tooling.md) | Ghidra setup, scripts, ELF/GOT address facts, .MIPS.stubs resolver + callcmp2, diff methodology, C.n uid artifact, traps |
+| [10-noah-libs.md](10-noah-libs.md) | vendor-only-library reconstruction program: librecorder (28a) + libnmdesktopbase (28b) in detail, cmp-dynfuncs tooling, **all-library status table** |
+| [11-libnmturnon.md](11-libnmturnon.md) | libnmturnon (NMTurnonDisplay/NMTurnonLabel) reconstruction, rounds 1-4, approximation audit |
+| [12-libnm.md](12-libnm.md) | libnm (611 exports, NM* widget classes) reconstruction + approximation audit |
+| [13-libmadplayer.md](13-libmadplayer.md) | libmadplayer = upstream libmad 0.15.1b + libid3tag 0.15.1b + madplay 0.15.2b + vendor mp3wrap.c; audit |
+| [14-scical-libs.md](14-scical-libs.md) | libsciparser + libscical + scical app: parser/formatter/state-machine RE, difftest harness, audit rounds 2-8 |
+| [15-rmanager.md](15-rmanager.md) | rmanager file manager (11 classes + main) reconstruction + approximation audit |
 
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
 evidence chain + define list (authoritative for the qconfig reconstruction).
+
+## Status (noah-libs reconstruction, 2026-12-15)
+
+The vendor-only pieces of the ProgFS stack are rebuilt as source under
+`opie-vendor/noah-libs/<lib>/` and `opie-vendor/noah-apps/` (branch
+`noah-libs-work`); RE logs and per-library approximation audits are notes
+10-15. Every library builds with the vendor toolchain and its NEEDED/exports
+are checked (`make check`). The target is **behaviour** equivalence, not byte
+identity; every claim carries a verification level (runtime qemu difftest /
+disassembly / build-only). Harness caveat on record: qemu-mipsel mis-executes
+FP code in static binaries of this toolchain, so all difftests link
+dynamically (14-scical-libs round 6).
+
+| lib / app | state | audit C/F/U | remaining blockers |
+|---|---|---|---|
+| librecorder.so.1 | done (28a); 8 qemu scenarios stdout+syscall-identical | 3/0/4 (note 10) | worker threads need the product VM |
+| libnmdesktopbase.so.1 | done (28b); shape-identical 26/26 | — | QWS runtime |
+| libnmturnon.so.1 | done (28c; rounds 1-4, note 11) | 10/0/3 (+1 N/A) | QWS paint/state items |
+| libnm.so.1 | done (29+, note 12) | 11/0/29 | QWS/device: NMStyle drawing, dialog layouts |
+| libmadplayer.so | done (note 13) | 10/0/12 (+2 build-level, 4 N/A) | thread paths + mode-1 need the product VM |
+| libsciparser.so | done; difftests green (note 14) | 16/6/0 | — |
+| libscical.so | C level difftest fully green (18 cases x 2000 x 3 seeds); Qt classes read-verified (note 14) | 14/2/11 | QWS/device; vendor-UB deviations kept |
+| scical app | done (shim, note 14) | 1 N/A | device |
+| rmanager | 11 classes + main reconstructed, links over vendor libs (note 15) | 0/0/41 (+6 N/A) | QWS/product Qt/device |
+
+Most recent rounds (2026-12-15, note 14): **round 7** took libsciparser to
+UNRESOLVED 0 (UI-globals types/meanings verified against the vendor symbol
+sizes and use sites; the intopost unmatched-`)` vendor SIGSEGV decoded and
+runtime-verified via qemu -strace: implicit '(' sentinel popped, then an
+uncounted empty-stack loop until malloc returns NULL in push). **Round 8**
+verified the GetButtonImage branch tree against the disassembly (one icon
+fixed: button-4 sci non-decimal uses pic_degree_btn_.png for both alt states)
+and traced the NK2SimpleCal ctor's unset +0xc8 to the GetButtonImage speaker
+icon read.
 
 ## Status (opie round 27z, 2026-12-14)
 - **CORRECTION (06 27z-add20) — the 5 np1000 ServerApplication methods are LARGE;
@@ -442,3 +482,10 @@ evidence chain + define list (authoritative for the qconfig reconstruction).
 7. byte-exact libqte+mt (layout, strings, DWARF surgery, mirror paths,
    cgraph convergence)
 8. document non-reproducible vendor-only apps
+9. **noah-libs reconstruction** (notes 10-15): all vendor-only libraries
+   and apps rebuilt as source at behaviour level — DONE for every target
+   (status table above). Remaining per-item work is tracked by the
+   approximation audits: product-VM runs (librecorder/libmadplayer threads),
+   a QWS/product-Qt runtime and the device (libnm/libnmturnon/rmanager
+   paint, layouts, GUI bodies), plus the calculator window-size question
+   (14-scical-libs "Window size" section).

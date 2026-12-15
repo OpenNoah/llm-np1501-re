@@ -2,11 +2,43 @@
 
 Goal: rebuild the vendor-only libraries from their binaries so native apps can link
 against them with the vendor interface. Source lives in the opie-vendor tree under
-`noah-libs/<lib>/`; differential tests live in `np1501/tests/<lib>/`.
+`noah-libs/<lib>/` (apps under `noah-apps/`, branch `noah-libs-work`); differential
+tests live in `np1501/tests/<lib>/` (librecorder, libmadplayer) or in-tree under
+`noah-libs/<lib>/tests/` (libsciparser, libscical).
 
-Targets (from qpe NEEDED, notes/02-vendor-firmware.md): librecorder.so.1 (done here),
-libmadplayer.so, libnmturnon.so.1, libnmdesktopbase.so.1, libnm.so.1. libfreetype is a
-different version from the tree source, so it stays a vendor binary.
+Targets (from qpe NEEDED, notes/02-vendor-firmware.md): librecorder.so.1, libmadplayer.so,
+libnmturnon.so.1, libnmdesktopbase.so.1, libnm.so.1 — all reconstructed. The calculator
+stack (libsciparser.so, libscical.so, the scical app) and rmanager were added to the
+program. libfreetype is a different version from the tree source, so it stays a vendor
+binary. This file keeps the librecorder/libnmdesktopbase detail logs and the tooling
+notes; the per-library RE logs and approximation audits are notes 11-15.
+
+## Library status (2026-12-15)
+
+Every target builds with the vendor toolchain (`mipseltools-gcc412-lnx26`, vendor flags:
+`-O0 -fPIC` for the C libs, `-O2 -fPIC -DQWS -fno-exceptions -fno-rtti` for the Qt C++
+libs, `-nodefaultlibs` link in the vendor NEEDED order) and passes `make check`
+(NEEDED + export delta; libscical's known 8-line export delta is documented pre-existing).
+The target is behaviour equivalence, not byte identity; each approximation-audit row is
+classified CONFIRMED / FIXED / UNRESOLVED with its verification level.
+
+| lib / app | note | state | audit C/F/U | remaining blockers |
+|---|---|---|---|---|
+| librecorder.so.1 | this file (28a) | done; 8 qemu scenarios identical | 3/0/4 | worker threads: product VM |
+| libnmdesktopbase.so.1 | this file (28b) | done; shape 26/26 | — | QWS runtime |
+| libnmturnon.so.1 | 11 (28c, rounds 1-4) | done; exports/NEEDED identical | 10/0/3 (+1 N/A) | QWS paint/state |
+| libnm.so.1 | 12 (29+) | done; 611-export survey + reconstruction | 11/0/29 | QWS/device: NMStyle drawing, dialog layouts |
+| libmadplayer.so | 13 | done; upstream libmad/libid3tag/madplay + vendor wrapper | 10/0/12 (+2 build-level, 4 N/A) | threads + mode-1: product VM |
+| libsciparser.so | 14 | done; difftests green (177-line case diff; 275968 formatter cases) | 16/6/0 | — |
+| libscical.so | 14 | C level difftest fully green (18 cases x 2000 trials x 3 seeds); Qt classes read-verified | 14/2/11 | QWS/device; vendor-UB deviations kept |
+| scical app | 14 | done (shim) | 1 N/A | device |
+| rmanager | 15 | 11 classes + main reconstructed, links over vendor libs | 0/0/41 (+6 N/A) | QWS/product Qt/device |
+
+Cross-cutting facts on record (details in the notes): qemu-mipsel mis-executes FP code
+in static binaries of this toolchain (all difftests link dynamically); the vendor binaries
+bind their GOT slots positionally to dynsym entries (no .rel.got) and reference strings
+through a 0x60000 reference-point slot; vendor RPATHs (build-machine SDK paths) are not
+reproduced (build metadata, not behaviour).
 
 ## librecorder.so.1 (round 28a)
 
