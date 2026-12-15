@@ -72,11 +72,11 @@ approximate (see RE below). Runtime testing was not possible (QWS and the device
 | NMShiftLabel | 13 | nmshiftlabel.{h,cpp} (moc) | 7228d3f2a | reconstructed |
 | NMFileRename | 21 | nmfilerename.{h,cpp} (moc) | 7228d3f2a | reconstructed |
 | NMDirectoryCreate | 19 | nmdirectorycreate.{h,cpp} (moc) | ccbb7b8a7, 2600e78a8 | reconstructed; procOK empty test isNull()||isEmpty() (0x4299d0) |
-| NMResultItem | 8 | nmresultitem.{h,cpp} | e526a8203 | privateLaunch = NMFileItem ipk/unipk; ctor/sizeString reconstructed |
-| NMFileSearch | 21 | nmfilesearch.{h,cpp} (moc), nmtreattype.h | 733450395, 24eed637f, 2600e78a8 | reconstructed; S1 tables (2 slots + 3 signals); showResult re-search clears the result view (vtable 139, 0x42bf40) |
+| NMResultItem | 8 | nmresultitem.{h,cpp} | e526a8203, ea939b0f5 | privateLaunch = NMFileItem ipk/unipk; ctor/sizeString reconstructed; key verified behaviour-equivalent to the vendor (fix pass round 4); isExecutable() inline added |
+| NMFileSearch | 21 | nmfilesearch.{h,cpp} (moc), nmtreattype.h | 733450395, 24eed637f, 2600e78a8, ea939b0f5 | reconstructed; S1 tables (2 slots + 3 signals); showResult re-search clears the result view (vtable 139, 0x42bf40); search decoded (0x42a600) — the memset/strcat/gbk lead is a dead 100 KB accumulation buffer |
 | NMSearchResult | 41 | nmsearchresult.{h,cpp} (moc) | c6b34ffc2, 24eed637f | reconstructed; S1 tables (17 slots + 3 signals — the SLOT(hideTip()) connects); vtable slot 139 call and dtor order RE |
-| NMResultView | 36+3 | nmresultview.{h,cpp} (moc) | cef219562, 24eed637f, 2600e78a8 | approximate (showFileMenu, chPerm, history); S1 tables (14 slots + 7 signals — textViewActivated/Deactivated/lostFocus now exported); setDir/lastDir no longer emit dirChanged (0x42fb80/0x42f2b4) |
-| NMFileView | 54 | nmfileview.{h,cpp} (moc) | a82bb0216, a819f3010, 2600e78a8 | slot/signal tables + members rebuilt from the vendor metaobject; paste/cut/copy/del/rename/endRenaming/newFolder/endCreating/search/itemClicked/currentItemChanged/treatFileChanged decoded from disassembly; generateDir setFilter/enable-bytes/mmc-check/tail-selection decoded (0x416e64); entryInfoList(1,-1) + /mnt entry filtering still open |
+| NMResultView | 36+3 | nmresultview.{h,cpp} (moc) | cef219562, 24eed637f, 2600e78a8, ea939b0f5 | showFileMenu fully decoded (0x42dfe0: no item → no menu; icon+text items; dead-slot connects), chPerm decoded (dead selected-paths list; no chmod), setDir/lastDir exact (QValueList value-remove semantics, no +0xc8 writes); S1 tables (14 slots + 7 signals); still approximate: del-endDeleting assumption |
+| NMFileView | 54 | nmfileview.{h,cpp} (moc) | a82bb0216, a819f3010, 2600e78a8, ea939b0f5 | slot/signal tables + members rebuilt from the vendor metaobject; paste/cut/copy/del/rename/endRenaming/newFolder/endCreating/search/itemClicked/currentItemChanged/treatFileChanged decoded; generateDir setFilter/enable-bytes/mmc-check/tail-selection decoded (0x416e64); lastDir = QValueList value-remove (0x417cfc); entryInfoList(1,-1) + /mnt entry filtering still open |
 | NMFileBrowser | 47 | nmfilebrowser.{h,cpp} (moc) | 6cb95e0fe, be4515b70, 24eed637f, 003d2ea88 | ButtonClicked/GetButtonImageSrc/GetButtonTip/GetButtonIntervalWidth decoded (0x41ce80/0x410dfc/0x40fa4c/0x40e320); init defaults verified (Symlinks/KeepOpen "TRUE", 0x41a044); S1 tables (10 slots + 2 signals); eventFilter, updateDirMenu approximate |
 | main | 1 | main.cpp | 6cb95e0fe | reconstructed; show path verified against the vendor (0x427660 — slot-check showMainDocumentWidget/showMainWidget, already matched) |
 
@@ -145,10 +145,19 @@ setShowSymlinks / entrySearchDir, NMResultView::run, and NMFileItem::isLib.]
   as `update()`. The destructor's six virtual deletes are reproduced as explicit deletes (order not
   recovered). [Fix pass `2600e78a8`: the vtable slot 139 call on the result view (QListView::clear)
   in NMFileSearch::showResult IS reproduced — `m_pResult->m_pView->clear()` on re-search, 0x42bf40.]
-- NMResultView: showFileMenu entries and conditions; chPerm (confirmation only; the mode change is not
-  reproduced); setDir/lastDir QStringList bookkeeping; del ends with endDeleting on success (assumed).
-  [Fix pass `2600e78a8`: setDir/lastDir no longer emit dirChanged — the vendor never emits from
-  either and never writes +0xc8; the m_currentDir assignments are kept as documented deviations.]
+- NMResultView: [fix pass `2600e78a8`: setDir/lastDir no longer emit dirChanged -- the vendor
+  never emits from either]. [Fix pass `ea939b0f5`, fully decoded]: showFileMenu (0x42dfe0) --
+  no current item → NO menu (the old code popped Select all/Deselect all); files: Add to
+  Documents + sep + (Open in <app>, AppLnk pixmap icon, tr()-ed runtime label | Run with
+  loadPixmap(text(0)) if isExecutable) + UNCONDITIONAL View as text (loadPixmap("txt") -- a
+  PIXMAP name) + sep; both: common tail Rename/Cut/Copy/Paste/Change Permissions/Delete/sep/
+  Select all/Deselect all + popup(QCursor::pos()); the rename/paste/selectAll/deselectAll
+  connects fail at run time in the vendor too (no such slots). chPerm (0x431a88): the vendor
+  collects the selected items' filePaths into a list it NEVER reads, ignores the warning answer
+  and never chmods -- our confirmation-only form is behaviour-identical. setDir (0x42fb80):
+  appends m_currentDir and returns -- no +0xc8 write, no navigation. lastDir (0x42f2b4):
+  QValueList value-remove of the last entry, no navigation. Still open: del's endDeleting-on-
+  success assumption.
 - NMFileView: [fix pass `a819f3010`: paste, del, rename/endRenaming, newFolder/endCreating, search,
   itemClicked/itemDblClicked, currentItemChanged, cut/copy and treatFileChanged are now decoded
   from the disassembly (vendor addresses in the source comments); showFileMenu/cancelMenuTimer/
@@ -168,6 +177,11 @@ setShowSymlinks / entrySearchDir, NMResultView::run, and NMFileItem::isLib.]
   setColumnAlignment 146 ×2; [B]: removeColumn×2 (import), addColumn "Size" (140),
   setColumnWidth 144 = 240/60 at 0x417c74-0x417c8c, setColumnWidthMode 145 = (0,Manual),
   setColumnAlignment 146 = (1,2) — the same sequence as ours).
+  [Fix pass `ea939b0f5`: lastDir (0x417cfc) is QValueList's VALUE remove — `remove( last() )`
+  deletes EVERY node equal to the last entry (eq loop + dead ASSERT "it.node != node",
+  qvaluelist.h:226 at 0x418088/0x4181f4), not a single pop via fromLast(); QStringList IS
+  QValueList<QString> in Qt 2.3.10 (qstringlist.h:45). setDir's redundant
+  setCurrentItem(firstChild()) removed — the vendor's setDir imports no firstChild.]
   chPerm was settled earlier (audit 2026-12-15: the vendor never
   changes permissions either; NMFileView shows the confirmation and calls updateDir() on Yes, and
   NMResultView does nothing further); the newFolder failure text was recovered ("Folder creation
@@ -220,12 +234,14 @@ setShowSymlinks / entrySearchDir, NMResultView::run, and NMFileItem::isLib.]
    [Fix pass `24eed637f`: the NMResultView textViewActivated/textViewDeactivated/lostFocus
    signal exports now exist (moc-generated emitters); export counts for those symbols match
    the vendor.]
-3. Approximated bodies (above): NMResultView menu and chPerm; NMFileBrowser updateDirMenu/
-   eventFilter.
+3. Approximated bodies (above): NMFileBrowser updateDirMenu/eventFilter.
    [Fix pass `a819f3010` settled the NMFileView paste/del/rename/newFolder/search/menu items.]
    [Fix passes `be4515b70`/`003d2ea88`/`2600e78a8` settled ButtonClicked/GetButton*/init
-   defaults/generateDir sub-fixes; generateDir's entryInfoList(1,-1) + /mnt entry filtering
-   and NMFileView::lastDir's operator== remain open — see audit/README.md pending.]
+   defaults/generateDir sub-fixes.]
+   [Fix pass `ea939b0f5` settled NMResultView showFileMenu/chPerm/setDir/lastDir (QValueList
+   value-remove semantics) and verified NMFileItem/NMResultItem::key + NMFileSearch::search
+   (dead 100 KB accumulation buffer). Still open: generateDir's entryInfoList(1,-1) + /mnt
+   entry filtering — see audit/README.md pending.]
 4. Imports: 461 ours vs 500 vendor.
 5. The vendor's dynamic RPATH (a build-machine path) is not reproduced (by design).
 6. The window-size pass has not been applied (the inventory above is the input).
@@ -266,6 +282,7 @@ be4515b70 rmanager fix pass: NMFileBrowser ButtonClicked + GetButton* decoded
 24eed637f rmanager fix pass: S1 moc tables for the remaining four classes
 003d2ea88 rmanager fix pass: NMFileBrowser::init defaults verified
 2600e78a8 rmanager fix pass round 3: procOK/showResult/NMResultView/generateDir
+ea939b0f5 rmanager fix pass round 4: QValueList semantics, showFileMenu, key/chPerm/search
 
 ## Approximation audit, round 2
 
@@ -469,3 +486,74 @@ NMResultView::showFileMenu icon menu; NMFileSearch progress; S5 offset comments.
 
 Build green; `make check` NEEDED-identical (export delta pre-existing). GUI behaviour
 read-verified only (no QWS/device).
+
+## Fix pass 2026-12-15 (round 4): QValueList semantics, showFileMenu decode, verification sweep — opie-vendor `ea939b0f5`
+
+The round-3 "still open" list is mostly settled (see audit/README.md pending for what is not).
+Key decoded facts, all verified in the vendor disassembly:
+
+- **QStringList IS QValueList<QString>** in Qt 2.3.10 (qstringlist.h:45) — the m_dirHistory
+  members were already the right type/layout all along. QValueList's non-const `last()` and
+  `remove(const T&)` each detach; `remove(Iterator)` removes one node, the VALUE overload
+  removes EVERY equal node (the eq loop + the dead `ASSERT(it.node != node)`, qvaluelist.h:226,
+  leaking the vendor build path "/home/np1500/source/qt-2.3.10/include/qvaluelist.h" in rodata
+  at 0x443ecc).
+- **NMFileView::lastDir** (0x417cfc): `dir = last(); remove( last() ); generateDir(dir)` —
+  the vendor's remove is the VALUE overload (three detach sequences: last() for dir, last() as
+  the argument, remove()'s own — the second and third copy loops are always dead, ref==1 after
+  the first detach). Duplicate
+  history entries (A->B->A->B) are removed entirely, not just popped.
+- **NMFileView::setDir** (0x418290): append(m_currentDir) — the value loads from 208(s7) at
+  0x418550 — then generateDir; no firstChild/setCurrentItem imports (our extra
+  setCurrentItem(firstChild()) became redundant when generateDir started selecting firstChild
+  itself in round 3 — removed).
+- **NMResultView::setDir** (0x42fb80): /dev check → warning; append(m_currentDir) (value from
+  200(s8) at 0x42fe40); RETURN — never writes +0xc8, never navigates. m_currentDir is
+  invariant after construction in the vendor.
+- **NMResultView::lastDir** (0x42f2b4): value-remove of the last entry; no navigation, no
+  +0xc8 write, no dirChanged.
+- **NMResultView::showFileMenu** (0x42dfe0, 4112 B) fully decoded: no current item → NO menu
+  (0x42e028 → epilogue — the QPopupMenu is created only after the check). Files: "Add to
+  Documents" + separator + [MimeType(filePath).application() → "Open in " + name() icon item
+  (AppLnk::pixmap, tr() of the latin1 of the COMBINED runtime string) | else isExecutable →
+  "Run" with Resource::loadPixmap(text(0)) — the item's OWN name as pixmap name] +
+  UNCONDITIONAL "View as text" (loadPixmap("txt") — "txt" @0x444b10 is a PIXMAP name, not an
+  extension test; the old code gated it on the file type) + separator. Both kinds share the
+  tail: Rename / Cut["cut"] / Copy["copy"] / Paste["paste"] / Change Permissions /
+  Delete["close"] / separator / Select all / Deselect all → popup(QCursor::pos()). The counts
+  match exactly: 7 insertItem(QIconSet) + 5 insertItem(QString) + 3 insertSeparator + 12 tr.
+  rename/paste/selectAll/deselectAll are not slots on the class — their connects fail at run
+  time in the vendor too. This Qt's SLOT(a)/SIGNAL(a) macros expand to "1a..."/"2a..."
+  (qobjectdefs.h:102-107) and connect() skips the leading code byte (qobject.cpp "member++;
+  // skip code") — the vendor's literal "1rename()" strings ARE the macro output, and the
+  round-2 odd-spacing connects ("2fileChanged(E_TreatType ,QString )") are SIGNAL-macro
+  arguments with spaces, stripped by the qt_rmWS fallback.
+- **NMResultView::chPerm** (0x431a88): builds a list of the selected items' filePaths (sibling
+  walk from firstChild, testing the `selected` bitfield bit — +16 & 0x10000; the QListViewItem
+  layout is vptr/ownHeight/maybeTotalHeight/nChildren/bitfield{...selected}/parentItem/
+  siblingItem/childItem/columns = 0x24, qlistview.h) but NEVER reads it; the warning (Change permissions/Are you
+  sure?/Yes/No, b2=null, 0, -1) answer is ignored; no chmod/system anywhere. Our
+  confirmation-only form is behaviour-identical; the old "changes the mode bits" comment was
+  wrong.
+- **NMFileItem::key / NMResultItem::key** (0x4117dc / 0x430944, both 4420 B, same
+  callee/rodata profile): behaviour-equivalent to ours — dispatch isDir → column tests match;
+  the dir-col0 special is the short-circuit `right(2).compare("..") || filePath().compare
+  ("/mnt/UsrDisk")` (0x411db4/0x411dec/0x41276c); the vendor's 3rd sprintf/4th lower are the
+  special/updir sub-branches each carrying their own prefix+call (dir-col1 updir: s1+s1+s1 +
+  %08d(size); non-updir: s1+s1+s2 + %08d(size)); prefixes s1+s2+s2 (file) / s1+s1+* (dir) /
+  s1+s2 (dir col≥2) all match. No change.
+- **NMFileSearch::search** (0x42a600): the audit's "gbk codec, memset, strcat" lead = a DEAD
+  102400-byte stack accumulation buffer (dynamic frame `subu sp,sp,0x111e0` at 0x42a640,
+  memset(sp+403,0,0x19000) at 0x42abd0, strcat at 0x42acd8 — never read) + a per-line
+  codecForName("gbk") (cached — our single call is identical). Everything else matches:
+  printf("search string:%s#\n") (0x4449a8), line[0xff] + per-line memset, popen unchecked
+  (0x42ac44 — ours returns instead of crashing), skip set and order ("/mnt/UsrDisk/" 0x4449bc,
+  "/mnt/mmc/" 0x4449cc, "/mnt/UsrDisk" 0x443b94, "/mnt/mmc"), m_found byte +0xfc, m_pResult
+  +0xe0 (this+224 at 0x42ae48), NMSearchResult::insertItem, pclose at EOF. Comments only.
+- **NMResultItem** gains the isExecutable() inline (mirrors NMFileItem) for the decoded
+  showFileMenu; QIconSet/MimeType/Resource come from qpe/resource.h + qpe/mimetype.h.
+
+Build green; `make check` NEEDED-identical (export delta pre-existing). GUI behaviour
+read-verified only (no QWS/device). Remaining rmanager open items: generateDir's
+entryInfoList(1,-1) + /mnt entry filtering flow, S5 offset comments, NMFileTypeIconSet vtable
+(documented non-issue).

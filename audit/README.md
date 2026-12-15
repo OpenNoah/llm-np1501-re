@@ -266,7 +266,7 @@ They should change together with the code.
 The "Not changed (needs a decision): code fixes" items above were then acted on. This pass
 applies the audit's LOGIC/DEAD findings as source fixes, each verified by a rebuild and
 `make check` (NEEDED/exports), plus the difftests/harnesses where they exist. Work is on
-opie-vendor branch `noah-libs-work`, commits `a103b970e`..`2600e78a8` (16 commits). The
+opie-vendor branch `noah-libs-work`, commits `a103b970e`..`ea939b0f5` (17 commits). The
 target remains behaviour equivalence; every fix cites the vendor address from the report.
 
 ### Applied (component — commit — what)
@@ -380,6 +380,39 @@ target remains behaviour equivalence; every fix cites the vendor address from th
   NMSearchResult::ButtonClicked, the showResult messages and privateLaunch's pclose (guarded
   by `fp != 0` at all four sites — no leak) all match the vendor already. Build green;
   make check NEEDED-identical.
+- **rmanager (fix pass round 4)** — `ea939b0f5` — the QValueList semantics and the two big
+  remaining menu/permission functions:
+  NMFileView::lastDir (0x417cfc) uses QValueList's VALUE overload — `remove( last() )`, which
+  deletes EVERY node equal to the last entry (eq loop + the dead ASSERT "it.node != node",
+  qvaluelist.h:226, at 0x418088/0x4181f4) — not one node via `fromLast()`; duplicate history
+  entries make this observable. (QStringList IS QValueList<QString> in Qt 2.3.10,
+  qstringlist.h:45, so the member type already matched the vendor.) NMFileView::setDir loses
+  our redundant `setCurrentItem(firstChild())` (the vendor's setDir imports no firstChild —
+  generateDir selects it since round 3). NMResultView::setDir/lastDir (0x42fb80/0x42f2b4) are
+  now exact: setDir appends m_currentDir and returns — the vendor never writes +0xc8 (the
+  append value comes from 200(s8) at 0x42fe40; the function ends at 0x42fe9c) — and lastDir
+  value-removes the last entry with no navigation; our m_currentDir writes are gone.
+  **NMResultView::showFileMenu (0x42dfe0, 4112 B) fully decoded**: no current item → NO menu at
+  all (0x42e028 → epilogue); files get Add to Documents + separator + (Open in `<app>` with the
+  AppLnk pixmap and a tr()-ed runtime label, else Run with `loadPixmap(text(0))` when
+  isExecutable) + UNCONDITIONAL View as text (`"txt"` at 0x444b10 is a PIXMAP name, not an
+  extension test) + separator; both kinds get the common tail Rename / Cut["cut"] /
+  Copy["copy"] / Paste["paste"] / Change Permissions / Delete["close"] / separator / Select all
+  / Deselect all, then popup(QCursor::pos()) — 7 icon + 5 text items + 3 separators + 12 tr =
+  the exact vendor counts. rename/paste/selectAll/deselectAll are not slots on the class, so
+  their connects fail at run time in the vendor too (SLOT(a) = "1a..." in this Qt,
+  qobjectdefs.h:106 — the vendor's literal "1rename()" strings are just the macro's output).
+  NMResultItem gains the isExecutable() inline mirroring NMFileItem. NMResultView::chPerm
+  (0x431a88): the vendor builds a list of the selected items' filePaths (sibling walk testing
+  the `selected` bitfield bit at +16, 0x431b70-0x431b94) but NEVER reads it, ignores the
+  warning answer and never chmods — our confirmation-only form is behaviour-identical and the
+  old "changes the mode bits" comment was wrong. NMFileItem::key/NMResultItem::key (0x4117dc/
+  0x430944, both 4420 B) verified behaviour-equivalent — the vendor's 3rd sprintf/4th lower are
+  the special/updir sub-branch duplication; no change. NMFileSearch::search (0x42a600): the
+  audit's memset/strcat/gbk lead is a DEAD 102400-byte stack accumulation buffer (dynamic frame
+  `subu sp,sp,0x111e0` at 0x42a640, memset 0x42abd0, strcat 0x42acd8, never read) plus a
+  per-line codecForName (cached); skip set/order, m_found@+0xfc, m_pResult@+0xe0, the per-line
+  memset and the unchecked popen all match — comments only. Build green; NEEDED-identical.
 
 ### The audit's "wrong source comments" list — status
 
@@ -397,23 +430,24 @@ target remains behaviour equivalence; every fix cites the vendor address from th
 These need either a large reimplementation that cannot be runtime-verified (no QWS server, no
 device), are triage-only in the audit, or live in a separate component:
 
-- **rmanager** (remainder after `2600e78a8`): generateDir open questions — the vendor calls
+- **rmanager** (remainder after `ea939b0f5`): generateDir open questions — the vendor calls
   `entryInfoList( 1, -1 )` (0x4170b4; filterSpec 1 = Dirs in stock Qt2, which would list
   directories only and contradicts the file manager's behaviour, so the vendor's libqte
   evidently differs) and its /mnt per-entry filtering flow (per-entry "/mnt" re-test at
   0x417178, UsrDisk compare 0x4177a0 → 0x417874) could not be decoded reliably — our flow is
-  kept and documented; NMFileView::lastDir's extra operator== (0x417cfc, TRIAGE);
-  NMFileItem::key branch equivalence (vendor 3× `%08d` vs our 2× inside a 4420-byte function —
-  diminishing returns, documented); NMResultView::showFileMenu icon menu (vendor 4112 B, still
-  an admitted approximation); NMFileSearch progress (TRIAGE lead, unverified); S5
-  member-offset comments (cosmetic). RESOLVED since the last update: the S1 moc tables for
-  all five classes (`24eed637f`), S3 dialogs, ButtonClicked + GetButton* (`be4515b70`),
-  procOK / showResult clear / NMResultView emits (`2600e78a8`), the NMFileItem::rename
-  replace-confirm lead (`a819f3010`), the init "TRUE"/"FALSE" defaults (`003d2ea88`), main
-  `showMainDocumentWidget` (already matched), the pclose-leak and ButtonClicked-NMSearchResult
-  leads (verified — no fix needed). NMFileTypeIconSet vtable stays a documented non-issue
-  (QCache→QGCache→QCollection forces virtuality; the audit's "non-virtual dtor" fix does not
-  apply — harmless for a private app class).
+  kept and documented; S5 member-offset comments (cosmetic). RESOLVED since the last update:
+  NMFileView::lastDir (value-remove, `ea939b0f5`), NMFileItem::key branch equivalence
+  (verified — the 3rd sprintf/4th lower are sub-branch duplication), NMResultView::showFileMenu
+  (fully decoded), NMFileSearch search/showResult (the memset/strcat/gbk lead = a dead 100 KB
+  accumulation buffer; messages/connects already matched). Also resolved earlier: the S1 moc
+  tables for all five classes (`24eed637f`), S3 dialogs, ButtonClicked + GetButton*
+  (`be4515b70`), procOK / showResult clear / NMResultView emits (`2600e78a8`), the
+  NMFileItem::rename replace-confirm lead (`a819f3010`), the init "TRUE"/"FALSE" defaults
+  (`003d2ea88`), main `showMainDocumentWidget` (already matched), the pclose-leak and
+  NMSearchResult::ButtonClicked leads (verified — no fix needed), chPerm (dead list — no fix).
+  NMFileTypeIconSet vtable stays a documented non-issue (QCache→QGCache→QCollection forces
+  virtuality; the audit's "non-virtual dtor" fix does not apply — harmless for a private app
+  class).
 - **libnm**: the classes the audit paused on (NMStyle round-30 bodies, NMPopupMenu,
   NMAnimationDialog, NMInputDialog, NMPopupInputDialog, RingConfirmBox, the rest of
   NMMessageDialog, NMLabel).
