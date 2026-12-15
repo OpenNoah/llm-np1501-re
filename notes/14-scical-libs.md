@@ -42,6 +42,9 @@ Status after this round:
   - F7 (tentative) `execCalcTwice` normalises −0.0.
 - Not audited: most of NK2SimpleCalImpl (several real-looking call differences),
   NK2LineEdit::keyPressEvent, and the pixmap/geometry tables.
+  [Fix pass 2026-12-15: NK2SimpleCalImpl is now decoded — opie-vendor `b9ef76762`;
+  NK2LineEdit::keyPressEvent and the pixmap/geometry tables are still open. See the
+  "Fix pass 2026-12-15 (libscical)" section at the end of this file and audit/README.md.]
 
 Source: `opie-vendor/noah-libs/libsciparser/` (Makefile, sciparser.c, sciparser.h).
 Commit: opie-vendor `efa56a5e0`.
@@ -772,3 +775,69 @@ Established from the disassembly (not yet a complete model):
   fraction copy with grouping (2d74..2df4), the exponent digits (2ec0..2f04), the zero trimming
   and the mode 1 end (2f68, 2f78, 2ff8, 302c, 3030..3044). Next step: transcribe those blocks
   from `objdump -d` of libsciparser.so (0x2c30..0x31dc), then compare with cases-fmt.txt.
+
+## Fix pass 2026-12-15 (libscical): F1-F7 + the NK2SimpleCalImpl decode
+
+Two opie-vendor commits on `noah-libs-work`; the full per-commit detail is in
+audit/README.md ("fix pass" section). Summary:
+
+- `63e98ec54` (round 1): the audit's F1-F4/F7 fixes (title-bar QPaintEvent to
+  topData()->qwsManager, timerEvent QCloseEvent via sendEvent, ~NK2Scical wm_delete_process,
+  ~NK2SimpleCalImpl calcStopMp3+DestroyMp3, execCalcTwice -0.0 normalisation) plus the
+  export-delta causes (NMTagButton::getTag out-of-line, the NK2ScicalImpl user dtor removed —
+  the vendor's is implicit). The "known 8-line export delta" is now EMPTY (make check:
+  exports identical). difftest re-run green.
+- `b9ef76762` (round 2): the audit's "not checked" NK2SimpleCalImpl list, decoded from
+  libscical.so with the ann3 annotator + a GOT-slot resolver (ann-style tools miss the
+  direct GOT refs — CalcNeg et al. resolve to the function address with no stub, which is
+  how the audit's processMinusSubProgram "no CalcNeg" claim went wrong).
+  - FIXED dealStdBtnGrp's '=' case (vendor 0x55660): iCalState==1 is tested FIRST; state 1
+    always takes execCalcTwice (with iDigitFlagState==0 it routes through the input path —
+    dOpd = input — 0x55820 → 0x55670 → 0x55830); other states store dOpd = input and apply
+    execCalc only for states 0/2 (0x558e0/0x5598c); any other state just sets the flags.
+    The old iDigitFlagState-first order deviated (states 0/2 with iDigitFlagState!=0 took
+    execCalcTwice). The operator cases (+,-,x,/, ids 0-3, iOperation = 19+id constants
+    verified) and the tail matched already.
+  - FIXED dealDigitBtnGrp (0x53c50): the state!=0 branch normalises the display to "0" when
+    it holds ANYTHING ELSE — operator!=(const char*, QString) with the literal on the left
+    (0x53d98), then QString::operator=(const char*) (0x53f44) + vtable setText (0x53f64) —
+    which is what makes the first digit after an operator REPLACE instead of append. The old
+    inverted condition (`cur == "0"` → setText("0")) was a no-op. The reset block
+    (iCalState==1 && iDigitFlagState==4) clears the display to "" (0x5ce24), not "0". The
+    vendor's entry-time display->text() read is dead.
+  - FIXED simplecaDigitDelKeyProcess (0x535a0): equivalent for all reachable ids (the ascii
+    @0x5dce8 and keys @0x5dcb4 rodata tables are IDENTICAL for indices 0..11; the swapped
+    k=ascii/a=keys fills are unobservable; the min(param,13) clamp differs only for
+    unreachable params). Reproduced as found: the QKeyEvent is heap-allocated (new 24) and
+    NEVER deleted — sendEvent is qApp->notify (qapplication.h:410) and does not take
+    ownership — so the vendor leaks one event per keypress. Field stores match the
+    constructor: type 6 (KeyPress), posted 0, state 0, accpt=1/autor=0 (|0x100 &~0x200 at
+    0x538e8), count 1.
+  - FIXED callKuPlayMp3File (0x52318): the QFileInfo is built from QString(path.latin1()) —
+    a latin1 round-trip (QString temporary sp+24, QFileInfo sp+28; the delay-slot moves at
+    0x523d0/0x523e8 assign the ctor args). Identical for the ASCII paths that occur here;
+    reproduced as found. PlayMp3File(path.latin1(), 0, size, 0) + processEvents matched.
+  - FIXED playSoundOneByOne (0x54ad8): NO early iMp3Stop check in the vendor — it starts
+    with the base string; with iMp3Stop==1 at entry the do-while still plays once when
+    IsMp3OnIdle and otherwise falls out to calcStopMp3(). The old early return deviated.
+    (playResultSound DOES have the early check — 0x54e50 — and gates its in-loop calls.)
+  - VERIFIED identical, no change: playResultSound (0x54e24 — the audit's "strcpy vs
+    IsMp3OnIdle" note was a profile gap: both present; "0123456789.-XeE" is a per-call stack
+    copy; snd mapping k<11→k, '.'→23, '-'→18, 'e'/'E'→27+hasE, hasE→28, the do-while and
+    calcStopMp3 tail all match); execCalc (0x5294c — five simpleCalGetInputValue loads are
+    per-case call sites, one executed per invocation; Calc±×÷ + getCalcGetLastError match);
+    dealmemoryBtnGrp (0x5485c — the F5 "safer form" IS the vendor form: both id==0/1 branches
+    test iErrState!=0 → playSound+return; id==1 uses CalcMinus, id==0 CalcPlus; the printf
+    format matches @0x5ce94; the MR block sequence matches); playSound (0x524d0 — the
+    29-entry kSoundFiles table is copied to the stack per call with the last entry peeled
+    from the loop; iSpeakerOn@+0xc8, the idx>=0 gate, the do-while, the idx==22 skip and the
+    !idle calcStopMp3 all match); processMinusSubProgram (0x52cdc — CalcNeg IS called, via
+    the direct GOT slot at 0xa1adc; the whole body matches ours instruction-structure).
+  - The kSoundFiles names (rodata 0x9f088 and 0x9f0fc — two identical 29-entry copies) are
+    cal_zero..cal_cifang.mp3, matching the source table.
+
+Build green; make check NEEDED+exports identical; difftest re-run green (2000 trials/case,
+0 mismatches). GUI/sound behaviour read-verified only (no QWS/device). Still open:
+NK2LineEdit::keyPressEvent, the pixmap/geometry tables, popErrorInformation's extra tr(),
+anglePopupMenu's extra virtual call, MySelfNewLine, NMTagButton drawButtonPixmap,
+NK2MultiLineEdit, the moc metadata strings.

@@ -266,7 +266,7 @@ They should change together with the code.
 The "Not changed (needs a decision): code fixes" items above were then acted on. This pass
 applies the audit's LOGIC/DEAD findings as source fixes, each verified by a rebuild and
 `make check` (NEEDED/exports), plus the difftests/harnesses where they exist. Work is on
-opie-vendor branch `noah-libs-work`, commits `a103b970e`..`8eaefbaad` (18 commits). The
+opie-vendor branch `noah-libs-work`, commits `a103b970e`..`b9ef76762` (19 commits). The
 target remains behaviour equivalence; every fix cites the vendor address from the report.
 
 ### Applied (component — commit — what)
@@ -428,6 +428,34 @@ target remains behaviour equivalence; every fix cites the vendor address from th
   (eq(name,".") skip @0x4173d8, showSymlinks byte @0xf2, isSymLink skip @0x417404, NMFileItem
   @0x41740c) matched ours already. Build green; NEEDED-identical.
 
+- **libscical (fix pass round 2)** — `b9ef76762` — the audit's unchecked NK2SimpleCalImpl
+  candidates, decoded from libscical.so. **Fixed**: dealStdBtnGrp's '=' case (0x55660 — the
+  iCalState==1 test comes FIRST; state 1 always takes execCalcTwice, routing through the
+  input path (dOpd = input) when iDigitFlagState==0; other states store dOpd and apply
+  execCalc only for states 0/2 — the old iDigitFlagState-first order deviated);
+  dealDigitBtnGrp (0x53c50 — the state!=0 branch normalises the display to "0" when it holds
+  ANYTHING ELSE — operator!=(const char*, QString), literal on the left — which makes the
+  first digit after an operator REPLACE instead of append; the old inverted condition was a
+  no-op; the reset block clears the display to "" not "0"; the entry-time text() read is
+  dead); simplecaDigitDelKeyProcess (0x535a0 — verified equivalent for all reachable ids:
+  the ascii/keys rodata tables are identical for 0..11 and the swapped k/a fills are
+  unobservable; reproduced as found: the QKeyEvent is heap-allocated and NEVER deleted —
+  sendEvent is qApp->notify and does not take ownership, so the vendor leaks one event per
+  keypress); callKuPlayMp3File (0x52318 — the QFileInfo is built from QString(path.latin1()),
+  a latin1 round-trip, identical for the ASCII paths that occur; PlayMp3File args matched);
+  playSoundOneByOne (0x54ad8 — NO early iMp3Stop check in the vendor; it starts with the base
+  string and with iMp3Stop==1 the do-while still plays once when idle — the old early return
+  deviated). **Verified identical, no change**: playResultSound (0x54e24 — the audit's
+  "strcpy vs IsMp3OnIdle" note was a profile gap, both present; snd mapping/hasE→28/do-while
+  match), execCalc (0x5294c — the 5x getInput loads are per-case call sites, one executed per
+  invocation), dealmemoryBtnGrp (0x5485c — the F5 "safer form" IS the vendor form: both id
+  branches test iErrState!=0 → playSound+return; printf format matches), playSound (0x524d0 —
+  the 29-entry kSoundFiles table copied per call, last entry peeled; iSpeakerOn@+0xc8, idx
+  gate, idx==22 skip, !idle calcStopMp3 all match). ProcessminusSubProgram confirmed
+  identical too (the audit's "no CalcNeg/getCalcGetLastError/number" note was wrong — the
+  annotator missed the direct GOT ref for CalcNeg; our body matches instruction-structure).
+  Build green; NEEDED+exports identical; difftest re-run green (2000 trials/case).
+
 ### The audit's "wrong source comments" list — status
 
 - `librecorder.c:275` and `:802` — **fixed** (D4/D1 comments rewritten).
@@ -468,8 +496,17 @@ device), are triage-only in the audit, or live in a separate component:
 - **libnm**: the classes the audit paused on (NMStyle round-30 bodies, NMPopupMenu,
   NMAnimationDialog, NMInputDialog, NMPopupInputDialog, RingConfirmBox, the rest of
   NMMessageDialog, NMLabel).
-- **libscical**: NK2SimpleCalImpl dealStdBtnGrp/processMinusSubProgram/execCalc/sound,
-  NK2LineEdit::keyPressEvent, the pixmap/geometry tables (audit "not checked").
+- **libscical** (remainder after `b9ef76762`): NK2LineEdit::keyPressEvent (the audit's
+  12 QString(char*) sites + cursorPosition/text), the pixmap/geometry tables (the 4×44
+  nk2scical.cpp pairs vs the setXxxButtonPicDisplay string order — incl. the pic_oct +0x118
+  clicked = "pic_f_bs.png" oddity — plus the createAllPushButton geometry table and the
+  NK2SimpleCal tables), NK2ScicalImpl::popErrorInformation (one extra tr() in the vendor),
+  NK2Scical::anglePopupMenu (one extra virtual call in ours), MySelfNewLine, NMTagButton
+  drawButtonPixmap, NK2MultiLineEdit, the moc metadata strings and the GetButtonImage
+  round-8 sample claims. RESOLVED since the last update: the whole NK2SimpleCalImpl "not
+  checked" list (`b9ef76762` — dealStdBtnGrp/dealDigitBtnGrp/simplecaDigitDelKeyProcess/
+  callKuPlayMp3File/playSoundOneByOne fixed; processMinusSubProgram/execCalc/
+  dealmemoryBtnGrp/playResultSound/playSound verified identical).
 - **qt/opie**: the libqte same-size callee differences (QVNCServer/setPixelFormat/newMouseHandler
   `puts`/`printf` vs `qDebug`; updateSize/popupMenuItemHeight `QIconSet::pixmap(Size,Mode)`;
   validateAndSet maxLength/maxMark — unverified) and the libqpe source-form items
