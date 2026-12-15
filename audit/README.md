@@ -266,7 +266,7 @@ They should change together with the code.
 The "Not changed (needs a decision): code fixes" items above were then acted on. This pass
 applies the audit's LOGIC/DEAD findings as source fixes, each verified by a rebuild and
 `make check` (NEEDED/exports), plus the difftests/harnesses where they exist. Work is on
-opie-vendor branch `noah-libs-work`, commits `a103b970e`..`b9ef76762` (19 commits). The
+opie-vendor branch `noah-libs-work`, commits `a103b970e`..`ec5325707` (20 commits). The
 target remains behaviour equivalence; every fix cites the vendor address from the report.
 
 ### Applied (component — commit — what)
@@ -455,6 +455,23 @@ target remains behaviour equivalence; every fix cites the vendor address from th
   identical too (the audit's "no CalcNeg/getCalcGetLastError/number" note was wrong — the
   annotator missed the direct GOT ref for CalcNeg; our body matches instruction-structure).
   Build green; NEEDED+exports identical; difftest re-run green (2000 trials/case).
+- **libscical (fix pass round 2b)** — `ec5325707` — the three remaining small NK2 items:
+  **FIXED NK2Scical::anglePopupMenu** (vendor 0x197ec, 872 B): the vendor reads iMode
+  (+0x178) right after setDegreePopMenuItemno() and returns when non-zero (0x19824/0x1982c) —
+  the angle menu exists only in decimal mode — and the tail goes popup → exec with **no
+  setFocus()** (our vtable slot 136 call was the audit's "one extra virtual call"; the
+  setCheckable slot 111 / setActiveItem slot 112 calls match both sides). After the fix our
+  function is 872 B = the vendor's size. **VERIFIED, no change — NK2LineEdit::keyPressEvent**
+  (0x474a4, 4660 B): the audit's "no QLineEdit::keyPressEvent call site visible (may be a tail
+  call)" was a tooling gap — the vendor calls it twice (0x47acc, 0x47c38) via GOT slot → stub
+  → UND import, and QWidget::keyPressEvent twice (0x478ec Return/Enter, 0x47930
+  mouseInputFlag==0) via the zero-valued slot — the SAME no-stub import pattern as our binary
+  (both slots zero in both files); our two+two call sites match. **VERIFIED, no change —
+  NK2ScicalImpl::popErrorInformation** (0x455f4, 1864 B): the extra tr() is a SECOND
+  tr(kErrSymbol) (vendor cases -5/-4 each call tr separately; ours merges — pure, unobservable);
+  all 11 GBK strings match; the vendor's setCaption(tr("提示")) IS present — as a VTABLE call
+  (invisible to GOT-slot profiling) — matching ours; ctor args/setButtonText/setText/startTimer/
+  exec/delete all match. Build green; NEEDED+exports identical.
 
 ### The audit's "wrong source comments" list — status
 
@@ -496,17 +513,17 @@ device), are triage-only in the audit, or live in a separate component:
 - **libnm**: the classes the audit paused on (NMStyle round-30 bodies, NMPopupMenu,
   NMAnimationDialog, NMInputDialog, NMPopupInputDialog, RingConfirmBox, the rest of
   NMMessageDialog, NMLabel).
-- **libscical** (remainder after `b9ef76762`): NK2LineEdit::keyPressEvent (the audit's
-  12 QString(char*) sites + cursorPosition/text), the pixmap/geometry tables (the 4×44
+- **libscical** (remainder after `ec5325707`): the pixmap/geometry tables (the 4×44
   nk2scical.cpp pairs vs the setXxxButtonPicDisplay string order — incl. the pic_oct +0x118
   clicked = "pic_f_bs.png" oddity — plus the createAllPushButton geometry table and the
-  NK2SimpleCal tables), NK2ScicalImpl::popErrorInformation (one extra tr() in the vendor),
-  NK2Scical::anglePopupMenu (one extra virtual call in ours), MySelfNewLine, NMTagButton
-  drawButtonPixmap, NK2MultiLineEdit, the moc metadata strings and the GetButtonImage
-  round-8 sample claims. RESOLVED since the last update: the whole NK2SimpleCalImpl "not
-  checked" list (`b9ef76762` — dealStdBtnGrp/dealDigitBtnGrp/simplecaDigitDelKeyProcess/
-  callKuPlayMp3File/playSoundOneByOne fixed; processMinusSubProgram/execCalc/
-  dealmemoryBtnGrp/playResultSound/playSound verified identical).
+  NK2SimpleCal tables), MySelfNewLine, NMTagButton drawButtonPixmap, NK2MultiLineEdit, the
+  moc metadata strings and the GetButtonImage round-8 sample claims. RESOLVED since the last
+  update: the whole NK2SimpleCalImpl "not checked" list (`b9ef76762` — dealStdBtnGrp/
+  dealDigitBtnGrp/simplecaDigitDelKeyProcess/callKuPlayMp3File/playSoundOneByOne fixed;
+  processMinusSubProgram/execCalc/dealmemoryBtnGrp/playResultSound/playSound verified
+  identical) plus the three small NK2 items (`ec5325707` — anglePopupMenu FIXED (iMode guard,
+  no setFocus; now 872 B = vendor size); NK2LineEdit::keyPressEvent and
+  NK2ScicalImpl::popErrorInformation verified identical — see the round-2b section).
 - **qt/opie**: the libqte same-size callee differences (QVNCServer/setPixelFormat/newMouseHandler
   `puts`/`printf` vs `qDebug`; updateSize/popupMenuItemHeight `QIconSet::pixmap(Size,Mode)`;
   validateAndSet maxLength/maxMark — unverified) and the libqpe source-form items

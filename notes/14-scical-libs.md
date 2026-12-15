@@ -43,8 +43,9 @@ Status after this round:
 - Not audited: most of NK2SimpleCalImpl (several real-looking call differences),
   NK2LineEdit::keyPressEvent, and the pixmap/geometry tables.
   [Fix pass 2026-12-15: NK2SimpleCalImpl is now decoded — opie-vendor `b9ef76762`;
-  NK2LineEdit::keyPressEvent and the pixmap/geometry tables are still open. See the
-  "Fix pass 2026-12-15 (libscical)" section at the end of this file and audit/README.md.]
+  NK2LineEdit::keyPressEvent verified identical (`ec5325707`); the pixmap/geometry tables
+  are still open. See the "Fix pass 2026-12-15 (libscical)" section at the end of this
+  file and audit/README.md.]
 
 Source: `opie-vendor/noah-libs/libsciparser/` (Makefile, sciparser.c, sciparser.h).
 Commit: opie-vendor `efa56a5e0`.
@@ -837,7 +838,42 @@ audit/README.md ("fix pass" section). Summary:
     cal_zero..cal_cifang.mp3, matching the source table.
 
 Build green; make check NEEDED+exports identical; difftest re-run green (2000 trials/case,
-0 mismatches). GUI/sound behaviour read-verified only (no QWS/device). Still open:
-NK2LineEdit::keyPressEvent, the pixmap/geometry tables, popErrorInformation's extra tr(),
-anglePopupMenu's extra virtual call, MySelfNewLine, NMTagButton drawButtonPixmap,
+0 mismatches). GUI/sound behaviour read-verified only (no QWS/device).
+
+Round 2b — `ec5325707` (the three remaining small NK2 items):
+
+- FIXED NK2Scical::anglePopupMenu (vendor 0x197ec, 872 B; ours was 860 B, now 872 B = the
+  vendor's size): the vendor reads iMode (+0x178) right after setDegreePopMenuItemno() and
+  returns when it is non-zero (0x19824 lw / 0x1982c beqz → epilogue) — the angle menu
+  (degrees/radians/grades) exists only in decimal mode. The old code had no guard. The tail
+  goes popup → exec with NO setFocus(): the vendor has no vtable slot 136 call there (the
+  audit's "one extra virtual call"); setCheckable (slot 111, TRUE) and setActiveItem (slot
+  112) match both sides. Note this function's early-exit branch also explains the 12-byte
+  size delta.
+- VERIFIED identical, no change: NK2LineEdit::keyPressEvent (vendor 0x474a4, 4660 B; ours
+  3492 B — the delta is the vendor building the 19-key T1 / 13-key T2 tables per call, a
+  codegen artifact, not behaviour). The audit's "no QLineEdit::keyPressEvent call site
+  visible (may be a tail call)" was a tooling gap: the vendor calls QLineEdit::keyPressEvent
+  TWICE (0x47acc — the Escape branch, and 0x47c38 — the '.'-else branch) via the direct GOT
+  slot 0xa1728 → stub 0x58f80 → the UND import (dynsym 656, which is also a LOCAL
+  definition — the same pattern as ours at 0x27e30), and QWidget::keyPressEvent twice
+  (0x478ec Return/Enter — followed by mouseInputFlag=0, 0x47930 mouseInputFlag==0 — reached
+  via a beqz at 0x474f0) via the ZERO-valued GOT slot 0xa189c. Our binary has the same
+  zero-slot import pattern (dynsym 750/749, slot 0x6e4e4 also zero) with matching call
+  sites (ours: 0x12d7c/0x12ff8 QLineEdit, 0x12e6c/0x13014 QWidget). The vendor's
+  keyPressEvent callee profile (deleteSelf ×23, QString(char*) ×20, text ×8, cursorPosition
+  ×8, compare ×7, operator= ×6, find(QChar,int,bool) ×3, hasMarkedText/hasFocus/markedText/
+  toDouble/number/remove/insert ×1 each) matches the 560-line path our source translates.
+- VERIFIED identical, no change: NK2ScicalImpl::popErrorInformation (vendor 0x455f4, 1864 B;
+  ours 1644 B). The "one extra tr()" is a SECOND tr(kErrSymbol) — the vendor's cases -5 and
+  -4 each call tr('字符表达式符号错误') separately (0x45bdc and 0x45c84 both resolve to
+  0x5cd1c); our merged block calls it once. tr() on the same string is pure → unobservable.
+  All 11 unique message strings match (GBK: 提示/错  误 ！/确定/语法错误/函数未实现/除数
+  不能为0/计算值范围溢出/符号错误/指数错误/字符错误/通用错误). The vendor's
+  setCaption(tr("提示")) IS present — as a VTABLE call (vtable slot load, invisible to
+  GOT-slot call profiling) matching ours. The ctor args match: (tr("提示") = text@sp+68,
+  tr("错  误 ！") = caption@sp+64, Information, 3, 0,0,0,0, TRUE, 0x40); setButtonText(3,
+  tr("确定")), setText(msg), startTimer(3000), exec, delete all match.
+
+Still open: the pixmap/geometry tables, MySelfNewLine, NMTagButton drawButtonPixmap,
 NK2MultiLineEdit, the moc metadata strings.
