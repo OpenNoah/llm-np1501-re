@@ -9815,3 +9815,14 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
   battery reads come from ServerApplication::apmTimeout (fixed in add111).
 - Not verified: the save /dev/dsp probe, the usb-dialog flags and the level-2 gates.
 - Multi-read note: each readStatus is five /dev/jz-pw opens, so one apm tick is five opens.
+
+### 27z-add114 replacing vendor libraries with tree builds: libqpe
+- Built the tree's libqpe.so.1.5.0 (MIPS, same toolchain; includes the add113 battery fix).
+- Exports: 2109 vendor vs 2112 tree. The only difference is an internal resource helper
+  (qembed_findImage, from the generated resource file) that the tree build exports. No
+  vendor export is missing; the NEEDED list is identical.
+- Image np1501-rootfs-treelib.img = custom qpe + tree libqpe. Desktop boots, no fault;
+  idle battery bursts at 12.2/17.2/22.2... (same pattern as the vendor).
+- Tool: scripts/swap-image.sh <base> <out> <host>:<image-path>... builds such images with
+  debugfs (no mount); the replaced file's bytes were checked against the built library.
+- Next: other vendor libraries, one at a time, each with an export comparison and a boot run.
