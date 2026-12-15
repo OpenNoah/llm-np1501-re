@@ -53,3 +53,34 @@ Open items:
    playback never parses the header).
 3. `playbuffer`: the vendor's write-count variable is not recovered by Ghidra; the
    reconstruction uses `chunk` for both the write count and the subtraction.
+
+## libnmdesktopbase.so.1 (round 28b)
+
+Source: `opie-vendor/noah-libs/libnmdesktopbase/` (nmdesktopbase.h/.cpp, Makefile; moc from
+the Qt 2.3.10 tree). 26 functions, 2.4 KB of code; the NMDesktopBase base class of the desktop
+plugin (libnmdesktop.so), whose virtuals are empty stubs in the vendor build.
+
+- Build flags: `-O2 -fPIC -DQWS -fno-exceptions -fno-rtti` (the opie mkspec flags; with RTTI
+  the build adds typeinfo exports the vendor does not have).
+- Verification levels:
+  - exports and NEEDED: identical.
+  - sizes: all 26 identical.
+  - code, shape (opcodes and registers, all immediates and branch targets masked):
+    26 of 26 identical (`np1501/scripts/cmp-dynfuncs.py ... --shape`).
+  - exact bytes: 12 of 26 (differences are GP-relative slots and string/vtable addresses,
+    which follow the link layout; .rodata starts 0x70 bytes later in the vendor).
+  - runtime: not run. NMDesktopBase needs a QWS server; the surface is empty virtuals plus
+    the moc signal.
+- The vendor's primary vtable has 110 entries (the QPaintDevice secondary vptr is at +440).
+  A virtual clickStatusIcon adds a slot (+444), so the signal is non-virtual.
+
+Tree fix (same round): core/launcher/nm/nmdesktopbase.h declared clickStatusIcon as a
+virtual, so moc did not register it and launcher.cpp's connect(SIGNAL(clickStatusIcon(int,int)))
+would fail at runtime. It is now a signal. The virtual slots before it are unchanged.
+
+## Tools
+
+- `np1501/scripts/cmp-dynfuncs.py VENDOR.so OURS.so [--disasm|--shape]`: per-function
+  comparison by .dynsym name (works on stripped binaries). Default compares bytes; --disasm
+  masks GP-relative slots and layout-dependent immediates; --shape masks all immediates and
+  branch targets (opcode/register shape only). Needs the MIPS toolchain on PATH.
