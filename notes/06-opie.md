@@ -9826,3 +9826,19 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
 - Tool: scripts/swap-image.sh <base> <out> <host>:<image-path>... builds such images with
   debugfs (no mount); the replaced file's bytes were checked against the built library.
 - Next: other vendor libraries, one at a time, each with an export comparison and a boot run.
+
+### 27z-add115 replacing libopiecore2 with the tree build: regression found
+- The tree's libopiecore2.so.1.9.3 (built from libopie2/opiecore) exports the same 851 symbols
+  as the vendor's, with the same NEEDED list. 842 symbols are shared; 11 differ in size
+  (largest: ODevice::ODevice 1528 vs 1556 bytes; OGlobalSettings::debugMode 488 vs 508;
+  GenuineIntel::init 560 vs 572; OProcess dtors +8/+8; QMap<QString,QStringList>::operator[]
+  2376 vs 2368).
+- Image np1501-rootfs-treecore.img (treelib + tree libopiecore2) crashes at boot, before the
+  desktop: "QPE Server process got SIGNAL 11", invalid read at 0x103b, epc in libc, ra in
+  libqte. The desktop never comes up. Kernel panic follows.
+- The treelib image (tree libqpe + tree qpe) still boots and is the last good image.
+- Suspect: ODevice::ODevice (libopie2/opiecore/device/odevice.cpp). Its distribution-probe
+  loop and table, or the ODeviceData layout, differ from the vendor build. Not yet decompiled
+  against the vendor's version.
+- Next: decompile the vendor ODevice ctor and the GenuineIntel::init path; compare the
+  distribution table and the loop bounds; then retry the image.
