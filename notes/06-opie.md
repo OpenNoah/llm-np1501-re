@@ -9723,3 +9723,21 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
   does not prove identical user-space logic (a difference that does no syscall, such as
   a wrong constant in a computation, would not show). The splash fix (1724a4bc1) is
   verified by the absence of the fault and by identical boot syscalls after it.
+
+### 27z-add108 QCop-driven differential test: setBacklight(int) (vendor vs tree)
+- Harness: scripts/qcop-harness (qcopsend, SCN.SH, run-scn.sh). A test-only sender
+  links the vendor libqpe/libqte and sends QCop messages to the running server; the
+  scenario brackets the sends with ftrace markers and saves the trace.
+- Scenario: QPE/System setBacklight(int) with -3 (forced on), then -1 (reset path).
+- Result: the `/dev/jz-pw` opens and ioctls in the window (70 entries, with arguments)
+  are IDENTICAL between the vendor and tree qpe. The tree's setBacklightInternal fix
+  (VVV: normal brightness, no sensor select) produces the same device sequence as the
+  vendor in this scenario.
+- Caveat 1: the window also shows a 2-second timer that reads /proc/jz/mmc and
+  /proc/mounts in both runs. Its phase relative to the window differs by run, so the
+  first raw diff was one timer block; after normalising the pointer values, that block
+  is the only difference.
+- Caveat 2: pointer values differ between runs (sockets, stacks); normalise hex
+  addresses (>= 6 digits) before comparing.
+- Scope: two messages, one scenario. The other QCop-driven functions (WWW
+  setBacklight defaults, the NMQShutDown expiry, resetWifiStatus) need their own scenarios.
