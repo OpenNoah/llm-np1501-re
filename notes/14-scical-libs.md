@@ -44,8 +44,8 @@ Status after this round:
   NK2LineEdit::keyPressEvent, and the pixmap/geometry tables.
   [Fix pass 2026-12-15: NK2SimpleCalImpl is now decoded — opie-vendor `b9ef76762`;
   NK2LineEdit::keyPressEvent verified identical (`ec5325707`); the pixmap/geometry tables
-  are still open. See the "Fix pass 2026-12-15 (libscical)" section at the end of this
-  file and audit/README.md.]
+  verified (`e8c4e2656`) and MySelfNewLine runtime-verified (`f7db87701`). See the
+  "Fix pass 2026-12-15 (libscical)" section at the end of this file and audit/README.md.]
 
 Source: `opie-vendor/noah-libs/libsciparser/` (Makefile, sciparser.c, sciparser.h).
 Commit: opie-vendor `efa56a5e0`.
@@ -225,8 +225,11 @@ Per class (built parts):
 - MySelfNewLineClass (base QString, no vtable). 3 ctors (char* / unsigned char* / QString),
   dtor, text(). The char* ctor wraps at the width argument (blank or word-end break; the
   wrap loop follows the decompile). Shape: char* ctor size 860 vs 880 (differs); the other
-  ctors and the dtor differ in the inlined QString code only. RE: wrap logic not
-  behaviour-tested (needs the vendor QString under qemu; not done).
+  ctors and the dtor differ in the inlined QString code only. RUNTIME-VERIFIED 2026-12-15
+  (fix pass round 2c): tests/msnl_test.c dlopens the vendor and our libscical.so and runs
+  the wrap ctor on 36 strings x 8 widths + the uchar* ctor (289 cases, 0 mismatches); the
+  860-vs-880 delta is codegen only (callee profile 8/8 identical). Decoded spot-checks:
+  "abcdef"/w=3 -> "abc def", "supercalifragilistic"/w=5 -> "super calif ragil istic".
 - NMQTextView (base QTextView, Q_OBJECT). Ctor, dtors, moc. Shape: className/tr/ctor/dtor
   layout-only; initMetaObject/staticMetaObject differ in call order (moc output; the
   metadata strings were not compared).
@@ -875,5 +878,49 @@ Round 2b — `ec5325707` (the three remaining small NK2 items):
   tr("错  误 ！") = caption@sp+64, Information, 3, 0,0,0,0, TRUE, 0x40); setButtonText(3,
   tr("确定")), setText(msg), startTimer(3000), exec, delete all match.
 
-Still open: the pixmap/geometry tables, MySelfNewLine, NMTagButton drawButtonPixmap,
-NK2MultiLineEdit, the moc metadata strings.
+Still open after round 2b: the pixmap/geometry tables, MySelfNewLine, NMTagButton
+drawButtonPixmap, NK2MultiLineEdit, the moc metadata strings.
+
+Round 2c — `e8c4e2656` + `f7db87701` (the pixmap/geometry tables + MySelfNewLine):
+
+- VERIFIED identical, no change: the 4×44 pixmap tables. The vendor's
+  setDec/Hex/Oct/BinButtonPicDisplay (0x37f40/0x2e608/0x241d8/0x1abb4, 38436 B each — the
+  vendor inlines qpeDir()+literal+QPixmap+set per button; we hoist the dir in sciPicDir(),
+  a codegen-only difference) each emit 44 normals then 44 clicked literals; ALL 4×88 strings
+  match pic_dec/pic_hex/pic_oct/pic_bin byte-for-byte, INCLUDING the pic_oct +0x118 clicked =
+  "pic_f_bs.png" oddity — that one is genuinely in the vendor (its oct clicked #20 literal is
+  pic_f_bs.png) and is kept. The three-loop shape (44× setPixmapData, 44× update, 44×
+  setClkPixmapData) matches applyPicTable; QPixmap(QString, 0, Auto) args match.
+- VERIFIED identical, no change: NK2Scical::createAllPushButton (vendor 0x41858, 12636 B).
+  Every GEOM tuple matches the sciBtns table (44 NMTagButton ctors, stores +0xc8..+0x174,
+  x=20..278, y=74..186 step 28, 30×23, '=' 30×51); the 5 mode labels (dec/deg/2nd/hyp/mem at
+  4,1/15/29/43/57,30,13 + icon pixmap + QSizePolicy(Fixed,Fixed) — li a1,0, Fixed=0; hyp/mem
+  hidden via vtable slot 160 — QWidget::hide IS virtual in this Qt tree, qwidget.h:333, so our
+  compiled call is the same); the display setup matches call-for-call (NK2MultiLineEdit +
+  setGeometry(42,4,268,62), setFocus vtable136, setFrameStyle(0) vtable400, setMaxLength
+  (1024), setWordWrap(1), setWrapPolicy(1), QFont("Helvetica",18,75,FALSE), setEdited(FALSE),
+  setMaxLineLength(35) vtable548, setWordWrap(1), setReadOnly(TRUE) vtable568 — the
+  setReadOnly/setMaxLineLength "missing" from a GOT-slot profile are VIRTUAL calls); iMode=0
+  IS at the vendor entry (0x418a0 sw zero,376(a0)); the two tr() calls are exactly the two GBK
+  labels — \\xa1\\xcc decodes to √ (U+221A), not ± (comment fixed), "2\\xa1\\cc" = 2√; iCalTm=0
+  is a store through the libsciparser global import (lw v0,[got 0xa1a18]; sw zero,0(v0)).
+- RUNTIME-VERIFIED: MySelfNewLineClass's wrap ctor. New tests/msnl_test.c (`make -C tests
+  run-msnl`) dlopens the vendor and our libscical.so (RTLD_LOCAL) and calls the exported
+  _ZN18MySelfNewLineClassC1EPcj on both over 36 strings × 8 widths (the 200-char no-space
+  run, GBK high bytes, CRLF/CR chains, spaces at window edges, char-class boundary chars,
+  widths 0/1/2/3/5/7/11/64) + the (unsigned char*) ctor: 289 cases, 0 mismatches. Decoded
+  spot-checks: "abcdef"/w=3 → "abc def", "supercalifragilistic"/w=5 → "super calif ragil
+  istic", "word "/w=3 → "wor d ". The 860-vs-880 char*-ctor size delta is codegen only
+  (callee profile 8/8 identical: strlen, operator new[], memset, QString(char*),
+  QString::operator=, QStringData::deleteSelf, operator delete, makeSharedNull). Harness
+  quirks (all in the Makefile rule + test header): g++ link (the vendor libqte needs
+  __cxa_guard_acquire from libstdc++); LD_PRELOAD the device libfreetype (the vendor libqte
+  calls FT_New_Face etc. with no DT_NEEDED for it, so RTLD_NOW fails without it);
+  qemu-mipsel stores the QChars byte-swapped (0x6100 for 'a') in the vendor libqte's
+  ascii→unicode conversion — COMMON-MODE (both libraries call the SAME libqte), so the
+  len+buffer comparison stays apples-to-apples; the distinct dlsym addresses rule out
+  comparing one library to itself.
+
+Still open: NMTagButton drawButtonPixmap, NK2MultiLineEdit, the moc metadata strings, the
+NK2SimpleCal::createAllPushButton tables (0x4a9a0, 28044 B — distinct from the NK2Scical
+ones above).

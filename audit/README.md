@@ -266,7 +266,7 @@ They should change together with the code.
 The "Not changed (needs a decision): code fixes" items above were then acted on. This pass
 applies the audit's LOGIC/DEAD findings as source fixes, each verified by a rebuild and
 `make check` (NEEDED/exports), plus the difftests/harnesses where they exist. Work is on
-opie-vendor branch `noah-libs-work`, commits `a103b970e`..`ec5325707` (20 commits). The
+opie-vendor branch `noah-libs-work`, commits `a103b970e`..`f7db87701` (22 commits). The
 target remains behaviour equivalence; every fix cites the vendor address from the report.
 
 ### Applied (component — commit — what)
@@ -472,6 +472,36 @@ target remains behaviour equivalence; every fix cites the vendor address from th
   all 11 GBK strings match; the vendor's setCaption(tr("提示")) IS present — as a VTABLE call
   (invisible to GOT-slot profiling) — matching ours; ctor args/setButtonText/setText/startTimer/
   exec/delete all match. Build green; NEEDED+exports identical.
+- **libscical (fix pass round 2c)** — `e8c4e2656`, `f7db87701` — the pixmap/geometry tables
+  and MySelfNewLine:
+  **VERIFIED, no change — the 4×44 pixmap tables** (`e8c4e2656`): all four
+  setXxxButtonPicDisplay functions (vendor 0x37f40/0x2e608/0x241d8/0x1abb4, 38436 B each —
+  the vendor inlines qpeDir()+literal+QPixmap+set per button) emit 44 normals then 44
+  clicked literals; ALL 4×88 strings match our tables byte-for-byte, **including the
+  pic_oct +0x118 clicked = "pic_f_bs.png" oddity — that one is genuinely in the vendor**
+  (its oct clicked #20 literal is pic_f_bs.png) and is kept. The three-loop shape (44×
+  setPixmapData, 44× update, 44× setClkPixmapData) matches applyPicTable; QPixmap(QString,
+  0, Auto) args match. **VERIFIED, no change — createAllPushButton** (vendor 0x41858,
+  12636 B): every GEOM tuple matches the sciBtns table (44 buttons; '=' is 30×51); the 5
+  mode labels (4,1/15/29/43/57,30,13 + icon + QSizePolicy(Fixed,Fixed)=0; hyp/mem hidden via
+  the VIRTUAL QWidget::hide, vtable slot 160) and the whole display setup match call-for-call
+  (setGeometry(42,4,268,62), setFocus vtable136, setFrameStyle(0) vtable400, setMaxLength
+  (1024), setWordWrap(1), setWrapPolicy(1), QFont("Helvetica",18,75,FALSE), setEdited(FALSE),
+  setMaxLineLength(35) vtable548, setWordWrap(1), setReadOnly(TRUE) vtable568 — the
+  setReadOnly/setMaxLineLength "missing" from the GOT profile are virtual calls); iMode=0 IS
+  at the vendor entry (0x418a0 sw zero,376(a0)); the two tr() calls are exactly the two GBK
+  labels (\\xa1\\xcc = √ U+221A, "2\\xa1\\cc" = 2√ — comment fixed); iCalTm=0 is a store through
+  the libsciparser global import. **RUNTIME-VERIFIED — MySelfNewLineClass** (`f7db87701`):
+  new tests/msnl_test.c (`make -C tests run-msnl`) dlopens the vendor and our libscical.so
+  and runs the wrap ctor over 36 strings × 8 widths + the uchar* ctor — **289 cases, 0
+  mismatches**; decoded spot-checks: "abcdef"/w=3 → "abc def", "supercalifragilistic"/w=5 →
+  "super calif ragil istic". The 860-vs-880 char*-ctor size delta is codegen only (callee
+  profile 8/8 identical). The dlopen harness needed two environment quirks, both documented
+  in the Makefile rule: g++ link (vendor libqte needs __cxa_guard_acquire) and an
+  LD_PRELOAD of the device libfreetype (vendor libqte calls FT_* without a DT_NEEDED);
+  qemu-mipsel stores the QChars byte-swapped — common-mode (both sides call the same
+  libqte), so the len+buffer comparison stays apples-to-apples. Build green; NEEDED+exports
+  identical.
 
 ### The audit's "wrong source comments" list — status
 
@@ -513,17 +543,20 @@ device), are triage-only in the audit, or live in a separate component:
 - **libnm**: the classes the audit paused on (NMStyle round-30 bodies, NMPopupMenu,
   NMAnimationDialog, NMInputDialog, NMPopupInputDialog, RingConfirmBox, the rest of
   NMMessageDialog, NMLabel).
-- **libscical** (remainder after `ec5325707`): the pixmap/geometry tables (the 4×44
-  nk2scical.cpp pairs vs the setXxxButtonPicDisplay string order — incl. the pic_oct +0x118
-  clicked = "pic_f_bs.png" oddity — plus the createAllPushButton geometry table and the
-  NK2SimpleCal tables), MySelfNewLine, NMTagButton drawButtonPixmap, NK2MultiLineEdit, the
-  moc metadata strings and the GetButtonImage round-8 sample claims. RESOLVED since the last
-  update: the whole NK2SimpleCalImpl "not checked" list (`b9ef76762` — dealStdBtnGrp/
-  dealDigitBtnGrp/simplecaDigitDelKeyProcess/callKuPlayMp3File/playSoundOneByOne fixed;
+- **libscical** (remainder after `f7db87701`): NMTagButton drawButtonPixmap (the vendor's
+  three drawPixmap sites for the tag==1 path vs our two), NK2MultiLineEdit, the moc metadata
+  strings, the NK2SimpleCal::createAllPushButton tables (0x4a9a0, 28044 B — not yet decoded;
+  distinct from the NK2Scical ones verified in `e8c4e2656`) and the GetButtonImage round-8
+  sample claims. RESOLVED since the last update: the
+  whole NK2SimpleCalImpl "not checked" list (`b9ef76762` — dealStdBtnGrp/dealDigitBtnGrp/
+  simplecaDigitDelKeyProcess/callKuPlayMp3File/playSoundOneByOne fixed;
   processMinusSubProgram/execCalc/dealmemoryBtnGrp/playResultSound/playSound verified
-  identical) plus the three small NK2 items (`ec5325707` — anglePopupMenu FIXED (iMode guard,
+  identical); the three small NK2 items (`ec5325707` — anglePopupMenu FIXED (iMode guard,
   no setFocus; now 872 B = vendor size); NK2LineEdit::keyPressEvent and
-  NK2ScicalImpl::popErrorInformation verified identical — see the round-2b section).
+  NK2ScicalImpl::popErrorInformation verified identical); the 4×44 pixmap tables and the
+  createAllPushButton geometry table (`e8c4e2656` — verified byte-for-byte, incl. the
+  pic_oct+0x118 "pic_f_bs.png" oddity which IS in the vendor); MySelfNewLine
+  (`f7db87701` — runtime difftest, 289 cases 0 mismatches; see the round-2c section).
 - **qt/opie**: the libqte same-size callee differences (QVNCServer/setPixelFormat/newMouseHandler
   `puts`/`printf` vs `qDebug`; updateSize/popupMenuItemHeight `QIconSet::pixmap(Size,Mode)`;
   validateAndSet maxLength/maxMark — unverified) and the libqpe source-form items
