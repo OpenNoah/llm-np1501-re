@@ -1,0 +1,110 @@
+# libnmturnon.so.1 reconstruction (round 28c)
+
+Source: `opie-vendor/noah-libs/libnmturnon/` (Makefile, .gitignore, nmturnondisplay.h/.cpp,
+nmturnonlabel.h/.cpp). The vendor binary is `lib/libnmturnon.so.1` (stripped, 91 defined
+functions, text 0x7ef0 bytes, NEEDED libqte.so.2, libstdc++.so.6, libm.so.6, libgcc_s.so.1,
+libc.so.6). Classes: NMTurnonDisplay (QObject, singleton via `td`) and NMTurnonLabel (QFrame,
+Qt 2.3.10 QLabel with vendor changes).
+
+Build: `make` (MIPS toolchain on PATH, host moc from qt-2.3.10/bin), `make check VENDOR=<path>`.
+The library leaves StopMp3, repeatPlaymp3, playmp3, InitMp3, IsMp3OnIdle and DestroyMp3
+undefined, as the vendor does (libmadplayer is not in NEEDED).
+
+## What is reconstructed
+
+- NMTurnonLabel (52 functions): stock QLabel 2.3.10 bodies (`widgets/qlabel.cpp`) with the
+  vendor's changes (below). The 11 slots are the QLabel slots plus `movieStatus(int)`; no
+  properties, no signals.
+- NMTurnonDisplay (26 functions + the 13 inline/thunk copies the vendor also exports:
+  QArray<char>/QCString dtors, QGList::count, QBitmap dtors, QWidget::setGeometry/setWState/
+  setWFlags, the Q_OBJECT tr/metaObject methods).
+- Object layouts (checked with a compile probe against the real Qt/Opie headers, `sizeof` and
+  `offsetof`, see verification): NMTurnonDisplay is 0x48 bytes: vptr/QObject 0..0x23, bool
+  busy 0x24, bool mp3 0x25, NMTurnonLabel* 0x28, QTimer* 0x2c/0x30/0x34, QMovie 0x38, QImage
+  0x3c, QString 0x40, bool carton 0x44. NMTurnonLabel is 0xe8 bytes: QLabel members at
+  0xbc..0xe4 plus the vendor bool `loop` at 0xc8.
+
+## Verification levels
+
+Tools: `np1501/scripts/cmp-dynfuncs.py --shape` (opcodes/registers, immediates masked),
+`np1501/scripts/cmp-callseq.py` (new in this round: the callee of every call, indirect calls
+resolved through the GOT), `make check` (exports, NEEDED), and a compile probe (layout).
+
+- exports: identical (same 91 names). NEEDED: identical (5 entries, same order).
+- shape + size: 85 of 91 identical; showFile is the only other shape difference (same size,
+  same callees; branch polarity of the gif/image cache test); 5 functions differ in size:
+  showCarton (844 vs 1056), eventFilter (376 vs 420), gotoPlayCarton (3064 vs 3124),
+  exec (2048 vs 2072), showText (1204 vs 1224).
+- callee sequence: 86 of 91 identical; the 5 differing are showCarton, eventFilter,
+  gotoPlayCarton, exec, showText.
+- shape + size + callee: 85 of 91 identical: all 52 NMTurnonLabel functions, 20 of the 26
+  NMTurnonDisplay functions, and the 13 shared inline functions.
+- layout: sizeof(NMTurnonLabel)=232 (0xe8) and sizeof(NMTurnonDisplay)=72 (0x48) match; every
+  member offset listed above matches the vendor constructors/disassembly.
+- vtable: both vtables match in size (NMTurnonDisplay 68, NMTurnonLabel 524). The slots the
+  display code calls resolve to the same functions: 0x4c setBackgroundMode, 0x50
+  setBackgroundColor, 0x88 setFocus, 0x90 setFocusPolicy, 0xcc close, 0xd0 sizeHint, 0xd8
+  sizePolicy, 0xe0 adjustSize, 0x14c updateMask, 0x178 setWFlags, 0x1b8 setAlignment, 0x1c4
+  setText, 0x1c8 setPixmap, 0x1cc setMovie, 0x1e0 secondary thunk (checked by listing both
+  tables; not a full diff of all 131 entries).
+- .text: 0x7d70 bytes (ours) against 0x7ef0 (vendor), i.e. -384 bytes, mostly from the five
+  size-differing functions.
+- .bss: 0x30 (ours) against 0x40 (vendor). The vendor aligns td and both metaObj pointers to
+  16 bytes and reserves 16 more bytes before them; no code references those bytes (GOT scan),
+  so the cause is not reproduced here.
+- Runtime: NOT tested. The code needs a QWS server, the device input and libmadplayer; none
+  is available on this host.
+
+## Vendor quirks kept (RE:)
+
+- showFile: m_file (+0x40) is compared with operator!= but is never assigned, so the
+  "same file as last time" reuse path is dead in the vendor binary too.
+- movieUpdated(QRect) ignores its argument and repaints the whole label (0,0,width,height,
+  erase FALSE).
+- movieStatus(3) with loop FALSE pauses the movie and steps it to its last frame. setMovie
+  also connects the status signal and unpauses (the stock QLabel does neither).
+- drawContents: a movie frame is smoothScale()d to width x height and drawn with
+  drawImage, not style().drawItem.
+- Label constructors pass WRepaintNoErase | WMouseNoMask to QFrame.
+- init() (NMTurnonDisplay) opens Config "TurnonSetting", group "Setting", and discards it.
+- The NMTurnonDisplay constructor sets focus policy StrongFocus, calls setFocus(), aligns
+  the label AlignHCenter|AlignVCenter and sets its background to Qt::black. m_stop (+0x34) is
+  not zeroed by the constructor.
+- stopAll(): clears busy and the label loop flag, calls label->close(FALSE), stops the three
+  timers, stops mp3 and removes the event filter.
+- checkStatus(): a 500 ms poll; stops when isDefaultStop().
+- showCarton(): shows bg.gif (movie, loop), pumps events 5 times, plays bg.mp3 with
+  repeatPlaymp3(-1), and arms a 20 s stop timer.
+- exec(): TYPE 3 shows GREETING as wrapped text (MUSIC plays too), TYPE 4 shows the carton,
+  TYPE 1 shows PICTURE (MUSIC plays too); each arms a 4 s timer. Default is busy-off.
+- showText(): wraps at 300 px (fm.width) by inserting "\n".
+- gotoPlayCarton(): if the UsrDisk swf exists, looks up the app through the resource manager
+  config (const readEntryDirect), runs it through Global::terminate/xxExecute, then arms a
+  3.5 s stopAll(); if the swf is missing, shows a GBK warning box.
+- eventFilter(): Escape on KeyRelease stops, Enter plays; a MouseButtonRelease inside
+  x 0x88..0xeb, y 0xd4..0xeb plays, and inside x 0xf2..0x13c, y 0xd4..0xeb stops; FocusOut on
+  the label stops.
+- GBK string literals are written as octal escapes; the strings match the vendor's
+  .rodata bytes.
+
+## Open items
+
+- showCarton, exec, showText, gotoPlayCarton, eventFilter: their size and callee sequences
+  differ. The differences come from block layout (the vendor shares its stop/play tails through
+  gotos and lays the TYPE 1/3 blocks out differently) and from QString temporary lifetimes
+  (showCarton destroys its path strings before showMovie; gotoPlayCarton's AppLnk and
+  message temporaries). The source that produced these layouts is not recoverable from the
+  decompile alone. The current bodies are faithful in behaviour, not in code shape.
+- showFile: the gif/image cache test has the right operands but the vendor's branch polarity
+  and register choice differ.
+- Prototypes of the libmadplayer entry points are guessed from their call sites (no header in
+  the tree): int InitMp3(), int IsMp3OnIdle(), void playmp3(const char*), void
+  repeatPlaymp3(const char*, int), void StopMp3(), void DestroyMp3().
+- The .bss alignment difference (16 bytes) is open; see above.
+- resizeEvent, drawContentsMask, sizeForWidth and updateLabel are written from the stock
+  QLabel 2.3.10 bodies. They match the vendor in shape, size and callees, so no vendor change
+  is visible in them; a difference that does not change code shape would not show up here.
+
+Method note: the decompile has ambiguous names for QString operators (PTR_operator__...).
+The GOT symbols were resolved from the .dynsym through DT_MIPS_GOTSYM / DT_MIPS_LOCAL_GOTNO
+(gp = .got + 0x7ff0); that is what makes the callee comparison possible on a stripped binary.
