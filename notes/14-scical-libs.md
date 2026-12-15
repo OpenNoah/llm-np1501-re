@@ -472,7 +472,7 @@ and made the difftest disagree. That fault was ours, not the vendor's.
 | CalcSin / CalcCos poles | FIXED | Disassembly 0x4e78 (sin) and 0x4d08 (cos): modf(\|x\|/pi) (cos: \|x-pi/2\|/pi) below 1e-14 returns 0 with no error. sin(180 deg) and cos(90 deg) were not zero before. |
 | CalcTan poles | CONFIRMED | Disassembly 0x4b44: same structure as the fixed functions (two modf tests, error -3 for the pi/2 pole). Cases identical. |
 | CalcStr2Double (text to double) | FIXED | Disassembly 0x1cf8..0x204c. Grammar: states 0..4, spaces skipped, sign at start and after e, errors -4 (sign), -5 (dot), -6 (e without mantissa), -7 (other), -3 overflow. Value: Horner digits, fraction digit k divided by 10 k times, sign on a nonzero value, exponent by repeated x10 or /10. Matched the vendor on 6605 + 4000 + 3000 strings and 184 exponent cases. strtod was not identical (about 1 in 3 random decimals differ by ulps). |
-| CalcDouble2Str (formatter, decimal) | UNRESOLVED (ABI confirmed) | The output pointer is $a2 for (double, char *) (0x292c..0x299c). The vendor runs under qemu (dlopen and a manual image; vimg/fmt cases in round 2), so it can be compared. Mode 0..2 layouts differ from the reconstruction only in the engineering mode (mode 3: the mantissa is padded to exponent multiples of three, e.g. 123.456789E03 for 123456.789). Digit algorithm still to be transcribed from the disassembly. |
+| CalcDouble2Str (formatter, decimal) | UNRESOLVED: KNOWN WRONG | Measured (vimg, signif 10, sep 1): mode 0 gives "5" for 0.5 (vendor "0.5"), "1" for 0.1 (vendor "0.1"), "1E20" vs "100000000000000000000"; mode 3 (the default) gives "1.23456789E03" for 123456.789 (vendor "123.456789E03"). 68 of 90 cases differ (fo3 vs vimg, round 2). Not fixed: the vendor routine (0x292c..0x31dc, 545 instructions) is not fully transcribed. |
 | CalcAngle (static helper) | CONFIRMED | CalcSin/Cos/Tan/Atan identical in trig modes 0, 1 and 2. Disassembly: the helper is called with (&x, 0). |
 | CalcDeg constant 3.1415926535898 | CONFIRMED | .rodata 0x7690 holds that value (not the true pi); CalcDeg(1) identical. |
 | CalcFact (Stirling above 20) | CONFIRMED | 52 inputs identical: 0..30, 0.5, 1.5, 2.5, -1, -0.5, 20.5, 21.5, 50, 100, 170, 172, 200, 1e10, 1e300, inf, nan, -0, 0.1. |
@@ -532,3 +532,33 @@ mismatches need the vendor state traced.
 | Item | Class | Evidence |
 |---|---|---|
 | RPATH to the build machine's SDK path (main.cpp:9) | N/A (deliberate) | Build metadata; not reproduced by design. |
+
+### CalcDouble2Str: facts from the vendor routine (round 2, for the next pass)
+
+Tools: `opie-vendor/noah-libs/libsciparser/tests/vimg.c` (the vendor image, GOT patched from
+`got_sciparser.inc`; run `vimg <vendor libsciparser.so> cases-fmt.txt`). `numh` with
+`NOFORK=1` works too (the ABI is `(double, char *out)`: out is $a2). Reference outputs:
+`cases-fmt.txt` (modes 0..3 x 18 values at signif 10, sep 1; then signif 14/3, sep 0).
+
+Established from the disassembly (not yet a complete model):
+- Entry: `_CalcErr = 0`; mode = byte at anchor+31104 (default 3), separator flag = anchor+31105
+  (default 1), signif = bss anchor+31569 (0 until CalcSetSignif). Anchor = base + 0x40000.
+- NaN: writes out[1..3] = "aN\0" and leaves out[0] alone (the output is then "" when the
+  buffer was cleared). Inf: "Inf" for both signs. Zero: "0".
+- Normalisation: E = floor(log10 |x|) (trunc to int); f20 = |x| divided by 10 E times (E > 0)
+  or multiplied by 10 -E times (E < 0). E = 0 skips it.
+- Signif: mode 1 adds 1 to signif; a value outside 1..14 becomes 14 (signif in s4).
+- Rounding offset: f2 = 5.0 divided by 10 signif times (= half a unit of the last digit);
+  f22 = 10.0 divided by 10 signif times (the threshold). f12 = f2 + f20; if f12 >= 10 the
+  value is divided by 10 and E is increased by one (carry).
+- Digits: first digit = trunc(integer part of f12) after modf; then f12 *= 10 and
+  f22 *= 10 per digit, digit = trunc(integer part), while f22 < f12 and fewer than signif
+  digits. The digit string is in sp+32 (stored with a 0 after the last digit).
+- Mode 2 (scientific, 2c34..): sign and "E" exponent use s5 = (E < 0) and t7 = |E|; the
+  exponent prints '+'/'-' and 2 digits, 3 digits when |E| >= 100 (magic 0x51eb851f division).
+- Separator flag 0 inserts an apostrophe (39) after every third digit of the integer part
+  (30xx..2fe8) and in the fraction; flag 1 does not (the sample outputs have no apostrophes).
+- Unwritten: the mode 0/1/3 layout (2c30..2c44 branches to 3050, 3090, 3198, 31b4), the
+  fraction copy with grouping (2d74..2df4), the exponent digits (2ec0..2f04), the zero trimming
+  and the mode 1 end (2f68, 2f78, 2ff8, 302c, 3030..3044). Next step: transcribe those blocks
+  from `objdump -d` of libsciparser.so (0x2c30..0x31dc), then compare with cases-fmt.txt.
