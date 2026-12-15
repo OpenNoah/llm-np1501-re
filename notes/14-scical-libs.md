@@ -344,3 +344,58 @@ Open items after round 3 (ordered):
 4. NK2LineEdit::keyPressEvent full path; mouseInputFlag writers.
 5. C level: ScicalProgram, scical_*, Cal* helpers, FormulaInit/Button, GetInput, InitDspBuf,
    LastType, CalParamInit, ns_CalcSearch, CalTry9588, help_key_process, vk_escape_process, wm_*.
+
+## libscical: round 4 (classes NK2SimpleCalImpl .. NK2Calculator)
+
+Commits (opie-vendor, detached HEAD; noah-libs-work fast-forwarded to the last one, see report):
+- 0d8d1a44e batch 4: NK2SimpleCalImpl (header, source, vtable identical, layout checked).
+- be62480a9 batch 5: NK2Scical (vtable identical; 0x1a0 size).
+- 2d0620f85 batch 6: NK2ScicalImpl (vtable identical; 0x878 size).
+- 535503a09 batch 7: NK2Calculator (vtable identical); NK2MultiLineEdit moc include fix;
+  NK2SimpleCal friend for NK2Calculator (no layout change).
+
+Status of the classes:
+- NK2SimpleCal (round 3), NK2SimpleCalImpl, NK2Scical, NK2ScicalImpl: built; exports present
+  (NK2ScicalImpl: one extra export, the complete-object dtor D2, a compiler alias; RE).
+- NK2Calculator: built; exports present; GetButtonImage APPROXIMATE (see below).
+- NK2LineEdit::keyPressEvent: PARTIAL (4660-byte vendor function; the key table, the
+  marked-text and decimal-point rules are not reconstructed). BLOCKER: each branch must be
+  read from the disassembly (about 1200 instructions); not done in this round.
+- mouseInputFlag writers: all four are reproduced (NK2LineEdit::keyPressEvent on Return/Enter
+  sets 0; NK2SimpleCalImpl::simplecalImplInit sets 0; processACKey sets 0;
+  simplecaDigitDelKeyProcess sets 1).
+- C-level UI (ScicalProgram, scical_*, Cal* helpers, FormulaInit/FormulaButton, GetInput,
+  InitDspBuf, LastType, CalParamInit, ns_CalcSearch, CalTry9588, help_key_process,
+  vk_escape_process, wm_*, globals formula, tempBuffer, sCalOp, sCalCurOp, pCalHelpData,
+  g_CJGS_Opie_Path, CalButton, CalDOpr, CalEqual, CalKeyTransC/S, CalSOpr, CalcDouble2Str{2,8,16},
+  CalcStr2Double{2,8,16}, scical_set_TrigMode, scical_wm_create*, scical_WM_NOTIFY_PARM_ID_MENU_NUM,
+  wm_delete_process): NOT STARTED. The NK2 classes refer to several of them (g_CJGS_Opie_Path,
+  scical_* and Cal* helpers are declared extern in the sources), so the library is not
+  complete until they exist.
+
+Export status (make check, round 4 end): vendor 351, ours 306; missing 46 (the C-level names
+above, _ZN11QCloseEvent/QPaintEvent inline members (dtor/vtable, weak in the vendor), and
+NMTagButton::getTag (inline in batch 1)); extra 1 (NK2ScicalImpl D2). NEEDED identical.
+Vtables: identical for NK2SimpleCal, NK2SimpleCalImpl, NK2Scical, NK2ScicalImpl, NK2Calculator.
+
+Window size (round 4; all vendor values, no sizing changed):
+- NK2Scical::createAllPushButton: display NK2MultiLineEdit setGeometry(42,4,268,62);
+  labels setGeometry(4,1,30,13) "dec", (4,15,30,13) "deg", (4,29,30,13) "2nd",
+  (4,43,30,13) "hyp" (hidden), (4,57,30,13) "mem" (hidden); 44 keys NMTagButton
+  setGeometry(x,y,30,23) (equ key (278,158,30,51)); x in {20,54,86,118,149,181,213,246,278},
+  y in {74,102,130,158,186}. No setFixedSize, no desktop() read in this class.
+- NK2Calculator::paintEvent: setFixedSize(320,240) (kept).
+- NK2Calculator::GetButtonWidth: 39 (0x27), or the base width for button 5 in the simple mode.
+- NK2Calculator ctor: clearWFlags(0x200) (the vendor clears bit 9 of the widget flags).
+- Open items from round 3 (x unresolved for NK2Scical) are closed by the table above.
+
+GetButtonImage (NK2Calculator) RE: the branch tree for buttons 4, 5 and 6 and the simple-mode
+icons follow the decompile nesting; button 6 (sci mode), button 4 (simple mode), the speaker
+icons (simple mode) and the button-4 sci icons (by iCalSort) are the vendor file names; the
+button-5 sci icons follow the vendor nesting as read (not verified). Other buttons return an
+empty image (vendor). The vendor's image cache is not used (no QCache call found in the
+function).
+
+Next (in order): (1) NK2LineEdit::keyPressEvent full path; (2) the C-level UI code (start with
+ScicalProgram, scical_key_process_program, scical_set_TrigMode, scical_wm_create_init, the
+Cal* helpers, then the formula globals).
