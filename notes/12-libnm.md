@@ -54,25 +54,32 @@ Shape (`--shape`, 22 common symbols): 16 identical. Differences: NMMsgButton::dr
 RCBButton::drawButton (size 896 vs 900; register allocation), thunks of both (layout sign).
 The group 1 commit message says "8 identical": that was wrong; the correct count is 16 of 22.
 
-## Groups (status)
+## Groups (status, final round 29)
 
-| group | classes | commit | notes |
+| group | classes | commit | shape (identical / layout / differs, common symbols) |
 |---|---|---|---|
-| 1 | NMMsgButton, RCBButton | 3091fa527 | inline dtors; RCBButton::setGeometry mask |
-| 2 | NMPushButton, NMTapButton | d449a287f | QObject (3 signals, slot setEnabled); state block +0xb0 |
-| 3 | NMCheckBox, NMRadioButton | 4c3471869 | 0x70 state block at +0xac; radio dtor empty (no free) |
-| 4 | NMLabel, NMLineEdit | 30b739097 | flag bytes +0xe4/+0xe5; QString comment at +0xcc |
-| 5 | NMSlider, NMImageSets | 978d50e55 | paintContent 2336 bytes; LoadConfig/SaveConfig via qpe Config |
-| 6 | NMRadiosView, NMFontSetting | 361113e36, 05c8f9559 | QButtonGroup list view; QFrame font dialog with GBK labels; T_FONTINFO = 2 shorts (guess) |
-| 7 | NMDialog, NMPopupDialog | a6d8a6e15 | key switch of NMDialog not recovered (jump table, open item) |
-| 8 | NMPopupMenu | 77a1b4b0b | approximate bodies (numbering, drawContents); fixes to groups 2 and 4 |
-| 8b | NMAnimationDialog | - | next (base NMPopupDialog; Local/WaitingSet config; QTimer) |
-| 9 | NMInputDialog, NMPopupInputDialog | - | todo |
-| 10 | NMStyle | - | todo (QWindowsStyle subclass; drawPushButtonLabel is called by NMPushButton through QStyle slot 45) |
-| 11 | NMMessageDialog | - | todo |
-| 12 | RingConfirmBox | - | todo (uses RCBButton) |
+| 1 | NMMsgButton, RCBButton | 3091fa527 | NMMsgButton 6/2/0, RCBButton 5/2/1 |
+| 2 | NMPushButton, NMTapButton | d449a287f, 8e3ab7ef9 (fix) | NMPushButton 28/0/9, NMTapButton 26/2/9 |
+| 3 | NMCheckBox, NMRadioButton | 4c3471869 | NMCheckBox 21/2/9, NMRadioButton 27/2/7 |
+| 4 | NMLabel, NMLineEdit | 30b739097, 77a1b4b0b (fixes) | NMLabel 20/2/0, NMLineEdit 14/2/3 |
+| 5 | NMSlider, NMImageSets | 978d50e55 | NMSlider 13/1/6, NMImageSets 14/0/6 |
+| 6a | NMRadiosView | 361113e36 | 12/0/4 |
+| 6b | NMFontSetting | 05c8f9559 | 18/0/4 |
+| 7 | NMDialog, NMPopupDialog | a6d8a6e15 | NMDialog 20/2/3, NMPopupDialog 12/2/10 |
+| 8a | NMPopupMenu | 77a1b4b0b | 20/0/14 (approximate bodies) |
+| 8b | NMAnimationDialog | 850d7cd7d | 13/1/18 (approximate layout) |
+| 9a | NMInputDialog | 3402a47d4 | 7/2/12 (approximate) |
+| 9b | NMPopupInputDialog | aa32deb9a | 2/0/17 (approximate) |
+| 10 | NMStyle | bc72238c6 | 7/0/39 (forwarders; vendor drawing not reconstructed) |
+| 11 | NMMessageDialog | ac54a03e5 | 13/0/40 (approximate layout) |
+| 12 | RingConfirmBox | c46b5f565 | RingConfirmBox 15/0/37 (approximate) |
 
-Running totals after group 8a (`sum.py`, 376 common symbols): 197 identical, 94 layout-only, 85 differ. vt.py: 2 base-register differences (NMFontSetting ctor), no slot mismatches. Exports still missing: classes 8b-12 (about 235 symbols).
+Totals (`sum.py`, 601 of the 611 functions present): 331 identical, 22 layout-only, 248 differ.
+Missing: 10 functions (QPointArray dtors x2, QArray<QRect>/QArray<QPoint> detach and dtors,
+QKeyEvent dtors x2): Qt template and vtable instantiations that the vendor emits from drawing
+code not reconstructed here. Extra: 6 (QList<int> instantiations from NMMessageDialog's key
+lists). vt.py: 4 functions differ in one base register or one extra slot (NMFontSetting ctor;
+NMPopupInputDialog ctor).
 
 ## Vtable slots (checked with vt.py; the shape check cannot see these)
 
@@ -127,5 +134,15 @@ headers agree (index = offset/4):
 ## Open items
 
 - Runtime: not testable here (needs QWS and the product Qt). Behaviour is from the decompile.
-- Register allocation differences (vendor keeps locals in different s-registers) are the main
-  source of "differs" in the drawing functions; not chased.
+- Approximate bodies (marked RE in the sources): NMStyle (all drawing: forwarders),
+  NMMessageDialog and RingConfirmBox layout (adjustForm/adjustString), NMPopupMenu item
+  numbering and drawContents, NMAnimationDialog layout, NMInputDialog and NMPopupInputDialog
+  constructors and dictionary search, NMDialog::keyPressEvent key switch (jump table not
+  recovered), NMPopupDialog::bodyRect tail, NMFontSetting T_FONTINFO (2 shorts, guess).
+- Register allocation differences (vendor keeps locals in other s-registers) are the main
+  source of "differs" in the drawing and init functions; not chased.
+- Missing exports: QPointArray/QArray<QRect>/QArray<QPoint>/QKeyEvent dtors and vtables (10 functions
+  plus 4 vtable symbols) come from vendor drawing code that is approximate here.
+- Extra exports: QList<int> instantiations (6) from NMMessageDialog's key lists; the vendor does
+  not export them.
+- Size: the built libnm.so.1 is 306 KB unstripped (vendor text 0x25840 bytes, stripped).
