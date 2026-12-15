@@ -146,3 +146,93 @@ headers agree (index = offset/4):
 - Extra exports: QList<int> instantiations (6) from NMMessageDialog's key lists; the vendor does
   not export them.
 - Size: the built libnm.so.1 is 306 KB unstripped (vendor text 0x25840 bytes, stripped).
+
+## Round 30: exports, vtables, NMStyle drawing, key handling (Haiku 5.5 pass)
+
+Commits in opie-vendor (detached HEAD, not pushed): 992ec3489 (exports, NMStyle masks,
+NMDialog keys), dceeda965 (NMStyle metrics and buttons), 3ec76ca0a (vtables, Makefile
+header dependencies), 6c532e794 (NMMessageDialog keys).
+
+Measures (`make check` and the scratch scripts; the notes' older table used a different
+classifier, so numbers below are not comparable with the earlier rounds):
+
+- `make check`: NEEDED identical, exports identical (611 common symbols, none missing or extra).
+- Vtables: all 21 vendor vtables identical by slot name and position (relocations of each
+  _ZTV, checked slot by slot; the secondary QPaintDevice headers appear as unnamed slots).
+- cmp-callseq: 448 of 611 callee sequences identical (was 427 of 601 at HEAD).
+- Shape (identical = normalised disassembly equal; layout = equal once immediate signs are
+  ignored; differs = otherwise or size differs): 190 / 186 / 235 of 611. HEAD gave 164 / 187 /
+  250 of 601 with the same classifier.
+
+Per class group (identical / layout / differs):
+
+    NMAnimationDialog      8 / 5 / 17      NMMessageDialog     7 / 7 / 37
+    NMCheckBox            12 / 9 /  9      NMMsgButton         5 / 1 /  0
+    NMDialog              13 / 7 /  3      NMPopupDialog       6 / 6 / 10
+    NMFontSetting          7 / 9 /  4      NMPopupInputDialog  0 / 0 / 17
+    NMImageSets            1 /11 /  6      NMPopupMenu        10 / 6 / 14
+    NMInputDialog          3 / 4 / 12      NMPushButton       16 /10 /  9
+    NMLabel               10 /10 /  0      NMRadioButton      13 / 9 /  7
+    NMLineEdit             2 /12 /  3      NMRadiosView        4 / 6 /  4
+    NMSlider               1 /11 /  6      NMStyle            16 / 3 / 27
+    NMTapButton           16 /10 /  9      RingConfirmBox      7 / 6 / 37
+    RCBButton              4 / 1 /  1      QKeyEvent           0 / 2 /  0 (weak, inline)
+    (free)                 2 /39 /  3      (Qt template and QList/QArray/QPointArray ones: all identical or layout)
+
+What changed (verified by the checks above, not by running the device):
+
+- NMStyle: drawPushButtonMask, drawPopupPanelMask (both overloads; the QRegion one is
+  virtual, vendor slot 0x118), drawTabMask, drawIndicator, drawExclusiveIndicator (point
+  tables read from the vendor .rodata: ring 12, ring 12, disc 8), drawFocusRect, drawButtonMask,
+  drawSliderGrooveMask, drawSliderMask, drawPanel (qDrawShadePanel), buttonRect, comboButtonRect,
+  comboButtonFocusRect, tabbarMetrics, drawButton, drawBevelButton (tail call to drawButton),
+  drawComboButton (arrow pixmap public/control/combobox_arrow.png). Constants from the vendor:
+  buttonMargin 2, getButtonShift 1,1, scrollBarExtent 22, popupPanelFrameWidth 5, sliderLength 12.
+  The three NMStyle-own virtuals are declared in vendor order: drawPushButtonMask,
+  drawPopupPanelMask(QPainter*), drawPopupPanelMask(QRegion&) (vptr offsets 0x110..0x118).
+- NMDialog::keyPressEvent: the 0x1000..0x1030 table is at vaddr 0x3e720 (gp 0x4ab60 + entry).
+  Escape, Backspace, F1 do nothing; Up sends Tab with ShiftButton; Down sends Tab; others
+  clear the 0x100 bit and go to QDialog. Synthetic events go through qApp->notify, which is
+  where the QKeyEvent vtable and destructors come from.
+- NMMessageDialog::keyPressEvent: count of set buttons (vendor +0x30), cancel keys before OK
+  keys, button choice (highest set for cancel, lowest for OK, button 0 when no button set),
+  F4 (0x1033) accepted but does not press. setButton marks a button set only for non-empty text.
+- NMMessageDialog/NMAnimationDialog/NMPopupInputDialog adjustForm: virtual (vendor slots).
+  NMDialog::setTitle and NMPopupDialog::initHeader: not virtual (direct GOT calls in the vendor).
+- NMMessageDialog key lists: QValueList<int> storage (vendor: refcounted d-pointer at +0xac,
+  +0xb0); the public confirm() still takes QList<int> const* (mangled names).
+- NMFontSetting: literal labels through tr() (the vendor's local helper at 0x36b98 is
+  NMFontSetting::tr); removed the two QList::clear() calls the vendor does not make.
+- NMPopupInputDialog ctor: setLineEditMode(FALSE) and setSearchDictionaryText(title). The
+  vendor builds its buttons with NMPushButton and does not create the line edit in the ctor;
+  ours still does. Not matched.
+
+Known evidence for the layout of the vendor objects (not yet checked against ours):
+
+- Vendor operator new sizes seen in the calls: NMPopupInputDialog 0xc4, NMMsgButton 0xb0,
+  NMMessageDialog state block 0x50 (+0xa8), NMRadiosView 0x118, NMFontSetting ctor 0xb8/0xd0.
+  Our class sizes are not compared; a caller built against the vendor header would need them.
+
+Open items (honest status):
+
+- NMStyle not reconstructed: drawPushButton (36 callee diffs; the frame logic at
+  +0xa4/+0x38 flags is unclear), drawPopupMenuItem (29), drawScrollBarControls (5976 bytes),
+  drawSlider (uses qDrawShadeLine with arguments Ghidra cannot show), drawToolButton (12),
+  scrollBarMetrics, pushButtonContentsRect, popupMenuItemHeight, extraPopupMenuItemWidth,
+  drawRiffles (empty here; the vendor draws riffle lines), drawPopupPanel (vendor draws with a
+  pen, not QWindowsStyle::drawPanel), drawTab, unPolish. Forwarders remain for these.
+- drawIndicator: the box is drawPanel(p,...,true,1,&fill), as the vendor does; the
+  check glyph follows the decompile. The state==1 hatch handling is from the decompile.
+- drawPushButtonMask: unused points are set to the origin; the vendor leaves them unset.
+- Colour reads: the vendor reads colours from the QColorGroup brush array directly; ours
+  calls QColorGroup::color(role) (same values, different callees).
+- NMMessageDialog: adjustForm/adjustString layout and procButtonEvent's +0x20/+0x194/+0x198
+  details are approximate (37 differs). The vendor's button objects are created lazily.
+- RingConfirmBox (37 differs), NMAnimationDialog (17), NMPopupMenu numbering and drawContents
+  (14), NMInputDialog constructors (12), NMPopupInputDialog (17): approximate bodies.
+- T_FONTINFO: still a guess (two unsigned shorts; the vendor reads 4 bytes).
+- Icon enum of NMMessageDialog: unverified. Button enum: ButtonNone = -1, Button0..2 as the
+  vendor's indices (confirmed by the key code).
+- callseq NMFontSetting: the vendor's tr() calls are local PC-relative calls, which the tool
+  cannot name; they match ours structurally.
+- Makefile: objects now depend on every header (the old rule let stale vtables survive).
