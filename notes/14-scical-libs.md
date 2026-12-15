@@ -508,6 +508,50 @@ Findings and changes:
   20261215) -- 0 mismatches everywhere.** The libscical C-level reconstruction matches
   the vendor on every tested state and buffer.
 
+## libsciparser: round 7 (the last two UNRESOLVED items)
+
+- **UI globals: CONFIRMED.** Types verified against the vendor's exported symbol
+  sizes (readelf): all 17 globals are exactly as declared in sciparser.h (4-byte
+  ints, 8-byte doubles fCalMNum/iResult/fCalEquOpd, 1-byte iCalMState/_CalcErr,
+  4-byte pointers). `_CalcErr` lives in .bss, the rest in .sbss -- a linker
+  alignment detail (sbss is 8-aligned, bss 16), both zero-started, no ABI effect.
+  Meanings follow the vendor's own use sites, now all vendor-verified: the C-level
+  state machine is difftest-green (iCalSort number base 0 hex/1 dec/2 oct/3 bin,
+  iCalInv/iCalHyp trig flags, iCalOpIndex, iCalCurKey, iCalState, iCalMState +
+  fCalMNum memory, IsResult, fCalEquOpd repeated-'=' operand, _CalcErr codes,
+  pCalDspBuf/pCalBufTmp), and the nk2scical decompiles give iCalTm (angle mode
+  0 deg/1 rad/2 grad, 3 menu-only; copied into the parser's clamped static
+  CalcTrigMode via libscical's scical_set_TrigMode -> CalcSetTrigMode -- export
+  chain confirmed in both symbol tables), iShift (shift toggle, key 0x10) and
+  iCalType (0 normal, 1 formula mode). iResult = the last CalcParser result.
+  Per-variable table now in sciparser.h.
+- **intopost unmatched ')': root cause decoded and runtime-verified.** The pieces:
+  (1) strtoin pushes an implicit '(' (tag 1) SENTINEL first (vendor 0x5cd0; the
+  reconstruction already mirrors it) and the END marker shares tag 2 with ')' --
+  a direct probe (dlopen + strtoin/intopost, token dump) shows every expression's
+  list as [sentinel(1), ..., END(2)], and '+' is tag 3, not its ASCII code.
+  (2) The sentinel is what makes the pop-until-'(' loops terminate: the final END
+  flushes the operators down to the sentinel and stops there. That is why "2",
+  "1+2" and "(1+2" are fine.
+  (3) The vendor's ')' loop (intopost 0x7098..0x7100) has NO empty-stack check --
+  unlike the operator branch's inner loop, which tests tag == -1 and goes to
+  push_cur (0x6f7c). An unmatched ')' pops the SENTINEL off the operator stack;
+  the next tag-2 token (another ')' or the END marker) then underflows.
+  (4) Underflow = infinite loop: pop safely returns tag -1 (count word at
+  sentinel+0x14), the loop pushes the garbage item {tag:-1, val:0} onto the
+  output stack, 24 malloc bytes per iteration. push (0x50cc) never checks
+  malloc's return; the store at 0x511c writes through the NULL node.
+  Verified with qemu -strace on "1+2)": mmap(1MB) storm -> ENOMEM ->
+  SIGSEGV si_addr=NULL. "1+2))" crashes the same way; "(1+2", "1+(2+3)",
+  "((2))" are fine.
+  The reconstruction stops at the -1 (its pop-until-'(' loop breaks) and
+  CalcParser returns calpost's 3 -- deviation KEPT: the vendor behaviour is an
+  environment-dependent OOM crash (and a stray ')' cannot be produced by the
+  calculator's key dispatch), not behaviour worth replicating. The RE comment in
+  sciparser.c now carries the full mechanism.
+- Harness re-run after the round: run-diff.sh cases-num.txt IDENTICAL (177
+  lines); fmt-diff.sh 275968 cases 0 mismatches, qemu-vs-host identical.
+
 ## Approximation audit, round 2 (libsciparser, libscical, scical app)
 
 Scope: every `RE:` marker in `opie-vendor/noah-libs/libsciparser/`, `noah-libs/libscical/`
@@ -546,13 +590,18 @@ and made the difftest disagree. That fault was ours, not the vendor's.
 | Operator names and matching (strtoop) | CONFIRMED | 30 targeted expressions (and, or, xor, not, lsh, deg, %, int, ceil, floor, round, acosh, asinh, atanh, ...) and 967 random expressions: identical. |
 | strtoin token list layout | CONFIRMED | Identical parse results on the random set; the layout only matters through calpost, which agrees. |
 | intopost, '^' right-associative | CONFIRMED | 2^3^2 = 512 and 2^3! identical. |
-| intopost, unmatched ')' | UNRESOLVED (deviation kept) | The vendor does not loop: `1+2)` segfaults (SIGSEGV). The reconstruction stops and returns 3. Not replicated; the cause in the vendor's scan was not determined. |
+| intopost, unmatched ')' | CONFIRMED (round 7; deviation kept) | Root cause decoded and runtime-verified (see the round 7 section): strtoin's implicit '(' sentinel makes the pop-until-'(' loops terminate; the vendor's ')' loop lacks the empty check the operator branch has, so an unmatched ')' pops the sentinel and the next tag-2 token underflows into an infinite 24-bytes-per-iteration push loop; push never checks malloc and writes through NULL (qemu -strace: mmap storm -> ENOMEM -> SIGSEGV si_addr=NULL). The reconstruction stops at -1 and returns 3; deviation kept (environment-dependent OOM crash, not producible from the key dispatch). |
 | calpost operand order | CONFIRMED | 8-3-2, 1-2-3, 8/4/2, CalcMinus/CalcDivide operand order identical. |
 | Unary minus before a function or parenthesis | CONFIRMED (reproduced, not fixed) | 84 targeted and 1500 random expressions: the set of crashes and hangs (SIGSEGV, SIGALRM) is identical on both sides; the vendor defect is kept. |
-| UI globals (sciparser.h:14, sciparser.c:23: iCalTm .. iCalType, iShift, ...) | UNRESOLVED | Names and types follow the libscical imports; the meanings need the libscical use sites (see libscical). |
+| UI globals (sciparser.h:14, sciparser.c:23: iCalTm .. iCalType, iShift, ...) | CONFIRMED | Round 7: types verified against the vendor's exported symbol sizes (all 17 as declared; _CalcErr in .bss, the rest in .sbss -- linker alignment, both zero-started). Meanings from the vendor's own use sites: difftest-green C state machine (iCalSort base, iCalInv/iCalHyp, iCalOpIndex, iCalCurKey, iCalState, iCalMState/fCalMNum, IsResult, fCalEquOpd, _CalcErr, buffers) + nk2scical decompiles (iCalTm angle mode via CalcSetTrigMode, iShift, iCalType). Per-variable table in sciparser.h. |
 | General notes (sciparser.h:5, sciparser.c:13-14) | N/A | Not approximations. |
 
-Numbers: 22 items; CONFIRMED 14, FIXED 6, UNRESOLVED 2 (UI globals, unmatched ')'). The formatter row moved to FIXED in round 3 (83968 cases, 0 mismatches). Note: the libsciparser test harnesses (fmt-diff.sh, run-diff.sh) also run the reconstruction under qemu-mipsel -- they link dynamically already (qemu -L), so they are not affected by the static-FP artifact; but any FUTURE static test binary must be avoided (round 6).
+Numbers: 22 items; CONFIRMED 16, FIXED 6, UNRESOLVED 0 (round 7 resolved the last two:
+UI globals, unmatched ')'). The formatter row moved to FIXED in round 3 (83968 cases,
+0 mismatches; round 7 re-ran it: 275968 cases, 0). Note: the libsciparser test harnesses
+(fmt-diff.sh, run-diff.sh) also run the reconstruction under qemu-mipsel -- they link
+dynamically already (qemu -L), so they are not affected by the static-FP artifact; but
+any FUTURE static test binary must be avoided (round 6).
 The libsciparser `make check` (exports, NEEDED) passes after the changes.
 
 ### libscical
