@@ -9703,3 +9703,23 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
   server errors. Static call-trace checks had NOT caught this; this is a behaviour bug.
 - Method note: the child's crash was invisible to the static audit because the bug is in
   a shadowing local, not in any constant or call sequence.
+
+### 27z-add107 syscall-trace differential test: vendor vs tree qpe (product VM, traced kernel)
+- Kernel: a traced build of the product kernel (ftrace, FTRACE_SYSCALLS, TRACING,
+  TRACEPOINTS, DYNAMIC_FTRACE, KPROBE_EVENTS enabled; the product config otherwise). The
+  source is `git archive HEAD` of ~/qemu-virt/linux (read only); built out of tree in
+  vm/virt/kernel/build. No ptrace/strace in the guest (product config has no PTRACE).
+- Setup: /etc/runOpie prelude in the guest overlay mounts tracefs, sets the buffer to
+  32 MB, enables syscalls/*, and writes the trace to the UsrDisk. Both runs: same
+  overlay, same kernel, same rootfs; only /opt/QtPalmtop/bin/qpe differs.
+- Result: the qpe syscall trace from the boot to the desktop is IDENTICAL between the
+  vendor and tree binaries: 33,472 entries, including syscall names, arguments and
+  return values, after stripping timestamps and PIDs. (Opened paths: 707 each, same
+  order.) With the timing-dependent calls removed: 15,976 entries, identical.
+- Tool: np1501/scripts/qpe-trace-compare.py (ftrace text in, identical or the differing
+  blocks out).
+- Scope and limits: this covers the boot path only. Behaviour driven by QCop messages,
+  dialogs, and timers after the desktop is up is not yet covered. Syscall identity
+  does not prove identical user-space logic (a difference that does no syscall, such as
+  a wrong constant in a computation, would not show). The splash fix (1724a4bc1) is
+  verified by the absence of the fault and by identical boot syscalls after it.
