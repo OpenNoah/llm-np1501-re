@@ -9842,3 +9842,10 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
   against the vendor's version.
 - Next: decompile the vendor ODevice ctor and the GenuineIntel::init path; compare the
   distribution table and the loop bounds; then retry the image.
+
+### 27z-add116 libopiecore2 regression fixed: ODevice distribution loop bound
+- Cause: ODevice::ODevice looped `i < sizeof distributions` (bytes, not the four table
+  entries). Found by comparing the vendor and tree ODevice constructors' disassembly: the
+  vendor's bound is the immediate 4, the tree's 48. Garbage entries reached QFile::exists.
+- Fixed in libopie2 (element count). The treecore image (tree libqpe, tree qpe, tree
+  libopiecore2) now boots to the desktop with no fault; idle battery reads match the vendor.
