@@ -9688,3 +9688,18 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
   xxExecute/sigStopped drift; Calibrate::qcopReceive; makeVisible; ChargeWidget items.
 - **Not runtime-verified**: all behaviour fixes are checked against the decompile and
   the build only. The qemu VM is not used.
+
+### 27z-add106 first runtime differential test: boot splash crash (opie-vendor 1724a4bc1)
+- Harness: the noah-virt product VM (mainline 7.3 kernel, vendor rootfs, `noah_debugsh`
+  serial shell) run from copies under vm/virt (not committed). A/B boot in the same
+  overlay: the VENDOR qpe boots clean (desktop, no fault); the TREE qpe segfaulted right
+  after the keyboard line and showed "No Qt/Embedded server" afterwards.
+- Found: SplashScreen::splash() created the progress.gif QImageDecoder into a local
+  `decoder` that shadowed the DirectMovie member `decoder` (@0x14). frameDone() reads the
+  member, which the ctor leaves uninitialized, so the child died on its first frame.
+  Markers inside the child (after readBlock, before decode) located it.
+- Fix: dm.decoder is used for the decoder throughout; the vendor's decoder leak kept.
+- Result: the tree qpe boots to the desktop (show touch-mode widget) with no fault and no
+  server errors. Static call-trace checks had NOT caught this; this is a behaviour bug.
+- Method note: the child's crash was invisible to the static audit because the bug is in
+  a shadowing local, not in any constant or call sequence.
