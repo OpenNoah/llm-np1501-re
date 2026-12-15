@@ -21,14 +21,15 @@ resolve). The Debian tarballs were not checked against upstream checksums.
 
 ### Compiler
 
-The `.comment` section lists 27 objects built by GCC 3.3.1 and 25 by GCC 4.1.2. The
-evidence matches that split:
+The `.comment` section has 27 entries for GCC 3.3.1 and 25 for GCC 4.1.2. The evidence
+matches that split:
 
 - The libmad and libid3tag functions carry an unconditional GP prologue
   (`lui gp / addiu gp / addu gp,gp,t9`), including 46 leaf functions that never use GP.
   GCC 4.1.2 omits it in such functions. That is the 3.3.1 behaviour; the workspace has
   only 4.1.2, so those two families cannot be reproduced byte for byte.
-- madplay and the wrapper match GCC 4.1.2 exactly at `-O0` (see the counts below).
+- madplay matches GCC 4.1.2 at `-O0` exactly for its 44 upstream exports. The wrapper's
+  code is of the same kind (7 of 20 functions identical; see the counts below).
 
 ## Build
 
@@ -141,8 +142,8 @@ strings "00:00:00.0" / "23:59:59.9", the argv template `madplayer -v -s START -t
    `setPlayerPostion()` has a 256-byte scratch buffer; the divisor in `getTotalTime()`
    is not checked; `PlayMp3File()` does not rewrite the time strings; the mode-2 `decode()`
    path reads an unset `stat` buffer (as the vendor does).
-5. Our build is not stripped; the vendor's is. The `madplay_build` string says
-   `ENABLE_NLS` but the locale catalogue is not shipped with this reconstruction.
+5. Our build is not stripped; the vendor's is. `LOCALEDIR` is the vendor's relative path
+   (`../mp3decoder/mipsel/share/locale`); no message catalogue is shipped here.
 
 ## Commits
 
