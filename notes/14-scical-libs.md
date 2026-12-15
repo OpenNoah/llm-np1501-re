@@ -399,3 +399,47 @@ function).
 Next (in order): (1) NK2LineEdit::keyPressEvent full path; (2) the C-level UI code (start with
 ScicalProgram, scical_key_process_program, scical_set_TrigMode, scical_wm_create_init, the
 Cal* helpers, then the formula globals).
+
+## libscical: round 5 (C-level code; NK2LineEdit still partial)
+
+Commits (opie-vendor; noah-libs-work at 27c013b14):
+- 0bd3dd033 libsciparser: CalcDouble2Str takes (double, char *out) (header and definition).
+- 27c013b14 libscical C-level code: scical_calc.c (pure C), scical_conv.cpp (C++ linkage window
+  entries), scical_keys.cpp (Qt side: ScicalProgram, scical_key_process_program, OPIEDIR init),
+  scical_c.h, the formula and key tables (generated), nk2scical.h fix, tests/ (differential test).
+
+Findings that change earlier notes:
+- o32 hard-float: a double takes the first two integer argument slots, so (double, int, int,
+  char *out) puts out on the stack. The vendor calls CalcDouble2Str/2/8/16 with out in a2, so the
+  prototype is (double, char *out). The libsciparser header had the wrong form.
+- NK2Scical.h: scical_key_process_program is C++ linkage (_Z26...), not extern "C".
+- Delay slots: several branch blocks in FormulaButton and CalButton set registers in the delay
+  slot (e.g. "li v0,3" before the store at 15858; "addiu v0,-1" before the blez exits of the
+  trig flag paths; the 'x' compare in the 'e' path). The reconstruction follows the executed order.
+- FormulaButton: the vendor's [36,60] path reads the tokenizer cursor s5 that is not set on that
+  path (it keeps the caller's value). The reconstruction starts at the display start (RE, probable
+  vendor defect; in the differential test the vendor is called with s5 set to the display).
+- Table B(5) includes type 9 (1566c); table B(7) and LastType < 0 read the word before the table
+  in the vendor (reconstruction uses 0; RE).
+- CalButton handlers store through the iCalCurKey pointer (s1 = &iCalCurKey), not iCalState.
+
+Verification (tests/difftest.c, run with `make -C tests run`):
+- The vendor machine code runs under qemu-mipsel (GOT patched from tests/got_table.inc, mocks for
+  libsciparser and libm); the reconstruction is run on the same random states; results and buffers
+  are compared.
+- Matches: LastType, FormulaInit, CalKeyTransC/S, CalcStr2Double2/8/16, GetInput, CalParamInit
+  (integer part), and FormulaButton except the final InitDspBuf output.
+- NOT checkable here: qemu-mipsel mis-executes the mips1 floating-point compare and conversion
+  sequences (c.cond compares the first operand with itself; mtc1/cvt chains return wrong values),
+  so the vendor's floating-point paths (CalcDouble2Str*, InitDspBuf, CalEqual/CalDOpr/CalSOpr
+  trig, CalButton sign/memory, CalcStr2Double conversions inside the tokenizer) give results that
+  do not reflect the device. These paths are reviewed by reading only.
+
+Still open:
+- NK2LineEdit::keyPressEvent: partial (see scratchpad analysis: the table search, marked-text and
+  dispatch structure, the constants; the digit, backspace, delete and cursor bodies are not
+  translated). Blocker: branch-by-branch reading of about 500 instructions after the table search
+  and no runtime Qt test here.
+- ScicalProgram and scical_key_process_program: built, not run (Qt).
+- Exports: all C-level names present; missing only the earlier-batch inline names
+  (NMTagButton::getTag, QCloseEvent/QPaintEvent members). NEEDED identical.
