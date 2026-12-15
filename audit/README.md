@@ -266,7 +266,7 @@ They should change together with the code.
 The "Not changed (needs a decision): code fixes" items above were then acted on. This pass
 applies the audit's LOGIC/DEAD findings as source fixes, each verified by a rebuild and
 `make check` (NEEDED/exports), plus the difftests/harnesses where they exist. Work is on
-opie-vendor branch `noah-libs-work`, commits `a103b970e`..`f559ec93c` (11 commits). The
+opie-vendor branch `noah-libs-work`, commits `a103b970e`..`a819f3010` (12 commits). The
 target remains behaviour equivalence; every fix cites the vendor address from the report.
 
 ### Applied (component — commit — what)
@@ -312,6 +312,36 @@ target remains behaviour equivalence; every fix cites the vendor address from th
   wrong "vendor changes the mode bits" comment corrected) and `f559ec93c` (entrySearchDir
   calls generateDir not setDir; keyReleaseEvent opens a dir / an already-selected file and
   only selects an unselected file instead of always launching it).
+- **rmanager (NMFileView subsystem)** — `a819f3010` — the full decode of the vendor's
+  selection/clipboard state machine and dialog wiring, from disassembly:
+  S1 NMFileView slot/signal tables rebuilt to the vendor's staticMetaObject order (22+7,
+  moc-verified); viewAsText/showFileMenu/cancelMenuTimer/copyFile deleted (not vendor
+  members); toRootDir/textViewActivated/textViewDeactivated → pure signals (emitters
+  0x43d780/0x43e734/0x43d700, never connected); new members: enable bytes +0xc4..+0xca,
+  m_clipPath, m_pasteMode, m_selState, m_pLastClicked, m_savedSelected, cached
+  m_pMkdir/m_pSearch. currentItemChanged (0x40f0ec): the 0/1/2/3 state machine with the
+  "/mnt never saved" quirk and the signature-string qDebug. cut/copy (0x412920/0x41155c):
+  mode-first, m_flist COW-clear, FIRST-selected-only clipboard + immediate NMSelectionChanged
+  (TRUE). paste (0x424184): full rewrite — self-paste rc=-1, double case-sensitive
+  findRev, cut same-dir always-true `name==name` re-check (dead else), GBK replace-confirm
+  (是/否, 否 aborts without the rc check), `/bin/mv -f "C" "D"` / `/bin/cp -fpR "C" "D"`
+  (name unchanged) or `"dirSlash+name"` (复件_ prefix loop), finish block (sync, clip null,
+  enPaste=0, mode=0, updateDir, endPasting, emit TRUE) + rc dispatch (0/256/else).
+  del (0x413e2c): local list, `/bin/rm -rf "P";sync`, endDeleting TWICE on failure.
+  rename (0x412ba0): pixmap(0) discard, savedSelected, local list with the count==1 gate
+  (multi-selection: silent return), cached NMFileRename(parent()), setText(item->text(0)),
+  showMaximized (vtable 44 verified vs libqte _ZTV7QWidget). endRenaming (0x41e218):
+  result!=Accepted → setSelected restore (vtable 149), caption "Rename file", no updateDir.
+  newFolder/endCreating/search: cached dialogs (parent()), one-time connects,
+  setCurrentDir/setSearchDir every call, showMaximized; endCreating = POSIX
+  mkdir("%1/%2",0777) + /bin/sync, failure caption = folder name; search keeps the vendor's
+  odd connect spacing (qt_rmWS fallback). itemClicked (0x423ca4): second-tap-to-open,
+  ".."//mnt/UsrDisk//mnt/mmc navigate immediately without recording, no qDebug (itemDblClicked
+  too). treatFileChanged: m_pasteMode/m_clipPath + updateDir. NMFileBrowser::toRootDir →
+  signal (0x43d6c0). NMFileItem::rename (0x41d7b4): isEmpty (len==0) not isNull; the
+  return-value quirks reproduced (forbidden chars / leading dot / ::rename(2) failure all
+  return NON-ZERO — "Rename failed!" fires only for the empty name). Build green;
+  make check NEEDED-identical (the copyFile export is gone, matching the vendor).
 
 ### The audit's "wrong source comments" list — status
 
@@ -329,18 +359,20 @@ target remains behaviour equivalence; every fix cites the vendor address from th
 These need either a large reimplementation that cannot be runtime-verified (no QWS server, no
 device), are triage-only in the audit, or live in a separate component:
 
-- **rmanager** (the bulk): S1 moc tables (NMFileView signals, NMResultView signals,
-  NMFileBrowser showTip/hideTip/toRootDir, NMSearchResult showTip/hideTip — the `SLOT(hideTip())`
-  connects fail at runtime; NMFileSearch setSearchDir); S3 dialog caching (parent=parent(),
-  showMaximized(), cached members — `rename()`'s selected-list is *not decoded* in the audit);
-  NMFileView paste (9280 B), cut/copy, del, itemClicked (second-tap-to-open), currentItemChanged
-  (enable-byte state machine), treatFileChanged, setDir/setSorting, generateDir,
-  ctor state/enable bytes; NMFileBrowser::ButtonClicked (enable-byte gating, progress tips,
-  `sync;cat /proc/jz/ssfdc`); NMFileTypeIconSet vtable (ours exports `_ZTV`+D0 via
-  QCache→QGCache→QCollection virtuals; the audit's "non-virtual dtor" fix does not apply
-  because the base chain forces virtuality — harmless for a private app class); the triage-only
-  leads (NMDirectoryCreate::procOK, NMFileItem::rename confirm, NMFileSearch progress, `%08d`
-  sort key, pclose leak, NMFileBrowser::init "TRUE"/"FALSE"); main `showMainDocumentWidget`.
+- **rmanager** (remainder after `a819f3010`): S1 moc tables for the OTHER classes
+  (NMResultView signals +lostFocus/textViewActivated/textViewDeactivated, NMFileBrowser
+  showTip/hideTip → slots — toRootDir is done, NMSearchResult showTip/hideTip slots — the
+  `SLOT(hideTip())` connects fail at runtime until then, NMFileSearch setSearchDir slot);
+  NMFileView setDir/setSorting + generateDir re-verification; NMFileBrowser::ButtonClicked
+  (enable-byte gating via the new enSearch()/enDelete()/... accessors, progress tips
+  删除中.../粘贴中... + showTip + singleShot, `system("sync;cat /proc/jz/ssfdc")` after every
+  button, GetButtonTip/GetButtonImageSrc strings); the triage-only leads (NMDirectoryCreate::
+  procOK, NMFileSearch progress, `%08d` sort key, pclose leak, NMFileBrowser::init
+  "TRUE"/"FALSE" defaults) — note the NMFileItem::rename replace-confirm lead is now
+  RESOLVED (decoded in `a819f3010`: 信息提示/文件重名,确定替换?/是/否 with parent 0, and the
+  non-zero return quirks); main `showMainDocumentWidget`. NMFileTypeIconSet vtable stays a
+  documented non-issue (QCache→QGCache→QCollection forces virtuality; the audit's
+  "non-virtual dtor" fix does not apply — harmless for a private app class).
 - **libnm**: the classes the audit paused on (NMStyle round-30 bodies, NMPopupMenu,
   NMAnimationDialog, NMInputDialog, NMPopupInputDialog, RingConfirmBox, the rest of
   NMMessageDialog, NMLabel).

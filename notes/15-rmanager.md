@@ -76,7 +76,7 @@ approximate (see RE below). Runtime testing was not possible (QWS and the device
 | NMFileSearch | 21 | nmfilesearch.{h,cpp} (moc), nmtreattype.h | 733450395 | reconstructed |
 | NMSearchResult | 41 | nmsearchresult.{h,cpp} (moc) | c6b34ffc2 | reconstructed; vtable slot 139 call and dtor order RE |
 | NMResultView | 36+3 | nmresultview.{h,cpp} (moc) | cef219562 | approximate (showFileMenu, chPerm, history); textViewActivated/Deactivated/lostFocus not exported by ours |
-| NMFileView | 54 | nmfileview.{h,cpp} (moc) | a82bb0216 | approximate (paste, del, rename, newFolder, search, chPerm, menu) |
+| NMFileView | 54 | nmfileview.{h,cpp} (moc) | a82bb0216, a819f3010 | slot/signal tables + members rebuilt from the vendor metaobject; paste/cut/copy/del/rename/endRenaming/newFolder/endCreating/search/itemClicked/currentItemChanged/treatFileChanged decoded from disassembly; setDir/generateDir column setup still approximate |
 | NMFileBrowser | 47 | nmfilebrowser.{h,cpp} (moc) | 6cb95e0fe | init reconstructed; button images/tips/interval, eventFilter, updateDirMenu approximate |
 | main | 1 | main.cpp | 6cb95e0fe | reconstructed |
 
@@ -86,7 +86,9 @@ Exports (`make check`): not identical. Ours-only: C2/D2 aliases for NMShiftLabel
 NMDirectoryCreate, NMResultView, NMFileSearch, NMFileView, NMFileItem, NMResultItem; NMFileTypeIconSet D0
 and vtable `_ZTV17NMFileTypeIconSet` (the vendor class has no virtual dtor; audit 2026-12-15); linker
 symbols (`__data_start`, `data_start`, `_gp_disp`, `__start`);
-NMFileView::showFileMenu/cancelMenuTimer/viewAsText; NMResultView::launch; tr helpers.
+NMResultView::launch; tr helpers.
+[Fix pass `a819f3010`: the NMFileView::showFileMenu/cancelMenuTimer/viewAsText/copyFile exports are
+gone -- they were not vendor members.]
 Vendor-only: Opie::Core::OApplicationFactory<NMFileBrowser> (queryInterface, createMainWindow,
 addRef, release, applications), QPaintEvent and QUnknownInterface vtables and dtors,
 NMResultView::textViewActivated/textViewDeactivated/lostFocus.
@@ -145,14 +147,17 @@ setShowSymlinks / entrySearchDir, NMResultView::run, and NMFileItem::isLib.]
   is not reproduced.
 - NMResultView: showFileMenu entries and conditions; chPerm (confirmation only; the mode change is not
   reproduced); setDir/lastDir QStringList bookkeeping; del ends with endDeleting on success (assumed).
-- NMFileView: paste (vendor 860-line body; /bin/mv -f and /bin/cp -fpR with collision handling; the
-  common path only); del; rename/endRenaming; newFolder/endCreating (vendor failure text not recovered);
-  search; chPerm (confirmation only) [audit 2026-12-15: the vendor never changes permissions
-  either; NMFileView shows the confirmation and calls updateDir() on Yes, and NMResultView does
-  nothing further]; newFolder failure text [recovered: "Folder creation failed!", caption = the
-  folder name, button "Ok"]; showFileMenu; generateDir root-column setup (/mnt root: TotalSize
+- NMFileView: [fix pass `a819f3010`: paste, del, rename/endRenaming, newFolder/endCreating, search,
+  itemClicked/itemDblClicked, currentItemChanged, cut/copy and treatFileChanged are now decoded
+  from the disassembly (vendor addresses in the source comments); showFileMenu/cancelMenuTimer/
+  viewAsText/copyFile deleted -- not vendor members; toRootDir/textViewActivated/textViewDeactivated
+  are pure signals]. Still approximate: generateDir root-column setup (/mnt root: TotalSize
   and UsableSize columns; widths approximate); the SD entry shown only when Global::Np1000_getSdSize
-  succeeds (vendor order of the three calls reproduced as one call in NMFileItem only).
+  succeeds (vendor order of the three calls reproduced as one call in NMFileItem only);
+  setDir/setSorting re-verification. chPerm was settled earlier (audit 2026-12-15: the vendor never
+  changes permissions either; NMFileView shows the confirmation and calls updateDir() on Yes, and
+  NMResultView does nothing further); the newFolder failure text was recovered ("Folder creation
+  failed!", caption = the folder name, button "Ok") and is now implemented.
 - NMFileBrowser: GetButtonImageSrc: search (button 4) image name not recovered (the other names are the
   vendor's: delete, paste, cut, copy, rename, new); GetButtonIntervalWidth returns 0 and GetButtonTip is
   empty (vendor values not recovered); updateStateLabel, updateDirMenu, eventFilter approximate;
@@ -193,8 +198,9 @@ setShowSymlinks / entrySearchDir, NMResultView::run, and NMFileItem::isLib.]
 
 1. Runtime test (QWS and the device needed): not done. Every class is untested.
 2. Exports: C2/D2 aliases and the missing OApplicationFactory and textView/lostFocus exports (see above).
-3. Approximated bodies (above): NMFileView paste/del/rename/newFolder/search/chPerm/menu;
+3. Approximated bodies (above): NMFileView generateDir column setup;
    NMResultView menu and chPerm; NMFileBrowser images/tips/updateDirMenu/eventFilter.
+   [Fix pass `a819f3010` settled the NMFileView paste/del/rename/newFolder/search/menu items.]
 4. Imports: 461 ours vs 500 vendor.
 5. The vendor's dynamic RPATH (a build-machine path) is not reproduced (by design).
 6. The window-size pass has not been applied (the inventory above is the input).
@@ -209,6 +215,9 @@ setShowSymlinks / entrySearchDir, NMResultView::run, and NMFileItem::isLib.]
   QListView 138=removeItem, 144=setColumnWidth(int,int), 149=setSelected, 151=setCurrentItem,
   152=setAllColumnsShowFocus; QLabel 110=setAlignment, 113=setText, 114=setPixmap; QWidget 6=setName,
   20=setBackgroundColor, 21=setBackgroundPixmap, 30=setCaption, 31=setIcon, 39=show, 40=hide, 94=setWFlags).
+  [Fix pass `a819f3010` added, verified against libqte's `_ZTV7QWidget` .rel.dyn: QWidget 44=showMaximized
+  (42=showMinimized, 45=showNormal); QListViewItem (rmanager-internal vtables): 8=text(int), 10=pixmap(int),
+  11=key(int,bool); NMFileRename 104=setText(const QString&) (virtual in the class).]
 - Literal strings: at `0x440000 + offset`; some end in `\n` (shell command lists).
 - The E_TreatType enum is `typedef enum tagTreatType` (the mangled names use the tag; the moc signal
   strings use the typedef). Values: TreatCut = 1, TreatCopy = 2.
@@ -303,3 +312,78 @@ row needs a run is too strong, because several rows are settled statically:
   semantics deviate (see the audit block at the top).
 - Revised: CONFIRMED 3, N/A 6, deviating or recoverable 6, UNRESOLVED 32. The new LOGIC findings
   at the top have no RE: markers yet.
+
+## Fix pass 2026-12-15 (round 2): NMFileView subsystem decoded — opie-vendor `a819f3010`
+
+The audit's big rmanager items are applied (see audit/README.md "fix pass"). Key decoded facts,
+all verified in the vendor disassembly (addresses in the source comments):
+
+- **Metaobject**: 22 slots + 7 signals, exact vendor order (NMFileView staticMetaObject
+  extracted from the binary; our generated moc tables match). viewAsText/showFileMenu/
+  cancelMenuTimer/copyFile were ours, not the vendor's. toRootDir/textViewActivated/
+  textViewDeactivated are pure signals (emitters 0x43d780/0x43e734/0x43d700) and are never
+  connected anywhere in the binary (no `2toRootDir()`/`1toRootDir()` strings exist).
+- **Members**: enable bytes +0xc4..+0xca (196 search, 197 delete, 198 paste-available, 199 cut,
+  200 copy, 201 rename, 202 new-folder — NMFileBrowser::ButtonClicked gates on them), +0xe8
+  item-rename, +0xec last-clicked, +0xf0 saved isSelected, +0xfc clipboard (ONE path),
+  +0x100 paste mode, +0x104 selection state, +0xdc/+0xe0/+0xe4 cached rename/mkdir/search
+  dialogs (all parented to `parent()`, i.e. QObject::parentObj at +12, cast to QWidget*).
+- **currentItemChanged** (0x40f0ec): state 1 = currentDir == "/mnt" (exact match, operator==
+  with a C string), 3 = no selection, 0 = selectedItem()->fileInfo.fileName() == "..", else 2;
+  unchanged state → NMSelectionChanged(FALSE); state 1 clears bytes 197-202 but is NEVER saved
+  (vendor quirk — every selectionChanged at /mnt re-emits TRUE); 0/3 → 202=1, 197/199/200/201=0;
+  2 → 197,199,200,201,202=1; 198 never touched here. The qDebug prints the function's own
+  signature string (rodata 0x444784), not the directory.
+- **cut/copy** (0x412920/0x41155c): mode stored first; no children → return; m_flist cleared
+  (COW-clear; nothing ever fills or reads it); FIRST selected item only → enPaste=1,
+  clip=filePath, NMSelectionChanged(TRUE), return; none → silent.
+- **paste** (0x424184): self-paste (currentDir.startsWith(clip)) → mode=0, rc=-1 → finish →
+  "Paste failed!". findRev("/") called twice, case-SENSITIVE default (Qt2 bool cs=TRUE).
+  Cut: parent==dirSlash → sync+finish WITHOUT the rc check (the vendor's `name == name`
+  re-check at 0x42537c is always true; the else branch is dead); collision → GBK confirm
+  (提示信息/文件已存在,确定替换?/是/否, parent = the view); 是 → processEvents → mv;
+  `/bin/mv -f "CLIP" "CURDIR"`. Copy: same-dir collisions get the 复件_ prefix loop;
+  `/bin/cp -fpR "CLIP" "CURDIR"` when the name is unchanged, `"CLIP" "dirSlash+name"` when
+  renamed. Finish (all paths): system("sync"), clip=null, enPaste=0, mode=0, updateDir,
+  endPasting, NMSelectionChanged(TRUE); only the normal paths then dispatch on rc
+  (0 silent, 256 → 粘贴失败/磁盘空间不足!/确定, else → tr("Paste file")/"Paste failed!"/"Ok");
+  the abort paths (否, cut-same-dir) skip the dispatch.
+- **del** (0x413e2c): LOCAL path list; `/bin/rm -rf "P";sync` per item (pieces 0x443d20 +
+  path + 0x443d30); failure → endDeleting(), warning(Delete/Delete failed!/Ok), endDeleting()
+  AGAIN (the failure path falls into the loop-exit call site 0x414780); no removeItem; no
+  early-out before the loop.
+- **rename** (0x412ba0): pixmap(0) result discarded; ensureItemVisible; hScrollBar setValue(0);
+  savedSelected = isSelected(item); LOCAL selected-path list with the count==1 gate
+  (0x412fe8 — multi-selection: silent return, no dialog); cached dialog + one-time lostFocus
+  connect; setText(item->text(0)) via virtual slots 8/104; selectAll; showMaximized (slot 44).
+- **endRenaming** (0x41e218): result != Accepted → setSelected(item, savedSelected) (slot 149);
+  no old-name comparison; caption "Rename file" (0x4442e8), text "Rename failed!", button "&Ok";
+  no updateDir.
+- **newFolder/endCreating** (0x40f764/0x40f340): qDebug "####%s####\n" + signature; cached
+  NMDirectoryCreate(parent()); setCurrentDir every call; showMaximized. endCreating: result
+  check; path = "%1/%2".arg(currentDir).arg(text); POSIX mkdir(path, 0777); success →
+  system("/bin/sync") (0x4439b4); failure → warning with the FOLDER NAME as caption
+  ("Folder creation failed!"/"Ok"); no updateDir.
+- **search** (0x40f8d4): no qDebug; cached NMFileSearch(parent()); connects
+  "2entryDir(QString)"→"1entrySearchDir(QString)" and "2fileChanged(E_TreatType ,QString )"→
+  "1treatFileChanged(E_TreatType ,QString )" (the vendor's odd spacing works because Qt2's
+  connect strips whitespace on exact-match failure — qt_rmWS, qobject.cpp); setSearchDir every
+  call; showMaximized.
+- **itemClicked** (0x423ca4): no qDebug; item == m_pLastClicked → itemDblClicked(item);
+  isDir && (filePath.right(2)==".." || =="/mnt/UsrDisk" || =="/mnt/mmc") → setDir(filePath)
+  WITHOUT recording; else m_pLastClicked = item. itemDblClicked (0x4236b0): no qDebug;
+  launch() != -1 → return; else the GBK 提示信息/此文件在此不能打开!/确定 warning.
+- **treatFileChanged** (0x419418): m_pasteMode = type; m_clipPath = path; updateDir().
+- **NMFileItem::rename** (0x41d7b4): the empty check is len==0 (isEmpty — NOT isNull);
+  forbidden chars `[/\"'\*\?]` (QRegExp, case-sensitive), leading dot, replace-confirm
+  (信息提示/文件重名,确定替换?/是/否 with parent = 0 — NMFileItem is not a QWidget),
+  POSIX rename(2) + perror("rename\n") + /bin/sync. Return-value quirks reproduced: the
+  forbidden-char, leading-dot, 否/escape and rename(2)-failure paths all return NON-ZERO
+  (a stack/scratch register), so endRenaming's "Rename failed!" fires only for the empty name.
+- **NMFileBrowser::toRootDir** → signal (emitter 0x43d6c0, identical to NMFileView's; Qt2
+  signals are protected so the old fileView->toRootDir() forward could not exist).
+
+Build green; `make check` NEEDED-identical. GUI behaviour read-verified only (no QWS/device).
+Remaining rmanager work: the S1 tables of NMResultView/NMFileBrowser(showTip/hideTip)/
+NMSearchResult/NMFileSearch, ButtonClicked gating+tips, the triage leads, main
+showMainDocumentWidget — see audit/README.md.
