@@ -272,3 +272,75 @@ Open items (ordered):
 8. Global objects behind the MOC and static data exports (formula, tempBuffer, sCalOp,
    sCalCurOp, pCalHelpData, g_CJGS_Opie_Path, mouseInputFlag): only mouseInputFlag is
    defined so far.
+
+## libscical: round 3 (NK2SimpleCal done; NK2SimpleCalImpl layout only)
+
+Status: PARTIAL. Done in this round: NK2SimpleCal (opie-vendor commit 27a3c4044 on the
+detached HEAD; noah-libs-work still points at 6730681a7, so the branch was not moved).
+Not done: NK2SimpleCalImpl (source), NK2Scical, NK2ScicalImpl, NK2Calculator, the rest of
+NK2LineEdit::keyPressEvent, mouseInputFlag writers, the C-level UI code.
+
+Source: opie-vendor/noah-libs/libscical/nk2simplecal.{h,cpp}. Makefile: nk2simplecal in
+GROUPS and MOCGROUPS; INCPATH gained -I$(OPIEDIR)/library (for nmqwidget.h, the vendor
+NMQWidget header; its libNMGui definition is not linked here, as the vendor).
+
+NK2SimpleCal facts (verified by make check, cmp-dynfuncs, vt2 slot names):
+- Base NMQWidget (vptr +0; QPaintDevice +0x24; NMTitleButtonsInterface +0x9c).
+- Members: +0xc8 int (speaker flag, toggled by speakerBtnProcess; the vendor ctor does NOT
+  store it; ours sets 0: RE), +0xcc QLabel (text "M"), +0xd0 QLabel (text " "), +0xd4
+  NK2LineEdit (display), +0xd8..+0x140 NMTagButton x27 (array btn[27] in table order).
+- moc: signals singalCreatePushButton(), calcSpeakerChange(int), CalToScicalSignal(),
+  signalLineEditkeyPressEvent(QKeyEvent*); slots createAllPushButton(), speakerBtnProcess().
+  Slot access (public here) not recovered.
+- Ctor (vendor 0x49460 / 0x49f00 identical in calls): NMQWidget(parent,name,f,hasTaskBar);
+  background QPixmap(qpeDir()+"/pics/np1000/calc/simplecalpic/pic_simple.png") (full literal
+  at vaddr 0x5d14c); display NK2LineEdit(""): setMaxLength(20), setInputMethodEnable(0),
+  setGeometry(37,8,262,48), setAlignment(AlignCenter=0x24), setFrame(0), setReadOnly(0),
+  font Helvetica 32 weight 75, setEdited(1), setText("0"), setFocus, setAlignment(AlignRight=2).
+  Labels: QFont Helvetica 16/75, setAlignment(0x24), palette foreground QColor(49,87,191),
+  setText(""), setGeometry(21,8,16,24) for lblMode1 and (21,32,16,24) for lblMode2.
+  connect(this, singal..., this, createAllPushButton); then emit singalCreatePushButton().
+- createAllPushButton: creates buttons in the order 2,3,0,1,4..26 (table index); index 2 uses
+  NMTagButton(parent,name), index 22 tr(""), others QString(""). setGeometry per button, then
+  setPixmapData (normal) for all in the same order, then setClkPixmapData (clicked).
+  Picture base names: /pics/np1000/calc/simplecalpic/pic_sim_<name>.png, clicked <name>s.png.
+- Window size (NK2SimpleCal): no setFixedSize, no desktop(). Positions and sizes (vendor
+  values, all resolved from the disassembly of createAllPushButton and the ctor):
+  x in {21, 69, 105, 141, 178, 227, 263}; y in {80, 110, 140, 170}; w 30; h 23 (equ: x 263,
+  y 140, w 30, h 51). Display (37,8,262,48). Labels (21,8,16,24) and (21,32,16,24).
+  The earlier open item "x unresolved" is closed for this class.
+- Vtable: 121 slots, names identical to the vendor (vt2 diff: no differences).
+- Callee check: createAllPushButton differs by design (vendor unrolls 27 copies; ours is a
+  table loop); ctor differs in QPalette destructor position (block scope; vendor destroys
+  both at the end). Exports: all NK2SimpleCal names match (the rest of the check fails only
+  on names of later classes).
+- Shape: ctor sizes 2724 vs 2720 (C1/C2); speakerBtnProcess 52 vs 68; createAllPushButton
+  2068 vs 28044 (unrolled in vendor). Behaviour: not run (no QWS device).
+
+NK2SimpleCalImpl layout (verified from the vendor ctor, dtor and member uses; no source yet):
+- Base NK2SimpleCal (object size 0x640). Five QButtonGroup objects by value at +0x144,
+  +0x238, +0x32c, +0x420, +0x514 (spacing 0xf4; ctor QButtonGroup(0,0)).
+- Ints: +0x608, +0x60c, +0x610, +0x614, +0x618, +0x61c, +0x620 (state; initCalcParam
+  sets 2), +0x624 (error code, from getCalcGetLastError), +0x628, +0x62c (mp3 flag,
+  calcStopMp3 sets 1), +0x630 (sound mode; callKuPlayMp3File tests == 1), +0x634; +0x638 char.
+- Ctor: base NK2SimpleCal(parent,name,f,hasTaskBar); vptrs as NK2SimpleCal; the five
+  QButtonGroups; connect(this, "2simplecalInit()", this, "1simplecalImplInit()"); then emits
+  simplecalInit(). Vtable: overrides dtor (slots 0,1), metaObject, className, initMetaObject,
+  keyPressEvent (slot 67, 0x10c).
+- Not reconstructed (open): all 45 functions. Reason: the Ghidra output for the key handlers
+  is unreliable (in_a1 used as an argument, stray cout debug output in dealFuncBtnGrp, jump
+  tables unrecovered in execCalc / execCalcTwice). Plan: read them from the disassembly
+  (opdis.py, emu.py) one by one.
+
+Tools added this round (scratchpad, not in the repo): vt2.py (vtable slot names from
+.rel.dyn), emu.py (linear MIPS register emulation: GOT callee names, literal strings,
+this+off stores; delay slot handled), tab.py (button table from emu output).
+
+Open items after round 3 (ordered):
+1. NK2SimpleCalImpl (45 functions; header from the layout above).
+2. NK2Scical (41) and NK2ScicalImpl (34); NK2Scical createAllPushButton is 44 calls
+   (use emu.py + tab.py; the x values there are still open).
+3. NK2Calculator (24).
+4. NK2LineEdit::keyPressEvent full path; mouseInputFlag writers.
+5. C level: ScicalProgram, scical_*, Cal* helpers, FormulaInit/Button, GetInput, InitDspBuf,
+   LastType, CalParamInit, ns_CalcSearch, CalTry9588, help_key_process, vk_escape_process, wm_*.
