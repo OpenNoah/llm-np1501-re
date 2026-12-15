@@ -456,7 +456,11 @@ library with dlopen and runs one case per forked child (a crash is reported, not
 libscical: the vendor libscical loads by dlopen for the base parsers; the formatter and
 operator paths use `tests/difftest.c` (vendor image, GOT patched from `got_table.inc`).
 
-Commits: libsciparser `1946ad085`; libscical ABI fix `533dbf69f`.
+Commits: libsciparser `1946ad085`; libscical `533dbf69f` (the formatter ABI change, WRONG: see
+the correction below); reverted in `ef8cb3c7c`. Correction: the vendor's two-argument prototype
+`(double x, char *out)` is right: o32 hard-float gives out to $a2 (checked with a one-function
+compile). The 4-argument change put out on the stack, which made the vendor fault (a2 = 0)
+and made the difftest disagree. That fault was ours, not the vendor's.
 
 ### libsciparser
 
@@ -468,7 +472,7 @@ Commits: libsciparser `1946ad085`; libscical ABI fix `533dbf69f`.
 | CalcSin / CalcCos poles | FIXED | Disassembly 0x4e78 (sin) and 0x4d08 (cos): modf(\|x\|/pi) (cos: \|x-pi/2\|/pi) below 1e-14 returns 0 with no error. sin(180 deg) and cos(90 deg) were not zero before. |
 | CalcTan poles | CONFIRMED | Disassembly 0x4b44: same structure as the fixed functions (two modf tests, error -3 for the pi/2 pole). Cases identical. |
 | CalcStr2Double (text to double) | FIXED | Disassembly 0x1cf8..0x204c. Grammar: states 0..4, spaces skipped, sign at start and after e, errors -4 (sign), -5 (dot), -6 (e without mantissa), -7 (other), -3 overflow. Value: Horner digits, fraction digit k divided by 10 k times, sign on a nonzero value, exponent by repeated x10 or /10. Matched the vendor on 6605 + 4000 + 3000 strings and 184 exponent cases. strtod was not identical (about 1 in 3 random decimals differ by ulps). |
-| CalcDouble2Str (formatter, decimal) | ABI FIXED; output UNRESOLVED | The vendor reads the output pointer from $a2 and never reads $a0/$a1 (0x292c..0x299c). Output: the vendor faults under qemu-user inside the digit loop (store through s1 at base+0x2cb4, after the loop starts). Not determined: the vendor loads its state through a GOT anchor, and the toolchain gdb cannot start (needs libncurses.so.5, absent). |
+| CalcDouble2Str (formatter, decimal) | UNRESOLVED (ABI confirmed) | The output pointer is $a2 for (double, char *) (0x292c..0x299c). The vendor runs under qemu (dlopen and a manual image; vimg/fmt cases in round 2), so it can be compared. Mode 0..2 layouts differ from the reconstruction only in the engineering mode (mode 3: the mantissa is padded to exponent multiples of three, e.g. 123.456789E03 for 123456.789). Digit algorithm still to be transcribed from the disassembly. |
 | CalcAngle (static helper) | CONFIRMED | CalcSin/Cos/Tan/Atan identical in trig modes 0, 1 and 2. Disassembly: the helper is called with (&x, 0). |
 | CalcDeg constant 3.1415926535898 | CONFIRMED | .rodata 0x7690 holds that value (not the true pi); CalcDeg(1) identical. |
 | CalcFact (Stirling above 20) | CONFIRMED | 52 inputs identical: 0..30, 0.5, 1.5, 2.5, -1, -0.5, 20.5, 21.5, 50, 100, 170, 172, 200, 1e10, 1e300, inf, nan, -0, 0.1. |
@@ -491,7 +495,7 @@ The libsciparser `make check` (exports, NEEDED) passes after the changes.
 
 | Item (file:line) | Class | Evidence |
 |---|---|---|
-| CalcDouble2Str2/8/16 ABI (scical_calc.c, scical_c.h) | FIXED | The vendor reads the output pointer from $a2 (InitDspBuf tail-calls them with a2 = pCalDspBuf; 0x15140..0x15258). Commit 533dbf69f. |
+| CalcDouble2Str2/8/16 ABI (scical_calc.c, scical_c.h) | CONFIRMED | (double, char *out) is right: the vendor InitDspBuf tail-calls them with a2 = pCalDspBuf (0x15140..0x15258). The 4-argument change (533dbf69f) was wrong and is reverted (ef8cb3c7c). |
 | CalcDouble2Str2/8/16 output | UNRESOLVED | The loop structure was re-read from the vendor (CalcDouble2Str2 at 0x14aa8: modf, fmod by the base, scale by 2^-k or 1/16, digit = '0'+d, 'A'+d-10 in the 16 variant, 15-digit limit, 32-digit error with output "", '-' prefix). The reconstruction has the same structure. Not established: the difftest's vendor side gives results that do not fit this (e.g. "6" for 7.0 in case 5, sort 0), and the direct formatter call faults under the dlopen harness (cause not determined; the vendor code reads its .data through a GOT anchor slot). |
 | CalcStr2Double2/8/16 (sign, digits, error 0xf9) | CONFIRMED | 5454 strings identical with the vendor libscical (dlopen harness). |
 | GetInput, LastType | CONFIRMED | difftest cases 6 and 7: 0 mismatches in 300 trials each. |
@@ -519,7 +523,7 @@ The libsciparser `make check` (exports, NEEDED) passes after the changes.
 | GetButtonImage branch tree (nk2calculator.cpp) | UNRESOLVED | Branches follow the decompile nesting; not checked against the disassembly. |
 
 Numbers: the 33 libscical markers collapse to 26 items (header and general notes are not
-approximations; several markers describe one item). CONFIRMED 6, FIXED 1, UNRESOLVED 19.
+approximations; several markers describe one item). CONFIRMED 7, FIXED 0, UNRESOLVED 19.
 Blocker summary: no QWS/Qt runtime (the Qt classes); formatter output and the difftest operator
 mismatches need the vendor state traced.
 
