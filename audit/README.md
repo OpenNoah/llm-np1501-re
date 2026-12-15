@@ -266,7 +266,7 @@ They should change together with the code.
 The "Not changed (needs a decision): code fixes" items above were then acted on. This pass
 applies the audit's LOGIC/DEAD findings as source fixes, each verified by a rebuild and
 `make check` (NEEDED/exports), plus the difftests/harnesses where they exist. Work is on
-opie-vendor branch `noah-libs-work`, commits `a103b970e`..`ea939b0f5` (17 commits). The
+opie-vendor branch `noah-libs-work`, commits `a103b970e`..`8eaefbaad` (18 commits). The
 target remains behaviour equivalence; every fix cites the vendor address from the report.
 
 ### Applied (component — commit — what)
@@ -413,6 +413,20 @@ target remains behaviour equivalence; every fix cites the vendor address from th
   `subu sp,sp,0x111e0` at 0x42a640, memset 0x42abd0, strcat 0x42acd8, never read) plus a
   per-line codecForName (cached); skip set/order, m_found@+0xfc, m_pResult@+0xe0, the per-line
   memset and the unchecked popen all match — comments only. Build green; NEEDED-identical.
+- **rmanager (fix pass round 5)** — `8eaefbaad` — generateDir FULLY decoded, closing its last
+  two open questions, both by delay-slot re-tracing: (1) the vendor's `entryInfoList` call at
+  0x4170bc is `(-1, -1)`, not `(1, -1)` — the `li a1,-1` at 0x4170c0 is the CALL's own delay
+  slot (executes before the callee body) while the `li a1,1` at 0x4170a8 belonged to
+  `setMatchAllDirs(TRUE)` — so our no-argument call was already exact and the "vendor libqte
+  differs" theory was a misread (comment corrected, no code change). (2) The /mnt entry
+  filtering (0x417150-0x417894): at /mnt ONLY "mmc" (with the QString& getSdSize check +
+  true/false puts markers) and "UsrDisk" (compare @0x4177d4, string @0x443e9c) are listed —
+  every other entry, INCLUDING "." and "..", is skipped (0x417874 beqz → generic path for the
+  two matches, else 0x41787c = iterator++); the matches then fall through the generic checks
+  (mmc: 0x417330 → 0x417360). Our loop listed every /mnt entry, which added a self-navigating
+  ".." item (setDir("/mnt/..") canonicalises back to /mnt); fixed. The generic path itself
+  (eq(name,".") skip @0x4173d8, showSymlinks byte @0xf2, isSymLink skip @0x417404, NMFileItem
+  @0x41740c) matched ours already. Build green; NEEDED-identical.
 
 ### The audit's "wrong source comments" list — status
 
@@ -430,12 +444,15 @@ target remains behaviour equivalence; every fix cites the vendor address from th
 These need either a large reimplementation that cannot be runtime-verified (no QWS server, no
 device), are triage-only in the audit, or live in a separate component:
 
-- **rmanager** (remainder after `ea939b0f5`): generateDir open questions — the vendor calls
-  `entryInfoList( 1, -1 )` (0x4170b4; filterSpec 1 = Dirs in stock Qt2, which would list
-  directories only and contradicts the file manager's behaviour, so the vendor's libqte
-  evidently differs) and its /mnt per-entry filtering flow (per-entry "/mnt" re-test at
-  0x417178, UsrDisk compare 0x4177a0 → 0x417874) could not be decoded reliably — our flow is
-  kept and documented; S5 member-offset comments (cosmetic). RESOLVED since the last update:
+- **rmanager** (remainder after `8eaefbaad`): S5 member-offset comments (cosmetic);
+  NMResultView::del's endDeleting-on-success assumption; NMFileBrowser updateStateLabel/
+  updateDirMenu/eventFilter approximations, the SIGRTMIN+1 sa_handler and the movingPath
+  scroll step; main's argv[0] basename debug path. RESOLVED since the last
+  update: generateDir is now FULLY decoded — the `entryInfoList(1,-1)` "vendor libqte differs"
+  theory was a delay-slot misread (the `li a1,-1` at 0x4170c0 is the call's own delay slot, so
+  the vendor calls `entryInfoList(-1,-1)` = our no-argument call), and the /mnt entry filtering
+  (0x417150-0x417894) lists ONLY "mmc" (SD check) and "UsrDisk", skipping every other entry
+  including "." and ".." (`ea939b0f5`/`8eaefbaad`). Also resolved earlier:
   NMFileView::lastDir (value-remove, `ea939b0f5`), NMFileItem::key branch equivalence
   (verified — the 3rd sprintf/4th lower are sub-branch duplication), NMResultView::showFileMenu
   (fully decoded), NMFileSearch search/showResult (the memset/strcat/gbk lead = a dead 100 KB

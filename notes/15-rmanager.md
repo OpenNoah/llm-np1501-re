@@ -76,7 +76,7 @@ approximate (see RE below). Runtime testing was not possible (QWS and the device
 | NMFileSearch | 21 | nmfilesearch.{h,cpp} (moc), nmtreattype.h | 733450395, 24eed637f, 2600e78a8, ea939b0f5 | reconstructed; S1 tables (2 slots + 3 signals); showResult re-search clears the result view (vtable 139, 0x42bf40); search decoded (0x42a600) — the memset/strcat/gbk lead is a dead 100 KB accumulation buffer |
 | NMSearchResult | 41 | nmsearchresult.{h,cpp} (moc) | c6b34ffc2, 24eed637f | reconstructed; S1 tables (17 slots + 3 signals — the SLOT(hideTip()) connects); vtable slot 139 call and dtor order RE |
 | NMResultView | 36+3 | nmresultview.{h,cpp} (moc) | cef219562, 24eed637f, 2600e78a8, ea939b0f5 | showFileMenu fully decoded (0x42dfe0: no item → no menu; icon+text items; dead-slot connects), chPerm decoded (dead selected-paths list; no chmod), setDir/lastDir exact (QValueList value-remove semantics, no +0xc8 writes); S1 tables (14 slots + 7 signals); still approximate: del-endDeleting assumption |
-| NMFileView | 54 | nmfileview.{h,cpp} (moc) | a82bb0216, a819f3010, 2600e78a8, ea939b0f5 | slot/signal tables + members rebuilt from the vendor metaobject; paste/cut/copy/del/rename/endRenaming/newFolder/endCreating/search/itemClicked/currentItemChanged/treatFileChanged decoded; generateDir setFilter/enable-bytes/mmc-check/tail-selection decoded (0x416e64); lastDir = QValueList value-remove (0x417cfc); entryInfoList(1,-1) + /mnt entry filtering still open |
+| NMFileView | 54 | nmfileview.{h,cpp} (moc) | a82bb0216, a819f3010, 2600e78a8, ea939b0f5, 8eaefbaad | slot/signal tables + members rebuilt from the vendor metaobject; paste/cut/copy/del/rename/endRenaming/newFolder/endCreating/search/itemClicked/currentItemChanged/treatFileChanged decoded; generateDir FULLY decoded (0x416e64: setFilter/enable-bytes/mmc-check/tail-selection; entryInfoList(-1,-1) delay-slot; /mnt lists only mmc+UsrDisk); lastDir = QValueList value-remove (0x417cfc) |
 | NMFileBrowser | 47 | nmfilebrowser.{h,cpp} (moc) | 6cb95e0fe, be4515b70, 24eed637f, 003d2ea88 | ButtonClicked/GetButtonImageSrc/GetButtonTip/GetButtonIntervalWidth decoded (0x41ce80/0x410dfc/0x40fa4c/0x40e320); init defaults verified (Symlinks/KeepOpen "TRUE", 0x41a044); S1 tables (10 slots + 2 signals); eventFilter, updateDirMenu approximate |
 | main | 1 | main.cpp | 6cb95e0fe | reconstructed; show path verified against the vendor (0x427660 — slot-check showMainDocumentWidget/showMainWidget, already matched) |
 
@@ -169,9 +169,13 @@ setShowSymlinks / entrySearchDir, NMResultView::run, and NMFileItem::isLib.]
   Np1000_getSdSize with the vendor's true/false puts markers and skips the entry on failure
   (0x4172a0/0x4172c8/0x417898); the tail selection is unconditional setCurrentItem/setSelected
   of firstChild() (0x417460/0x417488); clear() confirmed via vtable slot 139, 0x4170ec).
-  Still open: the vendor's entryInfoList(1,-1) (0x4170b4 — Dirs-only in stock Qt2, so the vendor
-  libqte evidently differs) and the /mnt per-entry filtering flow (per-entry "/mnt" re-test
-  0x417178, UsrDisk compare 0x4177a0 → 0x417874) — undecoded, our flow kept; the column setup
+  [Fix pass `8eaefbaad`, generateDir FULLY decoded: the "entryInfoList(1,-1)" theory was a
+  delay-slot misread -- the `li a1,-1` at 0x4170c0 is the call's own delay slot, so the vendor
+  calls entryInfoList(-1,-1) == our no-argument call; and the /mnt per-entry filtering lists
+  ONLY "mmc" (SD check) and "UsrDisk" (compare @0x4177d4, string @0x443e9c), skipping every
+  other entry including "." and ".." (0x417874 beqz → generic; else 0x41787c iterator++) --
+  the old code listed all /mnt entries and added a self-navigating ".." item.]
+  The column setup
   ([A] 0x417a04 / [B] 0x417bbc blocks) matches the vendor's vtable-call sequence (addColumn slot
   140, setColumnWidth 144 ×3 = 170/60/80 at 0x417b20-0x417b50, setColumnWidthMode 145,
   setColumnAlignment 146 ×2; [B]: removeColumn×2 (import), addColumn "Size" (140),
@@ -240,8 +244,9 @@ setShowSymlinks / entrySearchDir, NMResultView::run, and NMFileItem::isLib.]
    defaults/generateDir sub-fixes.]
    [Fix pass `ea939b0f5` settled NMResultView showFileMenu/chPerm/setDir/lastDir (QValueList
    value-remove semantics) and verified NMFileItem/NMResultItem::key + NMFileSearch::search
-   (dead 100 KB accumulation buffer). Still open: generateDir's entryInfoList(1,-1) + /mnt
-   entry filtering — see audit/README.md pending.]
+   (dead 100 KB accumulation buffer).
+   [Fix pass `8eaefbaad` settled generateDir's last open questions: entryInfoList(-1,-1)
+   (delay-slot misread) + the /mnt entry filtering (only mmc + UsrDisk are listed).]
 4. Imports: 461 ours vs 500 vendor.
 5. The vendor's dynamic RPATH (a build-machine path) is not reproduced (by design).
 6. The window-size pass has not been applied (the inventory above is the input).
@@ -283,6 +288,7 @@ be4515b70 rmanager fix pass: NMFileBrowser ButtonClicked + GetButton* decoded
 003d2ea88 rmanager fix pass: NMFileBrowser::init defaults verified
 2600e78a8 rmanager fix pass round 3: procOK/showResult/NMResultView/generateDir
 ea939b0f5 rmanager fix pass round 4: QValueList semantics, showFileMenu, key/chPerm/search
+8eaefbaad rmanager fix pass round 5: generateDir fully decoded (entryInfoList delay slot, /mnt mmc+UsrDisk filter)
 
 ## Approximation audit, round 2
 
@@ -557,3 +563,38 @@ Build green; `make check` NEEDED-identical (export delta pre-existing). GUI beha
 read-verified only (no QWS/device). Remaining rmanager open items: generateDir's
 entryInfoList(1,-1) + /mnt entry filtering flow, S5 offset comments, NMFileTypeIconSet vtable
 (documented non-issue).
+
+## Fix pass 2026-12-15 (round 5): generateDir fully decoded — opie-vendor `8eaefbaad`
+
+Supersedes the round-3/4 "still open" generateDir items. Both closed by careful
+delay-slot re-tracing (the pitfall list already warned that delay-slot `li/move` always
+execute — the earlier reads had applied it inconsistently):
+
+- **entryInfoList**: the call at 0x4170bc is `entryInfoList(-1, -1)`, NOT `(1, -1)`. The
+  `li a1,1` at 0x4170a8 is setMatchAllDirs's delay slot (→ setMatchAllDirs(TRUE)); the
+  `li a1,-1` at 0x4170c0 is the CALL's own delay slot, so a1 = -1 when the entryInfoList body
+  runs; a2 = -1 from 0x4170b0. DefaultFilter honours the setFilter() above (m_showHidden →
+  0x107 else 3), DefaultSort the setSorting(0x1c) — exactly our no-argument
+  `d.entryInfoList()`. The "vendor libqte evidently differs" theory was a misread; the comment
+  in nmfileview.cpp records the correction. No code change.
+- **/mnt entry filtering** (loop 0x417150-0x417894): per entry, the vendor re-tests
+  m_currentDir == "/mnt" (0x417178). At /mnt: "mmc" (compare @0x4171c0) → the QString&
+  getSdSize check + puts markers (failure → skip @0x417898); NOT mmc → the UsrDisk block
+  (0x4177a0: fileName().compare("UsrDisk" @0x443e9c) → 0x417874 beqz → generic path for the
+  match, else 0x41787c = iterator++ SKIP). So at /mnt ONLY the two storage entries are listed
+  — "." and ".." included in the skip set. The matches fall through the generic checks (mmc:
+  0x417330 → 0x417360). Non-/mnt directories go straight to the generic path (0x417184 beqz →
+  0x417360).
+- **Generic path** (0x417360, matched ours already): eq(name, ".") → skip (@0x4173d8);
+  showSymlinks byte @0xf2 (!= 0 → create); else isSymLink → skip (@0x417404); NMFileItem(this,
+  fi) @0x41740c (48-byte node).
+- **Consequence fixed**: our loop listed every /mnt entry, which added a ".." item at /mnt —
+  and itemClicked would setDir("/mnt/.."), whose canonicalPath is /mnt again (a self-navigating
+  entry). The vendor's /mnt view has no ".." (consistent with currentItemChanged's "/mnt never
+  saved" state and the absence of any up-navigation from /mnt).
+
+Build green; `make check` NEEDED-identical (export delta pre-existing). GUI behaviour
+read-verified only (no QWS/device). Remaining rmanager open items: S5 offset comments
+(cosmetic), NMResultView::del's endDeleting-on-success assumption, NMFileBrowser
+updateStateLabel/updateDirMenu/eventFilter + sa_handler + movingPath step, main's argv[0]
+basename debug path, NMFileTypeIconSet vtable (documented non-issue).
