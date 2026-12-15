@@ -63,15 +63,16 @@ The group 1 commit message says "8 identical": that was wrong; the correct count
 | 3 | NMCheckBox, NMRadioButton | 4c3471869 | 0x70 state block at +0xac; radio dtor empty (no free) |
 | 4 | NMLabel, NMLineEdit | 30b739097 | flag bytes +0xe4/+0xe5; QString comment at +0xcc |
 | 5 | NMSlider, NMImageSets | 978d50e55 | paintContent 2336 bytes; LoadConfig/SaveConfig via qpe Config |
-| 6 | NMRadiosView, NMFontSetting | - | next |
-| 7 | NMDialog, NMPopupDialog | - | todo |
-| 8 | NMPopupMenu, NMAnimationDialog | - | todo |
+| 6 | NMRadiosView, NMFontSetting | 361113e36, 05c8f9559 | QButtonGroup list view; QFrame font dialog with GBK labels; T_FONTINFO = 2 shorts (guess) |
+| 7 | NMDialog, NMPopupDialog | a6d8a6e15 | key switch of NMDialog not recovered (jump table, open item) |
+| 8 | NMPopupMenu | 77a1b4b0b | approximate bodies (numbering, drawContents); fixes to groups 2 and 4 |
+| 8b | NMAnimationDialog | - | next (base NMPopupDialog; Local/WaitingSet config; QTimer) |
 | 9 | NMInputDialog, NMPopupInputDialog | - | todo |
 | 10 | NMStyle | - | todo (QWindowsStyle subclass; drawPushButtonLabel is called by NMPushButton through QStyle slot 45) |
 | 11 | NMMessageDialog | - | todo |
 | 12 | RingConfirmBox | - | todo (uses RCBButton) |
 
-Running totals after group 5 (`sum.py`, 236 common symbols): 142 identical, 51 layout-only, 43 differ. vt.py: 0 mismatched vtable/member loads.
+Running totals after group 8a (`sum.py`, 376 common symbols): 197 identical, 94 layout-only, 85 differ. vt.py: 2 base-register differences (NMFontSetting ctor), no slot mismatches. Exports still missing: classes 8b-12 (about 235 symbols).
 
 ## Vtable slots (checked with vt.py; the shape check cannot see these)
 
@@ -107,6 +108,14 @@ headers agree (index = offset/4):
 - Qt header quirks: QPixmap::isNull is `!data || data->w == 0` in this tree; QSizePolicy(int)
   is private (use the SizeType pair); QStyle has drawPushButtonLabel but not drawButtonLabel.
 - Strings: `strs.py VENDOR` style resolution through GOT slots (gp = 0x4ab60).
+
+## Pitfalls found
+
+- A splice in a generated .cpp matched a prefix (drawButton vs drawButtonLabel) and dropped
+  functions; the exports check (`make check`) caught it. Always run `make check` after
+  generating a file by text transformation.
+- `shape()`/`sizeHint()` constness must match the vendor (`c++filt` shows `const`).
+- Q_OBJECT headers need `#include "<name>.moc"` in the .cpp; check with a grep.
 
 ## Known tool behaviours
 
