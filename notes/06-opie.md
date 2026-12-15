@@ -9860,3 +9860,17 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
   last image has the tree qpe, libqpe, libopiecore2, libopiemm2 and libopiepim2.
 - Still vendor-only: libnmdesktopbase (no source), libnm, libnmturnon, librecorder,
   libmadplayer, libfreetype/libqte (libqte has tree source in qt-2.3.10 but is not built yet).
+
+### 27z-add118 libqte replaced; full tree-library image compared with the vendor's idle run
+- libqte: the tree build (/home/zhiyb/noah-re/qt-2.3.10/lib/libqte.so.2.3.10) has the same
+  size, exports (12201) and NEEDED list as the vendor's; bytes differ. Image treeqte boots,
+  no fault; idle battery pattern matches.
+- treeqte (tree qpe, libqpe, libopiecore2, libopiemm2, libopiepim2, libqte) vs the vendor's
+  30 s idle window: the open() calls match exactly per path (45 jz-pw, 39 udc, 15 mounts,
+  15 mmc) and so do the getppid counts. The mmap/munmap and fd-9 read counts differ by about
+  6-8 over the window, in the same bursts; the windows start about a second apart, so this
+  is alignment, not a behaviour difference.
+- Replaceable from source: now all of them (qpe, libqpe, libopiecore2, libopiemm2,
+  libopiepim2, libqte). Still vendor-only with no source in the tree: libnmdesktopbase,
+  libnm, libnmturnon, librecorder, libmadplayer; libfreetype has a 2.10.0 source tree, but the
+  vendor's is a different version, so swapping it changes the ABI and is not a like-for-like swap.
