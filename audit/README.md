@@ -266,7 +266,7 @@ They should change together with the code.
 The "Not changed (needs a decision): code fixes" items above were then acted on. This pass
 applies the audit's LOGIC/DEAD findings as source fixes, each verified by a rebuild and
 `make check` (NEEDED/exports), plus the difftests/harnesses where they exist. Work is on
-opie-vendor branch `noah-libs-work`, commits `a103b970e`..`ad02a48b5` (10 commits). The
+opie-vendor branch `noah-libs-work`, commits `a103b970e`..`f559ec93c` (11 commits). The
 target remains behaviour equivalence; every fix cites the vendor address from the report.
 
 ### Applied (component — commit — what)
@@ -306,10 +306,12 @@ target remains behaviour equivalence; every fix cites the vendor address from th
 - **tests/docs** — `14d0a75dd` — the libsciparser `run-diff.sh` vacuous-pass trap (relative
   cases path → absolute + empty-check), and the stale difftest.c/Makefile/scical_conv.cpp
   comments.
-- **rmanager** — `cf3d4ce5a` (S2: `QObject::tr` → class `tr()` in the three Q_OBJECT classes)
-  and `ad02a48b5` (NMFileView resizeEvent -columnWidth(2), setNameFilter +updateDir,
+- **rmanager** — `cf3d4ce5a` (S2: `QObject::tr` → class `tr()` in the three Q_OBJECT classes),
+  `ad02a48b5` (NMFileView resizeEvent -columnWidth(2), setNameFilter +updateDir,
   setShowHidden/Symlinks store-only, selectAll files-only, chPerm updateDir-on-Yes + the
-  wrong "vendor changes the mode bits" comment corrected).
+  wrong "vendor changes the mode bits" comment corrected) and `f559ec93c` (entrySearchDir
+  calls generateDir not setDir; keyReleaseEvent opens a dir / an already-selected file and
+  only selects an unselected file instead of always launching it).
 
 ### The audit's "wrong source comments" list — status
 
@@ -332,7 +334,7 @@ device), are triage-only in the audit, or live in a separate component:
   connects fail at runtime; NMFileSearch setSearchDir); S3 dialog caching (parent=parent(),
   showMaximized(), cached members — `rename()`'s selected-list is *not decoded* in the audit);
   NMFileView paste (9280 B), cut/copy, del, itemClicked (second-tap-to-open), currentItemChanged
-  (enable-byte state machine), keyReleaseEvent, treatFileChanged, setDir/setSorting, generateDir,
+  (enable-byte state machine), treatFileChanged, setDir/setSorting, generateDir,
   ctor state/enable bytes; NMFileBrowser::ButtonClicked (enable-byte gating, progress tips,
   `sync;cat /proc/jz/ssfdc`); NMFileTypeIconSet vtable (ours exports `_ZTV`+D0 via
   QCache→QGCache→QCollection virtuals; the audit's "non-virtual dtor" fix does not apply
