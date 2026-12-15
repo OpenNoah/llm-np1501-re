@@ -236,3 +236,56 @@ Open items (honest status):
 - callseq NMFontSetting: the vendor's tr() calls are local PC-relative calls, which the tool
   cannot name; they match ours structurally.
 - Makefile: objects now depend on every header (the old rule let stale vtables survive).
+
+## Approximation audit, round 2
+
+Scope: the 40 `RE:` markers in `opie-vendor/noah-libs/libnm/`. Every class is a Qt GUI class
+and the runtime (QWS, product Qt, device) is not available, so the checks are the ones the
+notes already describe (vtables, layouts from the vendor stores, export names). No code change.
+
+| Item (file:line) | Class | Evidence |
+|---|---|---|
+| RCBButton inline dtor, weak D0/D1 (rcbbutton.h:16) | CONFIRMED | Export names checked by `make check` (the vendor has no out-of-line D2). |
+| NMMsgButton inline dtor (nmmsgbutton.h:17) | CONFIRMED | Same. |
+| NMRadioButton state block +0xac, 0x70 bytes (nmradiobutton.cpp:16) | CONFIRMED | Stores in the vendor constructor. |
+| NMRadioButton dtor does not free the state block (nmradiobutton.cpp:44) | CONFIRMED | Empty out-of-line body in the vendor. |
+| parent (QButtonGroup) gets the same background mode (nmradiobutton.cpp:60) | UNRESOLVED | GUI behaviour; not measured. |
+| NMRadioButton::setChecked virtual, vtable slot 112 (nmradiobutton.h:36) | CONFIRMED | Vtable check (round 2 notes). |
+| NMCheckBox state block and QRect pair (nmcheckbox.cpp:16) | CONFIRMED | Stores in the vendor constructor. |
+| NMPopupInputDialog ctor: setLineEditMode(FALSE), setSearchDictionaryText(title) (nmpopupinputdialog.cpp:9) | UNRESOLVED | Approximate class (2/0/17); callees not fully matched. |
+| title shown in a QLabel of its own (nmpopupinputdialog.cpp:43) | UNRESOLVED | Same class; layout not matched. |
+| T_FONTINFO not defined in the tree (nmfontsetting.h:8) | UNRESOLVED | Only the first four bytes are read; the type is not recovered. |
+| NMPushButton state block +0xb0, 20 bytes (nmpushbutton.cpp:16) | CONFIRMED | Stores in the vendor code. |
+| NMTapButton state block +0xb0, 20 bytes (nmtapbutton.cpp:17) | CONFIRMED | Same. |
+| label shifted by 26/92 of the width when off (nmtapbutton.cpp:249) | UNRESOLVED | Paint; needs the runtime. |
+| NMMessageDialog approximate layout (nmmessagedialog.cpp:4) | UNRESOLVED | adjustForm, adjustString, setButton and key handlers are approximate (13/0/40). |
+| key handling with no buttons presses button 0 (nmmessagedialog.cpp:194) | UNRESOLVED | From the decompile; F4 accepted but not pressed (round 2 notes). |
+| button created only when its text is non-empty (nmmessagedialog.cpp:250) | UNRESOLVED | Vendor uses NMPushButton; ours differs (not matched). |
+| NMPopupMenu state block +0xf4, 0x1c bytes (nmpopupmenu.cpp:4) | CONFIRMED | Stores in the vendor constructor. |
+| visible height from the display count (nmpopupmenu.cpp:129) | UNRESOLVED | Approximate (20/0/14). |
+| numbering switch (nmpopupmenu.cpp:138) | UNRESOLVED | Approximate. |
+| NMInputDialog m_result = 0, modal through NMDialog (nminputdialog.cpp:14) | UNRESOLVED | Constructors approximate (7/2/12); not run. |
+| NMStyle rect functions use the virtual defaultFrameWidth (nmstyle.cpp:70) | UNRESOLVED | NMStyle drawing is forwarders; not reconstructed (7/0/39). |
+| drawBevelButton tail-calls drawButton (nmstyle.cpp:92) | UNRESOLVED | Same. |
+| drawButtonMask (nmstyle.cpp:99) | UNRESOLVED | Same. |
+| drawButton flat fill (nmstyle.cpp:118) | UNRESOLVED | Same. |
+| drawComboButton (nmstyle.cpp:127) | UNRESOLVED | Same. |
+| drawExclusiveIndicator three point tables (nmstyle.cpp:146) | UNRESOLVED | Same. |
+| drawFocusRect leaves the pen set (nmstyle.cpp:178) | UNRESOLVED | Same. |
+| drawIndicator through drawPanel, slot 0x78 (nmstyle.cpp:194) | UNRESOLVED | Same. |
+| drawPopupPanelMask(QRegion&) (nmstyle.cpp:250) | UNRESOLVED | Same. |
+| drawPopupPanelMask(QPainter*) (nmstyle.cpp:283) | UNRESOLVED | Same. |
+| drawPushButtonMask (nmstyle.cpp:309) | UNRESOLVED | Same. |
+| drawSliderGrooveMask (nmstyle.cpp:373) | UNRESOLVED | Same. |
+| drawSliderMask groove shortening (nmstyle.cpp:384) | UNRESOLVED | Same. |
+| drawTabMask (nmstyle.cpp:402) | UNRESOLVED | Same. |
+| tabbarMetrics +15 for rounded tabs (nmstyle.cpp:515) | UNRESOLVED | Same. |
+| font selection clamped to the list sizes (nmfontsetting.cpp:80) | UNRESOLVED | Approximate; not run. |
+| background file names as exported globals (nmimagesets.cpp:19) | UNRESOLVED | Names partly recovered (the strings are the vendor's); not checked against the binary. |
+| selected button is an NMRadioButton, virtual setChecked (nmimagesets.cpp:38) | CONFIRMED | Vtable slot (round 2 notes). |
+| NMAnimationDialog state block 0x24 bytes at +0xac (nmanimationdialog.cpp:4) | CONFIRMED | Stores in init(). |
+| virtual slot 30 as a redraw with no arguments (nmpopupdialog.cpp:38) | UNRESOLVED | Callee shape only; not run. |
+
+Numbers: 40 markers, 40 rows; CONFIRMED 11, UNRESOLVED 29. Blocker for the UNRESOLVED rows: the
+classes are Qt GUI (NMStyle drawing, dialogs) and need QWS and the product Qt to run; NMStyle
+also needs its drawing functions (not reconstructed: 36 callee differences in drawPushButton).

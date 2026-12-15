@@ -84,3 +84,23 @@ would fail at runtime. It is now a signal. The virtual slots before it are uncha
   comparison by .dynsym name (works on stripped binaries). Default compares bytes; --disasm
   masks GP-relative slots and layout-dependent immediates; --shape masks all immediates and
   branch targets (opcode/register shape only). Needs the MIPS toolchain on PATH.
+
+## Approximation audit, round 2 (librecorder)
+
+Scope: the 8 `RE:` markers in `opie-vendor/noah-libs/librecorder/librecorder.c`. The oracle is
+`tests/librecorder/run-diff.sh` (8 scenarios, qemu-user). No code change this round.
+
+| Item (librecorder.c) | Class | Evidence |
+|---|---|---|
+| header note (:7) | N/A | Not an approximation. |
+| jz driver ioctls, OSS names (:22) | CONFIRMED | Normalised syscall traces identical in all 8 scenarios (mixer and opendsp included). |
+| test_wavefile gets the header pointer and a stale second register (:274) | UNRESOLVED | wav_thread runs only in a product VM (qemu-user cannot clone here); Open item 2. |
+| early return in the playback thread leaves g_playing set (:303) | UNRESOLVED | Thread body; reading only. |
+| early return in the thread (:323) | UNRESOLVED | Same. |
+| early return in the record thread (:413) | UNRESOLVED | Same. |
+| placeholder data length -2 until finalised (:616) | CONFIRMED | `rec` scenario: stdout, traces and the written WAVE file identical. |
+| device number unset when stat() fails (:802) | CONFIRMED | Found by the harness (fd 2 matched an open pipe) and fixed; `opendsp` scenario identical. |
+
+Numbers: 8 markers; N/A 1, CONFIRMED 3, UNRESOLVED 4. Blocker for the 4 unresolved: the worker
+threads cannot be created under qemu-user (EINVAL with this glibc); the product VM run (Open
+items 1 and 2) is the only way to test them.

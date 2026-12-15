@@ -108,3 +108,31 @@ resolved through the GOT), `make check` (exports, NEEDED), and a compile probe (
 Method note: the decompile has ambiguous names for QString operators (PTR_operator__...).
 The GOT symbols were resolved from the .dynsym through DT_MIPS_GOTSYM / DT_MIPS_LOCAL_GOTNO
 (gp = .got + 0x7ff0); that is what makes the callee comparison possible on a stripped binary.
+
+## Approximation audit, round 2
+
+Scope: the 10 `RE:` markers in `opie-vendor/noah-libs/libnmturnon/` plus the five functions
+whose callee sequence differs from the vendor (`cmp-callseq.py`, round 2). No code change in
+this round; the runtime needs QWS and the device (not available), so only static checks apply.
+
+| Item (file:line) | Class | Evidence |
+|---|---|---|
+| NMTurnonLabel ctor flags `f \| WRepaintNoErase \| WMouseNoMask` (nmturnonlabel.cpp:39) | CONFIRMED | Both ctor variants load 0xa00000 into a3 (`lui a3,0xa0`, disassembly 0xabc4 and 0xb98c). |
+| movie frame scaled to the whole widget (nmturnonlabel.cpp:361) | UNRESOLVED | Paint path; the function is shape-identical and the callees match, but the drawing needs QWS. |
+| repaint of the whole widget, rect unused (nmturnonlabel.cpp:590) | UNRESOLVED | Callee identical; argument form not compared. |
+| movie that ends is paused and left (nmturnonlabel.cpp:606) | UNRESOLVED | Movie status 3 needs a running QMovie. |
+| loop flag at +0xc8 (nmturnonlabel.h:94) | CONFIRMED | sizeof 0xe8 and offsets match the vendor layout (compile probe, round 2). |
+| GBK strings as octal escapes (nmturnondisplay.cpp:4) | N/A | Encoding note, not a behaviour approximation. |
+| m_file compared with != and never assigned (nmturnondisplay.cpp:192) | UNRESOLVED | showFile: same size, same callees, branch polarity of the gif/image cache test differs; not analysed. |
+| const readEntryDirect overload (nmturnondisplay.cpp:262) | CONFIRMED | The callee in that function is the vendor's (cmp-callseq). |
+| shared stopAll / gotoPlayCarton call site (nmturnondisplay.cpp:297) | UNRESOLVED | eventFilter and gotoPlayCarton call orders differ from the vendor (below). |
+| NMTurnonDisplay::showCarton (size 844 vs 1056) | UNRESOLVED | Callee order differs only by QString temporaries (QStringData::deleteSelf placement and one extra deleteSelf); not behaviour-tested. |
+| NMTurnonDisplay::eventFilter (376 vs 420) | UNRESOLVED | Vendor calls gotoPlayCarton before the two stopAll calls; ours calls it after. |
+| NMTurnonDisplay::gotoPlayCarton (3064 vs 3124) | UNRESOLVED | QString temporaries placed differently; one QString copy order differs. |
+| NMTurnonDisplay::exec (2048 vs 2072) | UNRESOLVED | Call order differs: the vendor calls showCarton early; ours calls codecForName, playMp3 and showText in a different order. |
+| NMTurnonDisplay::showText (1204 vs 1224) | UNRESOLVED | Different call set: ours adds QFontMetrics, colorGroup, showFullScreen calls; the vendor's jalr targets are not resolved by cmp-callseq. |
+
+Numbers: the table has 14 rows: CONFIRMED 3, N/A 1, UNRESOLVED 10 (the five functions are
+their own rows). The header note (nmturnonlabel.cpp:4) is not an approximation.
+Blocker: runtime (QWS, movie playback) for the paint and state items; for the five functions
+a walk through the vendor disassembly (not done in this round).

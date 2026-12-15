@@ -153,3 +153,64 @@ c6b34ffc2 NMSearchResult (batch 6)
 cef219562 NMResultView (batch 7)
 a82bb0216 NMFileView (batch 8)
 6cb95e0fe NMFileBrowser and main; full executable (batch 9)
+
+## Approximation audit, round 2
+
+Scope: the `RE:` markers in `opie-vendor/noah-apps/rmanager/` (46 matches; header notes
+are N/A) and `noah-apps/scical/` (1). rmanager is a Qt GUI application; no runtime exists here
+(QWS and the device are needed), so every behaviour row is UNRESOLVED. CONFIRMED needs a run,
+and none exists. No code change this round.
+
+| Item (file:line) | Class | Blocker or evidence |
+|---|---|---|
+| NMDirectoryCreate closeEvent virtual; accept assumed (nmdirectorycreate.cpp:5) | UNRESOLVED | Virtual call on the event not checked. |
+| dialog base flag byte at +0x30 not recovered (nmdirectorycreate.cpp:22) | UNRESOLVED | Vendor store not identified. |
+| accept() is virtual slot 101 (nmdirectorycreate.cpp:92) | UNRESOLVED | Slot assumed. |
+| sizeString(unsigned int) signature from the SDK header (nmfileitem.h:9) | UNRESOLVED | Vendor signature not confirmed. |
+| cursor position (QCursor::pos), not the event position (nmshiftlabel.cpp:59) | UNRESOLVED | Needs the widget. |
+| m_fileToCopy at +0xd4 (nmfilebrowser.h:72) | UNRESOLVED | Layout not verified. |
+| dialog base flag byte at +0x30 (nmfilerename.cpp:18) | UNRESOLVED | As nmdirectorycreate. |
+| entries and vendor texts of the result menu (nmresultview.cpp:164) | UNRESOLVED | Approximate. |
+| "Are you sure?" confirmation with Yes/No (nmresultview.cpp:265) | UNRESOLVED | Text approximate. |
+| pop the directory history (nmresultview.cpp:281) | UNRESOLVED | Approximate. |
+| header note (nmsearchresult.cpp:7) | N/A | Header note. |
+| child widgets deleted explicitly; order not recovered (nmsearchresult.cpp:48) | UNRESOLVED | Order unknown. |
+| dialog base flag byte at +0x30 (nmsearchresult.cpp:62) | UNRESOLVED | As above. |
+| posted paint event vs update() (nmsearchresult.cpp:213) | UNRESOLVED | Needs the event loop. |
+| directory history with QStringList (nmresultview.h:10) | UNRESOLVED | Reconstruction choice; not compared. |
+| owner note (nmresultitem.cpp:8) | N/A | Header note. |
+| owner window = list view's parent, not confirmed (nmresultitem.cpp:189) | UNRESOLVED | The vendor field (listView+0xc) is not confirmed. |
+| exit test is vtable slot 8 (nmresultitem.cpp:283) | UNRESOLVED | Slot identity not verified at run time. |
+| real-time signal action; ours SIG_IGN (nmfilebrowser.cpp:143) | UNRESOLVED | sa_handler not recovered. |
+| button image names approximate (nmfilebrowser.cpp:153) | UNRESOLVED | Names partly recovered. |
+| vendor value not recovered, returns 0 (nmfilebrowser.cpp:217) | UNRESOLVED | Value not recovered. |
+| vendor tips not recovered, returns QString() (nmfilebrowser.cpp:222) | UNRESOLVED | Tips not recovered. |
+| button enable state follows the selection (nmfilebrowser.cpp:297) | UNRESOLVED | Approximate. |
+| scroll step -1 not recovered (nmfilebrowser.cpp:309) | UNRESOLVED | Step not recovered. |
+| path label shows the file view's directory (nmfilebrowser.cpp:320) | UNRESOLVED | Approximate. |
+| dialog filter approximate (nmfilebrowser.cpp:347) | UNRESOLVED | Not recovered. |
+| argv[0] basename and argument list (main.cpp:9) | UNRESOLVED | Debug path only; not reproduced. |
+| template strings GBK-decoded; approximate parts marked (nmfileview.cpp:5) | N/A | Header note. |
+| /mnt root shows storage areas with sizes (nmfileview.cpp:138) | UNRESOLVED | Approximate columns. |
+| context menu entries and texts (nmfileview.cpp:279) | UNRESOLVED | Approximate. |
+| cut uses /bin/mv -f, copy /bin/cp -fpR (nmfileview.cpp:364) | UNRESOLVED | Commands as in the vendor by reading; name collision text approximate. |
+| delete uses /bin/rm -rf (nmfileview.cpp:400) | UNRESOLVED | As above. |
+| rename in an NMFileRename dialog (nmfileview.cpp:431) | UNRESOLVED | Approximate. |
+| folder failure text not recovered (nmfileview.cpp:473) | UNRESOLVED | Text not recovered. |
+| confirmation only; mode bits not changed (nmfileview.cpp:497) | UNRESOLVED | Vendor changes mode bits; not reproduced. |
+| virtual call on the result window, slot 139 (nmfilesearch.cpp:9) | UNRESOLVED | Not reproduced. |
+| dialog base flag byte at +0x30 (nmfilesearch.cpp:34) | UNRESOLVED | As above. |
+| vendor does not check (nmfilesearch.cpp:91) | UNRESOLVED | Behaviour from reading. |
+| slot 139 call not reproduced (nmfilesearch.cpp:122) | UNRESOLVED | Not reproduced. |
+| header note (nmfileitem.cpp:6) | N/A | Header note. |
+| first two results unused, reproduced as found (nmfileitem.cpp:60) | UNRESOLVED | Not run. |
+| owner window (nmfileitem.cpp:226) | UNRESOLVED | As nmresultitem. |
+| exit test slot 8 (nmfileitem.cpp:319) | UNRESOLVED | As nmresultitem. |
+| header note (nmfiletypeiconset.cpp:6) | N/A | Header note. |
+| empty-name test from QStringData checks (nmfiletypeiconset.cpp:37) | UNRESOLVED | Approximate. |
+| replacement without deleting the first object (nmfiletypeiconset.cpp:49) | UNRESOLVED | Vendor behaviour from reading. |
+| RPATH to a build-machine SDK path (scical/main.cpp:9) | N/A | Build metadata; deliberately not reproduced. |
+
+Numbers: 47 rows (46 rmanager markers and the scical one): N/A 6 (header notes and the
+RPATH), UNRESOLVED 41, CONFIRMED 0. The blocker is the same for every row: the application needs QWS, the product Qt
+and the device to be run; the window-size pass (Window size inventory above) is also still open.

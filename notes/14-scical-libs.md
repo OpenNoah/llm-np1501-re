@@ -443,3 +443,88 @@ Still open:
 - ScicalProgram and scical_key_process_program: built, not run (Qt).
 - Exports: all C-level names present; missing only the earlier-batch inline names
   (NMTagButton::getTag, QCloseEvent/QPaintEvent members). NEEDED identical.
+
+## Approximation audit, round 2 (libsciparser, libscical, scical app)
+
+Scope: every `RE:` marker in `opie-vendor/noah-libs/libsciparser/`, `noah-libs/libscical/`
+and `noah-apps/scical/`. Classes: CONFIRMED (matches the vendor: disassembly or a run
+against the vendor), FIXED (changed to match, re-checked), UNRESOLVED (blocker given).
+
+Oracle: the vendor libraries run under qemu-mipsel. libsciparser: `tests/numh.c` loads a
+library with dlopen and runs one case per forked child (a crash is reported, not fatal);
+`tests/run-diff.sh`, `tests/cases-num.txt`, `tests/gen-str-cases.py`, `tests/str2d_model.py`.
+libscical: the vendor libscical loads by dlopen for the base parsers; the formatter and
+operator paths use `tests/difftest.c` (vendor image, GOT patched from `got_table.inc`).
+
+Commits: libsciparser `1946ad085`; libscical ABI fix `533dbf69f`.
+
+### libsciparser
+
+| Item (file:line) | Class | Evidence |
+|---|---|---|
+| CalcPlus decimal alignment (sciparser.c, CalcPlus) | FIXED | Disassembly 0x358c..0x3a00: em = max(floor(log10\|a\|), floor(log10\|b\|)), p = 10^(em-14), |s| < p gives 0, es >= em gives the raw sum, else p * trunc(s*10^(14-em) +/- 0.5). 3000 random sums and differences and 15 probes identical. |
+| CalcRound sign (CalcRound) | FIXED | Disassembly 0x1c10: round half up of \|x\| (fmod by 1), then the sign. CalcRound(-1.5) = -2 (was 2). |
+| CalcExp1Y (CalcExp1Y) | FIXED | Disassembly 0x31e0: pow(a, 1/b); a < 0 gives -pow(-a, 1/b) and needs fmod(b,2) != 0; b = 0 and a = 0 with b <= 0 give -3. Old code had the arguments swapped. Cases identical. |
+| CalcSin / CalcCos poles | FIXED | Disassembly 0x4e78 (sin) and 0x4d08 (cos): modf(\|x\|/pi) (cos: \|x-pi/2\|/pi) below 1e-14 returns 0 with no error. sin(180 deg) and cos(90 deg) were not zero before. |
+| CalcTan poles | CONFIRMED | Disassembly 0x4b44: same structure as the fixed functions (two modf tests, error -3 for the pi/2 pole). Cases identical. |
+| CalcStr2Double (text to double) | FIXED | Disassembly 0x1cf8..0x204c. Grammar: states 0..4, spaces skipped, sign at start and after e, errors -4 (sign), -5 (dot), -6 (e without mantissa), -7 (other), -3 overflow. Value: Horner digits, fraction digit k divided by 10 k times, sign on a nonzero value, exponent by repeated x10 or /10. Matched the vendor on 6605 + 4000 + 3000 strings and 184 exponent cases. strtod was not identical (about 1 in 3 random decimals differ by ulps). |
+| CalcDouble2Str (formatter, decimal) | ABI FIXED; output UNRESOLVED | The vendor reads the output pointer from $a2 and never reads $a0/$a1 (0x292c..0x299c). Output: the vendor faults under qemu-user inside the digit loop (store through s1 at base+0x2cb4, after the loop starts). Not determined: the vendor loads its state through a GOT anchor, and the toolchain gdb cannot start (needs libncurses.so.5, absent). |
+| CalcAngle (static helper) | CONFIRMED | CalcSin/Cos/Tan/Atan identical in trig modes 0, 1 and 2. Disassembly: the helper is called with (&x, 0). |
+| CalcDeg constant 3.1415926535898 | CONFIRMED | .rodata 0x7690 holds that value (not the true pi); CalcDeg(1) identical. |
+| CalcFact (Stirling above 20) | CONFIRMED | 52 inputs identical: 0..30, 0.5, 1.5, 2.5, -1, -0.5, 20.5, 21.5, 50, 100, 170, 172, 200, 1e10, 1e300, inf, nan, -0, 0.1. |
+| Node layout (16-byte item, 24-byte node) | CONFIRMED | stackdestroy reads next at +20 and prev at +16; pop_front copies the first 16 bytes. |
+| pop_front (vendor bug kept) | CONFIRMED | Disassembly 0x5fa4: the tail pointer is not updated when the last node is popped; an empty list gives tag 0xff. |
+| stackdestroy | CONFIRMED | Disassembly 0x5f38: frees the predecessor of each node after the head, then free(NULL). |
+| Operator names and matching (strtoop) | CONFIRMED | 30 targeted expressions (and, or, xor, not, lsh, deg, %, int, ceil, floor, round, acosh, asinh, atanh, ...) and 967 random expressions: identical. |
+| strtoin token list layout | CONFIRMED | Identical parse results on the random set; the layout only matters through calpost, which agrees. |
+| intopost, '^' right-associative | CONFIRMED | 2^3^2 = 512 and 2^3! identical. |
+| intopost, unmatched ')' | UNRESOLVED (deviation kept) | The vendor does not loop: `1+2)` segfaults (SIGSEGV). The reconstruction stops and returns 3. Not replicated; the cause in the vendor's scan was not determined. |
+| calpost operand order | CONFIRMED | 8-3-2, 1-2-3, 8/4/2, CalcMinus/CalcDivide operand order identical. |
+| Unary minus before a function or parenthesis | CONFIRMED (reproduced, not fixed) | 84 targeted and 1500 random expressions: the set of crashes and hangs (SIGSEGV, SIGALRM) is identical on both sides; the vendor defect is kept. |
+| UI globals (sciparser.h:14, sciparser.c:23: iCalTm .. iCalType, iShift, ...) | UNRESOLVED | Names and types follow the libscical imports; the meanings need the libscical use sites (see libscical). |
+| General notes (sciparser.h:5, sciparser.c:13-14) | N/A | Not approximations. |
+
+Numbers: 22 items; CONFIRMED 14, FIXED 5, UNRESOLVED 3 (formatter output, UI globals, unmatched ')').
+The libsciparser `make check` (exports, NEEDED) passes after the changes.
+
+### libscical
+
+| Item (file:line) | Class | Evidence |
+|---|---|---|
+| CalcDouble2Str2/8/16 ABI (scical_calc.c, scical_c.h) | FIXED | The vendor reads the output pointer from $a2 (InitDspBuf tail-calls them with a2 = pCalDspBuf; 0x15140..0x15258). Commit 533dbf69f. |
+| CalcDouble2Str2/8/16 output | UNRESOLVED | The loop structure was re-read from the vendor (CalcDouble2Str2 at 0x14aa8: modf, fmod by the base, scale by 2^-k or 1/16, digit = '0'+d, 'A'+d-10 in the 16 variant, 15-digit limit, 32-digit error with output "", '-' prefix). The reconstruction has the same structure. Not established: the difftest's vendor side gives results that do not fit this (e.g. "6" for 7.0 in case 5, sort 0), and the direct formatter call faults under the dlopen harness (the anchor GOT entry is not relocated by glibc). |
+| CalcStr2Double2/8/16 (sign, digits, error 0xf9) | CONFIRMED | 5454 strings identical with the vendor libscical (dlopen harness). |
+| GetInput, LastType | CONFIRMED | difftest cases 6 and 7: 0 mismatches in 300 trials each. |
+| InitDspBuf | UNRESOLVED | Follows the formatter output (110 of 300 trials differ in the difftest). |
+| MyPushButton size 30x23 (mypushbutton.h:6, .cpp:9) | CONFIRMED | Constructor immediates (setFixedSize(0x1e, 0x17)) read from the vendor (round 2 notes). |
+| NMTagButton clicked picture at (1,1) (nmtagbutton.cpp:78) | UNRESOLVED | Paint code; no Qt runtime here (QWS and the device needed). |
+| NMTagButton mouse handlers test the button word (+0x1c) (nmtagbutton.cpp:92) | CONFIRMED | Read from the vendor handlers (round 2). |
+| NK2MultiLineEdit::focusInEvent empty (nk2multilineedit.cpp:22) | CONFIRMED | Vendor body is a plain return. |
+| NK2SimpleCal ctor does not store +0xc8 (nk2simplecal.cpp:59) | UNRESOLVED | The vendor ctor leaves the speaker flag unset; ours stores 0. The effect depends on heap contents; kept as 0 until the vendor's first use is traced. |
+| NK2Calculator update() vs region event (nk2calculator.cpp:95) | UNRESOLVED | Paint and event path; needs the Qt runtime. |
+| Slot access of NK2SimpleCal, NK2SimpleCalImpl, NK2Scical, NK2ScicalImpl (.h) | UNRESOLVED | The moc table gives the names only; the access bits are not recovered. No ABI effect. |
+| NK2SimpleCalImpl sound and key mapping (nk2simplecalimpl.h:20) | UNRESOLVED | Button ids are QButtonGroup insertion order; needs the device to confirm the sound and key pairs. |
+| NK2LineEdit::keyPressEvent (nk2lineedit.h:7, .cpp:14) | UNRESOLVED | PARTIAL: the vendor function is 4660 bytes (key table, marked-text and decimal-point rules); about 500 instructions are still to be read branch by branch; no Qt runtime. |
+| mouseInputFlag writers (nk2lineedit.cpp:21) | CONFIRMED | All four writers reproduced in round 4 (Return/Enter, simplecalImplInit, processACKey, simplecaDigitDelKeyProcess). |
+| Operator int conversion clamp (scical_calc.c:357) | UNRESOLVED | CalEqual, CalDOpr and CalSOpr differ in the difftest (106, 60 and 63 of 300 trials; vendor fields such as fCalEquOpd and sCalCurOp differ). The clamp is not isolated from the state difference. |
+| disp[-1] read when the index is negative (scical_calc.c:960) | UNRESOLVED (deviation kept) | The vendor reads one byte before the display buffer; the reconstruction uses 0. Undefined in the vendor. |
+| Negative result word before the table (scical_calc.c:982) | UNRESOLVED (deviation kept) | Same kind: the vendor reads the word before the table; 0 is used. |
+| Display start instead of s5 (scical_calc.c:1157, tests/difftest.c:11) | UNRESOLVED | Vendor FormulaButton [36,60] path reads a register the caller leaves; the test sets it, so the vendor's real behaviour is not measured. |
+| CalOpCur fields and sCalOp depth 5 (scical_c.h:11, :22; scical_calc.c:20) | UNRESOLVED | Layout from the constructor and handlers; the difftest shows sCalCurOp differences after CalEqual. |
+| formula[360] table (scical_c.h:24) | UNRESOLVED | FormulaButton: 1 of 300 trials differ. |
+| myselfnewline wrap: word-continue characters (myselfnewline.cpp:4, :11) | UNRESOLVED | QString code; the vendor QString is not built for qemu here. |
+| myselfnewline temporaries and scalar delete (myselfnewline.cpp:103, :110, :127) | UNRESOLVED | Inline and temporary details; no test. |
+| scical_conv: byte cleared at offset 7137 (scical_conv.cpp:27) | UNRESOLVED | Field of the window object not identified. |
+| scical_keys: static constructor (scical_keys.cpp:32) | UNRESOLVED | Not run (Qt). |
+| GetButtonImage branch tree (nk2calculator.cpp) | UNRESOLVED | Branches follow the decompile nesting; not checked against the disassembly. |
+
+Numbers: the 33 libscical markers collapse to 26 items (header and general notes are not
+approximations; several markers describe one item). CONFIRMED 6, FIXED 1, UNRESOLVED 19.
+Blocker summary: no QWS/Qt runtime (the Qt classes); formatter output and the difftest operator
+mismatches need the vendor state traced.
+
+### scical app (noah-apps/scical)
+
+| Item | Class | Evidence |
+|---|---|---|
+| RPATH to the build machine's SDK path (main.cpp:9) | N/A (deliberate) | Build metadata; not reproduced by design. |

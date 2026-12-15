@@ -153,3 +153,45 @@ opie-vendor (branch master):
 - `e427b569d` build configuration (Makefile, config.h, .gitignore)
 - `a7646ecfc` vendor patches to the upstream sources
 - `7910f4cd1` vendor wrapper (mp3wrap.c/.h)
+
+## Approximation audit, round 2
+
+Scope: the 26 real `RE:` markers in `opie-vendor/noah-libs/libmadplayer/` (the grep also
+matches 7 `MAD_FLOW_IGNORE:` lines in mad/decoder.c, which are not markers). Oracle: the
+`run-diff.sh` scenarios (`wrapper`, `tags`, `decode`, `seek`, `buf`). No code change.
+
+| Item (file:line) | Class | Evidence |
+|---|---|---|
+| wrapper interface note (mp3wrap.h:5) | N/A | Interface note. |
+| vendor quirks header (mp3wrap.c:16) | N/A | Header note. |
+| command byte is signed (mp3wrap.c:39) | UNRESOLVED | Read by the playback thread (not run). |
+| format helper returns a local buffer (mp3wrap.c:62) | UNRESOLVED | Helper not exercised by the scenarios. |
+| vbr_frames without zero check (mp3wrap.c:120) | UNRESOLVED | Needs a VBR input with zero frames (not in the test set). |
+| scratch buffer left over from the build (mp3wrap.c:137) | UNRESOLVED | No test observes it. |
+| branch layout note (mp3wrap.c:151) | N/A | Layout only. |
+| start/stop strings not rewritten in PlayMP3File (mp3wrap.c:382) | UNRESOLVED | PlayMp3File (mode 1) not exercised. |
+| madplayer interface (player.c:90) | N/A | Interface note. |
+| no messages from madplay (player.c:231) | CONFIRMED | stdout identical in all scenarios. |
+| decode_input_read three sources (player.c:459) | UNRESOLVED (partly) | Modes 0 (`decode`, `seek`) and 2 (`buf`) identical; mode 1 (byte range, XOR key) not exercised. |
+| buffer mode skips stat (player.c:1819) | CONFIRMED | `buf` scenario identical. |
+| buffer mode has no input file (player.c:1925) | CONFIRMED | `buf` scenario identical. |
+| size and reclaim memory before a file (player.c:1949) | CONFIRMED | `decode` scenario: identical WAVE output. |
+| only for plain files (player.c:1983) | CONFIRMED | `decode` scenario. |
+| command filter always installed (player.c:2457) | UNRESOLVED | Filter runs in the playback loop (thread); not run. |
+| control filter replaces tty_filter (player.c:2466) | UNRESOLVED | Same. |
+| setup_tty not called (player.c:2833) | CONFIRMED | No tty in the harness; all scenarios identical. |
+| hand-off globals (madplay.c:59) | CONFIRMED | `wrapper` scenario identical. |
+| getopt reset on each entry (madplay.c:747) | UNRESOLVED | Repeated madplayer() calls in one process not exercised. |
+| publish the player to the wrapper (madplay.c:780) | CONFIRMED | Scenarios that enter madplayer (`decode`, `seek`) identical. |
+| no version banner (madplay.c:788) | CONFIRMED | stdout identical. |
+| zlib-free id3 compress (id3tag/util.c:29, :99) | UNRESOLVED | compress/decompress not exercised. |
+| id3 decompress returns a newlength buffer (util.c:128) | UNRESOLVED | Same. |
+| FPM_INTEL replaced by FPM_MIPS (mad/mad.h:28) | CONFIRMED | PCM output identical (`decode`, `seek`). |
+
+Not markers, but approximations in the build: (a) libmad and libid3tag are GCC 3.3.1 in the
+vendor and 4.1.2 here (sizes and shapes differ; same PCM and tags on the test inputs):
+UNRESOLVED (toolchain not available). (b) playback threads (playmp3, repeatPlaymp3, playABmp3,
+PlayMP3_File, PlayMp3File, PlayMP3_Buf): UNRESOLVED (qemu-user cannot clone; product-VM run
+needed).
+
+Numbers: 26 markers; N/A 4, CONFIRMED 10, UNRESOLVED 12; plus the two build-level items.
