@@ -496,10 +496,10 @@ The libsciparser `make check` (exports, NEEDED) passes after the changes.
 | Item (file:line) | Class | Evidence |
 |---|---|---|
 | CalcDouble2Str2/8/16 ABI (scical_calc.c, scical_c.h) | CONFIRMED | (double, char *out) is right: the vendor InitDspBuf tail-calls them with a2 = pCalDspBuf (0x15140..0x15258). The 4-argument change (533dbf69f) was wrong and is reverted (ef8cb3c7c). |
-| CalcDouble2Str2/8/16 output | UNRESOLVED | The loop structure was re-read from the vendor (CalcDouble2Str2 at 0x14aa8: modf, fmod by the base, scale by 2^-k or 1/16, digit = '0'+d, 'A'+d-10 in the 16 variant, 15-digit limit, 32-digit error with output "", '-' prefix). The reconstruction has the same structure. Not established: the difftest's vendor side gives results that do not fit this (e.g. "6" for 7.0 in case 5, sort 0), and the direct formatter call faults under the dlopen harness (cause not determined; the vendor code reads its .data through a GOT anchor slot). |
+| CalcDouble2Str2/8/16 output (scical_calc.c, scical_double2str_base) | FIXED (NaN) and CONFIRMED | NaN gave an empty string with -3; the vendor gives "0" with no error (fixed, commit 94b5cc514). On 1272 values in the three bases (basetest.c on MIPS vs the dlopen'd vendor libscical): identical. |
 | CalcStr2Double2/8/16 (sign, digits, error 0xf9) | CONFIRMED | 5454 strings identical with the vendor libscical (dlopen harness). |
 | GetInput, LastType | CONFIRMED | difftest cases 6 and 7: 0 mismatches in 300 trials each. |
-| InitDspBuf | UNRESOLVED | Follows the formatter output (110 of 300 trials differ in the difftest). |
+| InitDspBuf | UNRESOLVED | Sorts 0, 2, 3 use the base formatters (verified above); 1 of 300 difftest trials differ (vendor image "6" for 7.0, standalone vendor "7"; harness). Sort 1 uses the decimal CalcDouble2Str, which is KNOWN WRONG (libsciparser). |
 | MyPushButton size 30x23 (mypushbutton.h:6, .cpp:9) | CONFIRMED | Constructor immediates (setFixedSize(0x1e, 0x17)) read from the vendor (round 2 notes). |
 | NMTagButton clicked picture at (1,1) (nmtagbutton.cpp:78) | UNRESOLVED | Paint code; no Qt runtime here (QWS and the device needed). |
 | NMTagButton mouse handlers test the button word (+0x1c) (nmtagbutton.cpp:92) | CONFIRMED | Read from the vendor handlers (round 2). |
@@ -523,7 +523,7 @@ The libsciparser `make check` (exports, NEEDED) passes after the changes.
 | GetButtonImage branch tree (nk2calculator.cpp) | UNRESOLVED | Branches follow the decompile nesting; not checked against the disassembly. |
 
 Numbers: the 33 libscical markers collapse to 26 items (header and general notes are not
-approximations; several markers describe one item). CONFIRMED 7, FIXED 0, UNRESOLVED 19.
+approximations; several markers describe one item). CONFIRMED 7, FIXED 1, UNRESOLVED 18.
 Blocker summary: no QWS/Qt runtime (the Qt classes); formatter output and the difftest operator
 mismatches need the vendor state traced.
 
