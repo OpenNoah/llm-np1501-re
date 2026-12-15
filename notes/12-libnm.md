@@ -62,8 +62,8 @@ The group 1 commit message says "8 identical": that was wrong; the correct count
 | 2 | NMPushButton, NMTapButton | d449a287f | QObject (3 signals, slot setEnabled); state block +0xb0 |
 | 3 | NMCheckBox, NMRadioButton | 4c3471869 | 0x70 state block at +0xac; radio dtor empty (no free) |
 | 4 | NMLabel, NMLineEdit | 30b739097 | flag bytes +0xe4/+0xe5; QString comment at +0xcc |
-| 5 | NMSlider, NMImageSets | - | next (NMSlider: base QWidget, paintContent 2336 bytes; NMImageSets: QButtonGroup + radios + QLabel + config I/O) |
-| 6 | NMRadiosView, NMFontSetting | - | todo |
+| 5 | NMSlider, NMImageSets | 978d50e55 | paintContent 2336 bytes; LoadConfig/SaveConfig via qpe Config |
+| 6 | NMRadiosView, NMFontSetting | - | next |
 | 7 | NMDialog, NMPopupDialog | - | todo |
 | 8 | NMPopupMenu, NMAnimationDialog | - | todo |
 | 9 | NMInputDialog, NMPopupInputDialog | - | todo |
@@ -71,7 +71,29 @@ The group 1 commit message says "8 identical": that was wrong; the correct count
 | 11 | NMMessageDialog | - | todo |
 | 12 | RingConfirmBox | - | todo (uses RCBButton) |
 
-Running totals after group 4 (`sum.py`, 181 common symbols): 109 identical, 41 layout-only, 31 differ.
+Running totals after group 5 (`sum.py`, 236 common symbols): 142 identical, 51 layout-only, 43 differ. vt.py: 0 mismatched vtable/member loads.
+
+## Vtable slots (checked with vt.py; the shape check cannot see these)
+
+`vt.py OURS.so` compares the non-gp `lw t9,N(reg)` loads with the vendor and is the real check
+for virtual slots (the shape check masks immediates). Slots as the vendor and our Qt 2.3.10
+headers agree (index = offset/4):
+
+- QWidget: setEnabled 15, setMinimumSize 16, setMaximumSize 17, setSizeIncrement 18,
+  setBackgroundMode 19 (0x4c), setBackgroundColor 20 (0x50), setBackgroundPixmap 21 (0x54),
+  setPalette 22 (0x58), setFont 23, setCursor 26, setMask(QBitmap) 28 (0x70), setMask(QRegion)
+  29 (0x74), setCaption/setIcon/..., setMouseTracking 33, setUpdatesEnabled 38, setFocusPolicy
+  36 (0x90), setFocus 34, setAcceptDrops 58, setAutoMask 59 (0xec), setWFlags 94 (0x178),
+  move 47 (0xbc), resize 48 (0xc0), setGeometry 49 (0xc4).
+- QButton: setText 20 (0x50 in QLabel's vtable), setState 107 (0x1ac), setToggleType 106
+  (0x1a8), setOn 116 (0x1d0) in QPushButton, drawButtonLabel 110 (0x1b8).
+- QPushButton: setToggleButton 112 (0x1c0), setAutoDefault 113, setDefault 114.
+- NMRadioButton: setChecked is virtual, slot 112 (0x1c0) (first new slot after QRadioButton).
+- QLabel: setPixmap 114 (0x1c8), setBackgroundColor 20 via QWidget (0x50).
+- QStyle: drawPushButtonLabel is called through the style pointer (slot 45, 0xb4).
+- Mistakes fixed in group 2/3/5 (commit after 978d50e55): NMPushButton init used
+  setToggleButton where the vendor calls setAutoMask(TRUE); focus/selected/enabled paths call
+  setBackgroundPixmap (not setPixmap); NMRadioButton::setChecked is virtual.
 
 ## Conventions
 
