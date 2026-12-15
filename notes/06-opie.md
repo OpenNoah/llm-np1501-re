@@ -9786,3 +9786,19 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
   FirstUse back/next button question (the constructor creates none, but updateButtons
   uses slots +0xcc/+0xf0 with no visible writer); opie-login/main.cpp:321 has the same
   /etc/pointercal path (not in this audit's scope).
+
+### 27z-add112 launcher audit triage (opie-vendor 92e1be979)
+- FIXED: AppLauncher execute/xxExecute/exappExecute sent QPE/System busy() (unnamed);
+  the vendor sends busy(QString) with args[0] (nine sites). Launcher::procTaskChanged now
+  guards m_desktop as the vendor does. Build green; NOT runtime-verified.
+- NOT CHANGED (equivalent in practice): Launcher::systemMessage busy/allNotBusy/
+  desktopBgChanged and Launcher::makeVisible keep their m_desktop guards. The Launcher
+  constructor loops until newDesktop() returns, so m_desktop is non-null for every call
+  after construction; the vendor's unguarded calls cannot fault in practice.
+- OPEN: systemMessage nmExecuteAppByFileName gate (vendor lw_sysmsg.c:242 also requires
+  a non-zero length; lw_sysmsg.c:263 tests an unassigned local_40): needs a manual decompile
+  check. AppLauncher docParam gate (tree !isEmpty vs vendor pointer test; callers pass
+  QString::null, so probably no effect).
+- Verified by read-only subagent audits, not yet by this round's own checks: resetWifiStatus,
+  procWifiTimeout, wifiWillStop, cardMessage, initStatusIcon, procStatusIconClicked,
+  createGUI, AppLauncher received/isRunning/sigStopped.
