@@ -792,3 +792,46 @@ firstChild-based view clearing), procRecentClicked (branch structure;
 item member extraction needs the VLRecentListItem round). These land
 with the dependency rounds (VLPackage → VLFileBrowser → VLPkgBrowser →
 NK2MessageBox/NK2SkinLabel/VLRecentListItem → VL free functions).
+
+## 14. Round 3b++ (2026-12-16): vlfree.cpp — the VL free functions start landing (opie-vendor 0ee5c2e04 + 8665dfec6)
+
+`noah-apps/VLE/vlfree.cpp` (new) — three of the five VL free functions
+off stub:
+
+- **isExistsSDCard @0x4643c8 — INSTRUCTION-LEVEL**: the JZ4740 MMC/SD
+  proc check — `fopen("/proc/jz/mmc","rb")`, `fread(buf,1,6,f)` (6 =
+  strlen("INSERT")), NUL-terminate, `fclose`, `strcmp(buf,"INSERT")==0`;
+  the vendor's failure literal `puts("open '/proc/jz/mmc'file fail ")`
+  verbatim (sic). The related strings decode the SD scan: "存储卡:",
+  'find %1 -name "*%1" -print > /tmp/sslfile.lst', "cmd: %s\n",
+  "/tmp/sslfile.lst" (the find-cache list — addRecentItemToList/
+  isExistsSDCard neighbours).
+- **showMainWindow @0x55c3d0 — INSTRUCTION-LEVEL**: parent = `*P1 ?:
+  *P2 ?: g_pMainWindow` (P1/P2 = got slots 0x6475c4/0x6466c4, runtime-
+  filled, identity unresolved — g_pMainWindow = the resolvable last
+  resort); `new VLEMainWindow` (552-B object) via
+  **C1EPKcP7QWidgetS1_ = (char\* path, QWidget\* parent, char\* name)**
+  when path != 0 — decoded with the §13a S1_=PKc substitution rule —
+  else via C1EP7QWidgetPKc (parent, name=0); `g_pMainWindow = w`;
+  `w->exec(true)` (devirtualised NK2Dialog::exec); `delete w`;
+  `g_pMainWindow = 0`. Ties into main.cpp's round-1 g_pMainWindow
+  global.
+- **execNEPlayer @0x4c388c — CALL-FLOW-LEVEL (APPROXIMATE)**:
+  `QPEApplication::qpeDir() + "apps2/undisplay/neplayer.desktop"` →
+  `AppLnk lnk(desktop)` → `Global::terminate(&lnk)` →
+  `"%1######%2".arg(lnk.exec(), GBK path)` (codecForName("gbk") —
+  lowercase) → `Global::xxExecute(cmd)`; plus the vendor's second
+  launch path (memset + `sprintf("neplayer######%s", GBK path)` →
+  xxExecute) reproduced linearly — the branch condition between the
+  two AppLnk blocks (dtors @0x4c3d50/0x4c3fe4) is pending the register
+  pass. libqpe headers verified exact: AppLnk(const QString&),
+  Global::xxExecute(exec, document=QString::null), Global::terminate
+  (const AppLnk\*), QPEApplication::qpeDir().
+
+vldeps: partial **VLEMainWindow** (: NK2Dialog, both ctor signatures);
+remaining stubs: addRecentItemToList (5696 B), vleLoadPixmap,
+VLRecentListItem's real body.
+
+Build green; qemu gate intact (exit 2 + banner). Exported free
+functions (isExistsSDCard/execNEPlayer/showMainWindow are vendor
+GLOBAL dynsym) now carry real implementations.
