@@ -2523,3 +2523,60 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
   leftovers (the return-value convention, nk2LoadPixmap leg, adjust-
   Size, C2, style-4 palette); loadItem text-compare tail + procUp
   full trace; the vendor-QWidget inline-geometry layout (+72..+88).
+
+## 35. Rounds 8o–8q (2026-12-16): initUI tail + the CTextEdit vtable-corruption find + VLInstructor complete + FileIconItem (opie-vendor c7d23f035 / e65e5d4da / 57f7be14a)
+
+### 35a. initUI tail + the vtable corruption (8o)
+- **initUI tail**: the caption else-branch (the vendor laid str4 == ""
+  at 0x4de158 — setCaption("实验指导" @0x5cfdd0 = CAB5 D1E9 D6B8
+  B5BC, byte-verified) then b back into the accel section); QBrush
+  (paper-color global, PatternBrush = 1) + setPaper ([0x6463F8] =
+  0x4e5854 — APPROXIMATE: [0x644F10] probed = 0x2bc982e8 (libqte) →
+  the pointee pointer run 0x2bcb600c/14/1c/24 — a libqte internal
+  global, the exact color pending); f = mimeSourceFactory()
+  ([0x6476B0] = 0x4e5920); dir = m_path.left(m_path.findRev('/', -1,
+  TRUE) + 1); f->addFilePath(dir) (the lab image directory);
+  setMimeSourceFactory(f) ([0x646EB4] = 0x4e540c); **initTabBar()**
+  ([0x6456A0] = 0x4dcb80 — the call site); if (count() != 0)
+  setCurrentItem(0) ([0x646E30] = 0x4588b8; [0x6457E0] = 0x4588fc).
+- **THE CTextEdit VTABLE CORRUPTION** (vendor bug): CTextEdit::C1
+  @0x4e659c sets the vptr from [0x645960] — runtime-probed = 0x5ca390
+  = the QString::find PLT stub (SYMID 0x444 = dynsym 1092) instead
+  of the real vtable (vtable for CTextEdit @0x643978, 604 B — the
+  [this+36] = vtable+576 secondary store fits the 604-B range) — a
+  vendor GOT-slot collision. EVERY virtual call on the vendor's
+  CTextEdit jumps into instruction bytes (initUI move(10,35):
+  [vptr+188] = [0x5ca454] = 0x03e07821 = "move t7,ra"). Our conforming
+  CTextEdit : QScrollView carries a valid vtable — documented
+  deviation. The [vtable+136](m_textEdit, f) call (slot 34 — a
+  libqte-internal virtual, no dynamic reloc) skipped. QMimeSource-
+  Factory lives in qmime.h in this tree.
+
+### 35b. VLInstructor complete (8p)
+- **D1 @0x4e33b8 / D0 @0x4e3bcc** scanned: vtable resets + the
+  [this+268] = _ZTV+460 QGList-vptr surgery + m_rubric.items
+  QGList::clear ×2 + ~QGList ×4 + QString releases + operator delete
+  — pure RAII; no non-RAII action (no losetuploop — contrast
+  VLPkgBrowser). Documented deviation: the vendor del_item = 1 frees
+  the item structs; ours keeps the default (no difference while
+  parseRubric is a stub). **VLInstructor: C1/initUI/initTabBar/
+  procSelectTab/procEnterLab/D0/D1 all reconstructed.**
+
+### 35c. FileIconItem (8q)
+- **FileIconItem::C1** @0x4dc6b4 INSTRUCTION-LEVEL: QListViewItem
+  base; [this+36] = node; setText(0, node->m_strName) ([0x645274] =
+  setText(int, QString const&) — qlistview.h:105); tag == "item"
+  (the node+8 copy vs "item" @0x5cfa08) → setPixmap(0,
+  vleLoadPixmap("labsmall"@0x5cf590)) else "foldersmall"@0x5cfd70
+  (setPixmap via the [0x644A24] resolver slot = setPixmap(int,
+  QPixmap const&) — qlistview.h:108).
+
+### 35d. Session state
+- opie-vendor HEAD `57f7be14a`; trees clean.
+- Remaining VLE: vleLoadPixmap/nk2LoadPixmap bodies; loadItem
+  text-compare tail + procUp full trace; the NK2Dialog title-button
+  mechanism (+32 setter); NK2Config load/createDir/groupIsEmpty/
+  initGroup; NK2MessageBox leftovers (return-value convention,
+  nk2LoadPixmap leg, adjustSize, C2, style-4 palette); parseRubric/
+  converRichText/NK2TabBar/CTextEdit/NK2SearchFileDialog bodies;
+  the vendor-QWidget inline-geometry layout (+72..+88).
