@@ -1268,3 +1268,36 @@ loadDefaultTag rounds will pin it down).
 
 **loadDefaultTag()** joins the pending-rounds checklist (1432 B,
 exported GLOBAL, near parseTagConfig in the 0x4d2xxx region).
+
+### 17h. ADDENDUM: parseTagConfig structure (opie-vendor — vldeps.h skeleton commit)
+
+The config.xml shape + full call structure decoded (7284 B):
+
+```
+entry:  g_nodeTagList.byte@+4 = 1 (sb); [zero slot](clear)(&g_nodeTagList)
+        configPath = m_strMountDir + "/" + PACK_CONFIG_TAG_NAME ("config.xml")
+        f = fopen(GBK(configPath), "rb")
+        if (!f) { puts("Error: open config.xml failed"); loadDefaultTag(); return; }
+        whole-file read (fseek/ftell/new[]/fread/fclose — parseInfo pattern)
+        m_pTagDoc = new QDomDocument("taginfo") (+64)   [scrambled order]
+        xml = fromUtf8(buf, size); m_pTagDoc->setContent(xml); delete[] buf
+        root = documentElement()
+        if (root.tagName() != "root") { puts("Error: parse config.xml failed");
+                                        loadDefaultTag(); return; }
+        if (g_nodeTagList.@+24 == 0) loadDefaultTag();
+        ver = root.attribute("ver")
+        <taglist> search loop (firstChild/isNull/toElement/nextSibling):
+          <tags type=".."> loop:   type = attribute("type")
+            <tag> loop:            detail = attribute("detail")
+                                   if (detail == "true") …
+                                   code/name/index/detail = attribute(...)
+                                   → operator= ×4 (VLNodeItem fields — pending)
+                                   [slot 0x64631C](&g_nodeTagList, item)  per tag
+```
+
+XML shape: `<root ver=".."><taglist><tags type=".."><tag detail code
+index name/>…</tags></taglist></root>`. Both error paths funnel
+through loadDefaultTag() — the default-tag fallback is the safety net
+for every config failure. loadDefaultTag @0x4d2254 (1432 B) joins the
+pending checklist with getItemListByNode/VLNodeItem/PKGIconViewItem/
+FileIconItem/VLFileBrowser/VLPkgBrowser/VLInstructor.
