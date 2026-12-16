@@ -1811,3 +1811,38 @@ NOTE: a commit-message backtick got command-substituted by bash in
 per the no-rewrite rule the commit stands, this section carries the
 full text. Next: the remaining skeletons (resizeEvent/adjustSize/
 resizeButtons + init sources) or VLFileBrowser.
+
+## 25. Round 5e (2026-12-16): resizeButtons + the init tail + the auto-close mechanism (opie-vendor a2c4623d7)
+
+- **resizeButtons @0x43e674 (324 B) INSTRUCTION-LEVEL**: per-button
+  sizeHint() (vtable[52]) → max width; maxW == 0 → **45** fallback
+  (@0x43e73c); container+256 = btnWidth, +260 = btnHeight = **fixed
+  22** (s1 @0x43e6c0); every button resized to (btnWidth, 22) via
+  QPushButton::resize. The container's pad256_/pad260_ renamed
+  btnWidth/btnHeight (init's -1s are overwritten here).
+- **init tail**: iconLabel.setBackgroundOrigin(ParentOrigin)
+  (@0x4402cc — the "container origin" call was the icon label's);
+  palette block @0x4402e8: QPalette copy of the box's own palette +
+  **setColor(QColorGroup::Foreground, Qt::white)** ([0x644f10] =
+  &Qt::white, libqte .data 0x5262e8 — white text on the dark popup)
+  + setPalette (vtable[22]); the vtable[50] call @0x440324 pending.
+  Background block: processEvents → **setBackgroundMode(2)**
+  (vtable[19]) → processEvents → **setBackgroundPixmap
+  (nk2LoadPixmap("bg_popup_large"))** (vtable[21] = the vendor's own
+  override) → processEvents #3.
+- **The auto-close mechanism RESOLVED** (@0x440464-0x440664):
+  if count != 0 → **m_b184 = (unsigned char)count** (sb v0,184 —
+  the click/any-key-to-close flag is the button count!) +
+  **QTimer::singleShot(s_iCloseTime, this, SLOT(close()))**; else
+  m_b184 = 0. **s_iCloseTime initial = 2000 ms** (.data 0x6442c0 =
+  0x7d0 — the reconstruction's 0 corrected); the app overrides via
+  setCloseTime at 0x44fd18/0x450324.
+- **nk2LoadPixmap @0x4545a4 (2012 B)** — the nk2public shared
+  pixmap loader (bg_popup_large consumer): forward-declared +
+  skeleton; PENDING (likely Resource::loadPixmap + fallback/scaling).
+
+Class state: every small method instruction-level; remaining
+skeletons: nk2LoadPixmap 2012 B, adjustSize 1084 B, resizeEvent
+804 B, C2 body, the vtable[50] init call, the init palette-path
+detail in standardIcon (style 4). Gate identical; next: nk2LoadPixmap
++ adjustSize/resizeEvent, then VLFileBrowser.
