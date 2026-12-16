@@ -2635,3 +2635,52 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
   NK2SearchFileDialog bodies; the vendor-QWidget inline-geometry
   layout; VLFileBrowser D0/D1; the loadItem comparison operands;
   procIconViewItemClicked's !item path + merge/focus tail.
+
+## 37. Rounds 8v–8x (2026-12-16): VLFileBrowser dtors + the NK2Config load/createDir (opie-vendor cf8fa5d0d / e81588404 / 4534f4acf)
+
+### 37a. VLFileBrowser D0/D1 (8v)
+- D1 @0x4dbe0c (420 B) / D0 @0x4dbfb0 (396 B) scanned: QGList::clear
+  (the m_items list) + ~QGList ×3 + operator delete + the QString
+  release tails — pure RAII. No losetuploop (contrast VLPkgBrowser),
+  no widget deletes — the empty C++ dtor is complete.
+
+### 37b. NK2Config::load + createDir (8w/8x)
+- **NK2Config::load** @0x4471d4 (1556 B) CALL-FLOW-LEVEL:
+  groups.clear() (the [0x6450B4] slot = 0x44d0c4 = QMap<QString,QMap
+  <QString,QString> >::clear) + filename = path (the PROTECTED
+  Config::filename — the 8g finding) + Config::read() (the [0x646144]
+  slot → libqpe Config::read() — opie library/config.cpp:761: the
+  missing-file path returns silently — gate-safe; the gate now
+  exercises the real read). The new(12)/new(24)×2 + threading cluster
+  @0x447264-0x4472d4 = the inlined QMap/iterator housekeeping —
+  PENDING the detail trace.
+- **NK2Config::createDir** @0x446500 (712 B) INSTRUCTION-LEVEL
+  (return type corrected void → int): the recursive mkdir -p —
+  dir.exists(path, TRUE) → 1 (qdir.h:162); i = path.findRev
+  (fromLatin1("/",-1), -1, TRUE); if (!createDir(path.left(i)))
+  return 0 (the [0x645DC8] slot = 0x446500 = ITSELF — the recursion;
+  the failure path @0x446670 skips the mkdir); return
+  dir2.mkdir(path, TRUE) (qdir.h:143).
+
+### 37c. Session state
+- opie-vendor HEAD `4534f4acf`; np1501 notes current; trees clean.
+- Remaining VLE (the next session's queue):
+  - NK2Config: groupIsEmpty @0x4499cc (2800 B) / initGroup @0x446b20
+    (1716 B) / removeGroup @0x446140 (112 B) / D0 @0x4469cc (148 B);
+    the load's inlined QMap cluster detail.
+  - NK2MessageBox: the information/warning RETURN-VALUE convention
+    (procEnterLab's beqz-s0 → showMainWindow(0) corner needs it);
+    adjustSize @0x43e7b8 (1084 B); the C2 body; the style-4 palette
+    path.
+  - The big class group: parseRubric @0x4dcd18 (3644 B),
+    converRichText @0x4e0ee8 (4420 B), NK2TabBar (~11 KB — C1 2384 /
+    initUI 1516 / reNew 2656 / D1 1460 / D0 1436 / appendItem 672 /
+    …), CTextEdit (the CRichText cluster), NK2SearchFileDialog
+    (~6 KB — C1 1548 / start 504 / run 688 / getShortPathInfo 1988).
+  - The NK2Dialog title-button mechanism (the +32 m_titleClicked
+    setter — both browsers' procTitleButtonClicked dispatchers wait).
+  - The vendor-QWidget inline-geometry layout (+72..+88 — the
+    initUI APPROXIMATE move/setFixedSize arithmetic).
+  - loadItem's comparison operands (the selection-restore state
+    machine); procIconViewItemClicked's !item path + the merge/focus
+    tail (@0x4db95c).
