@@ -1174,3 +1174,38 @@ VLPackage full member layout + 4 implemented methods + 5 documented
 stubs. Export delta vs vendor: tagPackag + VLNodeItem **exact**;
 VLPackage carries only the known C2/D2 vendor-link-drop extras.
 Build green; qemu gate intact (exit 2 + banner).
+
+### 17e. ADDENDUM: mountISO + readPackageInfo instruction-level (opie-vendor f7bf7e437)
+
+- **mountISO @0x4d2bb8**: infoPath = m_strMountDir + fromLatin1("/") +
+  PACK_CONFIG_INFO_NAME ("info.xml") → exists → return (already
+  mounted); else: fromUnicode(m_strPath — vendor passes `this` =
+  &first-member) + a SECOND codecForName + fromUnicode(m_strMountDir)
+  → `sprintf("mount -t iso9660 \"%s\" %s -o loop ")` @0x5cfa24 →
+  `printf("[%s:%d]%s\n", "../vlpublic/pkgbrowser/vlpackage.cpp", 609,
+  buf)` — **LINE 609** → `system(buf) == -1` ONLY (spawn failure —
+  not exit status; quirk) → puts("mount error") + THIRD codecForName
+  re-conversion + `sprintf("umount %s ")` + system rollback.
+- **readPackageInfo @0x4d70f4**: errCache short-circuit @0x4d7128 →
+  `!isExistsSDCard() && m_strPath.contains("/mnt/mmc", true)` →
+  errCache = **1 (数据包文件不存在** — SD package, no card) →
+  `!QFileInfo(m_strPath).exists()` → errCache = 1 → tsbuf[256] zeroed
+  (vendor: leading rodata-zero byte + memset 255) →
+  `sprintf("%d_%02d%02d%02d%03d" @0x5cfb80, fi.size(),
+  lastModified().time().hour/minute/second/msec)` — FOUR
+  lastModified() calls, one temporary per field; the vendor's
+  [sret+8] extraction matches QDateTime = {QDate d; QTime t} with
+  t@+8 (QDate carries a vptr — virtual monthName/dayName). →
+  `m_strMountDir = gs_isonode ("/mnt/vleiso/") += QString(tsbuf)` →
+  `sprintf("mkdir -p %s", m_strMountDir.latin1())` + system →
+  **mountISO() @0x4d7428** → infoPath = mountDir+"/"+info.xml;
+  QFileInfo.exists result **DISCARDED** (both paths merge at parseInfo;
+  the `li v0,2` sits in the beqz delay slot — dead; quirk
+  reproduced) → parseInfo() + parseTagConfig() @0x4d7580/0x4d7598 →
+  success return unspecified (v0 clobbered by the dtor chain; no
+  caller checks — the ctor validates via isValidPkg).
+- **The mount-dir scheme closes the loop**: each package gets its own
+  /mnt/vleiso/<size>_<hhmmssmmm>; losetuploop() (vlfile.cpp, round 2)
+  umounts/rm -rf/mkdir -p /mnt/vleiso/* at teardown. Error codes
+  confirmed: 1 = 数据包文件不存在 (SD-no-card / file-missing), 2 =
+  数据包格式错误 (module != "dx").
