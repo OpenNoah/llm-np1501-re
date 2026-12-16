@@ -4738,3 +4738,48 @@ The engine-touching small methods (readelf sizes in B):
   + the ~CRichText D2 chain, createRichText's attribute loop + the
   [eng+72] formatter creation, the selection/draw family, the two
   ~CTextEdit teardowns, the mouse/key handlers.
+
+### 38at. ~CTextParagraph D1/D2 INVESTIGATION — D1==D2, the child-list LOOP teardown, the OWNERSHIP map (8bt; opie-vendor 87c600298)
+- The ~CTextParagraph dtors (944 B x2 @0x502a94 **D1** / 0x502e44
+  **D2**) — investigated (the teardown IDENTIFIED; the full control
+  flow PENDING — ambiguous + the skeleton can't reproduce the opaque
+  legs):
+  - **D1 == D2 — IDENTICAL** (the same instructions from the entry;
+    the compiler emitted both for the non-polymorphic class — a vendor
+    build artifact). NON-VIRTUAL (8bn re-confirmed: no
+    _ZTV14CTextParagraph, the base ctor stores the parent at +0).
+  - **The teardown** (D2 @0x502e44):
+    1. the **[this+84] CHILD-PARAGRAPH list — a LOOP** (@0x502e70-
+       0x502eb4: `s0 = [this+84]; while (s0) { v0 = [s0+92];
+       [this+84] = v0; ~CTextParagraph **D1**(s0) — the RECURSIVE child
+       dtor (the -30716(gp) slot); bnez s0 → loop }`) — the paragraph
+       TREE teardown.
+    2. `QMapPrivate<QString,QString>::clear` (@0x502ee4 — the m_attr80
+       +80 map) + the node deletes.
+    3. `~CTextRichString D1` (@0x502fd8 — the m_rich60 +60).
+    4. `~CTextCharFormat D1` (@0x502ff0 — the +8 fmt — **OPAQUE** in
+       the skeleton: m_opaque8[52], NOT a typed member).
+    5. `QStringData::deleteSelf` (@0x502f48/0x502f90 — the m_context128
+       +128 QString) + the operator deletes.
+  - the teardown sequence appears **TWICE** in the 944 B (@0x502ec0-
+    0x502ff0 + @0x503018-0x503160 legs) — the exact reason (two paths /
+    EH pad / the D1-D2 merge) PENDING.
+  - **OWNERSHIP (proven by what the dtor does NOT touch)**:
+    ~CTextParagraph destroys fmt(+8)/m_rich60(+60)/m_attr80(+80)/
+    m_context128(+128) + the [this+84] children; it does **NOT** touch
+    the flow(+120)/item(+76) — those are **~CRichText's** (8bp:
+    ~CRichText D1 deletes them then tails D2 here) — nor the dict4(+4)
+    collection — **setText's teardown** owns it.
+  - the skeleton's empty dtor is the **practical max**: the TYPED
+    members (m_rich60/m_attr80/m_context128) auto-destroy (== legs
+    2/3/5); the fmt(+8) + [this+84] children are OPAQUE (legs 1/4) —
+    and no children exist anyway (parse is a stub). No behavior
+    change; gate green.
+- **Future**: the init() attribute-phase full trace, the 5-arg base
+  ctor (640), the parse family bodies (parsePlainText 1336 / parseWord
+  1632 / parseHTMLSpecialChar 1952 / parseOpenTag 5168 / parse 16040),
+  makeLineLayout (2912) + the formatter bodies, the ~CTextParagraph
+  full control-flow trace (the two teardown copies + the child loop),
+  createRichText's attribute loop + the [eng+72] formatter creation,
+  the selection/draw family, the two ~CTextEdit teardowns, the
+  mouse/key handlers.
