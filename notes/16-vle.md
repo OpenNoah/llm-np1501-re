@@ -2580,3 +2580,58 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
   nk2LoadPixmap leg, adjustSize, C2, style-4 palette); parseRubric/
   converRichText/NK2TabBar/CTextEdit/NK2SearchFileDialog bodies;
   the vendor-QWidget inline-geometry layout (+72..+88).
+
+## 36. Rounds 8r–8u (2026-12-16): the pixmap loaders + loadItem tail + procUp (opie-vendor ea244533b / f7712e99f / d142a96ec / c0a4a5629)
+
+### 36a. vleLoadPixmap + nk2LoadPixmap (8r/8s)
+- **vleLoadPixmap** @0x522240 INSTRUCTION-LEVEL: QPixmap pm(name, 0,
+  Auto) (the [0x644B5C] stub); !isNull → return (the [pm+12]/
+  [data+4] pair); else path = **PICS_PATH** + name + fromLatin1
+  (".png", -1) (the [0x645E2C] slot = 0x648498 = &PICS_PATH
+  "/pics/np1000/VLE/" — runtime-probed len 17; the vendor
+  operator=-overwrites the name buffer — quirk); pm.load(path, 0,
+  Auto). NO ".bmp" leg.
+- **nk2LoadPixmap** @0x4545a4 — the round-5f implementation VERIFIED
+  instruction-by-instruction: the direct-ctor isNull pair @0x454604;
+  the png leg gate @0x4547b8-0x4547d0 = the isNull pair ALONE (the
+  load() retval IGNORED — the round-5f "load() &&" fixed); the bmp
+  leg final. The vendor prefix global = 0x647AB0 ([0x6446FC]+31408)
+  — a THIRD copy of "/pics/np1000/nk2pub/" (0x647a70/0x647a90/
+  0x647ab0 all hold it len 20 — probed; same value — kNk2PicPrefix
+  stands).
+
+### 36b. loadItem tail + procUp (8t/8u)
+- **loadItem tail** (@0x4dab70-0x4db344) — decoded structure: the
+  m_items QGList cleanup; s2 = firstChild(); the STACK VLNodeItem
+  curNode(g_vlCurrentNode) (@0x4dab9c — [0x6462F4] = 0x4d1d9c =
+  VLNodeItem(QDomNode&); the a1 = 0x647EA4); the currentItem branch +
+  the firstChild fallback (scroll-to-top); the comparison state
+  machine (operator==(QString,QString) ×3 — node->m_strName/m_strDir
+  vs the current-text copies; the s4/s6/s7/s8 flags = the RELEASE
+  guards; s0 = the last comparison result — sltu @0x4dae50); the
+  match action @0x4daf14 INSTRUCTION-LEVEL: setCurrentItem(s2)
+  (QListView vtable[151]) + setSelected(s2, TRUE) (vtable[149]) +
+  verticalScrollBar()->setValue(itemPos(s2)). PENDING: the comparison
+  operands — the implementation keeps the round-6c approximation. The
+  vendor loadItem has NO setOpen.
+- **procUp** @0x4db344 INSTRUCTION-LEVEL: g_vlCurrentNode = m_root
+  .m_node; toElement; tagName == "root" (@0x5cfad0) → g_vlCurrent
+  Node = QDomNode() + **accept()** (vtable[101] — the up-button at
+  the root CLOSES the browser) + return; else parent = m_root.m_node
+  .parentNode() (@0x4db4cc — the [[m_root]+24] = QDomNode vtable
+  slot 6 = parentNode() const — VERIFIED via the libqte _ZTV8QDomNode
+  reloc; **QDomNode IS polymorphic** — the m_node vptr at VLNodeItem
+  +0); isNull → accept(); else setNode(parent) ([0x645BE0] = 0x4d148c)
+  + loadItem(m_root) ([0x647844] = 0x4da8e4). VENDOR LAG reproduced:
+  g_vlCurrentNode keeps the OLD node (setNode scanned: zero 0x7ea4
+  references).
+
+### 36c. Session state
+- opie-vendor HEAD `c0a4a5629`; trees clean.
+- Remaining VLE: the NK2Dialog title-button mechanism (+32 setter);
+  NK2Config load/createDir/groupIsEmpty/initGroup; NK2MessageBox
+  leftovers (return-value convention, adjustSize, C2, style-4
+  palette); parseRubric/converRichText/NK2TabBar/CTextEdit/
+  NK2SearchFileDialog bodies; the vendor-QWidget inline-geometry
+  layout; VLFileBrowser D0/D1; the loadItem comparison operands;
+  procIconViewItemClicked's !item path + merge/focus tail.
