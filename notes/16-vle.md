@@ -1735,3 +1735,79 @@ resizeEvent 804 B, key/mousePress, D0/D1, C2 (about-leg wired), the
 palette path + the init sources ([0x644f10] palette, bg_popup_large
 setter, singleShot msec). Gate identical throughout; next: the
 remaining small methods + D0/D1, then VLFileBrowser.
+
+## 24. Round 5d (2026-12-16): the devirtualized-base-call technique + keyPress/mousePress/dtor/setters (opie-vendor 4702022e2)
+
+### 24a. The technique: base calls via exported vtables
+
+The vendor's keyPress/mousePress tail into libqte's
+QWidget::mousePressEvent / QDialog::keyPressEvent — **symbols absent
+from EVERY dynsym** (libqte/libqpe/libnmui/libnm all checked; the
+vendor's custom resolver reads full symtabs, standard linking cannot
+import them). The reconstruction solution: the base **vtables ARE
+exported** (_ZTV7QWidget @libqte 0x52e2a8 452 B, _ZTV7QDialog
+@0x52d750 468 B — WEAK OBJECTs, REL32-filled at load). Read the
+function pointers from them at runtime:
+
+    extern const void* nk2_qwVtable[] __asm__("_ZTV7QWidget");
+    extern const void* nk2_qdVtable[] __asm__("_ZTV7QDialog");
+    ((Nk2WmpFn)nk2_qwVtable[2 + 62])(this, e);   /* mousePress  */
+    ((Nk2QdkpFn)nk2_qdVtable[2 + 67])(this, e);  /* keyPress    */
+
+Slot indices 62/67 from libqte's relocation table. Layout-compatible:
+the QWidget subobject sits at +0 of every descendant. The EXACT
+vendor library code executes — no source-re-implementation drift.
+(This also solves the general "qualified base call would re-enter
+the override" recursion trap the reconstruction hit in
+setBackground{Color,Pixmap}.)
+
+### 24b. The methods (all INSTRUCTION-LEVEL now)
+
+- **D1 @0x43f210**: vtable reset (compiler-generated); if container:
+  QLabel::~QLabel(container+8 — the delay-slot addiu a0,s0,8
+  @0x43f25c) + operator delete(container); tail ~QDialog. D0 =
+  D1 + delete.
+- **setIconPixmap @0x43e624**: QLabel::setPixmap(container+8, pm) —
+  the [0x646100] slot probe → libqte 0x323998; the +8 from the delay
+  slot @0x43e654; then [container+4] = 0 (flag4 — Nk2BtnCont pad
+  renamed to the real field).
+- **setIcon(Icon) @0x43f8f8**: setIconPixmap(standardIcon(icon,
+  (Qt::GUIStyle)style())) — [style+36] = QStyle's gs field (the
+  conversion operator); QWidget::style() returns QStyle& here.
+- **keyPressEvent @0x43f078**: key = e->key() (vendor: lhu of the
+  ushort k field @QKeyEvent+16); if m_b184 && key != 0xffff →
+  close(false) (vtable[51] = QWidget::close(bool); 0xffff =
+  (ushort)-1 — the synthetic key exempted from close-on-key); if
+  key == 0x1000 (Key_Escape) && escIndex >= 0 →
+  widgets[escIndex]->animateClick() (QButton::animateClick — the
+  [0x645318] stub → dynsym index) + [event+20] |= 0x100 = the accpt
+  byte = e->accept(); else → QDialog::keyPressEvent (vtable slot 67).
+- **mousePressEvent @0x43f2cc**: m_b184 → close(false); else →
+  QWidget::mousePressEvent (vtable slot 62; [0x647574] probe =
+  libqte 0x2ec8a0).
+- **m_b184 = the click/any-key-to-close flag** (set near the init
+  auto-close singleShot @0x440650 sb v0,184).
+
+### 24c. Slot probe results (batch, round 5d)
+
+[0x645318] = QButton::animateClick (stub → dynsym idx);
+[0x646100] = QLabel::setPixmap (libqte 0x323998);
+[0x647574] = QWidget::mousePressEvent (libqte 0x2ec8a0);
+[0x644f10] = &Qt::white (libqte .data 0x5262e8 — the init palette
+setColor source uses Qt::white!);
+[0x645594] — mis-probed slot (the actual setBackgroundColor base
+slot = 0x6453EC; pending).
+
+### 24d. Code state
+
+NK2MessageBox: C1/init(structure)/standardIcon/statics+common
+impl/setText/setButtonText/indexOf/buttonClicked/setCloseTime/D1/
+setIconPixmap/setIcon(Icon)/keyPress/mousePress done. Skeletons:
+resizeEvent 804 B, adjustSize 1084 B, resizeButtons 324 B, C2 rest,
+the init palette/bg_popup_large/singleShot-msec sources, setIcon(Icon)
+call-site naming. Imports +2 (the vtables). Gate identical.
+NOTE: a commit-message backtick got command-substituted by bash in
+4702022e2 ("makes  layout-compatible" — the word `this` dropped);
+per the no-rewrite rule the commit stands, this section carries the
+full text. Next: the remaining skeletons (resizeEvent/adjustSize/
+resizeButtons + init sources) or VLFileBrowser.
