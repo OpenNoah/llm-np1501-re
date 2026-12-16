@@ -673,3 +673,34 @@ targets; signal list pending), then partial dependency headers
 (VLPackage, VLFileBrowser, VLPkgBrowser, NK2MessageBox, NK2SkinLabel,
 vleLoadPixmap, showMainWindow, execNEPlayer, isExistsSDCard,
 VLRecentListItem) + vlmainwnd.{h,cpp} + build/qemu/export check + commit.
+
+### 12g. ADDENDUM: initUI full call flow (0x4c8f28-0x4c9d0c)
+
+Sequence (tail 0x4c9908+ = exception/cleanup paths — QPixmap dtors ×6,
+deleteSelf, _Unwind_Resume, operator delete):
+
+1. caption: gs_Caption ([0x645708]) — setCaption-side.
+2. +252 = 0 (VLPkgBrowser* lazy member).
+3. toolbar button path assembly: anchor strings + QString operator+=
+   suffix concatenation (the "_clk"/"_gry" state suffixes), each state
+   loaded via vleLoadPixmap(QString const&) → QPixmap.
+4. NK2SkinLabel::NK2SkinLabel(QWidget*, QPixmap, QPixmap, QPixmap,
+   QString const&, char const*) — three-state label/button; tr() for its
+   text; THREE button connects → "procNewClick()" / "procOpenAllClick()"
+   / "procFlashHelpClick()".
+5. QListView::QListView(QWidget*, char*) → +248 (recent view);
+   header() + "icon"/"name" column strings; setSelectionMode(…).
+6. one more vleLoadPixmap (list-view-related icon) + TWO connects:
+   "clicked(QListViewItem *)" / "returnPressed(QListViewItem *)" →
+   the procRecentClicked side.
+7. loadRecent() (via local slot 0x644e10).
+8. +256 path-member QString ops + makeSharedNull paths (caption/path
+   member handling), then cleanup tails.
+
+Annotated skeleton preserved at /tmp/opencode/initui_skeleton.txt
+(160 lines — regenerable via annotate2.py 0x4c8f28 0x4c9d0c).
+
+Still to decode (next batch): initUI register-level detail (exact
+strings/members per button), procRecentClicked (4848 B), loadRecent
+remainder (SD-card filter + item extraction + view population), VLMainWnd
+moc table, then the partial dependency headers + vlmainwnd.{h,cpp}.
