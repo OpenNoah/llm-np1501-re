@@ -1087,3 +1087,90 @@ implemented (vlfree.cpp). Build green; qemu gate intact (exit 2 +
 dependency-class rounds — VLPackage (ctor 728 B / isValidPkg 136 B /
 D1 696 B + mountISO/umountISO + the node-list methods), then
 NK2MessageBox, VLFileBrowser, VLPkgBrowser.
+
+## 17. Round 4b (2026-12-16): VLPackage — layout resolved, core lifecycle instruction-level (opie-vendor 43324c455)
+
+### 17a. The 76-byte layout
+
+| off | member | set by | notes |
+|-----|--------|--------|-------|
+| +0  | QString m_strPath | ctor operator=(path) | the package file path |
+| +4  | tagPackag m_tag (48 B) | tagPackag() | 12 QStrings — vendor WEAK inline ctor @0x4d91e8 (1856 B: 12× null-init + 12× operator=("") → shared-null state) / dtor @0x4d8868 (1712 B) |
+| +16 | (tagPackag+12) subject | parseInfo 'subject' → QDomElement::text() | |
+| +36 | (tagPackag+32) module | parseInfo 'module' → attribute("code") | isValidPkg compares with gs_PackageFlag = **"dx"** (电学); **never destroyed** (vendor leak quirk) |
+| +52 | QString m_strMountDir | mountISO assembly | procRecentClicked joins mountDir + "/" + labfile |
+| +56 | QDomDocument* m_pContentDoc | getItemListByNode: new(8) + QDomDocument("content") | |
+| +60 | QDomDocument* m_pInfoDoc | parseInfo: QDomDocument("info") | |
+| +64 | QDomDocument* m_pTagDoc | parseTagConfig: QDomDocument("taginfo") | |
+| +68 | int m_errCache | isValidPkg | |
+| +72 | FILE* m_file | ctor fopen(path_gbk, "rb") when valid | dtor fclose |
+
+QDomDocument verified polymorphic in this Qt (vendor libqte
+_ZTV12QDomDocument: vtable[0] = D1Ev, **[1] = D0Ev = the DELETING
+dtor** — so the VLPackage dtor's `lw v0,0(p); lw t9,4(v0); jalr`
+sequence = plain `delete` semantics, each pointer nulled after; no
+leak, no quirk). QDomDocument = 8-byte object (thin wrapper).
+
+### 17b. Core methods
+
+- **ctor @0x4d77c8 (728 B)**: m_strPath = path; readPackageInfo()
+  (@0x4d7884); if (isValidPkg() == 0) m_file = fopen(gbk->fromUnicode
+  (m_strPath).data(), "rb") (@0x4d78dc-0x4d7930 — fromUnicode's arg is
+  `this` = &first-member); invalid → m_file stays NULL. Tail 0x4d7994+
+  = exception-cleanup landing pad (tagPackag/path dtors + _Unwind).
+- **isValidPkg @0x4d0620 (136 B)** — the delay-slot trick: `li v0,2`
+  sits in the `bnez` delay slot (executes on BOTH paths, overwriting
+  operator!='s 1 before the store at 0x4d0698):
+  `if (m_errCache) return m_errCache; if (module != gs_PackageFlag)
+  m_errCache = 2; return m_errCache;` — error 2 = 数据包格式错误
+  (VLPKG_ERROR_MSG[2] ✓). The cache short-circuit explains the
+  beqz-early-return shape.
+- **umountISO @0x4d06a8 (196 B)**: fromUnicode(m_strMountDir) →
+  `sprintf(buf, "umount %s ", ba.data())` (@0x5cf9f0 — trailing space
+  verbatim) → `system(buf)`.
+- **D1 @0x4d076c (696 B)**: **[zero GOT slot 0x644d9c](&g_nodeTagList)
+  — VENDOR QUIRK #2**: unresolved import (value zero in file, no
+  reloc, no writer in the binary, 99 read sites — setText/setPixmap
+  quirk class) with a0 = &g_nodeTagList (0x647e70, 32-B .bss object);
+  semantically a node-tag-list reset; parseTagConfig also references
+  g_nodeTagList (@0x4d3160 early = clear-before-reparse, @0x4d3544).
+  Then: delete ×3 QDomDocuments (nulled), fclose(m_file)+null,
+  **umountISO() UNCONDITIONALLY** (@0x4d0858), member destruction
+  order mountDir → tagPackag → path ✓.
+
+### 17c. The five content methods — skeletons (rounds pending)
+
+- **mountISO @0x4d2bb8 (1324 B)**: mount-dir path assembly (copy ctor
+  + fromLatin1("/") + operator+= ×2) → QFileInfo.exists gate → 2×
+  GBK fromUnicode → `sprintf("mount -t iso9660 \"%s\" %s -o loop ",
+  src, dst)` (@0x5cfa24) → `printf("[%s:%d]%s\n",
+  "../vlpublic/pkgbrowser/vlpackage.cpp", LINE, …)` (source path
+  re-confirmed!) → system() → on failure: `puts("mount error")`
+  (@0x5cfa7c) + umount ROLLBACK (second fromUnicode + sprintf
+  "umount %s " + system).
+- **readPackageInfo @0x4d70f4 (1748 B)**: contains("/mnt/mmc")
+  gate (@0x5cfd20) → QFileInfo.exists → memset → QFileInfo::size() +
+  lastModified()×4 → QTime hour/min/sec/msec →
+  `sprintf("%d_%02d%02d%02d%03d")` (@0x5cfb80) — a size/timestamp
+  cache-key string → QString assembly + latin1().
+- **parseInfo @0x4d5940 (6068 B)**: info.xml — fopen "rb", tags
+  root/ver/name/info/stage/**subject**(→text→obj+16)/data_size/
+  index_size/publisher/code/**module**(→attribute("code")→obj+36)/
+  tags_type; QDomDocument("info") → obj+60.
+- **parseTagConfig @0x4d30e4 (7284 B)**: config.xml — tags
+  taginfo/ver/taglist/tags/type/tag/detail/'true'; error literals
+  'Error: parse config.xml failed' (@0x5cfa90) / 'Error: open
+  config.xml failed' (@0x5cfab0); g_nodeTagList interactions;
+  QDomDocument("taginfo") → obj+64.
+- **getItemListByNode @0x4d4d58 (3048 B)**: the content tree —
+  grade/chapter/section/item/content tags; QDomDocument("content") →
+  obj+56; fills QList<VLNodeItem>&.
+
+### 17d. Code state + export delta
+
+vldeps: tagPackag partial (inline weak ctor/dtor — matches the
+vendor's WEAK linkage), VLNodeItem partial (5 exports, stub bodies),
+VLPackage full member layout + 4 implemented methods + 5 documented
+stubs. Export delta vs vendor: tagPackag + VLNodeItem **exact**;
+VLPackage carries only the known C2/D2 vendor-link-drop extras.
+Build green; qemu gate intact (exit 2 + banner).
