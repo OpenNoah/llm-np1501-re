@@ -295,6 +295,17 @@ target remains behaviour equivalence; every fix cites the vendor address from th
   duplicate-definition link error, which is what exposed the mistake. All backend changes were
   reverted; the rebuilt .so has every backend (qt_get_screen_vnc/linuxfb/qvfb, QVNCScreen 44 /
   QLinuxFbScreen 49 / QVFbScreen 44 symbols — vendor-matching counts).
+- **libqte (validateAndSet)** — `34f37c5` (qt-2.3.10) — the audit §2b `QLineEdit::
+  validateAndSet` lead is a REAL logic diff, not codegen: the vendor rejects over-length
+  input (`if (maxLength() < newText.length()) return FALSE` before forceIMEnd; 0x32f210
+  sltu's maxLength against newText.d->len@+12), our reconstruction truncated it. Added the
+  guard; rebuilt + verified the guard is structurally identical to the vendor (sltu v0,v0,a0
+  where a0 = newText.d->len@+12; beqz -> forceIMEnd; else return FALSE) and that
+  validateAndSet's callee profile now matches on every count (maxLength 2 was 1, minMark 7,
+  maxMark 6 was 7, repaintArea 1 was 2 — the early return collapsed the extra tail
+  duplication). 2128 B (vendor 2120). `QGfxRaster<24,0>::fillRect` resolved with NO fix: the
+  audit's "extra inClip" was wrong (both have inClip×2); the real diff (QColor::alloc×3 vs
+  ×1) is an idempotent truecolor RGB→pixel conversion (codegen).
 - **libscical** — `63e98ec54` — F1 (ButtonClicked(5) posts the title-bar `QPaintEvent` to
   `topData()->qwsManager`, rect decoded as `QRect(0,-24,width(),24)`), F2 (timerEvent
   `QApplication::sendEvent(pErrBox, new QCloseEvent)`), F3 (`~NK2Scical` calls
@@ -703,13 +714,14 @@ device), are triage-only in the audit, or live in a separate component:
   createAllPushButton geometry table (`e8c4e2656` — verified byte-for-byte, incl. the
   pic_oct+0x118 "pic_f_bs.png" oddity which IS in the vendor); MySelfNewLine
   (`f7db87701` — runtime difftest, 289 cases 0 mismatches; see the round-2c section).
-- **qt/opie**: the libqte debug-output + menu-icon fixes are DONE (`32f01b3`, rebuilt +
-  verified — see Applied above; the "missing backends" scare was a false alarm, they are
-  `#include`d into qgfxraster_qws.cpp). Remaining libqte: `QLineEdit::validateAndSet` (vendor
-  `maxLength()` vs ours `maxMark()`+`repaintArea`) and `QGfxRaster<24,0>::fillRect` (extra
-  `inClip`) — both un-inspected. The libqpe source-form items (QPEDecoration::paint scope/concat,
-  AppLnk::pixmap, the const Config bindings, AlarmServer file-local helper) — behaviour-likely-
-  equal, not done.
+- **qt/opie**: libqte is DONE — the debug-output + menu-icon fixes (`32f01b3`) and the
+  validateAndSet guard (`34f37c5`) are committed + rebuilt/verified (see Applied); fillRect
+  is resolved with no fix (the audit's "extra inClip" lead was wrong — both have inClip×2;
+  the real diff is an idempotent truecolor QColor::alloc codegen delta). The "missing
+  backends" scare was a false alarm (they are `#include`d into qgfxraster_qws.cpp). No
+  libqte difference remains identified. The libqpe source-form items (QPEDecoration::paint
+  scope/concat, AppLnk::pixmap, the const Config bindings, AlarmServer file-local helper) —
+  behaviour-likely-equal, not done.
 - **libmadplayer**: D1 (wrapper TU restructure); the memcmp import is a compiler artifact
   (3.3.1 folds strcmp→memcmp), not a source change.
 

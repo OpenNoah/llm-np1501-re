@@ -6,7 +6,7 @@ Status as of round ime45 (2026-12-12): non-MT size-diff 69 / same-size 13558;
 MT (qt-2.3.10-mt) mt1: 73 / 13652. All remaining diffs call-verified
 codegen — see the ime44/45 + batch-verification section below.
 
-## Audit fix pass (2026-12-16) — libqte debug-output + menu-icon (qt-2.3.10@32f01b3)
+## Audit fix pass (2026-12-16) — libqte debug-output + menu-icon + validateAndSet (qt-2.3.10@32f01b3, 34f37c5)
 
 The 2026-12-15 audit's five libqte same-size callee differences (qt-opie.md §2b), fixed and
 **link-verified by a full libqte rebuild** (libqte.so.2.3.10, 6,342,127 B = vendor +12 B;
@@ -22,6 +22,17 @@ NEEDED identical to vendor; export count 12370 = vendor):
 All five now match the vendor's size AND callee profile (readClient puts×1+qDebug×3;
 setPixelFormat printf×2; newMouseHandler puts×5+qDebug×1; updateSize/popupMenuItemHeight
 each pixmap(Size,Mode)×2).
+
+A sixth fix followed from decoding the audit's other two §2b leads. `QLineEdit::
+validateAndSet` (`34f37c5`) is a REAL logic diff, not codegen: the vendor rejects
+over-length input — `if (maxLength() < newText.length()) return FALSE` before forceIMEnd
+(0x32f210: sltu of maxLength against newText.d->len@+12) — while our reconstruction
+truncated it. Added the guard; rebuilt + verified the guard is structurally identical to
+the vendor and validateAndSet's callee profile now matches on every count (maxLength 2 was
+1, minMark 7, maxMark 6 was 7, repaintArea 1 was 2 — the early return collapsed the extra
+tail-duplication). `QGfxRaster<24,0>::fillRect` needed NO fix: the audit's "extra inClip"
+was wrong (both have inClip×2); the real diff (QColor::alloc×3 vs ×1) is an idempotent
+depth-24 truecolor RGB→pixel conversion (codegen).
 
 **NOTE — the screen backends are NOT separate objects.** `qgfxraster_qws.cpp` `#include`s
 `qgfxlinuxfb_qws.cpp` / `qgfxvfb_qws.cpp` / `qgfxvnc_qws.cpp` / `qgfxtransformed_qws.cpp`
