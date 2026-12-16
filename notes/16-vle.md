@@ -4323,8 +4323,35 @@ The engine-touching small methods (readelf sizes in B):
   the jalr) — the register values at the delay slot are the PRE-call
   values. Every "[X+off] = Y" that looks like a field corruption
   must be checked against the delay-slot ordering FIRST.
-- **Future**: the parse family bodies, CTextParagraph::init + the
-  base ctors, CTextFlow ctor/dtor, the formatter, createRichText's
-  attribute loop + the [eng+72] formatter creation, the selection/
-  draw family, the ~CTextEdit teardowns, the mouse/key handlers,
-  heightForWidth's [sp+144] spill + vp+16 margin source.
+
+### 38aj. heightForWidth FULLY DECODED + implemented — the STACK-local CRichText + the +100 height field (8bj; opie-vendor e3fb96df3)
+- **heightForWidth(width) @0x4e5988 (380 B)**:
+  - **CRichText rt — a STACK local @sp+44 (156 B — the vendor ELIDES
+    the new**; the 6-arg ctor call @0x4e5a40 with a0 = s1 = sp+44 —
+    the frame holds the 156-B object @sp+44..199).
+  - source = eng+16 (s4 — the delay-slot save @0x4e59cc: v0 = eng
+    BEFORE viewport() overwrites it — **the 8bi trap family again**);
+    font = viewport()->font() (the [vp+104] = fnt copy @0x4e59d8);
+    context = &eng+20 (s2 @0x4e59f4); **margin = 8 HARWIRED** (the
+    `li v1,8` @0x4e5a1c — NOT the crect check — the 8ba createRichText
+    crect margin check stays in createRichText); factory =
+    mimeSourceFactory(); ss = styleSheet(); ~QFont right after (the
+    natural temporary @0x4e5a50).
+  - rt.doLayout(NULL, width) (@0x4e5a6c — a1 = 0 via the delay slot
+    @0x4e5a78, a2 = s5 = the width) — **CRichText::doLayout(QPainter*,
+    int) @0x500598 (256 B)** added as a stub — it writes the HEIGHT to
+    **rt+100**.
+  - **return rt+100** ([sp+144] = sp+44+100 @0x4e5a80 — the new
+    **m_height100** field, split out of the +84..119 opaque:
+    m_opaque84[16] + m_height100 + m_opaque104[16] = 36 ✓).
+  - ~CRichText (@0x4e5a84 — skeleton). The EH cleanup path @0x4e5ac8:
+    ~QFont + [_Unwind_Resume via [0x644E18] — 8bh-confirmed] +
+    ~CRichText — the landing pad.
+- offsetof re-verified: CTextParagraph/CRichText sizeof=156
+  (**h100=100**, all offsets exact), CTextFlow=80.
+- **Future**: the parse family bodies (parse 16040 / parseOpenTag
+  5168 / parseCloseTag 292 / doLayout 256 / eatCloseTag 980),
+  CTextParagraph::init (1644) + the base ctors (1004/640), CTextFlow
+  ctor/dtor, the formatter, createRichText's attribute loop + the
+  [eng+72] formatter creation, the selection/draw family, the two
+  ~CTextEdit teardowns, the mouse/key handlers.
