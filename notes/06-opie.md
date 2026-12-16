@@ -9874,3 +9874,70 @@ scratchpad/seqdiff.py, scratchpad/counts.py.
   libopiepim2, libqte). Still vendor-only with no source in the tree: libnmdesktopbase,
   libnm, libnmturnon, librecorder, libmadplayer; libfreetype has a 2.10.0 source tree, but the
   vendor's is a different version, so swapping it changes the ABI and is not a like-for-like swap.
+
+### 27z-add119 audit fix pass: the libqpe §2c items (opie-vendor 6dac144eb)
+The 2026-12-15 audit (audit/2026-12-15/qt-opie.md §2c) left four libqpe items parked as
+"source-form, behaviour likely equal". All four were decoded in the vendor disassembly
+first; **two turned out to be REAL behaviour diffs**:
+
+1. **AppLnk::pixmap(int,int)** (vendor 0xb7bc8, was −36 B "parked codegen"). The vendor
+   default-constructs `QImage unscaledIcon;` (QImage() is out-of-line — init() allocates a
+   QImageData with bits=0), guards the assign with `if (unscaledIcon.isNull())` (always true
+   after the default ctor, but the compiler cannot see into the external ctor, so the branch
+   stays: 0xb7c6c), then `unscaledIcon = Resource::loadImage(mIconFile)` (QImage::operator=
+   @0xb7fa0). Its else branch is NOT upstream's two-line scale-both-slots: it gates on
+   `size == smallSize` → mPixmaps[0] scaled smallSize×smallSize (0xb80b8, key=0, reloads the
+   global), else mPixmaps[1] scaled by the **literals 78×63** (0xb7cc4 `li a2,78` / 0xb7cc8
+   `li a3,63`) — bigSize is never read inside the function (bigPixmap() passes it as the
+   `size` argument only; both arms tail-merge into the shared convertFromImage+return block
+   at 0xb7ccc). Also: the vendor .data initializers are **smallSize=18 / bigSize=63** — pinned
+   by the setSmallIconSize @0xb3070 / setBigIconSize @0xb30a8 stores (0x1cb8b4 / 0x1cb8b8) —
+   not upstream's 14/32, so every lazily-scaled icon differs on the NP1000. After the
+   rewrite: **1316 B = vendor exact, callee multiset identical, ordered 39-call sequence
+   identical** (QImage()×1 + QImage::operator=×1 replace the inline copy-ctor; the gate
+   removes the 4th convertFromImage site).
+2. **AlarmServer save path** (vendor helper 0xdbef8, 752 B, file-local, before initialize).
+   The vendor's `saveState` (call @0xdc60c) and `AlarmServer::initialize` (call @0xdc260, via
+   `lw t9,[got 0x1cc784]=0xe0000` + `addiu t9,t9,-16648` + `jalr t9`) call a **static copy of
+   the Global::applicationFileName logic rooted at `$HOME/Settings/`** — the exported
+   Global::applicationFileName (vendor 0x40780) still uses "/Applications/" and is NOT called
+   from this TU at all. We called the exported one: alarms would persist to the wrong
+   directory and miss vendor-firmware save files. QDir::mkdir's 2nd arg is acceptAbsPath
+   (default TRUE — the vendor's `li a2,1` matches the 1-arg call; the audit's "/Applications/
+   + recurse" guess was wrong on both counts). Added `static QString settingsFileName()` to
+   alarmserver.cpp (same body as global.cpp's applicationFileName, directory swapped); both
+   call sites switched. Verified: initialize **932 B = vendor exact**, profile identical
+   (modulo the phantom sharedNull stub pair), the helper call uses the same
+   lw-t9+addiu+jalr local-call mechanism (our linker emits the identical pattern — helper at
+   0xdb878, 752 B, immediately before initialize, exactly like the vendor), helper callee
+   multiset identical, "/Settings/" string confirmed in .rodata, saveState window identical.
+3. **getDesktopBackgroupMode/Pixmap const bindings** (the setFileTypeToApp class, 1dcf59b25):
+   dropped the explicit `-1`/`FALSE` defaults so the 1-arg calls bind the CONST
+   readNumEntry/readBoolEntry overloads (const carries the defaults, non-const "For
+   compatibility" does not; const impls are thin wrappers, config.cpp:1029-1032 — behavior
+   identical). Per-function callee check: vendor getDesktopMode→NON-const readNumEntry,
+   getDesktopBackgroupMode→CONST, getDesktopBackgroupPixmap→CONST readBoolEntry + CONST
+   readEntryDirect — ours now matches per function (the two mode functions are NOT symmetric
+   in the vendor, only the GOT-slot immediate differs; the old "byte-identical" comment in
+   global.cpp was wrong and is corrected). Sizes unchanged (476/772/476).
+4. **QPEDecoration::paint** (vendor 0x81a74): npbg/npbgpm/npp are FUNCTION-scope locals —
+   ~QPainter/~QPixmap/~QImage run at function end (0x8226c/0x82284/0x8229c, after
+   ~QRegion(oldClip) 0x82254, before ~QPalette 0x822f8) and drawPixmap (0x81ed0) runs before
+   them; the path is built with the const-char* operator+ overload (qpeDir → QString copy →
+   fromLatin1 → +=, 0x81bd4-0x81c0c — qstring.h:774 `QString tmp(s1); tmp +=
+   QString::fromLatin1(s2); return tmp;`) with the concat temp destroyed right after the
+   QImage ctor (0x81cb4/0x81cfc). Removed the {} wrappers, inlined the concat as a QImage-ctor
+   argument, replaced the stale FIRST DRAFT comment. The call sequence now matches the vendor
+   line-for-line through the whole destructor cluster. Residual +32 B (was +48) = codegen:
+   our else-branch cold block (0x82ab0) runs its own brush jalr + reloads the operator= t9
+   before tail-jumping the shared operator= call, where the vendor's else stub is three
+   instructions (`lw t9,brush; move a0,s0; b 0x82030; li a1,10`) sharing the whole sequence —
+   one extra lw pair per else pass, behaviour identical. (My callsite scanner initially
+   mislabelled vtable `jalr`s (t9 from `lw t9,72(v0)`) with the last GOT name — the "extra
+   QBrush::operator=" was an ExtraO button vtable call; the real delta is the t9-reload pair.)
+
+Rebuild + overall health: libqpe.so.1.5.0 1,924,308 B; **v-only 0 / l-only 1** (the
+pre-existing `_GLOBAL__N_resource.cpp...qembed_findImage` quirk) **/ size-diff 48 (was 56) /
+same 1851**; NEEDED identical to the vendor; no new exports (settingsFileName is static).
+Build recipe unchanged: `make PLATFORM=x86-linux QTDIR=... OPIEDIR=...` in library/
+(incremental — .obj/x86-linux/).

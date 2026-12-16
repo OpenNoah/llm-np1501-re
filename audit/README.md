@@ -274,6 +274,37 @@ target remains behaviour equivalence; every fix cites the vendor address from th
 - **libqpe** — `a103b970e` — `NMQMainWindow::event` now calls `QMainWindow::event` (was
   `QWidget::event`), the qt-opie 2c.1 LOGIC bug. Verified instruction-identical to the
   vendor (60 bytes, same GOT slot → `_ZN11QMainWindow5eventEP6QEvent`).
+- **libqpe (audit §2c source-form items)** — `6dac144eb` — all four items decoded in the
+  vendor disassembly first; **two were REAL behaviour diffs, not source-form**:
+  (1) `AppLnk::pixmap(int,int)` (was −36 B "parked codegen"): the vendor (0xb7bc8)
+  default-constructs `QImage()` then assigns behind an always-true `isNull()` guard, and its
+  else branch gates on `size==smallSize` → slot0 scaled smallSize×smallSize, else slot1
+  scaled by the **literals 78×63** (bigSize is never read inside the function) — not
+  upstream's scale-both-slots. The vendor .data initializers are **smallSize=18/bigSize=63**
+  (setSmallIconSize/setBigIconSize stores pin the addresses), not upstream 14/32 — every
+  lazily-scaled icon differs on the NP1000. After the rewrite: 1316 B = vendor exact,
+  callee multiset identical, ordered 39-call sequence identical. (2) The AlarmServer save
+  path: the vendor's `saveState` + `initialize` call a **file-local helper** (0xdbef8, 752 B)
+  = a copy of `Global::applicationFileName` rooted at `$HOME/Settings/` instead of
+  `$HOME/Applications/`; the exported applicationFileName (0x40780) still uses
+  /Applications/ and is NOT called from that TU — we called the exported one, so alarms
+  would persist to the wrong directory (and miss vendor-firmware save files). Added the
+  static `settingsFileName()` helper; `initialize` 932 B = vendor exact, profile identical
+  (the helper call even uses the same lw-t9+addiu+jalr local-call mechanism), helper
+  multiset identical, saveState window identical. (3) `getDesktopBackgroupMode/Pixmap`:
+  dropped the explicit `-1`/`FALSE` defaults so the 1-arg calls bind the CONST
+  readNumEntry/readBoolEntry overloads the vendor binds (the setFileTypeToApp class; thin
+  wrappers, behavior identical); `getDesktopMode` keeps the 2-arg non-const form — the
+  vendor's two functions are NOT symmetric. Per-function callee check now matches exactly.
+  (4) `QPEDecoration::paint`: npbg/npbgpm/npp moved to FUNCTION scope (the vendor's
+  ~QPainter/~QPixmap/~QImage run at function end after ~QRegion before ~QPalette,
+  0x8226c-0x8229c; drawPixmap before them), the path built with the const-char* operator+
+  overload (qpeDir → copy → fromLatin1 → +=; concat temp destroyed after the QImage ctor),
+  stale FIRST DRAFT comment replaced. Sequence now matches line-for-line through the whole
+  destructor cluster; +48 B → +32 B residual = codegen (our else-branch cold block reloads
+  brush/operator= t9s where the vendor tail-jumps the shared sequence — behaviour
+  identical). Rebuild: v-only 0 / l-only 1 (pre-existing qembed quirk) / size-diff 48 (was
+  56) / same 1851; NEEDED identical; no new exports.
 - **libqte** — `32f01b3` (qt-2.3.10) — the five audit §2b same-size callee differences.
   `QVNCServer::readClient` qDebug→puts ("Read client init message"; vendor puts at 0x16f8cc);
   `QVNCServer::setPixelFormat` qDebug×2→printf×2 with explicit `\n` (vendor strings
@@ -714,14 +745,19 @@ device), are triage-only in the audit, or live in a separate component:
   createAllPushButton geometry table (`e8c4e2656` — verified byte-for-byte, incl. the
   pic_oct+0x118 "pic_f_bs.png" oddity which IS in the vendor); MySelfNewLine
   (`f7db87701` — runtime difftest, 289 cases 0 mismatches; see the round-2c section).
-- **qt/opie**: libqte is DONE — the debug-output + menu-icon fixes (`32f01b3`) and the
+- **qt/opie**: DONE — libqte: the debug-output + menu-icon fixes (`32f01b3`) and the
   validateAndSet guard (`34f37c5`) are committed + rebuilt/verified (see Applied); fillRect
   is resolved with no fix (the audit's "extra inClip" lead was wrong — both have inClip×2;
   the real diff is an idempotent truecolor QColor::alloc codegen delta). The "missing
-  backends" scare was a false alarm (they are `#include`d into qgfxraster_qws.cpp). No
-  libqte difference remains identified. The libqpe source-form items (QPEDecoration::paint
-  scope/concat, AppLnk::pixmap, the const Config bindings, AlarmServer file-local helper) —
-  behaviour-likely-equal, not done.
+  backends" scare was a false alarm (they are `#include`d into qgfxraster_qws.cpp).
+  libqpe: the §2c items are committed + rebuilt/verified as `6dac144eb` (see Applied) —
+  AppLnk::pixmap and the AlarmServer save path turned out to be REAL behaviour diffs
+  (vendor gates the big-icon scaling on 78×63 literals + smallSize/bigSize defaults are
+  18/63; the vendor's alarm save file lives under $HOME/Settings/, not $HOME/Applications/),
+  the const Config bindings and the paint scope/concat are source-form as predicted.
+  Remaining residuals are codegen-only: paint +32 B (else-branch t9-reload vs the vendor's
+  shared-sequence tail jump) and the documented parked size-diffs. No libqte/libqpe
+  behaviour difference remains identified.
 - **libmadplayer**: D1 (wrapper TU restructure); the memcmp import is a compiler artifact
   (3.3.1 folds strcmp→memcmp), not a source change.
 
