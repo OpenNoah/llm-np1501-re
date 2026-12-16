@@ -3041,3 +3041,32 @@ bulk; the semantic core extracted):
   per-path duplication), the exact loop nesting (the edge192 walk vs
   the s7 counter vs the disconnect/connect ordering), the reparented
   object at the tail, the +212 consumer.
+
+### 38m. NK2TabButton C1 IMPLEMENTED (8al; opie-vendor dcef17e83)
+- The vendor @0x45d27c (1116 B): QButton(parent, name, **0**) base;
+  the vptr + the second vtable at +36 = _ZTV12NK2TabButton+464 (the
+  MI quirk family — NK2TabBar +416, NK2TabItem +416, NK2TabButton
+  +464 — all not reproduced).
+- The three **QImage = the 4-B pointer** (Qt2) at +172/+176/+180
+  (default ctors); +184 = the null QString (the shared_null ref++,
+  consumer pending).
+- **setFocusPolicy(NoFocus=0)** via the [0x64735c] slot @0x45d364 —
+  probe: QWidget::setFocusPolicy (a direct PLT call — the zero-slot
+  family resolves to library functions); the tab buttons are NOT
+  focusable. **setBackgroundOrigin(1 = ParentOrigin)** @0x45d380
+  (qwidget.h:413 — WidgetOrigin=0, ParentOrigin=1).
+- The per-name loads — the null tests = operator==(QString,
+  QString::null) (the [0x6451bc] slot — the isNull semantics: a
+  GENUINE null skips): clickedName != null → imgClicked; normal !=
+  null → imgNormal; **gray ALWAYS** → imgGray = nk2LoadPixmap(gray)
+  via the QImage::operator=(QPixmap const&) (qimage.h:90). The
+  initUI literals are never null — all three always load. The
+  null-branch empty-temp churn (0x45d3b0-0x45d3f8) = the
+  already-default images (no-ops). The exception path 0x45d594+
+  (the QImage D1 ×3 + QButton D2 + rethrow) — landing pads.
+- **QMapNode layout** (qmap.h:47-82 — for the reNew round): left@0,
+  right@4, parent@8, color@12, **data@16 (the NK2TabItem*)**, key@20.
+- **PENDING (NK2Tab family)**: reNew full trace (§38l skeleton),
+  drawButton @0x45d180 (252 B — the three-state render), the dtors
+  (NK2TabButton D1 @0x45dbfc 408 B, NK2TabItem D1 @0x45e8e4 376 B,
+  NK2TabBar D1/D0 @0x45a2c0/0x45a874).
