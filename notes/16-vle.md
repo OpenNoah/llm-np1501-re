@@ -1586,3 +1586,103 @@ standardIcon (1520 B — the Icon enum) → then VLFileBrowser
 (@0x4dc2c8 ctor 432 B, loadItem @0x4da8e4 2656 B — lights up
 parseTagConfig/getItemListByNode bodies + VLNodeItem dirPath) →
 VLPkgBrowser/PKGIconViewItem/FileIconItem → VLInstructor.
+
+## 22. Round 5b (2026-12-16): NK2MessageBox init() structure + the container layout verified (opie-vendor bdd083ef0)
+
+### 22a. init(int,int,int) @0x43fd50 (3556 B) — decoded structure
+
+1. **about-Qt global**: gate = [0x647a98] == 0 (@0x43fd94); build path
+   @0x440674: new(4) QString ← shared_null → tr("<h3>About Qt</h3>...")
+   (@0x5cb4b0 — the standard Trolltech about text) + .arg("2.3.10"
+   @0x5cb5e8). **C2 @0x4422f4 reads the global and tails into
+   setText** — C2 is the "about box" constructor.
+2. **text label**: new(228) QLabel(this, "text", 0) → +168
+   (qt_check_pointer line **729**); then vtable[110] =
+   QLabel::setAlignment(**1057**).
+3. **spec gate** (@0x43fe20 → 0x4404e0/0x4404e8): the trio is valid
+   **iff f0 != 0 OR (f1 == 0 && f2 == 0)**; else
+   qWarning("NK2MessageBox: Inconsistent button parameters") +
+   f0 = f1 = f2 = 0.
+4. **container**: new(**276**) @0x43fe54 → +172. The icon QLabel is
+   **placement-constructed at container+8** (QLabel(this, "icon", 0),
+   line 747). Layout VERIFIED field-by-field:
+   count@0 (buttons created), [pad@4], QLabel icon@8..236 (228 B),
+   specs@236 (f0/f1/f2), defIndex@248 (-1), escIndex@252 (-1),
+   -1@256, -1@260, widgets@264 (3 ptrs) — 8+228+12+16+12 = 276 exact.
+   **Spec encoding**: low 3 bits = button TYPE, 0x100 = default,
+   0x200 = escape. The common impl's `flags[i] |= 256` = setting the
+   default bit on button 0 (sel1 = 0) — the whole loop now makes
+   sense.
+5. **validation loop** (@0x43fed4): default bit → defIndex = i
+   (@0x440564) else qWarning("...at most one default button");
+   escape → escIndex (@0x44056c) else "...at most one escape button";
+   type = spec & 7: 0 → clear specs[i]; valid → **specs[i] = type
+   (NORMALISED — bits stripped, @0x440554)** + count++. Unresolved
+   vendor reads (documented): [container+232+4i] (the embedded
+   QLabel's last field for i=0!) → qWarning("...Inconsistent button
+   parameters; button %d def..." @0x440630); "Invalid button
+   specifier" (@0x4405a0) → specs[i] := 1 (@0x440590).
+6. **button creation** (count != 0 → @0x43ffc8): text =
+   **tr(labelTable[specs[i]])** — the table @0x63c320 (.data.rel.ro,
+   no relocs — static .rodata strings) = {NULL, **OK, Cancel, Yes,
+   No, Abort, Retry, Ignore**}; entries 9+ = 32x32 XPM icon art
+   ("32 32 5 1", ". c None", ...). name = QCString::sprintf
+   ("button%d", i+1); NMPushButton(text, this, name, 0) via new(184)
+   = sizeof(NMPushButton) — **libnm's NMPushButton** (the
+   noah-libs/libnm reconstruction's header; ctor @libnm 0x283a4);
+   widgets[i] = btn; **connect(btn, SIGNAL(clicked()), this,
+   SLOT(buttonClicked()))** — the macro-generated "2clicked()"/
+   "1buttonClicked()" match the vendor strings @0x5cb764/0x5cb770
+   exactly; Resource::loadPixmap("np1000/system/calibrate")
+   (@0x4400d4/0x4400f4) → vtable[114]/[34] calls onto the button
+   (@0x4405cc/0x440608 — exact roles pending). The vendor iterates
+   the count; the gate guarantees specs[0] != 0 whenever any button
+   exists → gaps only at the tail → a sparse 0..2 scan is
+   behaviourally identical.
+7. **post-creation** (@0x44026c): resizeButtons();
+   **setFontPropagation(SameFont) + setPalettePropagation(SameFont)**
+   (vtable[24]/[25](2) — the enum resolved: PropagationMode
+   {NoChildren, AllChildren, SameFont = 2}); m_w180 = m_w176 = 0;
+   text label setBackgroundOrigin(**ParentOrigin = 1**); container
+   origin call pending.
+8. **palette + background** (@0x4402e8-0x44044c): QPalette copy-ctor
+   from [0x644f10] + setColor — sources pending;
+   QString("bg_popup_large" @0x5cb784) → Resource::loadPixmap;
+   qApp->processEvents() ×3 (@0x440350/0x440384/0x44044c — progressive
+   paint).
+9. **auto-close** (@0x44064c): [box+184] = v0 (sb @0x440650 — source
+   pending) + **QTimer::singleShot(msec, this, SLOT(close()))**
+   ("1close()" @0x5cb368; the msec source is set before @0x44064c —
+   pending; s_iCloseTime is the plausible owner).
+
+### 22b. Consequences for earlier readings
+
+- **+168 = QLabel\*** (not an unknown widget): setText =
+  QLabel::setText — **virtual in this build** (libqte _ZTV6QLabel
+  slot 113 @0x52be0c) → the reconstruction's setText is now REAL.
+  setBackgroundPixmap/Color = QLabel slots 21/20 = QWidget's (QLabel
+  adds virtuals only from ~106 up) → the label legs are wired; the
+  vendor's devirtualized base-on-box + container legs are documented
+  deviations (a qualified base call would re-enter our override).
+- **buttonClicked → QDialog::done(specs[i])** (vtable[100]): the
+  modal exec() result = the clicked button's TYPE code (1-7).
+- The members map completes: +168 QLabel*, +172 Nk2BtnCont*, +176
+  int, +180 int, +184 uchar → 188 B total.
+
+### 22c. Code state
+
+nk2messagebox.{h,cpp}: C1 instruction-level; statics + common impl
+call-flow-level; init call-flow-level with 4 documented PENDING
+sources (palette [0x644f10], bg setter, singleShot msec, the +232+4i
+check); setText/real; setButtonText/indexOf/buttonClicked/setCloseTime
+instruction-level; skeletons: standardIcon (1520 B — the Icon enum),
+adjustSize (1084), resizeButtons (324), resizeEvent (804), events,
+setIconPixmap/setIcon(Icon), D0/D1, C2 (about-setText leg wired).
+Makefile: INCPATH += noah-libs/libnm. Gate: exit 2 + banner, output
+identical; export delta: +s_pAboutQt (vendor's 0x647a98 is unnamed
+local); imports +2 (unchanged class).
+
+Next: standardIcon (1520 B — the Icon enum + the pixmap sources) +
+the pending init sources (palette/singleShot) → then VLFileBrowser
+(@0x4dc2c8 ctor, loadItem @0x4da8e4 2656 B — lights up
+parseTagConfig/getItemListByNode bodies + dirPath).
