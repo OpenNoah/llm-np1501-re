@@ -2069,3 +2069,48 @@ verified); QGList dtors ×2. Skeleton bodies for the five methods.
 Next: the procIconViewItemClicked ITEM path wiring (mountDir +
 " -o loop " + "/" → VLInstructor construction), then initUI/initTabBar/
 procEnterLab/procSelectTab, D0/D1.
+
+## 30. Round 6f (2026-12-16): the ITEM path — the experiment-opening action wired (opie-vendor 69b8d5d45)
+
+procIconViewItemClicked's ITEM branch (@0x4db754) fully traced and
+implemented:
+
+    s3 = QString(m_pkg->m_strMountDir(+52))      (@0x4db75c)
+    s3 += "/"                                    (@0x5d23b4)
+    s0 = m_root.dirPath()                        (@0x4db800 — the
+                                                  [0x64745C] slot =
+                                                  0x4d7d78 =
+                                                  VLNodeItem::dirPath —
+                                                  the round-4f skeleton's
+                                                  CORE consumer: the
+                                                  ancestor dir-path
+                                                  builder now feeds the
+                                                  main action)
+    s3 += s0                                     (@0x4db818)
+    VLInstructor ins(s3, true, m_pkg, this,
+                     "vlinstructor")             (@0x4db888 — the
+                                                  [0x6459D0] slot =
+                                                  0x4e2468; STACK-
+                                                  constructed at sp+72 —
+                                                  the vendor's sret
+                                                  buffer; reproduced as
+                                                  a stack object)
+    ins.exec()                                   (@0x4db8a0 —
+                                                  NK2Dialog::exec()
+                                                  @0x43a5f4, 28 B —
+                                                  modal)
+
+Then the QDomNode-impl vtable[6] call @0x4db8c8 (sret sp+64, arg =
+[item+36]) + cleanup tail — pending (QDomNode impl internals).
+
+**The app's core action now exists end to end in the reconstruction:**
+item click → m_root.setNode(node) → tag dispatch → dir path assembly
+(mountDir + "/" + dirPath) → VLInstructor(path, true, pkg, this,
+"vlinstructor") → exec().
+
+Session state: rounds 5a→6f + 7a landed (15 opie-vendor commits,
+10 np1501 notes). Gate identical on every commit; nothing pushed.
+Next: VLInstructor initUI/initTabBar/procEnterLab/procSelectTab +
+D0/D1 (7b), the dirPath body (now core), VLPkgBrowser +
+PKGIconViewItem, FileIconItem body, vleLoadPixmap, nk2LoadPixmap
+body, the loadItem/procUp tails.
