@@ -902,3 +902,21 @@ pending (diacritic-name fragments? icon variants?). 48-byte object
 vlmainwnd.cpp loadRecent promoted to instruction-level (fidelity list
 updated in vlmainwnd.{h,cpp}); only initUI + procRecentClicked remain
 call-flow-level. Build green; qemu gate intact (exit 2 + banner).
+
+### 15f. ADDENDUM: VLRecentListItem ctor detail + functional upgrade (opie-vendor 7f9e80118)
+
+- The "tilde"/"Atilde"/"Aring"/"lde"/"ilde" strings from §15d were
+  **anchor-tracker artifacts** (addiu on non-anchor registers) — the
+  ctor's real strings: "" (empty-check), "..." (elision), **"labsmall"
+  → vleLoadPixmap** (the item icon @0x4cb020).
+- The findRev block (@0x4cb13c-0x4cb230) decodes as **path→name
+  derivation**: `findRev('/', -1, 1)` + `right(memberLen - pos - 1)`,
+  then `findRev('.', -1, 1)` + `left(dotPos)` — stripping directory +
+  extension from the path string (members read from +36; QStringData
+  len @+12).
+- **Code**: VLRecentListItem upgraded to a functional partial — real
+  `QListViewItem` base (auto-inserts into the view) + the three QString
+  members (m_str1 = +36 = path, m_str2, m_str3); the elision/icon/
+  derivation work documented in-file as pending the register pass.
+  loadRecent's `new VLRecentListItem(...)` now builds genuine view
+  items. 48-B object = QListViewItem base + 3×QString ✓.
