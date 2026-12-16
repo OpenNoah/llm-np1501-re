@@ -4017,3 +4017,58 @@ The engine-touching small methods (readelf sizes in B):
   either) — documented, not reproduced (the standing rule).
 - **Remaining**: the NK2MessageBox style-4 palette; the CTextEdit
   cluster core (the big one).
+
+### 38ae. NK2MessageBox::standardIcon style-4 palette path FULLY DECODED + implemented (8be; opie-vendor 4cba41537)
+- **The path @0x43f4c4-0x43f830** (the round-5a PENDING — the last
+  small item): style == 4 → the palette recolour (instead of the
+  scale path):
+  - `QPalette pal = QApplication::palette(0)` (the static,
+    qapplication.h:107 — sret @sp+28); `QColorGroup g = pal.normal()`
+    — the copy ctor @0x43f4e4 from [pal.data+4] = **QPalData::normal**
+    (the +4 leg — NOT the "+28 group" the 5a comment guessed); the
+    copy is **DEEP** (new QBrush[14] + per-brush copy, qpalette.cpp:
+    180-186) — the vendor destroys pal early @0x43f4fc (safe).
+  - **Per-icon recolour** — `setColor(i, brush(role).color().rgb() |
+    0xff000000)`:
+      icon 1: (2, Dark) (3, Base) (4, Text)
+      icon 2: (1, Base) (2, Text) (3, Dark)
+      icon 3: (1, Dark) (2, Text) (3, Base)
+  - **The roles**: the offsets [g.br+16/+24/+36] = br[4]/br[6]/br[9]
+    = **Dark/Text/Base** (the ColorRole enum qpalette.h:70-73 —
+    Base=9 confirms the setPaper round's role 9; Mid=5, BrightText=7
+    are NOT used here). The color source = [QBrushData+12] =
+    color.rgbVal — the key unlock: **QBrush is the pointer wrapper**
+    ({data@0} — 4 B), so [g.br+4*role] = br[role].data directly
+    (QBrush::color() = data->color, qbrush.h:61; brush(r) = br[r],
+    qpalette.cpp:288-291). QColorGroup.br = the QBrush[14] role array
+    (the inline foreground() = br[Foreground].color() etc.).
+  - **setColor = the INLINE** (qimage.h:357-364): `if (i >=
+    data->ncols) warningIndexRange("setColor", i); if (data->ctbl)
+    data->ctbl[i] = c;` — **CHECK_RANGE defined** (qglobal.h:535 —
+    the tree default → my build has it too) → the warning qWarning
+    ("QImage::%s: Index %d out of range", qimage.cpp:726-734). The
+    vendor's EIGHT guard calls (@0x43f668-0x43f820 — 'setColor'
+    @0x5cb4a4, the per-icon index args 1/2/3/4) **REJOIN the write**
+    (@0x43f830 `b 0x43f568`) = exactly the inline's warn-then-write
+    semantics. The image fields: ncols = [image.data+16], ctbl =
+    [image.data+28] — the QImageData struct (src/kernel/qimage.h:
+    200-222: count@0, w@4, h@8, d@12, ncols@16, nbytes@20, bitordr
+    @24, ctbl@28, bits@32, ...).
+  - The "other icon" dispatch (@0x43f52c: ~QColorGroup → the scale
+    path @0x43f3dc) = **dead** (the entry switch already returned
+    empty for icons ≠ 1/2/3).
+  - The frame: the QImage handle @sp+32 (4 B — QImage = {QImageData*
+    data}), the palette sret @sp+28, g @sp+36; the cleanup chain
+    @0x43f838+ (~QColorGroup/~QImage/~QPixmap/~QPalette).
+- **The XPM recolour semantics** (for the record): icon2 (warning,
+  4 colors: None/yellow/black/gray) → yellow→Base, black→Text,
+  gray→Dark; icon3 (information, 5 colors) → idx1→Dark, idx2→Text,
+  idx3→Base; icon1 (the broken "Ignore" XPM) → idx2→Dark, idx3→Base,
+  idx4→Text (on an unparseable image — the guards fire if the gates
+  ever reach it; the vendor behaves identically).
+- **Remaining**: ONLY the CTextEdit cluster core (the CRichText
+  ctors/init/parse family, CTextParagraph::init, CTextFlow, the
+  CRichTextFormatter engine, createRichText's attribute loop + the
+  [eng+72] formatter creation, doResize/doAutoScroll bodies, the
+  selection/draw family, the two ~CTextEdit teardowns,
+  setMimeSourceFactory's [vp+8] quirk, the mouse/key handlers).
