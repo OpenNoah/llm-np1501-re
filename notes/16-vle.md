@@ -2905,3 +2905,53 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
   mid-session mis-computation briefly "discovered" a phantom
   vleBulbChoice-thunk slot (0x6468B4); the probe confirmed the true
   slot. Always decode GP slots from the raw instruction word.
+
+### 38j. The NK2TabBar small-method cluster + NK2TabItem core (8aj; opie-vendor 5bd1a2b55)
+- **NK2TabBar fields**: +156 QMap<long,NK2TabItem*>, +168 the
+  rightKeyPress gate int (semantics pending reNew/C1), +192 the
+  carousel edge int, +208 the insert counter (= count() — `lw
+  v0,208(a0)`), +240 the current.
+- **Implemented**: count/insertItem (map[counter++] = item)/
+  setCurrentItem (deactivate old, activate new, cur =, TAIL selected)/
+  appendItem (new NK2TabItem(text, count, "nk2tabitem",
+  "nk2tabitem_clk", 0,0,0) + insertItem + reNew)/selectionChanged
+  (tail setCurrentItem)/leftbtnClicked (tail leftKeyPress)/
+  keyPressEvent+focusInEvent (PURE QWidget base tails — probe
+  [0x646fc0]/[0x646c3c])/leftKeyPress/rightKeyPress (the carousel:
+  left — no wrap at 0, edge path --192; right — no wrap at count-1,
+  special = gate168 < count && gate168 < count-edge192 → ++192).
+- **NK2TabItem**: the 48-B priv {pxClicked@0, pxNormal@16, parent@32,
+  active@36, pressed@37, text@40, id@44}; C1 @0x45e64c = QWidget
+  base + init_param + setPixmap + setFixedWidth(63)/Height(25); the
+  second vtable store at +36 = _ZTV+416 (the MI quirk, documented
+  not reproduced); setPixmap: nk2LoadPixmap(base)→+16,
+  nk2LoadPixmap(clicked)→+0; setPixmapData CROSSED (p2→+0, p1→+16);
+  setActive; mousePress (pressed=1, base tail); mouseRelease
+  (clicked(id) + pressed=0 + base tail); **clicked(int) = the SIGNAL**
+  (activate_signal "clicked(int)" @0x5d35c0).
+- **TWO LOAD-RESOLUTION ARTIFACTS** (zero-file-value slots resolved
+  at load to WRONG symbols): rightbtnClicked tail =
+  QListViewItem::setOpen (probe 0x2babfec4 = libqte 0x34dec4 — broken
+  self-call; intent = rightKeyPress by leftbtn symmetry);
+  mouseRelease tail = QWidget::setFocusProxy (probe 0x2ba5be84 —
+  broken; intent = mouseReleaseEvent). Both → the intended target in
+  the reconstruction, documented deviations. (leftbtnClicked's slot
+  was PRE-FILLED 0x45c020 = leftKeyPress — internal targets fine;
+  the zero-slot runtime resolution is the buggy path.)
+- **The appendItem INT-ARG artifact**: the vendor libqte's sret
+  QString ctors return the new QStringData* in v0 (NOT the dest —
+  verified at libqte 0x13e934's epilogue: `sw v0,0(s1)` then no v0
+  set) — so the vendor's NK2TabItem id = the QStringData* of
+  'nk2tabitem' (a heap pointer); the count() call at 0x45c1e0 exists
+  and its result is dropped — the source intent = count(). The id's
+  ONLY consumer = the clicked(int) emit (0x45df78). We pass count()
+  (documented deviation).
+- **Arithmetic lessons** (again): 26816 = 0x68C0 → the setCurrentItem
+  signal slot = 0x645E20 (NK2TabBar::selected @0x5b2774) — a mental
+  slip briefly produced a phantom QVBoxLayout tail call; dumpfn's
+  annotations were right. ALWAYS decode GP slots from the raw word /
+  python, never mentally.
+- **PENDING (NK2Tab family)**: C1 @0x459020 (2384 B) + initUI
+  @0x458a34 (1516 B) + reNew @0x45b3ac (2656 B) + D1/D0 + NK2TabItem
+  D1 + NK2TabButton (drawButton @0x45d180, C1 @0x45d27c, D1
+  @0x45ddb8).
