@@ -2763,3 +2763,16 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
   APPROXIMATE arithmetic); the NK2Config initGroup/load inlined QMap
   clusters; NK2MessageBox C2 + style-4 palette (adjustSize/resizeEvent
   = absorbed, documented); groupIsEmpty = dead-in-flow (documented).
+
+### 38e. The QWidget inline geometry RESOLVED (8ae)
+- The layout (qwidget.h:579-580): **fpos@68 (x@68, y@72) + crect@76 =
+  {x1@76, y1@80, x2@84, y2@88}** — QRect = {x1,y1,x2,y2}, QCOORD =
+  Q_INT32 (qwindowdefs.h:150; qrect.h:130-133; geometry() = crect —
+  qwidget.h:676; QColor = 8 B {pix, rgbVal} — qcolor.h).
+- The initUI field reads: [this+72] = fpos.y, [this+76] = crect.x1,
+  [this+84] = crect.x2, [this+88] = crect.y2.
+- The exact formulas: setFixedSize(300, geometry().y()+height()-1-79)
+  = **134** (the 8l "135" 1-px off — y2 inclusive); enter->move
+  ((geometry().width()-enter->width())/2, textEdit.y()+textEdit.height
+  ()-1+11) = **(125, 179)** (the 8l (125,181) 2-px off). The last
+  APPROXIMATE in VLInstructor::initUI clears.
