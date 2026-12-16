@@ -835,3 +835,70 @@ VLRecentListItem's real body.
 Build green; qemu gate intact (exit 2 + banner). Exported free
 functions (isExistsSDCard/execNEPlayer/showMainWindow are vendor
 GLOBAL dynsym) now carry real implementations.
+
+## 15. Round 3b+++ (2026-12-16): loadRecent PROMOTED to instruction-level (opie-vendor — this commit's sibling)
+
+### 15a. QListView vtable slots identified (vendor libqte _ZTV9QListView relocations)
+
+- **slot 139 = QListView::clear()** — loadRecent's opening call.
+- **slot 151 = QListView::setCurrentItem()** — loadRecent's trailing
+  call `view->setCurrentItem(view->firstChild())` (select the first
+  recent item after population). Neighbors also mapped (135
+  setTree..., 136 insertI..., 138 removeI..., 140 addColum...,
+  150 setOpenE..., 152 setAllC...) — the vtable-forensics method
+  (libqte _ZTV + .rel.dyn) works for any QListView-slot question.
+
+### 15b. loadRecent (0x4c65fc, 5692 B) — full decode
+
+1. `view->clear()` (slot 139).
+2. `recent = getRecentList()`; `itemCount = QValueListPrivate.nodes/3`
+   (0xaaaaaaab divide magic; 3 QStrings per item).
+3. `sd = isExistsSDCard()`; **itemCount <= 0 → return** (the vendor
+   jumps past the loop AND the trailing setCurrentItem).
+4. Per item: the repeated new(12)/circular-link blocks are QValueList
+   **copy/detach semantics inlined by the compiler** at its source-level
+   copy sites (Qt2 QValueList = COW node list, §12f) — read-only
+   indexing is behaviourally identical.
+5. Filter: skip when `(!sd && path.contains("/mnt/mmc", true))` (SD-only
+   item, no card) **or** `!QFile(path).exists()`.
+6. Survivor: `new VLRecentListItem(s2, s6, s3, view)` — **48-byte
+   object** (@0x4c75bc).
+7. After the loop: `view->setCurrentItem(view->firstChild())` (slot 151).
+8. The ASSERT warnings the vendor carries decode exactly:
+   `qWarning("ASSERT: \"%s\" in %s (%d)", "i <= nodes"|"it.node != node",
+   "/home/1500/source/np1500_sdk/qt-2.3.10/include/qvaluelist.h",
+   284|226)` — the **vendor SDK build path confirmed again** + the
+   qvaluelist.h line numbers (asserts ON in the vendor build; our
+   asserts-enabled build reproduces the same warnings from the same
+   header).
+9. Pending register detail: which of the three stored strings is the
+   path (s2 = the QFile'd/contains-checked one — its node index within
+   the 3-string item is pending).
+
+### 15c. addRecentItemToList (0x4c4258, 5696 B) — skeleton
+
+Pure **in-memory list manipulation**: operator==(QString,QString) ×3
+(dedup comparisons), QValueList ASSERT-guarded indexing (the same
+"i <= nodes"/"it.node != node" warnings), makeSharedNull paths
+(QString null handling) — **no file I/O, no system() calls**. The list
+persists via the framework dtor's saveRecentToFile (VLFrameInit
+cleanup, round 2). Dedup field + the trim cap are register-level
+pending.
+
+### 15d. VLRecentListItem ctor (0x4cac54, 2764 B) — skeleton
+
+QListViewItem(QListView*) base + _ZTV16VLRecentListItem store +
+**QString operator= ×3** (the three members) + operator!=(QString,
+char*) + **caption elision** (QFont/QFontMetrics/width/"..." — the same
+pattern as NK2Dialog::resetCaption) + **"labsmall" via vleLoadPixmap**
+(the item's icon!) + findRev(QChar)/left/right path manipulation +
+QListViewItem::~QListViewItem. Anomalous strings in the body:
+"tilde"/"Atilde"/"Aring"/"g"/"ng"/"ing"/"ring" — interpretation
+pending (diacritic-name fragments? icon variants?). 48-byte object
+(§15b.6).
+
+### 15e. Code state
+
+vlmainwnd.cpp loadRecent promoted to instruction-level (fidelity list
+updated in vlmainwnd.{h,cpp}); only initUI + procRecentClicked remain
+call-flow-level. Build green; qemu gate intact (exit 2 + banner).
