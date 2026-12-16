@@ -2699,3 +2699,67 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
 - **groupIsEmpty** @0x4499cc (2800 B) — the last NK2Config method
   pending (the [0x6455CC] slot — called @0x44a5cc from the neighboring
   class).
+
+## 38. Rounds 8aa–8ad (2026-12-16): the return convention, the DIR-path null, the loadItem restore, the +32 finding (opie-vendor baaa6c12d / 68e67b1bf / d9facf839 / 6c4df067c)
+
+### 38a. NK2MessageBox return convention + procEnterLab corner (8aa)
+- The common impl @0x440DF4 ends: exec() → s0 = result (@0x441044) →
+  delete the dialog (@0x441058) → **return s0 - 1** (@0x441060) →
+  jr ra (@0x441090); the information/warning thunks (type 1/2 via
+  the li a1 + the [0x644704]+3572 call) pass v0 through. So
+  information/warning return **exec_result - 1** (0 = ACCEPTED).
+  showBox returns the exec result; the wrappers return showBox(...) - 1.
+- **procEnterLab corner RESOLVED** (the 8n documentation): the caller
+  captures the v0 (move s0,v0 @0x4de5dc) BEFORE the releases; beqz s0
+  @0x4de6f8 → showMainWindow(0) @0x4dec24. ACCEPTED → the bare main
+  window opens; otherwise the QFile D1 + return.
+
+### 38b. The DIR-path null + the loadItem restore (8ab/8ac)
+- **procIconViewItemClicked DIR-path correction** (the 6e misread):
+  the vendor @0x4db99c-0x4db9fc = QDomNode() default-ctor →
+  operator=(&g_vlCurrentNode, **null**) (@0x4db9bc — the a1 = s0 =
+  the FRESH NULL node, not the clicked one) → ~QDomNode → loadItem
+  (m_root) → the 0x4db95c tail = cleanup ONLY (the 6d "merge/focus"
+  note was speculative). **Entering a directory NULLS the tracker.**
+  The !item guard confirmed (beqz @0x4db6a4 → the epilogue). The
+  " -o loop " @0x5cfa3c misattribution (the real user = mountISO) and
+  the "l"/"ll"/"all" @0x5cfd78-7a = DEAD .rodata strings (the 6d
+  "pending sites" = refcount-op misattributions).
+- **VLNodeItem(QDomNode&) correction** (the 4f note incomplete): the
+  ctor @0x4d1dcc-0x4d1e44 = members ← shared_null THEN **setNode
+  (node)** (@0x4d1e40 — the [0x645BE0] slot) — the ctor DERIVES
+  tag/name/dir from the node.
+- **The loadItem selection-restore RESOLVED** (the 8t PENDING
+  cleared): curNode = VLNodeItem(g_vlCurrentNode) carries the
+  tracker's derived properties; the MATCH LOOP walks the sibling
+  chain (s2 = [s2+24] = the delay-slot nextSibling read @0x4dad60)
+  with the THREE chained gates — tag (@0x4dac14) AND name
+  (@0x4dade4) AND dir (@0x4dae3c; s0 = (v0>0) via the sltu
+  @0x4dae50; the s4/s6/s7/s8 flags = the release guards); the match
+  action @0x4daf14: setCurrentItem(s2) (vtable[151]) + setSelected
+  (s2, TRUE) (vtable[149]) + setValue(itemPos(s2)); no match → the
+  currentItem region → the fallback @0x4dafa8:
+  setCurrentItem(firstChild()) + setSelected(firstChild(), TRUE) +
+  setValue(0). The round-6c approximation (firstChild + setOpen)
+  REPLACED — no setOpen in the vendor loadItem. The tracker writers
+  complete: the DIR path NULLS it (→ the fallback), procUp keeps the
+  old node (→ the match loop restores the pre-up item).
+
+### 38c. The +32 setter FINDING (8ad)
+- **The setter DOES NOT EXIST**: the binary-wide +32 object-store
+  scan found ONLY stack spills (the one 0x44250c store = NK2MessageBox
+  own field); NK2Dialog::ButtonClicked @0x43a888 doesn't write it.
+  The field stays 0 → both procTitleButtonClicked dispatchers never
+  fire → **the up/刷新 title buttons are VESTIGIAL**; the up
+  navigation rides keyPress (Escape/Return → procUp — 6d). The queue
+  item closes.
+
+### 38d. Session state
+- opie-vendor HEAD `6c4df067c`; trees clean.
+- Remaining VLE: the big class group (parseRubric @0x4dcd18 3644 B,
+  converRichText @0x4e0ee8 4420 B, NK2TabBar ~11 KB incl. NK2TabItem,
+  CTextEdit/CRichText cluster, NK2SearchFileDialog ~6 KB); the
+  vendor-QWidget inline-geometry layout (+72..+88 — the initUI
+  APPROXIMATE arithmetic); the NK2Config initGroup/load inlined QMap
+  clusters; NK2MessageBox C2 + style-4 palette (adjustSize/resizeEvent
+  = absorbed, documented); groupIsEmpty = dead-in-flow (documented).
