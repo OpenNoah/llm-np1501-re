@@ -1982,3 +1982,68 @@ bdd083ef0/68ded54ba/4702022e2/a2c4623d7/b08b6e802/0c6059ff3/
 909aa734d/d652ce937/a7e5eb26d; np1501 a1ef7b5/0fc756e/68964ad/
 f3e9740/f9c149f/64a591b + this. Gate identical on every commit;
 nothing pushed.
+
+## 28. Rounds 6d/6e (2026-12-16): VLFileBrowser keyPress/procEnter/procTitleButtonClicked/procIconViewItemClicked + the NK2Dialog recursion fixes (opie-vendor dc8230d23 / 40b504269)
+
+### 28a. The methods
+
+- **keyPressEvent @0x4db61c (84 B) INSTRUCTION-LEVEL**: !e → return;
+  **Escape (4096) or Return (4100) → procUp()**; else
+  NK2Dialog::keyPressEvent. (The browser's own keys — the view holds
+  the focus proxy.)
+- **procEnter @0x4dbbd4 (136 B) INSTRUCTION-LEVEL**: currentItem() →
+  else firstChild() → else return → tail procIconViewItemClicked(it).
+- **procTitleButtonClicked @0x4d9930 (172 B) INSTRUCTION-LEVEL**:
+  qDebug("%s","procTitleButtonClicked") trace; if [box+32] == the up
+  button → tail procUp (via the vendor's {func,X} pair @0x63CB58 =
+  {procUp, 0} — X = 0 → direct tail; the X&1 indirection
+  ([[box+X>>1]+func][0]) is vestigial — it would fault with the
+  shipped data); else return. The +32 field = NK2Dialog::
+  m_titleClicked (new protected member; setter pending the
+  title-button round).
+- **procIconViewItemClicked @0x4db670 (1380 B) CALL-FLOW-LEVEL**:
+  the activation dispatcher — QDomNode from the FileIconItem's +36
+  field; **m_root.setNode(node)** (the round-4f setNode refreshes
+  tag/name/dir); the **m_root.m_strTag != "item"** dispatch:
+  - DIR path (@0x4db99c): **g_vlCurrentNode = node** (the vendor .bss
+    0x647ea4 shared "current node" tracker — procUp writes it
+    @0x4db460, loadItem reads its region @0x4daa64) +
+    **loadItem(m_root)** (the ctor's slot -20124) — the view rebuilds
+    under the new node; merge/focus tail @0x4db95c pending.
+  - ITEM path (@0x4db754) pending: QString(m_pkg->mountDir(+52)) +
+    the **" -o loop "** (@0x5cfa3c) + "/" (@0x5d23b4) assembly +
+    **VLInstructor("vlinstructor" @0x5cfd7c)** (ctor @0x4e2468
+    1960 B — the experiment-opening path) + the 'l'/'ll'/'all' mode
+    strings (@0x5cfd78-7a).
+  FileIconItem now stores the VLNodeItem* (+36, nodeItem() accessor).
+
+### 28b. The NK2Dialog base-chain recursion fixes
+
+Two latent infinite-recursion paths in the reconstruction (a qualified
+base call re-dispatches virtually into the override):
+- **NK2Dialog::keyPressBase** — non-virtual extract of the
+  keyPressEvent body; derived overrides (VLFileBrowser) chain through
+  it.
+- **QDialog::keyPressEvent tail** → the round-5d vtable technique:
+  exported _ZTV7QDialog slot 67 (the symbol is absent from every
+  dynsym — the vendor's resolver reaches full symtabs).
+
+### 28c. procUp @0x4db344 (728 B) — fragments only (pending full trace)
+
+- source = m_root (+280): QDomNode::operator= copies m_root.m_node
+  into the **global @0x647ea4**;
+- toElement → tagName → **== "root"** (@0x5cfad0) branch;
+- QDomNode parent navigation + QString cleanup;
+- the tail @0x4db490 = **vtable[101] = QWidget::focusNextPrevChild**
+  (VLFileBrowser vtable @0x643528, slot 101 via REL32);
+- NO loadItem/VLPackage calls — procUp moves DOM node state only.
+
+### 28d. Code state
+
+VLFileBrowser: ctor/initUI/initIconView/initTitleWidgets/loadItem/
+procEnter/keyPress/procTitleButtonClicked/procIconViewItemClicked(dir)
+in; pending: procUp full, procIconViewItemClicked item path +
+VLInstructor, D0/D1, FileIconItem body (1076 B), vleLoadPixmap
+(1216 B), the loadItem text-compare tail. Next: VLInstructor ctor
+@0x4e2468 (1960 B — the experiment window, needed by the item path),
+then VLPkgBrowser (~15 methods, 12 KB) + PKGIconViewItem.
