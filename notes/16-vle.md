@@ -2955,3 +2955,55 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
   @0x458a34 (1516 B) + reNew @0x45b3ac (2656 B) + D1/D0 + NK2TabItem
   D1 + NK2TabButton (drawButton @0x45d180, C1 @0x45d27c, D1
   @0x45ddb8).
+
+### 38k. NK2TabBar C1 + initUI + the NK2TabButton skeleton (8ak; opie-vendor 048f7026a)
+- **C1 @0x459020 (2384 B)** — IMPLEMENTED:
+  - QWidget(parent, name, **0x100000 = WResizeNoErase**) @0x459070
+    (the lui a3,0x10).
+  - The field inits @0x459124-0x45918c: +160/+161 = 1; +162 = arg2
+    (the left-reparent guard); +163 = arg3 (the compact path);
+    +164 = 1; +168 = 4; +172 = the null QString (the shared_null
+    ref++ @0x459110-0x459174); +176/+180 = 0; +184 = 63 (btnW);
+    +188 = 25 (btnH); +192/+208/+212/+232/+240 = 0.
+  - The map init (new(12) {ref=1,0,header} + new(24) node + the
+    inline tree-clear @0x459198-0x4593a4) = the QMap member default
+    ctor (behaviourally). **The ref!=1 twin @0x459570 = UNREACHABLE**
+    (a fresh map is always ref 1). The second vtable at +36 =
+    _ZTV9NK2TabBar+416 @0x45908c — the MI quirk, not reproduced.
+  - **initUI @0x458a34 (1516 B)** — IMPLEMENTED: the two NK2TabButton
+    arrows (new(188)): nk2tableft/_clk/_gry → +200; nk2tabright/
+    _clk/_gry → +196; connect(button, SIGNAL(clicked()), bar,
+    SLOT(left/rightbtnClicked())) — clicked is QButton's signal.
+    **PREFIX CORRECTION: SLOT="1", SIGNAL="2" (qobjectdefs.h:102-104)
+    — the earlier session note had them swapped.**
+  - The points: +224 = (176+30+164+180, 0) = (31,0); +216 = (-1,0)
+    (written AFTER the 0-init — the final value wins). The left
+    reparent (vslot 57 = **QWidget::reparent** — probe) guarded by
+    arg2.
+  - **QScrollView(this, "scroll", 2064 = WStyle_Tool|WStyle_Customize)
+    → +204**; setVScrollBarMode(AlwaysOff=1) vslot 113,
+    setHScrollBarMode(AlwaysOff=1) vslot 114, setResizePolicy
+    (Manual=1) vslot 110 — all three probe-verified via the RUNTIME
+    libqte vtables (the file vtables are zero — load-resolved).
+  - The bool#2 branch: compact → +232 = ((63+1)+1)*4 + 31 = (291,0),
+    setFixedWidth((1+63)*4+3 = 259), setFixedHeight(25+4 = 29);
+    else setFixedWidth(259), setFixedHeight(63+2 = 65). The delay-slot
+    adds land IN the callee. Then the scrollview reparent(bar,
+    (31,0), TRUE).
+- **NK2TabButton : QButton** — qbutton.h EXISTS in the vendor tree;
+  libqte exports the full QButton class (drawButton/clicked/pressed/
+  animateClick/...). The skeleton: the ctor saves the three state
+  names; PENDING: the 3 QImage ctors, the [0x64735c] call,
+  setBackgroundOrigin, the name comparisons + image loads (C1 1116 B),
+  drawButton @0x45d180, D1 @0x45dbfc. No Q_OBJECT (no NK2TabButton::
+  staticMetaObject — QButton's serves).
+- **VLInstructor::initUI: new NK2TabBar(TRUE, TRUE, this, 0)** — both
+  guards active in the vendor flow.
+- **Delay-slot trap #3**: [68(sp)] = this+156 (the sw is the jalr's
+  DELAY slot — stores the PRE-call v0 = this+156, not the new()
+  result) — the s3 chain = the map d-pointer, ref==1 fast path.
+  ALWAYS check jalr delay slots before attributing v0.
+- **PENDING (NK2Tab family)**: reNew @0x45b3ac (2656 B — the
+  +168/+192 semantics, the +212 save, the connect/disconnect churn
+  with "2clicked(int)"/"1selectionChanged(int)" @0x5cd03c/4c), the
+  NK2TabItem D1, the NK2TabBar D1/D0, NK2TabButton C1/drawButton/D1.
