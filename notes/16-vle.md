@@ -4284,3 +4284,47 @@ The engine-touching small methods (readelf sizes in B):
   createRichText's attribute loop + the [eng+72] formatter creation,
   the selection/draw family, the ~CTextEdit teardowns,
   setMimeSourceFactory's [vp+8] quirk, the mouse/key handlers.
+
+### 38ai. The [vp+8] "quirk family" DISSOLVED — delay-slot misreads — setPaper + setMimeSourceFactory implemented (8bi; opie-vendor 1faa3cf05)
+- **setMimeSourceFactory @0x4e540c (68 B)**: v0 = eng (@0x4e5424);
+  the `sw a1,8(v0)` @0x4e5434 is the **viewport() JALR's delay slot**
+  — it runs BEFORE the callee with v0 still = ENGINE (the viewport()
+  result hasn't overwritten it) → **[engine+8] = f** — the CORRECT
+  mimeSourceFactory field. **The 8ax "[vp+8] mismatch" was a
+  delay-slot misread** (the same trap family as resizeEvent's oldW
+  save @0x4ec580 / setText's flow save @0x4ed7b8). Then the TAIL
+  viewport()->update() (@0x4e5438-0x4e544c). IMPLEMENTED.
+- **setPaper @0x4e5854 (204 B)** — the 8ay "viewport leg" RE-decoded
+  (the 8ay notes' "[vp+8] = [vp+0]" was the same misread family):
+  - engine+24/+32.setBrush(Base=9, b) (unchanged — 8ay ✓);
+  - **flag120 |= 8** (@0x4e58b8-0x4e58cc — `lw v0,120(v1); ori v0,
+    v0,8; ... jalr viewport; sw v0,120(v1)` — the delay-slot store):
+    **THE paletteChange bit-3 "custom colors" flag** — the semantics
+    now explained: setPaper marks the engine's colors custom so
+    paletteChange (@0x4e5494 — the 8bb bit-3 gate) stops syncing
+    from the palette;
+  - **viewport()->setBackgroundColor(b.color())** (@0x4e58d0-0x4e58e4
+    — the viewport vtable slot 20 @0x52e300 = **QWidget::
+    setBackgroundColor(QColor const&)** (libqte _ZTV7QWidget reloc);
+    a1 = [s1]+8 = &QBrushData::color — the QBrush pointer-wrapper
+    ({data@0}, qbrush.h:61 — color() = data->color — the same
+    address);
+  - the TAIL @0x4e58f0-0x4e5918: viewport()->update().
+  IMPLEMENTED — the 8ay "documented deviation" retires (the leg was
+  real all along).
+- **The twin @0x4e5450**: the same pattern with `[engine+0] = a1`
+  (the m_styleSheet field — the delay-slot store) + viewport()->
+  update() — **NO dynsym symbol and NO callers** (grep-verified —
+  the dynsym jumps 0x4e540c+68 → 0x4e5494) — dead, documented not
+  reproduced.
+- **The lesson (recorded for the cluster rounds)**: in this binary
+  the argument setup frequently lives in the JALR's DELAY SLOT
+  (`lw t9,X(gp); nop; jalr t9; move aX,...` / `sw ...,N(v0)` AFTER
+  the jalr) — the register values at the delay slot are the PRE-call
+  values. Every "[X+off] = Y" that looks like a field corruption
+  must be checked against the delay-slot ordering FIRST.
+- **Future**: the parse family bodies, CTextParagraph::init + the
+  base ctors, CTextFlow ctor/dtor, the formatter, createRichText's
+  attribute loop + the [eng+72] formatter creation, the selection/
+  draw family, the ~CTextEdit teardowns, the mouse/key handlers,
+  heightForWidth's [sp+144] spill + vp+16 margin source.
