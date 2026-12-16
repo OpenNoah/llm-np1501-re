@@ -3217,3 +3217,33 @@ bulk; the semantic core extracted):
   selectAll 540, doAutoScroll 252, heightForWidth 380, paletteChange
   136, focusInEvent 108, the two ~CTextEdit (1016/1036), + the
   CRichTextFormatter/CRichTextCharFormat/CRichText engine.
+
+### 38r. NK2SearchFileDialog small-method batch (8aq; opie-vendor a10fc1a5e)
+- **The fields** (initUI @0x44ddf0 fragment): +172 = the info QLabel
+  (new 228 @0x44e0a8; setAlignment vslot 21; setFixedWidth 185);
+  +176 = the QVBoxLayout(this,10,8) holder (new 88 @0x44e130);
+  +180/+184 = the QString pair (info / last-shown); +196/+200 =
+  timer ids; +204 = the state.
+- **showEvent**: QTimer::singleShot(10, this, SLOT(run())) — the
+  search kicks off 10 ms after the show; tail QWidget::showEvent
+  (probe). run() → public slots (meta-object resolution).
+- **closeEvent**: the PURE tail QDialog::closeEvent (probe 0x647794).
+- **stop**: **puts("void NK2SearchFileDialog::stop(void)")** — the
+  vendor debug print @0x5ccdb8, quirk literal; state 1 → 3 + return;
+  state 3/other → return; state 0/2 → tail vtable[102] =
+  QDialog::reject.
+- **keyPressEvent**: null guard; Key_Escape(4096) → tail stop; else
+  tail QDialog::keyPressEvent.
+- **updateInfo**: the equal check WITHOUT processEvents on the equal
+  path; shown184 = info180; label vtable[113] = **QLabel::setText**
+  (QLabel's vtable = 524 B — slot 113 in range; libqte .rel.dyn
+  _ZTV6QLabel+8+452 → R_MIPS_REL32); label->update(); the TAIL
+  processEvents — **NON-STATIC** (qapplication.h:133) with the junk
+  this (the a0 = saveRecentToFile-code-bytes load @0x44dd18 —
+  harmless, the member never derefs this); qApp->processEvents()
+  the clean equivalent.
+- **timerEvent**: null guard; id == +196 → updateInfo; id == +200 →
+  state==2 ? killTimers + tail vtable[101] = QDialog::accept : tail
+  QObject::timerEvent; other → tail QObject::timerEvent (probe
+  0x6455f8).
+- **PENDING**: start/run/searchDir/getShortPathInfo/initUI/C1/dtors.
