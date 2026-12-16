@@ -4560,3 +4560,33 @@ The engine-touching small methods (readelf sizes in B):
   the parse family bodies, the formatter bodies, createRichText's
   attribute loop + the [eng+72] formatter creation, the selection/
   draw family, the two ~CTextEdit teardowns, the mouse/key handlers.
+
+### 38ap. ~CRichText DECODED + implemented (the item/flow ownership) + the CTextFormatCollection QDict inheritance PROVEN (8bp; opie-vendor 32fac17c2)
+- **~CRichText @0x5031f4 (396 B)** — fully decoded + implemented:
+  - if ([this+76] item): **~QStyleSheetItem (D1 @0x503224) + operator
+    delete (@0x50323c)** — the item IS owned by CRichText;
+  - if ([this+120] flow): **~CTextFlow (D1 @0x503260) + operator
+    delete (@0x503278)** — the flow IS owned here (the ROOT's flow —
+    parse creates it; the children INHERIT the pointer (init
+    @0x50a31c) but are not CRichTexts — no double-free);
+  - the +128 context QString member dtor (@0x50328c-0x5032cc — the
+    dead-path family; automatic in the skeleton);
+  - **TAIL CTextParagraph::~CTextParagraph (D2 @0x5032d8)** — the
+    944 B base chain — pending.
+  - NOTE: the +4 collection is NOT deleted here — setText's teardown
+    deletes it separately (@0x4ed654-0x4ed698) ✓ consistent.
+- **CTextFormatCollection ctor @0x4f196c (96 B) DECODED**: QGDict::
+  QGDict(**199, StringKey, TRUE, FALSE**) (the base ctor @0x4f1988 —
+  a1 = 199 buckets, a2 = 0 StringKey, a3 = 1 case-sensitive, [sp+16]
+  = 0 copyk) + [s0+16] = 0 (numItems) + **the vptr = _ZTV5QDictI15
+  CTextCharFormatE+8** (@0x4f19ac-0x4f19b8) — **CONFIRMING
+  CTextFormatCollection : QDict<CTextCharFormat> with NO own virtuals**
+  (no _ZTV9CTextFormatCollection — shares the QDict's vtable; the 8bn
+  inference PROVEN). registerFormat @0x4fa6f8 (560 B) / unregisterFormat
+  @0x4f182c (320 B) pending. The skeleton keeps the opaque 32 B
+  (== new(32) == QGDict's 28 + padding).
+- **Future**: the 5-arg base ctor (640) + init()'s attribute phase,
+  the parse family bodies, ~CTextParagraph (944) + the ~CRichText
+  D2 chain, the formatter bodies, createRichText's attribute loop +
+  the [eng+72] formatter creation, the selection/draw family, the two
+  ~CTextEdit teardowns, the mouse/key handlers.
