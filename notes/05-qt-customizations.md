@@ -6,6 +6,35 @@ Status as of round ime45 (2026-12-12): non-MT size-diff 69 / same-size 13558;
 MT (qt-2.3.10-mt) mt1: 73 / 13652. All remaining diffs call-verified
 codegen — see the ime44/45 + batch-verification section below.
 
+## Audit fix pass (2026-12-16) — libqte debug-output + menu-icon (qt-2.3.10@32f01b3)
+
+The 2026-12-15 audit's five libqte same-size callee differences (qt-opie.md §2b), fixed and
+**link-verified by a full libqte rebuild** (libqte.so.2.3.10, 6,342,127 B = vendor +12 B;
+NEEDED identical to vendor; export count 12370 = vendor):
+- `QVNCServer::readClient`: qDebug→puts ("Read client init message"; vendor puts @0x16f8cc).
+- `QVNCServer::setPixelFormat`: qDebug×2→printf×2 with explicit `\n` (vendor 0x4cf464/0x4cf490).
+- `QWSServer::newMouseHandler`: the five "*******  case ... ****" markers qDebug→puts (vendor
+  0x4d3000..0x4d30ac); "Mouse type %s unsupported" stays qDebug (vendor keeps it).
+- `QPopupMenu::updateSize` + `QWindowsStyle::popupMenuItemHeight`: `pixmap()`→
+  `pixmap(QIconSet::Small, QIconSet::Normal)` (vendor Size=1, Mode=0; a0=sret, 0x38a144 /
+  0x3cc184). Sizes now 3632/492 = vendor (were 3624/484). drawPopupMenuItem already used
+  pixmap(Small,…) via ime37; these two were the stragglers of that alignment.
+All five now match the vendor's size AND callee profile (readClient puts×1+qDebug×3;
+setPixelFormat printf×2; newMouseHandler puts×5+qDebug×1; updateSize/popupMenuItemHeight
+each pixmap(Size,Mode)×2).
+
+**NOTE — the screen backends are NOT separate objects.** `qgfxraster_qws.cpp` `#include`s
+`qgfxlinuxfb_qws.cpp` / `qgfxvfb_qws.cpp` / `qgfxvnc_qws.cpp` / `qgfxtransformed_qws.cpp`
+(lines 5865-5905, under the `QT_NO_QWS_VFB`/`_VNC`/`_TRANSFORMED` guards), so they compile
+into `qgfxraster_qws.o` as ONE translation unit and see its static `optype`/`lastop`/
+`SWCursorData` directly (linuxfb's `static dummy_optype` is shared with vnc via include
+order — linuxfb is #included at 5865, vnc at 5889). Compiling `qgfxvnc_qws.cpp` *standalone*
+fails (no qgfxraster context), but that is not how it is built. **Do NOT add the backends to
+`OBJECTS_kernel`** — that duplicate-defines e.g. `QVNCScreenCursor::move` (link error). The
+driver table in qgfxraster_qws.o (`"LinuxFb"`/`"VNC"`/`"QVFb"`/`"Transformed"` →
+`qt_get_screen_*`) is self-contained. The vendor .so's `optype`/`lastop`/`dummy_*` are qgfxraster's
+statics (LOCAL .bss @0x543398-0x5433a8), shared with the #included backends.
+
 ## Already in tree (2020 "Patched" commit — verified/reconciled against vendor)
 qiconview (bufferedPaintEvent+backBuffer, updateItemContainer removeLast),
 qwindowsystem_qws (catchSegvSignal SIGSEGV handler; QWSInputMethod/QWSGestureMethod

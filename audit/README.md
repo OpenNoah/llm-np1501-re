@@ -274,6 +274,27 @@ target remains behaviour equivalence; every fix cites the vendor address from th
 - **libqpe** — `a103b970e` — `NMQMainWindow::event` now calls `QMainWindow::event` (was
   `QWidget::event`), the qt-opie 2c.1 LOGIC bug. Verified instruction-identical to the
   vendor (60 bytes, same GOT slot → `_ZN11QMainWindow5eventEP6QEvent`).
+- **libqte** — `32f01b3` (qt-2.3.10) — the five audit §2b same-size callee differences.
+  `QVNCServer::readClient` qDebug→puts ("Read client init message"; vendor puts at 0x16f8cc);
+  `QVNCServer::setPixelFormat` qDebug×2→printf×2 with explicit `\n` (vendor strings
+  0x4cf464/0x4cf490); `QWSServer::newMouseHandler` the five star markers qDebug→puts (vendor
+  0x4d3000..0x4d30ac; the "Mouse type %s unsupported" qDebug is kept, vendor keeps it too);
+  `QPopupMenu::updateSize` + `QWindowsStyle::popupMenuItemHeight` `pixmap()`→
+  `pixmap(QIconSet::Small, QIconSet::Normal)` (vendor passes Size=1, Mode=0; a0=sret,
+  0x38a144 / 0x3cc184). Rebuilt `libqte.so.2.3.10` (6,342,127 B, +12 B over the vendor's
+  6,342,115): **NEEDED identical to the vendor, export count 12370 = vendor**, and all five
+  functions now match the vendor's size AND callee profile (readClient puts×1+qDebug×3;
+  setPixelFormat printf×2; newMouseHandler puts×5+qDebug×1; updateSize and popupMenuItemHeight
+  each pixmap(Size,Mode)×2, was pixmap()×2). **The screen backends were never missing** — a
+  false alarm chased during this pass: `qgfxraster_qws.cpp` `#include`s the
+  qgfxlinuxfb/qgfxvfb/qgfxvnc/qgfxtransformed `.cpp` files (lines 5865-5905, under the
+  `QT_NO_QWS_*` guards), so they compile into `qgfxraster_qws.o` as ONE translation unit and
+  see its static `optype`/`lastop`/`SWCursorData` directly (linuxfb's `static dummy_optype`
+  is shared with vnc via include order). Compiling `qgfxvnc_qws.cpp` *standalone* fails, but
+  that is not how it is built; adding the backends to `OBJECTS_kernel` produced a
+  duplicate-definition link error, which is what exposed the mistake. All backend changes were
+  reverted; the rebuilt .so has every backend (qt_get_screen_vnc/linuxfb/qvfb, QVNCScreen 44 /
+  QLinuxFbScreen 49 / QVFbScreen 44 symbols — vendor-matching counts).
 - **libscical** — `63e98ec54` — F1 (ButtonClicked(5) posts the title-bar `QPaintEvent` to
   `topData()->qwsManager`, rect decoded as `QRect(0,-24,width(),24)`), F2 (timerEvent
   `QApplication::sendEvent(pErrBox, new QCloseEvent)`), F3 (`~NK2Scical` calls
@@ -682,11 +703,13 @@ device), are triage-only in the audit, or live in a separate component:
   createAllPushButton geometry table (`e8c4e2656` — verified byte-for-byte, incl. the
   pic_oct+0x118 "pic_f_bs.png" oddity which IS in the vendor); MySelfNewLine
   (`f7db87701` — runtime difftest, 289 cases 0 mismatches; see the round-2c section).
-- **qt/opie**: the libqte same-size callee differences (QVNCServer/setPixelFormat/newMouseHandler
-  `puts`/`printf` vs `qDebug`; updateSize/popupMenuItemHeight `QIconSet::pixmap(Size,Mode)`;
-  validateAndSet maxLength/maxMark — unverified) and the libqpe source-form items
-  (QPEDecoration::paint scope/concat, AppLnk::pixmap, the const Config bindings, AlarmServer
-  file-local helper) — behaviour-likely-equal, build-verification pending.
+- **qt/opie**: the libqte debug-output + menu-icon fixes are DONE (`32f01b3`, rebuilt +
+  verified — see Applied above; the "missing backends" scare was a false alarm, they are
+  `#include`d into qgfxraster_qws.cpp). Remaining libqte: `QLineEdit::validateAndSet` (vendor
+  `maxLength()` vs ours `maxMark()`+`repaintArea`) and `QGfxRaster<24,0>::fillRect` (extra
+  `inClip`) — both un-inspected. The libqpe source-form items (QPEDecoration::paint scope/concat,
+  AppLnk::pixmap, the const Config bindings, AlarmServer file-local helper) — behaviour-likely-
+  equal, not done.
 - **libmadplayer**: D1 (wrapper TU restructure); the memcmp import is a compiler artifact
   (3.3.1 folds strcmp→memcmp), not a source change.
 
