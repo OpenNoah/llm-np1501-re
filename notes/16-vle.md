@@ -3443,3 +3443,67 @@ bulk; the semantic core extracted):
 - **PENDING (VLE)**: the CTextEdit/CRichText cluster (the dedicated
   multi-round project), the NK2Config initGroup/load clusters, the
   NK2MessageBox style-4 palette, groupIsEmpty (dead-in-flow).
+
+### 38v. The CTextEdit/CRichText cluster ARCHITECTURE MAPPED (8au; the blueprint for the cluster rounds)
+The vendor compiles the **Qt-2-era rich-text-edit prototype** (the
+CRichText/CRichTextFormatter lineage that became QTextEdit in Qt 3/4)
+into VLE — the VLInstructor +244 rich-text display area. The full
+class map (readelf dynsym, all sizes in B):
+- **CTextEdit : QScrollView** (C1 @0x4e6564 156 — the QScrollView
+  base via the [0x6460C4] stub `QScrollView(QWidget*, char const*,
+  uint)` with the flags a3 = 0x800000 (lui a3,0x80) + the vptr stores
+  incl. the +36 = _ZTV+568 secondary + **init() @0x4e5efc 1640**).
+  sizeof = 196; the ONE field: **+192 = the engine pointer**.
+- **The engine wrapper** (the new(124) @0x4e5f34 → [this+192]) — the
+  rich-text document/settings object, decoded from init():
+  **+4** = the lazy CRichText* (richText() @0x4e978c returns
+  [engine+4], calling createRichText when 0); **+12** = the QString
+  text (text() @0x4e5628); **+16** = a QString (shared_null in init);
+  **+20** = the QString context (context() @0x4e55e0); **+24/+32** =
+  two QColorGroups (the +32 = paperColorGroup() @0x4e5304 — paper()
+  @0x4e57d4 = its .brush(Base=9)); **+40/44/48/52** = ints (0,
+  0x40000000, 0, 0x40000000); **+76/80** = ints (0,0); **+84/+96/
+  +108** = three QColorGroups (the +84 = operator= from [this+100]
+  @0x4e5fd8; the +88/+92/+100/+104/+112/+116 = -1 sentinel stores);
+  the '<p></p>' @0x5cfeb0 + fromLatin1 + the two resize-timer
+  connects.
+- **CRichText** (the parser, **156 B**, ctor
+  `CRichText(QString const&, QFont const&, int, QFont const&,
+  QMimeSourceFactory const*, QStyleSheetStyle const*)` — called by
+  createRichText @0x4e86bc, stored at [engine+4]): the parse engine —
+  eat/lookAhead/hasPrefix/eatSpace/parseHTMLSpecialChar (1952)/
+  parsePlainText (1336)/parseWord (1632)/parseCloseTag/eatCloseTag/
+  getParBefore/doLayout.
+- **CRichTextFormatter** (the layout engine — ctor(CRichText&)
+  @0xefd24): makeLineLayout (2912)/left (1556)/gotoNextItem
+  (988)/gotoParagraph (1632)/gotoNextLine (972)/updateCharFormat
+  (828)/adjustHorizontalMargins (812)/updateLayout/rightOneItem/
+  lazyRightOneItem/gotoLineStart/initParagraph/atEnd/pastEnd/
+  lineGeometry/position.
+- **CRichTextIterator** (ctor(CRichText&) @0x4fb264): format/text/
+  position + the QList<CRichTextIterator::Item> machinery.
+- **CTextEdit's big methods** (the cluster scale): createRichText
+  @0x4e858c (4608 — builds the CRichText from the viewport/font/
+  mimeSourceFactory/styleSheet), doSelection @0x4e97f8 (1852),
+  selectedText @0x4eb2d8 (2240), drawContentsOffset @0x4ec6f4 (1728),
+  setText virtual(QString,QString) @0x4ed5dc (1164), copy @0x4ebb98
+  (820), updateLayout @0x4ea420 (828), keyPressEvent @0x4ebecc (564),
+  viewportMousePressEvent @0x4ec100 (808), resizeEvent @0x4ec428
+  (408), selectAll @0x4ea794 (540), clearSelection @0x4ea030 (852),
+  heightForWidth @0x4e5988 (380), doResize @0x4ec5c0 (308),
+  doAutoScroll @0x4e9f34 (252), setPaper @0x4e5854 (204),
+  viewportMouseReleaseEvent/showEvent/styleSheet + the two
+  ~CTextEdit (1016/1036).
+- **init()'s timer machinery**: TWO new(44) QTimers — the first
+  named 'qt_resizetimer' @0x5cfeb8, connected `timer→'2timeout()'
+  →this→'1doResize()'` @0x4e629c + `→'1doAutoScroll()'` @0x4e62fc
+  (the old-style signal/slot names — the connects resolve through
+  CTextEdit's meta-object).
+- **The plan** (the cluster rounds): (1) the CTextEdit widget
+  foundation (+192 field, C1, init, the engine-wrapper class, the
+  simple accessors text/context/paper/paperColorGroup/
+  mimeSourceFactory/setTextFormat); (2) the CRichText parser;
+  (3) the CRichTextFormatter engine; (4) the items/paragraphs;
+  (5) createRichText/doSelection/drawContentsOffset/setText-virtual/
+  the event handlers. The skeleton (ctextedit.{h,cpp}) stands until
+  those rounds.
