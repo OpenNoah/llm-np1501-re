@@ -2817,3 +2817,53 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
   raw decode: lui 0x17 / addiu -18440 / addu t9 → GP = 0x64c6e0.
   The gdb-probe harness works: re-patch VLE.bp main @0x51af80 with
   0x0000000D (the patch had been lost), qemu -g, Z0 + c, m-reads.
+
+### 38h. string2img FULLY DECODED (8ah; opie-vendor c0519ff9f)
+- The complete render core @0x4df5ac+ (CALL-FLOW-LEVEL):
+  - **Metrics**: the vendor QApplication::fontMetrics() returns
+    QFontMetrics BY VALUE (qapplication.h:114 — vendor Qt). Two
+    temps: h = height()+4 @0x4df5c8; w = width(s,-1) @0x4df614.
+    QPixmap(w, h, -1) — the Optimization arg rides the stack 16(sp).
+  - **Fill**: [0x6475c4] = &QApplication::active_window (libqte
+    0x543f8c — probe + symbol verified); the PRIVATE static read
+    DIRECTLY (the inlined activeWindow() pattern) — the reconstruction
+    externs the mangled symbol _ZN12QApplication13active_windowE.
+    Active → fill(colorGroup.background()) = [br+40]=br[Background
+    =10].data+8 = QBrushData::color (QShared ref@0, style@4,
+    color@8); else QColor temp + setRgb(240,243,248) (a1=240 from
+    the 0x4df67c delay slot).
+  - **Font**: the vendor copies the painter's internal cfont at
+    QPainter+28 = 428(sp) — layout: uint flags@0, pdev@4, QColor
+    bg_col@8 (8 B), bg_mode/rop/pu@16-18, QPoint bro@20 (8 B),
+    cfont@28. QFont f = p.font(); f.setPointSize(12); p.setFont(f).
+  - **Pen**: colorGroup.foreground() = [br+0].data+8; else
+    setRgb(0,0,0) @0x4e03cc (a1=0 from the 0x4df71c delay slot).
+  - **drawText**(0, 0, pm.width(), pm.height(), flags, s, -1, 0, 0)
+    — w/h = the INLINE data->w/h reads via [392(sp)] = **pm.data**
+    (the QWS QPaintDevice carries HANDLE hd → QPixmap = {vptr@0,
+    hd@4, devFlags@8, painters@10, data@12}; QPixmapData : QShared
+    {w@4, h@8}). Flags: sub = 20 = AlignBottom|AlignHCenter;
+    sup = 12 = AlignTop|AlignHCenter — the +4 height is the offset.
+  - **Filename**: `QString path;` default-ctor hoisted to 0x4df7a4
+    (shared_null ref++, lazy makeSharedNull @0x4e03b0). Name =
+    QString("%1%1%1%1%1%1") + SEVEN chained arg(value, 0, **10**) —
+    the Qt 2.3.10 arg third param is the NUMBER BASE (qstring.h:387),
+    not a fill; the stub = argElii. EACH call has its OWN fresh
+    currentDateTime (six live: year/month/day/hour/minute/second +
+    the SEVENTH DEAD msec arg — no %1 left, arg is a no-op; the
+    cross-call skew = vendor timing quirk). The vendor QDate is
+    POLYMORPHIC (virtual monthName/dayName — qdatetime.h:67-68;
+    QDate = {vptr@0, jd@4}, QTime = {ds}, QDateTime = 12 B) — the
+    object copies = {vptr = _ZTV5QDate+8, jd}. Path = dir + name +
+    "-" + QString::number((unsigned long)(rand()*1000000000), 10)
+    (SIGNED mult, mflo low-32, bit-preserving o32 conversion —
+    negative products render huge) + ".png", regenerated while
+    QFile::exists && QFileInfo::isFile (collision loop; the datetime
+    part stays, only the rand part changes).
+  - **Save/return**: pm.save(path, "PNG") — return IGNORED (vendor
+    quirk); return = "<img src = \"" + path + "\" />"; cleanups
+    @168/@164/@160, QFont/QPainter/QPixmap D1, shared @152 cleanup +
+    epilogue @0x4df530. '%1%1%1%1' @0x5cfe5c = DEAD string.
+- Toolchain lesson: the gdb-probe harness needed the VLE.bp re-patch
+  (the sdbbp word had been lost); pre-main output (static-init) is
+  expected in the log — the stop IS at main.
