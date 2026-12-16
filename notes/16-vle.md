@@ -4355,3 +4355,54 @@ The engine-touching small methods (readelf sizes in B):
   ctor/dtor, the formatter, createRichText's attribute loop + the
   [eng+72] formatter creation, the selection/draw family, the two
   ~CTextEdit teardowns, the mouse/key handlers.
+
+### 38ak. THE QChar CORRECTION — {rw@0, cl@1} — the "byte-reversal quirk" RETRACTED; parseCloseTag implemented (8bk; opie-vendor f89b218de)
+- **QChar = TWO chars {rw@0, cl@1} — the HIGH byte FIRST** (qstring.h:
+  217-247: `QChar(char c) { rw = 0; cl = (uchar)c; }`, `QChar(ushort rc)
+  { rw = (rc>>8)&0xff; cl = rc&0xff; }`) — NOT a bare ushort. The
+  QString unicode buffer = {rw, cl} QChar pairs; the callee's byte@1
+  = **cl (LOW)**, byte@0 = rw (HIGH).
+- **The 8bg/8bh "byte-reversal quirk / dead dispatcher" conclusions
+  RETRACTED**: the vendor's stack-built QChar args {byte@0=0,
+  byte@1=60} (@0x514ab4-0x514abc) and {0,47} (@0x514adc-0x514ae8)
+  ARE **QChar('<') = {rw=0, cl=0x3C}** / **QChar('/') = {0, 0x2F}** —
+  CORRECT. **init()'s tag dispatch is ALIVE** — hasPrefix(source,
+  state, '<') / hasPrefix(source, state+1, '/') match correctly → the
+  parser loop really dispatches parseCloseTag/parseOpenTag. The 8bh
+  code FIXED: QChar(0x3C00) → QChar('<'), QChar(0x2F00) → QChar('/').
+  The eat/lookAhead/hasPrefix implementations (QChar ==) were already
+  equivalent — only the comments were wrong (corrected: byte@1 = cl
+  compared FIRST, then byte@0 = rw).
+- **eatSpace's b==0 "NBSP path" re-interpreted**: byte@1 (= cl) vs s3
+  — **160 = 0xA0 = NBSP's cl** — the intent: "eat spaces but stop at
+  a pure NBSP (cl == 0xA0 && rw == 0)"; b = "also eat NBSP".
+  `li s3,160` @0x4f0c88 remains **DEAD** (raw-disasm-verified: the
+  `b 0x4f0cdc` @0x4f0c84 skips it; no branch targets it — s3 = the
+  caller's stale callee-saved register); parseCloseTag calls with
+  b=1 — the stale path likely dead in practice.
+- **parseCloseTag @0x4f8e3c (292 B) FULLY DECODED + implemented**:
+  `*pos += 2` (skip "</" @0x4f8e64-74); `ret = parseWord(source,
+  pos, true, true)` — **the sret PASS-THROUGH** (@0x4f8e8c — a0 = own
+  sret, a1 = this, a2 = source, a3 = pos, [sp+16]/[sp+20] = the two
+  bools — the result lands directly in parseCloseTag's return slot);
+  `eatSpace(source, pos, true)` (@0x4f8ea4 — a3 = 1 delay slot);
+  `eat(source, pos, QChar('>'))` (@0x4f8ebc — the stack QChar
+  {rw=0@32, cl=62@33} = '>' — correct, no quirk); return the
+  parseWord result (v0 = s3 = sret @0x4f8edc). The EH pad @0x4f8f00+
+  ([0x644E18] = _Unwind_Resume).
+- **parseWord declared**: QString return (the sret analysis — the
+  prologue saves s3 = a0 (sret), s5 = a1 (this), s1 = a2 (source),
+  s4/s6 = the bools @0x4f8828/0x4f882c); signature (QString const&,
+  int&, bool, bool) — @0x4f87dc, 1632 B — stub (the cluster round).
+- **The QChar lesson (for the parser rounds)**: every QChar compare/
+  build in this cluster must be read as {rw@0, cl@1} — the callee
+  compares cl (byte@1) FIRST, then rw (byte@0); the QString buffer
+  stores {rw, cl} pairs; QChar('<') = {0x00, 0x3C} in memory. The
+  8bh "never matches" conclusions were layout misreads, not vendor
+  bugs.
+- **Future**: parse (16040) + parseOpenTag (5168) + parseWord (1632)
+  + parseHTMLSpecialChar (1952) + parsePlainText (1336) + eatCloseTag
+  (980) bodies, CTextParagraph::init (1644) + the base ctors
+  (1004/640), CTextFlow ctor/dtor, the formatter, createRichText's
+  attribute loop + the [eng+72] formatter creation, the selection/
+  draw family, the two ~CTextEdit teardowns, the mouse/key handlers.
