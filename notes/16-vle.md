@@ -3558,3 +3558,37 @@ The engine-touching small methods (readelf sizes in B):
   (the accessors text/context/paper/paperColorGroup/mimeSourceFactory
   are independently implementable once the engine struct exists).
   The cluster continues: the virtual setText + createRichText next.
+
+### 38x. CTextEdit foundation IMPLEMENTED — the engine struct + C1/init + the accessors (8ax; opie-vendor bc7b80e73)
+- **CRichTextEngine** (the vendor's raw new(124) @0x4e5f34 →
+  [this+192]): the 124-byte engine wrapper. The field offsets are
+  **VERIFIED** — a host-side offsetof test (run under qemu) confirms
+  `sizeof(CRichTextEngine)=124, rt=4 factory=8 text=12 q16=16
+  context=20 cg24=24 paper=32` (all matching the vendor); my init()
+  emits `li a0,124` + `sw s0,192(s5)` (matching the vendor's
+  new(124) @0x4e5f3c + store @0x4e6000). The +40..+123 tail is
+  modeled opaque (the +40-52/+76-80 ints, the +68 format, the
+  +84/96/108 color groups + the -1 sentinels — the accessors read
+  only +8/+12/+20/+32). **The vendor's raw new leaves +0/+4/+8
+  UNINITIALIZED** (a latent bug — richText()'s `[engine+4]==0` lazy
+  check @0x4e97b8 would read allocator garbage); the struct
+  value-initializes them (the correct behaviour).
+- **QColorGroup = 8 bytes** confirmed (`QBrush* br; QColorGroupPrivate*
+  d`, qpalette.h:50-51) — so the engine's +24/+32 (8 apart) and the
+  +84/+96/+108 (12 apart, the ints at +92/+104 between) fit.
+- **CTextEdit foundation**: C1 @0x4e6564 = `QScrollView(parent, name,
+  0x800000)` (the flags a3 = 0x800000 — `lui a3,0x80`; the skeleton's
+  0 was WRONG) + init(). init() @0x4e5efc PARTIAL = the engine
+  new(124) → [this+192]. The accessors: text() (+12), context() (+20),
+  paperColorGroup() (+32), paper() (+32.brush(Base=9)),
+  mimeSourceFactory() (+8 ?: defaultFactory) — text() verified to emit
+  `lw a1,192(a1)` + the QString copy (matching @0x4e5644). The dtor
+  deletes the engine.
+- **Future rounds** (the cluster core): the virtual setText
+  (QString,QString) @0x4ed5dc (1164) — setText/setTextFormat tail it;
+  createRichText @0x4e858c (4608, news the 156-B CRichText); the
+  '<p></p>' + the two 'qt_resizetimer' QTimer connects (they need the
+  doResize/doAutoScroll slots + the Q_OBJECT meta-object); setPaper/
+  paletteChange (the +24/+32/+84 color-group plumbing); doSelection/
+  drawContentsOffset/selectedText/copy; the CRichText parser +
+  CRichTextFormatter engine.
