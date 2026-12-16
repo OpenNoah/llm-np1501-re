@@ -1209,3 +1209,35 @@ Build green; qemu gate intact (exit 2 + banner).
   umounts/rm -rf/mkdir -p /mnt/vleiso/* at teardown. Error codes
   confirmed: 1 = 数据包文件不存在 (SD-no-card / file-missing), 2 =
   数据包格式错误 (module != "dx").
+
+### 17f. ADDENDUM: parseInfo instruction-level + tagPackag typed (opie-vendor 2b60c6f02)
+
+- **parseInfo @0x4d5940 (6068 B)**: execution order (linear layout
+  scrambled — the doc-creation block @0x4d6068 jumps BACK to the fopen
+  region @0x4d5a98): `m_pInfoDoc = new QDomDocument("info")` →
+  infoPath = mountDir+"/"+info.xml → fopen(GBK, "rb") (null → cleanup)
+  → whole-file read: fseek(END)/ftell/SEEK_SET, **new char[size+1]**
+  (the `addiu a0,s1,1` DELAY-SLOT a0 trick — visible to the callee),
+  fread(buf,1,size,f), **buf[size]=0** NUL-term @0x4d5b9c, fclose →
+  fromUtf8 (content is UTF-8 — GBK is paths-only) → setContent →
+  delete[] → documentElement → tagName=="root" →
+  `ver = root.attribute("ver")` + child dispatch (firstChild/isNull/
+  toElement/nextSibling loop):
+  - name/stage/subject → text() → tagPackag +4/+8/+12
+  - data_size/index_size → text().toInt(**0, 10**) (null bool*, base
+    10 verified) → +16/+20 (raw int stores `sw v0,20(s4)`)
+  - publisher/module/tags_type → attribute("code") + attribute("name")
+    pairs → +24/+28, +32/+36, +40/+44 (the +32/+40/+48 blocks are
+    continuations of the same element handlers — each element carries
+    TWO attributes)
+  - 'grade' @0x5cfb18 appears at 0x4d689c in the cleanup region with
+    no member destination — dispatch tail pending.
+- **tagPackag typed**: 10 QStrings + 2 ints = 48 B (the ctor's 10×
+  operator=("") matches exactly — the earlier "12 QStrings" count was
+  wrong). Members: ver/name/stage/subject/data_size/index_size/
+  publisher_code/publisher_name/module/module_name/tags_type_code/
+  tags_type_name. **module = <module code="..">** — the "dx" field
+  isValidPkg checks.
+- The info.xml shape: `<root ver="..."><name/><stage/><subject/>
+  <data_size/><index_size/><publisher code name/><module code name/>
+  <tags_type code name/>…</root>`.
