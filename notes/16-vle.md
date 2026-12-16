@@ -2047,3 +2047,25 @@ VLInstructor, D0/D1, FileIconItem body (1076 B), vleLoadPixmap
 (1216 B), the loadItem text-compare tail. Next: VLInstructor ctor
 @0x4e2468 (1960 B — the experiment window, needed by the item path),
 then VLPkgBrowser (~15 methods, 12 KB) + PKGIconViewItem.
+
+## 29. Round 7a (2026-12-16): VLInstructor skeleton + ctor fragments (opie-vendor 1964ab531)
+
+VLInstructor — the experiment instructor window (the app's core view;
+opened by procIconViewItemClicked's ITEM path, objectName
+"vlinstructor"). 10 exports, ~12.9 KB: C1(QString&, bool, VLPackage*,
+QWidget*, char const*) @0x4e2468 (1960), D1 @0x4e33b8 (2068)/D0
+@0x4e3bcc (2048), initTabBar @0x4dcb80 (408), initUI @0x4ddb54
+(2280), **procEnterLab @0x4de43c (3540 — the biggest method)**,
+procSelectTab(int) @0x4e202c (328) + moc.
+
+C1 fragments: NK2Dialog(parent, name, 1, true, 0) (the [0x647648]
+slot = NK2Dialog::C1 @0x43b1ec — file value verified); m_path = arg1;
+**m_xmlPath = path + ".xml"** (@0x5cf4e8); **six QString members = ""**
+(@0x5cf380 ×6); a byte flag + the [0x644d9c] QList-clear quirk on an
+s2(+16 QList/+24 flag) structure (pending); &QString::shared_null
+null-inits; **initUI(this)** (@0x4e2690 — [0x6462B8] = 0x4ddb54
+verified); QGList dtors ×2. Skeleton bodies for the five methods.
+
+Next: the procIconViewItemClicked ITEM path wiring (mountDir +
+" -o loop " + "/" → VLInstructor construction), then initUI/initTabBar/
+procEnterLab/procSelectTab, D0/D1.
