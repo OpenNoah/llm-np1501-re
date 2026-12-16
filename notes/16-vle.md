@@ -2867,3 +2867,41 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
 - Toolchain lesson: the gdb-probe harness needed the VLE.bp re-patch
   (the sdbbp word had been lost); pre-main output (static-init) is
   expected in the log — the stop IS at main.
+
+### 38i. parseRubric FULLY DECODED + the registry consolidation (8ai; opie-vendor 19b822895)
+- **parseRubric @0x4dcd18 (3644 B)** — CALL-FLOW-LEVEL; the tail
+  0x4dd710+ = exception cleanup pads:
+  - QDomDocument doc("rubric") — the vendor name-ctor extension
+    (qdom.cpp:5089). The PATH is GBK-encoded (codecForName("GBK",
+    FALSE) — caseSensitive explicitly 0, vendor quirk) →
+    fromUnicode → fopen(b.data(), "rb"); the CONTENT is UTF-8
+    (fromUtf8) — the vendor asymmetry, literal. Whole-file
+    fseek/ftell/rewind + new char[size+1] + fread + NUL + fclose.
+  - Exits: fopen fail / setContent fail / root.tagName != "root" →
+    return 0; loop end → return 1 (0x4dd69c).
+  - str1 = root.attribute("ver", QString::null) — the explicit null
+    via the 0x6451bc slot.
+  - The sibling walk: row_id→str2, dms_id→str3, title→str4,
+    kp→str5 (elem.text() each); then nextSibling.
+  - The else branch = the REGISTRY SCAN: g_nodeTagList empty →
+    loadDefaultTag once → re-check → still empty → skip the node;
+    per index: locate(i)->data = VLTagItem; tag == it->code →
+    text = elem.text(); text != "" → new rubricItem{idx, str} →
+    rubric.items.append — ONE append per element (first non-empty
+    match wins); text == "" → the scan CONTINUES.
+  - **rubricItem** = the vendor new(8): {int idx@0, QString str@4}
+    (0x4dd578 / 0x4dd56c+0x4dd59c — the shared_null init then the
+    operator=). initTabBar maps idx → VLTagItem → name@+4.
+- **CONSOLIDATION**: the round-8k `tabNameList g_tabNames` and the
+  round-4g `QList<VLTagItem> g_nodeTagList` were TWO rebuild globals
+  for the ONE vendor object @0x647e70 (symtab g_nodeTagList; the
+  0x6468bc slot = its address — all 15 -24100(gp) sites). Now ONE:
+  g_nodeTagList; initTabBar rewritten onto it (the documented guard
+  deviation kept); tagRubricList gains the public append wrapper
+  (QGList::append protected — qglist.h:88).
+- **VLTagItem finalized**: code@0 = the parseRubric scan match field
+  (the pinyin codes), name@4 = the initTabBar tab label.
+- Arithmetic lesson (again): 0x64C6E0 − 24100 = **0x6468BC** — a
+  mid-session mis-computation briefly "discovered" a phantom
+  vleBulbChoice-thunk slot (0x6468B4); the probe confirmed the true
+  slot. Always decode GP slots from the raw instruction word.
