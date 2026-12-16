@@ -4528,3 +4528,35 @@ The engine-touching small methods (readelf sizes in B):
   the parse family bodies, the formatter bodies, createRichText's
   attribute loop + the [eng+72] formatter creation, the selection/
   draw family, the two ~CTextEdit teardowns, the mouse/key handlers.
+
+### 38ao. CTextParagraph::init() field-init IMPLEMENTED — the global ID counter, the flow INHERITANCE, the alignment default (8bo; opie-vendor b362d2def)
+- **init() @0x50a2ac (1644 B)** — decoded to the field-init + the
+  attribute PATTERNS (the full attribute interpretation pending):
+  - **the global paragraph counter**: the .bss word **@0x647EAC**
+    (accessed via the [0x6446FC] data.rel.ro base slot + 32452 —
+    @0x50a2e8-0x50a300): v1 = counter; **[this+108] = v1** (the ID);
+    **[this+104] = 1** (byte); counter = v1+1 — the new m_id108/
+    m_flag104 fields + the file-scope static.
+  - the zeroes: **+84/+88/+92/+96** (the list pointers), **+100**
+    (the height), **+105** (byte @0x50a318), **+112** (@0x50a50c —
+    before the 'clear' leg).
+  - **the flow INHERITANCE**: [this+120] = 0 (the beqz's delay slot
+    @0x50a320) then **IF (parent) [this+120] = parent->flow()**
+    (@0x50a31c `beqz a2,0x50a33c` skip — the CRichText root passes
+    parent = 0; child paragraphs SHARE the parent's flow).
+  - **[this+116] = -1** — the ALIGNMENT default (@0x50a344/0x50a350).
+  - **the attribute phase** (PENDING — the patterns): **'align'**
+    (@0x5d07f0) — the inlined QMap find (the operator< node walk
+    @0x50a37c-0x50a3d4) → value.lower() (@0x50a460) → operator==
+    (QString, char const*) **"center"** (@0x5d0864 @0x50a48c-0x50a498)
+    → **[this+116] = 36** (@0x50a4a8/0x50a4ac — 0x24); the other
+    compares (@0x50a790 — left/right/justify → other values) pending;
+    **'clear'** (@0x5d06fc) pending. The skeleton does the field init
+    only.
+- New fields: m_flag104/m_flag105/m_pad106[2]/m_id108/m_x112/
+  m_align116 (+104..119 = 16 B — the m_opaque104 split; sizeof stays
+  156).
+- **Future**: the 5-arg base ctor (640) + init()'s attribute phase,
+  the parse family bodies, the formatter bodies, createRichText's
+  attribute loop + the [eng+72] formatter creation, the selection/
+  draw family, the two ~CTextEdit teardowns, the mouse/key handlers.
