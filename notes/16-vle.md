@@ -289,3 +289,100 @@ QString never written by any code found so far (their initialisers are in the
   vtable[15]/call slots stay documented-unreproduced), the static-init global
   objects (§9d), the dir-global initialisers + FILE_EXTENDED_NAME's value
   (0x55c7xx-0x55cxxx region), then the VLE* app classes per §7.
+
+## 10. Round 2 (2026-12-16): the static-init layer (opie-vendor 6c96c3dc9)
+
+`noah-apps/VLE/vlfile.cpp` — the framework globals, the exported manager
+functions, the file-I/O helpers and the static-init wiring. main.cpp now
+externs the path globals (defined in vlfile.cpp). Build green; qemu-verified
+from a scratch cwd.
+
+### 10a. What was decoded
+
+- **The 12 framework globals** (vendor dynsym cluster @0x647e10-3c) with
+  values from the init function @0x4c2cf8+: gs_Recent="recent.cfg",
+  PACK_CONFIG_NAME="package.cfg", PACK_CONTENT_NAME="content.xml",
+  PACK_CONFIG_INFO_NAME="info.xml", PACK_CONFIG_TAG_NAME="config.xml",
+  PACK_ICON_NAME="icon.png", gs_Caption=**电学实验室** (GBK via
+  codecForName("GBK")->toUnicode), gs_PackageFlag="dx", gs_ModuleFlag="wl",
+  gs_PackageExt=".dtb", gs_isonode="/mnt/vleiso/", gs_flashHelp=**电学帮助.nwf**.
+- **The 8 path globals** (@0x648490-ac, dir-init @0x55c7ec): CONFIG_PATH=
+  "/mnt/Settings/VLE/", CONFIG_NAME="vledata.conf", PICS_PATH=
+  "/pics/np1000/VLE/", DATA_PATH="/data/vle/", VLE_DEFAULT_DIR=
+  **/mnt/UsrDisk/学习/理化实验室/电学实验室/** (GBK — hence createDefautDir's
+  fromUnicode(GBK) before the shell), VLE_TEMP_DIR="/tmp/vle/",
+  FILE_EXTENDED_NAME=**".vle"** (closes the round-1 open question: the
+  right(4) courseware extension), VLE_PICTURE_DIR=**/mnt/UsrDisk/娱乐/电子相册/**.
+- **The 6 managers + getRecentList** (all exported free functions):
+  losetuploop = `losetup -d /dev/loop%d` for i=0..7 (8 iterations — the
+  qemu runs show 7-8 "not found" lines); cleanMountNode = umount gs_isonode*
+  → rm -rf gs_isonode* → losetuploop; createMountRoot = mkdir -p
+  gs_isonode; read/saveRecentFromFile = read/saveDataToFile(CONFIG_PATH +
+  gs_Recent, recent-list). getRecentList returns the vendor-local recent
+  list @0x647e44 (not exported itself).
+- **readDataFromFile @0x46583C / saveDataToFile @0x464860** (next to
+  VLStorage::save): the **LANG gate lives HERE** —
+  `if (QString(getenv("LANG")) != "zh_CN") qWarning("LANG isn't zh_CN,
+  maybe cause to some error!")` (operator!=(QString,const char*) per the
+  _ZneRK7QStringPKc import) — then QFile::open(ReadOnly/WriteOnly=1/2), the
+  13-dot failure qWarnings (".............Open file %s for read/write
+  failed!"), QTextStream::readLine loop / GBK fromUnicode + manual '\n' +
+  writeBlock lines. Return type not encoded in the mangled names and every
+  caller ignores it → void (documented).
+- **The vendor's static-init structure**: a family of ≈15 local dispatcher
+  functions (0x4a95e8, 0x4aecdc, 0x4b1888, 0x4b3308, 0x4b3f80, 0x4b630c,
+  0x4b7030, 0x4baaf4, 0x4c0128, 0x4c1acc, 0x4c2c98, …) called from .ctors
+  thunks with (a0,a1) pairs — (1,1)=init, (0,-1)=cleanup for 0x4c2c98;
+  the cleanup thunk 0x4c3858 is referenced nowhere as data (runtime-built
+  registration). Reconstructed as ONE class-based global object (ctor =
+  init sequence, dtor = cleanup) — documented deviation (the vendor's
+  dispatch structure emits no ctor/dtor symbols; ours leaks
+  VLFrameInit C1/C2/D1/D2 — known, 4 export diffs).
+
+### 10b. The destructive-order incident (lesson recorded in vlfile.cpp)
+
+An intermediate experiment used `__attribute__((destructor))` functions
+instead of the class object. Attribute destructors run from .fini_array —
+**after** the __cxa_atexit-registered QString global dtors — so
+`VLE_TEMP_DIR.latin1()` read a destroyed QString, returned empty, and the
+cleanup's `system("rm -rf %s*")` degenerated to `rm -rf *` **in the test's
+cwd — wiping the uncommitted noah-apps/VLE sources**. Recovered from git
++ rewrite; the class-based object (defined AFTER the QStrings → destroyed
+BEFORE them, LIFO) is the correct form and is now guarded by a
+DESTRUCTIVE-ORDER WARNING comment in vlfile.cpp. Rule adopted: **commit
+before running system()-heavy tests, and run them from a scratch cwd.**
+
+### 10c. Verification
+
+- qemu run (device rootfs, scratch cwd): startup mkdir/LANG/recent-read +
+  gate "decode bad" + banner + **exit(2)** + exit-time umount/losetup×8/
+  recent-write/rm-tmp — the full vendor side-effect sequence, paths valid.
+- **Exports: all 28 round-2 symbols match the vendor exactly** (managers,
+  globals, helpers). Ours-only: the 4 linker artifacts (__data_start/
+  data_start/_gp_disp/__start — same class as rmanager's), the 4
+  VLFrameInit leaks, _ZNK7QWidget10metaObjectEv (stub-class artefact).
+  Vendor-only: 1917 (the not-yet-reconstructed classes).
+- Imports: 171/1195 (1025 vendor-only — the app classes, rounds 3+).
+- **Unexplained vendor quirk (documented, no app-level impact)**: in the
+  merged-capture logs the vendor's banner (stdout) appears BEFORE its
+  cleanup child output, ours appears after. Strace shows the vendor's
+  parent writes the 182-byte banner between the stdout-buffer creation and
+  the first system() fork; ours flushes at exit (after the handlers).
+  Tested and ruled out: system() flushing stdio (device glibc 2.3.6
+  doesn't — minimal test forks first), interposed puts/printf/fflush in
+  libqpe/libnmui/libnm/libqte/libmadplayer (none export them), atexit vs
+  .fini vs __cxa_atexit ordering (device-glibc tests: handlers → .fini →
+  flush, standard), __libc_atexit hooks (only _IO_cleanup), the exit slot
+  (real libc exit via stub 675), and a minimal puts×6+atexit{system}+exit
+  repro (shows OUR ordering, not the vendor's). The vendor's early-flush
+  mechanism stays unexplained; every app-level behaviour (side-effect
+  sequence, content, exit code) matches.
+
+### 10d. Round 3 next
+
+VLMainWnd (13 fn/17.8 KB incl. loadRecent 5692 B + procRecentClicked
+4848 B — the recent-list UI), then the other suite-framework classes
+(VLLineEdit etc. — each with its own dispatcher in the ≈15 family), then
+the VLE* app classes. The VL*/CRichText/NK2 layers are shared by all four
+suite binaries — promotion to a shared source location is a round-3
+decision (per-app for now, matching the vendor's monolithic binaries).
