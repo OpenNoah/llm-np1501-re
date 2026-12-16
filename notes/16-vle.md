@@ -1422,3 +1422,39 @@ nothing pushed. Next: the NK2MessageBox class round (ctor/init/
 standardIcon/common impl + the three statics' bodies), then
 VLFileBrowser/VLPkgBrowser (which light up getItemListByNode/
 parseTagConfig bodies), PKGIconViewItem/FileIconItem, VLInstructor.
+
+## 20. Round 4h (2026-12-16): NK2MessageBox common impl @0x440DF4 — partial decode (opie-vendor 11b9ae06f)
+
+The 1040-B common impl behind information/warning, decoded so far:
+
+- **the box object = new(188)** (@0x440ecc) — NK2MessageBox is a
+  188-byte QDialog descendant; **QDialog::exec** @0x441034 (modal);
+  delete @0x441170.
+- **vendor source path: `../nk2public/src/nk2messagebox.cpp`**
+  (@0x5cb5f8) + **qt_check_pointer(bool, path, LINE)** — the nk2
+  public-source layout joins vlpublic (vlmainwnd.cpp/vlpackage.cpp).
+- **button-slot selection**: Q3.len/Q4.len (data len@+12) → 3-entry
+  flag array {(Q3.len>0), (Q4.len>0)*2, 0} @sp+60 + a 3-iteration
+  loop comparing the flags against i2 and X (branches @0x4410c4/
+  0x4410d8).
+- **the type-punned i1**: warning/information's mangled `int` 6th/7th
+  args are **QString\*** at real call sites — the common impl derefs
+  i1 ([[i1]+12] = len; non-empty → alternate layout @0x441098).
+  Verified at VLNoteEdit::saveData @0x46aaf0: the call passes the
+  [0x6451bc] shared-null value for Q4/i1 and **parks -1 in the EXTRA
+  stack slot** — which warning/information then read (their own
+  incoming sp+84) as the common impl's 9th (X) arg. The -1 is
+  intentional, not sloppiness.
+- "OK" @0x5cb7a0 + "information" @0x5cb794 (the objectName for the
+  new'd box).
+- ~90 warning + ~25 message + ~8 information call sites across the
+  binary (the box is the app's universal feedback channel).
+
+Class-round scope (next): C1 @0x440b34 (704 B — (QString const&,
+QString const&, Icon, int, int, int, QWidget*, char const*, bool,
+uint)), init(int,int,int) @0x43fd50 (3556 B), standardIcon(Icon,
+Qt::GUIStyle) @0x43f308 (1520 B), setText/setIcon/setBackground*/
+key/mouse/resize, staticMetaObject @0x5af504, tr @0x5af698, query
+@0x4412dc, D0/D1 — plus the common impl's remainder (button layout,
+exec result handling). The Icon enum values (information=1,
+warning=2) suggest Icon{...} ordering shared with standardIcon.
