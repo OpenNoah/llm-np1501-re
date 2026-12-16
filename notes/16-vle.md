@@ -626,3 +626,50 @@ structure (next batch, together with loadRecent itself).
    NK2MessageBox, showMainWindow, execNEPlayer, isExistsSDCard,
    VLRecentListItem (full rounds later); then vlmainwnd.{h,cpp} +
    build + qemu + export check + commit.
+
+### 12f. ADDENDUM (same day): the recent-list container RESOLVED + initUI skeleton
+
+**The 12-byte "intrusive node" mystery is a non-mystery — it is stock Qt
+2.3 QValueList** (verified against the tree, src/tools/qvaluelist.h):
+
+- Qt 2.3's `QValueList<T>` is NOT Qt3's array QList — it is a node-based
+  circular doubly-linked list: `QValueListNode<T> { next@0, prev@4, T
+  data@8 }` = **12 bytes** ✓, and `QValueListPrivate : QShared { ref@0,
+  node(sentinel)@4, nodes(count)@8 }` ✓ — an exact 1:1 match with every
+  "node"/"header" operation decoded in readDataFromFile/loadRecent
+  (COW detach at ref≥2, insert = new(12) per element, remove = unlink +
+  delete + nodes--).
+- Therefore 0x647e44 = a plain **QStringList** ({d@0} → QValueListPrivate),
+  readRecentFromFile/saveRecentToFile/readDataFromFile treat it as such
+  (mangled R11QStringList ✓), and **round 2's vlfile.cpp reconstruction is
+  exactly right** — same header, same COW semantics, zero deviation.
+- loadRecent's `/3` (0xaaaaaaab magic): each recent ITEM = **3 QString
+  nodes** (VLRecentListItem's three QStrings — ctor
+  VLRecentListItem(QString&, QString&, QString&, QListView*) confirms),
+  so item count = nodes/3; recent.cfg = 3 lines per item.
+- The "makeSharedNull / [0x6467d4]" noise in every block = QShared's
+  null-data handling inside QValueList's inline copy/dtor paths.
+
+**initUI (0x4c8f28, 3572 B) skeleton** (full read = next batch):
+- window caption = gs_Caption (电学实验室);
+- toolbar buttons = **NK2SkinLabel(QWidget*, QPixmap, QPixmap, QPixmap,
+  QString const&, char const*)** — three-state pixmaps loaded via the free
+  function **vleLoadPixmap(QString const&)** with "_clk"/"_gry" suffixes
+  (clicked/gray states) — another partial-header dependency;
+- connects: button signals → "procNewClick()" / "procOpenAllClick()" /
+  "procFlashHelpClick()" (Qt2 moc length-prefixed strings: '1'/'2' =
+  arg-count encoding in the moc string table);
+- **+248 = QListView*** (QListView::QListView(QWidget*, char*),
+  header() — "icon"/"name" column strings, setSelectionMode, connects
+  "clicked(QListViewItem *)"/"returnPressed(QListViewItem *)" →
+  procRecentClicked side) — this identifies loadRecent's opening
+  `[this+248]->vtable[139]()` as a QListView clear-family virtual;
+- initUI sets +252 = 0 (VLPkgBrowser* lazy member) and ends with
+  loadRecent().
+
+**Remaining round-3b work** (unchanged): full initUI/procRecentClicked/
+loadRecent reads, VLMainWnd moc table (proc* slots confirmed as connect
+targets; signal list pending), then partial dependency headers
+(VLPackage, VLFileBrowser, VLPkgBrowser, NK2MessageBox, NK2SkinLabel,
+vleLoadPixmap, showMainWindow, execNEPlayer, isExistsSDCard,
+VLRecentListItem) + vlmainwnd.{h,cpp} + build/qemu/export check + commit.
