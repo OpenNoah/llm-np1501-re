@@ -2684,3 +2684,18 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
   - loadItem's comparison operands (the selection-restore state
     machine); procIconViewItemClicked's !item path + the merge/focus
     tail (@0x4db95c).
+
+### 37d. Rounds 8y/8z addendum
+- **initGroup** @0x446b20 (1716 B) PARTIAL (8y): the load's post-read
+  group-cursor setup (the [0x644DD0] slot, called @0x4473f8 right
+  after Config::read); the entry checks [[this]+4] (the
+  QMapPrivateBase header region) — null → setGroup("DefaultGroup"
+  @0x5ccda0); else the new-cluster → setGroup(<node+20 string>). The
+  cluster detail pending the focused retrace — the stub no-ops.
+- **removeGroup** @0x446140 (112 B) INSTRUCTION-LEVEL (8z): name.len()
+  == 0 → tail Config::removeGroup() (the 0-arg libqpe version); else
+  Config::removeGroup(name) + changed = TRUE (the PROTECTED Config::
+  changed @+20; the tail path does NOT set it).
+- **groupIsEmpty** @0x4499cc (2800 B) — the last NK2Config method
+  pending (the [0x6455CC] slot — called @0x44a5cc from the neighboring
+  class).
