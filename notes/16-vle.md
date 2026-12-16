@@ -4892,3 +4892,78 @@ The engine-touching small methods (readelf sizes in B):
   setLength/insert/operator=), the formatter field model via
   makeLineLayout (2912), the parse family bodies, the CTextEdit
   selection/draw cluster, the two ~CTextEdit teardowns.
+
+### 38ax. The CTextRichString element-array structure CONFIRMED — setLength's grow (+0 array / +4 capacity / +8 length / +12 coll) (8bx; opie-vendor ca2ad2de0)
+- **CTextRichString::setLength(int) @0x4f7674 (896 B)** — investigated
+  (STUB; the structure confirmed):
+  - **the field model CONFIRMED**: **+0 = m_array0** (the element-array
+    allocation pointer — zeroed by the ctor @0x4efc6c; setLength's GROW
+    stores it @0x4f78c4/0x4f7928); **+4 = m_cap4** (the CAPACITY /
+    element count — `lw v0,4(a0)` + `slt v0,v0,len` @0x4f76b0-6b8, grow
+    when capacity < length); +8 = m_len8 (length); +12 = m_coll.
+  - **the grow logic**: if (m_cap4 >= length) { m_len8 = length; return }.
+    Else GROW: newCap = length*2 (`sll s3,v0,0x1` @0x4f7700 + `sw s3,4(s5)`
+    @0x4f7718); alloc = `new(newCap*16 + 4)` (@0x4f7714 `sll a0,s3,0x4` =
+    **16 B/element** + the 4-B header); **[alloc+0] = the 4-BYTE capacity
+    header** (`sw s3,-4(v1)` @0x4f7734) + the 16-BYTE ELEMENTS at +4;
+    copy the old elements; the old alloc → operator delete[] (_ZdaPv);
+    m_array0 = alloc; m_cap4 = newCap; m_len8 = length.
+  - So CTextRichString = a dynamically-resized ARRAY of 16-byte elements.
+    The skeleton fields renamed (m_x0 → m_array0, m_x4 → m_cap4); sizeof
+    stays 16.
+
+### 38ay. The CTextRichString ELEMENT decoded (16 B = {refcount@+4, format@+8, text@+12}) — an array of formatted text-runs (8by; opie-vendor ed46bee5e)
+- **CTextRichString::insert(int position, QString const& text,
+  CTextCharFormat const& format) @0x4fa928 (436 B)** — investigated
+  (STUB; the structure decoded):
+  - **the ELEMENT (16 B each)**: +4 = the REFCOUNT/flags (`|= 0x3fffffff`
+    @0x4fa9dc; the shift path uses 0x3fffffff/0xbfffffff/0xc000/0x40000000
+    masks — a shared/detached refcount); **+8 = the FORMAT** — a
+    CTextCharFormat* = the result of **CTextFormatCollection::
+    registerFormat(format)** (`sw s7,8(s0)` @0x4fa9e8); **+12 = the TEXT**
+    — a QStringData* (the OLD → deleteSelf @0x4fa9c0 on replace); +0 =
+    pending (copied by the shift).
+  - **insert(position, text, format)**: coll->registerFormat(format) →
+    the handle; if (position >= m_len8) setLength(position+1) else
+    setLength(m_len8+1) + SHIFT the elements [position..len) up by one
+    (the 16-B copy + refcount mask dance @0x4faa2c+); element[position]:
+    deleteSelf(old text), +4 |= 0x3fffffff, +8 = the handle.
+  - **clear @0x4f7bb0** (corrects 8bx): per element unregisterFormat
+    (coll, format@+8) + QStringData::deleteSelf(text@+12) + delete[] the
+    array, then zero +0/+4/+8.
+  - registerFormat = CTextFormatCollection::registerFormat(CTextCharFormat
+    const&) @0x4fa6f8; setLength = CTextRichString::setLength (8bx).
+  - So CTextRichString = an ARRAY of formatted text-runs {text, format},
+    NOT a plain string.
+
+### 38az. CTextFormatCollection::registerFormat investigated — the QDict format INTERN + the CTextCharFormat structure hints (8bz; opie-vendor 4da7b6ab9)
+- **registerFormat(CTextCharFormat const&) @0x4fa6f8 (560 B, 126 inst)**
+  — investigated (STUB): the format INTERN —
+  - `[format+40]` = a COLLECTION BACK-POINTER; if == this → the
+    already-registered early path (@0x4fa728 beq → 0x4fa854);
+  - compares the format's QString KEY @+20 vs an existing entry's key
+    (`[collection+28]+20`, operator==(QString,QString) @0x4fa740) +
+    QGDict::look_string(key, ...) (@0x4fa7c8/0x4fa8bc);
+  - if absent: new + the CTextCharFormat COPY ctor (@0x4fa790/0x4fa8a4) +
+    the QDict insert; returns the format handle (the CTextCharFormat* at
+    the rich-string element+8 — 8by).
+- **CTextCharFormat structure hints**: a QString key @+20 + the
+  collection back-pointer @+40 → it is **≥ 44 B** (the +20/+40 reads are
+  in-bounds) — consistent with FILLING the CTextParagraph m_opaque8
+  [+8..+59, 52 B] fmt member (**the 8bn "16 B" note was off** — the real
+  size decode pending the ctor @0x4f9f38 / copy @0x4fa4f0). unregisterFormat
+  @0x4f182c (320 B) pending.
+- **The cluster scope confirmed**: every rich-text method is substantial
+  (CTextParagraph: lastChild 84 / nextInDocument 96 / prevInDocument 128 /
+  labelMargin 508 / totalLabelMargin 528 / alignment 636 / numberOfSubParagraph
+  756 / totalMargin 940 / bottomMargin 1100 / topMargin 1100 / listStyle 1852;
+  CTextRichString: operator= 744 / insert 436 / clear 296 / setLength 896;
+  CRichTextFormatter: gotoParagraph 1632 / makeLineLayout 2912 / drawLine
+  6548 / drawLabel 2332 / …). gotoParagraph (345 inst) calls ~15 undecoded
+  methods (CTextRichString::insert, CTextFlow::adjustFlow, the paragraph
+  margin methods, adjustHorizontalMargins, updateCharFormat) — a large
+  interdependent web.
+- **Future**: the CTextCharFormat structure (ctor @0x4f9f38 / copy
+  @0x4fa4f0), the CTextParagraph margin/navigation methods, CTextFlow::
+  adjustFlow, the formatter bodies (gotoParagraph/makeLineLayout), the
+  parse family bodies, the CTextEdit selection/draw cluster.
