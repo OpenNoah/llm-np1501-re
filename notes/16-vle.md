@@ -2177,3 +2177,103 @@ VLPkgBrowser initIconView/procLoadPkg/loadPkgFromConfig/addOnePackage/
 addPackageToView/toProcSearchPkg/procSearchPkg/procIconViewItem
 Clicked, then VLInstructor initUI/initTabBar/procEnterLab/
 procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
+
+## 32. Rounds 8d/8e/8f (2026-12-16): PKGIconViewItem + the VLPkgBrowser populate chain + initIconView (opie-vendor 0d5161a61 / f40b6c7ac / 2ec423d0d)
+
+### 32a. PKGIconViewItem (round 8d)
+- `PKGIconViewItem @0x4d01a4` (1148 B) : QIconViewItem — vendor vtable
+  `_ZTV15PKGIconViewItem @0x63c9f0` (148 B) = the standard QIconView
+  table with D1 @0x4d0044 (208)/D0 @0x4cff60 (228) swapped in — **no
+  virtual overrides**. C1(VLPackage*, QIconView*) INSTRUCTION-LEVEL:
+  base + `[this+112] = pkg`; `setText(pkg->m_tag.name)` — [0x647260]
+  runtime-probed = libqte `QIconViewItem::setText`, arg = pkg+8 =
+  tagPackag.name; `pm = QPixmap(mountDir + "/" + PACK_ICON_NAME, 0,
+  Auto)` — PACK_ICON_NAME = "icon.png" @0x647e24 (probed; already in
+  vlfile.cpp); valid → `setPixmap(pm)` ([0x645de4] probed =
+  `QIconViewItem::setPixmap`); else `vleLoadPixmap("folder")`
+  ([0x64611C] = 0x522240) → valid → setPixmap; else
+  `pkg->umountISO()` ([0x646F84]) + `losetuploop()` ([0x647434]) —
+  no icon, cleanup + return. The validity check = the [pm+12]/[data+4]
+  isNull pair.
+
+### 32b. The populate chain (round 8e)
+- **NK2Config : Config** (libqpe `config.h` via the rmanager pattern,
+  `include/qpe/config.h` symlink): NK2Config::C1 @0x4463e4 =
+  `Config(this, QString(""), Domain(0) = File)` via the [0x644B68]
+  stub → `Config::Config` (verified). NK2Config is NON-polymorphic (no
+  `_ZTV9NK2Config`; Config has no virtuals) — `addOnePackage` calls
+  the inherited `Config::writeEntry` on the +244 member.
+- **procLoadPkg** @0x4cdf18: `loadPkgFromConfig()`;
+  `count() != 0` → `setCurrentItem(firstItem())` (QIconView vtable
+  [137] via the libqte reloc table) +
+  `verticalScrollBar()->setValue(0)` ([0x6475A4] = QScrollView::
+  verticalScrollBar); `count() == 0` → tail `procSearchPkg()`.
+- **addPackageToView** @0x4cbee8 (returns int): `new VLPackage(path)`
+  (new(76) = sizeof ✓) → `isValidPkg() != 0` → delete + return 0
+  (0 = OK semantics) → `new PKGIconViewItem(pkg, m_iconView)`
+  (new(116) = sizeof ✓; the QIconViewItem ctor ADDS to the view) →
+  `ensureItemVisible` → return 1.
+- **addOnePackage** @0x4ce008 — the config-WRITE side:
+  `if (!addPackageToView(path)) return` ([0x644DEC] = 0x4cbee8);
+  `count = iconView->count()` (includes the new item);
+  `m_config.writeEntry("PACK%1".arg((ulong)(count-1), 0, 10), path)` —
+  `QString::arg(ulong, fw, base)` (qstring.h:388);
+  `writeEntry("PACK_NUM", "%1".arg((ulong)count, 0, 10))`.
+
+### 32c. loadPkgFromConfig + initIconView (round 8f)
+- **loadPkgFromConfig** @0x4cd928: `iconView->clear()` (vtable[144]);
+  `num = m_config.readEntry("PACK_NUM", null).toInt(&ok, 10)`;
+  `ok && num > 0` → for i: `key = "PACK%1".arg((long)i, 0, 10)` —
+  the **LONG** arg overload (addOnePackage used ulong — vendor
+  inconsistency, same values); `path = readEntry(key, null)`;
+  `!path.isEmpty()` — the check is `[path.data+12]` = len, the
+  compiler-inlined `isEmpty()` (`length() == 0`, qstring.h:674) →
+  `addPackageToView(path)` — the READ side never writes config.
+  Vendor quirk: the key temp pre-init to QString("") so the epilogue
+  releases (sp+56/52/40) are unconditional.
+- **initIconView** @0x4cc34c: the first call is on **THIS**:
+  `[[this]+148]` = QWidget vtable slot 37 = `setFocusProxy` (verified
+  via the libqte `_ZTV7QWidget` reloc table) →
+  `setFocusProxy(m_iconView)`. Then the view (all slots via the
+  libqte `_ZTV9QIconView` reloc table):
+  `setFrameStyle(0 = NoFrame)`, `setShowToolTips` — **VENDOR ARG
+  QUIRK**: no a1 setup between the two calls; the arg passes THROUGH
+  `QFrame::setFrameStyle`, which clobbers a1 (libqte @0x315034
+  `li a1,1`/@0x315064 `li a1,325` + nested calls) → the vendor's
+  tooltip flag is indeterminate; reproduced as the intended FALSE
+  (zero QWS observable); `setUpdatesEnabled(FALSE)`,
+  `setItemsMovable(TRUE)`, `setAutoArrange(FALSE)`,
+  `setSelectionMode(Multi = 1)` (literal; Single is 0 in this Qt —
+  qiconview.h:298), `setMargin(0)`, `setSpacing(0)`,
+  `setSorting(8, TRUE)` (the delay-slot `li a1,8` literal; 8 =
+  nonzero bool; the header signature is `setSorting(bool,bool)`),
+  `setWordWrapIconText(FALSE)`.
+- **The font-metrics leg**: `QFontMetrics fm(m_iconView->font())` —
+  the vendor copies the QFont from view+104 = the inlined
+  `QWidget::font()` `return fnt` (fnt = the DIRECT member,
+  qwidget.h:585/732 — QFont = one `QFontData *d`); the QFont temp
+  dies right after the fm ctor = end of the init full-expression.
+  `w = fm.width(QTextCodec::codecForName("GBK")->toUnicode("\xb9\xfa"),
+  -1)` — codecForName = the 2-param (hint, accuracy = 0) signature;
+  toUnicode = the 1-PARAM `_ZNK10QTextCodec9toUnicodeEPKc` overload;
+  the literal bytes @0x5cf80c = **B9 FA = GBK "国"** (the source is
+  UTF-8 — the reconstruction uses the raw `"\xb9\xfa"` escapes to
+  match the vendor bytes exactly; a UTF-8 literal would decode to
+  garbage under the GBK codec and change the width).
+  `setMaxItemWidth(w * 5)` — `sll a1,s1,2 + addu a1,a1,s1`.
+  `connect` clicked + returnPressed → `1procIconViewItemClicked
+  (QIconViewItem *)` (@0x5cf810/0x5cf82c/0x5cf858 — the same
+  slot-string scheme as VLFileBrowser; ~QFontMetrics AFTER the
+  connects — the fm scope covers them).
+- The gate exercises this path for real: VLPkgBrowser is constructed
+  in the VLMainWnd ctor (vlmainwnd.cpp:184) → initUI → initIconView
+  runs before the exit-2; the GBK codec resolves in qemu (no crash).
+
+### 32d. Session state
+- opie-vendor HEAD `2ec423d0d`; np1501 notes current; trees clean.
+- Remaining VLPkgBrowser: toProcSearchPkg @0x4ce4cc (3584 B),
+  procSearchPkg @0x4cf2cc?? — correction: procSearchPkg @0x4cf...
+  (1564 B), procIconViewItemClicked @0x4cf2cc (3216 B),
+  initTitleWidgets @0x4cdff8?? (1924 B), procTitleButtonClicked,
+  D0/D1. Then VLInstructor body, FileIconItem, vleLoadPixmap/nk2
+  LoadPixmap bodies, loadItem/procUp tails.
