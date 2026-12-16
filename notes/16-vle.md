@@ -4406,3 +4406,33 @@ The engine-touching small methods (readelf sizes in B):
   (1004/640), CTextFlow ctor/dtor, the formatter, createRichText's
   attribute loop + the [eng+72] formatter creation, the selection/
   draw family, the two ~CTextEdit teardowns, the mouse/key handlers.
+
+### 38al. CRichText::doLayout FULLY DECODED + implemented + the CRichTextFormatter skeleton (8bl; opie-vendor fb9faeb5e)
+- **doLayout(painter, width) @0x500598 (256 B)**:
+  - CRichTextFormatter fmt — the **STACK local @sp+24**, ctor
+    (CRichText&) (@0x5005c4-0x5005d8 — a0 = the local, a1 = this);
+  - invalidateLayout() (@0x5005e8 — CTextParagraph::invalidateLayout
+    (this));
+  - flow()->initialize(width) (@0x500600-0x500624 — flow() =
+    [this+120]; a1 = the width via the delay slot);
+  - fmt.initParagraph(p, this) (@0x500634 — a2 = this via the delay
+    slot);
+  - fmt.updateLayout(p, **-1**) (@0x500650 — a2 = -1 via the
+    `li a2,-1` delay slot @0x50065c — **NOT the width!**);
+  - void return (no v0 setup — the epilogue @0x500660-0x500678).
+  The +100 height write (heightForWidth's return field) happens
+  inside the formatter's updateLayout/initParagraph — PENDING the
+  formatter round.
+- **CRichTextFormatter skeleton** (ctor(CRichText&) @0x4efd24 132 B /
+  initParagraph @0x4fb218 76 B / updateLayout — stubs; the full method
+  map in the header: makeLineLayout @0x4ff8f4 2912, gotoNextItem
+  @0x4ff518 988, drawLabel @0x50c020 2332, rightOneItem @0x500ad4
+  336, lazyRightOneItem @0x4fb13c 220, update @0x5015f0 256, pastEnd
+  @0x4efdd4 28).
+- **Future**: parse (16040) + parseOpenTag (5168) + parseWord (1632)
+  + parseHTMLSpecialChar (1952) + parsePlainText (1336) + eatCloseTag
+  (980) bodies, CTextParagraph::init (1644) + the base ctors
+  (1004/640), CTextFlow ctor/dtor, the formatter bodies,
+  createRichText's attribute loop + the [eng+72] formatter creation,
+  the selection/draw family, the two ~CTextEdit teardowns, the
+  mouse/key handlers.
