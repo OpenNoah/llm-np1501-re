@@ -3278,5 +3278,85 @@ bulk; the semantic core extracted):
   **sizeof 208 = the vendor's new(208)** ✓.
 - **moc lesson**: moc's simplified parser chokes on a `class X :`
   pattern inside a header comment — reword.
-- **PENDING**: searchDir (2960 B), getShortPathInfo (1988 B),
-  initUI (1400 B), C1 (1548 B), the dtors.
+- **PENDING**: initUI (1400 B), C1 (1548 B), the dtors.
+  (searchDir + getShortPathInfo landed in 8as — see §38t.)
+
+### 38t. NK2SearchFileDialog searchDir + getShortPathInfo FULLY DECODED (8as; opie-vendor 7bfafe14e)
+- **getShortPathInfo @0x44e368 (1988 B)** — the friendly-name
+  converter, **returns QString** (the skeleton's `void` was WRONG —
+  the sret slot in a0 IS the return object; `move s3,a0` @0x44e39c
+  keeps the SLOT, not v0):
+  1. `s = path` (the copy-ctor @0x44e398 — the libqte copy-ctor
+     writes `other.d` to `*a0` and returns the **new refcount** in v0,
+     libqte 0x13d8ac — NOT QStringData*, NOT the dest);
+  2. `s.startsWith("/mnt/UsrDisk")` @0x44e3c0 →
+     `s.replace(0, 12, codecForName("GBK")->toUnicode(本地磁盘:))`
+     @0x44e460 (the 12 = the prefix length; the GBK bytes
+     `\xb1\xbe\xb5\xd8\xb4\xc5\xc5\xcc:` @0x5ccdf4);
+  3. else `startsWith("/mnt/mmc")` @0x44e51c →
+     `replace(0, 8, toUnicode(存储卡:))` @0x44e5bc (the GBK bytes
+     `\xb4\xe6\xb4\xa2\xbf\xa8:` @0x5cce00);
+  4. the length check @0x44e4c0 reads **QStringData.len ([d+12])** —
+     the layout ref@0/unicode@4/ascii@8/len@12 (qstring.h:337):
+     `len < 21` → return s; else `left(10) + "..." + right(10)`
+     (the left @0x44e5f8, the fromLatin1("...",-1) @0x44e634, the
+     right @0x44e6ac, the final operator= into the slot @0x44e6fc).
+     **The vendor "short" form is 23 chars — LONGER than the 21+ it
+     replaces** (reproduced literally).
+- **searchDir @0x44eb2c (2960 B)** — the per-directory search:
+  1. `QDir d(dir, null, 16, 7)` @0x44eb68 — sortSpec 16 =
+     **Name|IgnoreCase** (QDir::Name = 0x00, IgnoreCase = 0x10,
+     qdir.h:74-83) + filterSpec 7 = **All** (qdir.h:59) — **both are
+     the ctor defaults, passed explicitly** (behaviourally
+     `QDir d(dir)`); `absPath()` @0x44eb98;
+  2. `getShortPathInfo(abs)` → **m_info180** (@0x44ebb8-0x44ebdc);
+  3. `cmd = 'find %1 -name "*%1" -print > /tmp/sslfile.lst'`
+     @0x5cce08 `.arg(dir,0)` @0x44eca8 `.arg(m_ext192,0)` @0x44ecc8
+     (the two %1 — the QString::arg(QString,int) stub @0x6476f8);
+  4. the **DOUBLE GBK conversion**: `codecForName("GBK")->
+     fromUnicode(cmd)` → `printf("cmd: %s\n", ba.data())`
+     @0x44ed64-0x44edac (the QByteArray/QCString data() =
+     [array_data+4], qgarray.h:51-55), THEN a **second** fromUnicode
+     → `system(bytes)` @0x44edd4-0x44ee18 — the shell-out;
+  5. `QFile f("/tmp/sslfile.lst")` @0x5cce44 @0x44ee40;
+     `if (f.exists()) f.open(IO_ReadOnly)` @0x44f004 (the mode 1 =
+     **IO_ReadOnly**, qiodevice.h:61 — NOT WriteOnly);
+  6. the read loop @0x44f124: `atEnd()` OR `state(+204)==3` (stop()
+     fired) OR `readLine(line,1024) == -1` → exit; else strip the
+     newline (`QRegExp("\n")` @0x44f1bc — caseSensitive=TRUE/
+     wildcard=FALSE are the defaults), **latin1()-round-trip** the
+     bytes through `codecForLocale()->toUnicode` @0x44f1f0-0x44f218
+     (the readLine latin1-decode → the GBK re-decode — latin1()
+     returns `const char*`, qstring.h:504), `getShortPathInfo(line)`
+     → m_info180, **emit oneFileHaveFound(line)** @0x44f0f4 (the
+     signal body @0x5b0584 → VLPkgBrowser::addOnePackage),
+     `qApp->processEvents()` @0x44f114;
+  7. exit: `f.close()` @0x44f288; the cmd/QDir/QFile temporaries
+     destroy (RAII here).
+- **The junk-this processEvents**: the vendor's processEvents call
+  @0x44f114 carries a **junk a0** (clobbered by the emit's
+  activate_signal_strref tail-call) — `QApplication::processEvents()`
+  → `processEvents(3000)` **never touches this**
+  (qapplication_qws.cpp:2827), so it is behaviourally
+  `qApp->processEvents()` (reproduced that way).
+- **Documented deviations (NOT reproduced)**: (a) the file-absent
+  path's stray `makeSharedNull()` call @0x44efe8 — a no-op quirk;
+  (b) the **EH refcount save/restore dance** around exists()
+  @0x44eec8-0x44ef44 (the `.gcc_except_table` is active; the
+  ref++/ref-- is exception-cleanup machinery — behaviourally just
+  the `if`).
+- **The QCString sret [a0+4] artifact**: the vendor's fromUnicode
+  caller reads the returned QCString at `[a0+4]` (0x44ed98
+  `lw v0,84(sp)`), but a standard-gcc build writes it at `[a0]`
+  (verified: my sret_test.o `sw v0,0(s0)`) — a vendor-build ABI
+  artifact. The libqte wrapper (0x14a514) passes a0 down and returns
+  `v0 = a0`. **The gate does NOT exercise searchDir** (no /mnt dirs
+  in the test env), so the standard-convention reconstruction is
+  correct at behaviour level; the artifact is documented, not
+  reproduced.
+- **GBK literals** (hex-escape macros, the vlfile.cpp convention):
+  本地磁盘: = `\xb1\xbe\xb5\xd8\xb4\xc5\xc5\xcc:`, 存储卡: =
+  `\xb4\xe6\xb4\xa2\xbf\xa8:` — both verified byte-exact against
+  the vendor rodata.
+- **PENDING**: initUI @0x44ddf0 (1400 B), C1 @0x450170 (1548 B),
+  the dtors @0x45077c/0x451078/0x451dbc.
