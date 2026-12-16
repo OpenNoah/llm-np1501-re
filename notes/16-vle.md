@@ -704,3 +704,91 @@ Still to decode (next batch): initUI register-level detail (exact
 strings/members per button), procRecentClicked (4848 B), loadRecent
 remainder (SD-card filter + item extraction + view population), VLMainWnd
 moc table, then the partial dependency headers + vlmainwnd.{h,cpp}.
+
+## 13. Round 3b COMPLETE (2026-12-16): VLMainWnd code landed (opie-vendor ac095e7f7 + ec436f28a)
+
+`noah-apps/VLE/vlmainwnd.{h,cpp}` + `vldeps.{h,cpp}` (partial dependency
+declarations + documented stub bodies). Build green; qemu gate intact
+(exit 2 + banner); **every vendor VLMainWnd export present** (vendor-
+only: none; ours-only = tr(const,char*) + C2×2 + D2 — the vendor's link
+dropped the unused base-object ctor/dtor and emitted no 2-arg tr).
+Exports 203/1984, imports 240/1195.
+
+### 13a. CORRECTION to §12a (ctor2)
+
+§12a called ctor2's third parameter a "type-confused QWidget* in the
+name slot". WRONG: the vendor's gcc substitutes the FIRST param (PKc →
+S1_), so `_ZN9VLMainWndC1EPKcP7QWidgetS1_` = VLMainWnd(**const char\***
+path, QWidget* parent, **const char\*** name) — a normal signature.
+With the corrected declaration our mangled name matches the vendor
+byte-for-byte. (Substitution-table numbering is compiler-implementation
+detail — read mangled suffixes via c++filt, not by hand.)
+
+### 13b. The shared meta-string table @0x5d3c00-0x5d4020 (suite-wide gold)
+
+One rodata region holds the moc slot/signal names + class names for
+many framework classes: **VLMainWnd's 5 slots** (procOpenAllClick,
+procNewClick, procFlashHelpClick, procRecentClicked(QListViewItem*),
+procDirectLoadFile — the listview's returnPressed target; no own
+signals); **VLPkgBrowser** (procSearchPkg, procLoadPkg,
+procIconViewItemClicked(QIconViewItem*), addOnePackage(QString const&),
+showFileBrowser, toProcSearchPkg); **VLFileBrowser**
+(procIconViewItemClicked(QListViewItem*), procEnter, procUp);
+**VLInstructor** (procEnterLab, procSelectTab(int)); **CTextEdit**
+(copy, selectAll, doResize, clipboardChanged, doAutoScroll —
+QScrollView-based); **VLECanvasView** (procToolBoxShowOrHide,
+procAdjustObject(int), procBackgroundColor, openFromFile, adjustObject,
+stepRepaint, newProject, procLongPress, procObjectAttribute, redraw,
+doing, setKey(E_CREATE_KEY), loadOriginalImage, toCreateObject);
+**VLEToolBox** (showOrHide, ...); VLEDraw; VLKeyboardPanel
+(signalHide/signalShow); VLLineEdit (showKbPanel, recoverTaskBar,
+procTextChanged(QString const&)); NK2Mp3; widgetResized/procTiming/
+VLECurveWnd fragments. These are the future rounds' slot checklists.
+
+### 13c. String-region decode (initUI/procs/isExistsSDCard)
+
+- Buttons: objectNames **createnew/openall/flashhelp**, texts (GBK,
+  byte-verified) **创建新实验/打开实验范例/学习指引** (@0x5cf734-50),
+  pixmap base **"labsmall"** (@0x5cf590) + ".png" (@0x5cf500) with the
+  _clk/_gry state fragments (@0x5ccf34/40 — NOTE: these live in the
+  VLKeyboardPanel string neighborhood "left_clk"/"left_gry"; the
+  vendor's linker tail-merged the suffixes).
+- QListView name **"mainwndbackground"** (@0x5cf634); header items
+  **"icon"** (@0x5cb64c) / **"name"** (@0x5cf684).
+- VLPkgBrowser objectName = **"vlpkgbrowser"** (@0x5cf704 — the earlier
+  "all" was an openall fragment; §12b corrected).
+- procFlashHelpClick warning = **学习指引文件不存在!** (@0x5cf5d4 —
+  指引, §12b's 指导 corrected).
+- isExistsSDCard internals: "存储卡:" + 'find %1 -name "*%1" -print >
+  /tmp/sslfile.lst' + "cmd: %s\n" + "/tmp/sslfile.lst" + /mnt/UsrDisk +
+  /mnt/mmc — the SD-card scan runs `find` and caches the list.
+- Vendor SDK path confirmed: /home/1500/source/np1500_sdk/qt-2.3.10/
+  include/qvaluelist.h (the ASSERT "i <= nodes" source).
+- "PACK%1", "%1######%2", "neplayer######%s", "gbk",
+  "neplayer.desktop", "apps2/undisplay/" — addRecentItemToList/
+  execNEPlayer region strings.
+
+### 13d. procRecentClicked decoded flow (0x4c7c38, 4848 B)
+
+Trace variant: qDebug("procRecentClicked(QListViewItem *pItem)") (the
+full-signature literal, not the [%s:%d]%s macro). Item strings read
+from VLRecentListItem +36/+40/+44. Check cascade: isExistsSDCard +
+QFile.exists → 试验文件不存在 message + loadRecent; contains
+("/mnt/mmc") + exists → 数据包文件不存在 message + loadRecent (×2
+sites); VLPackage.isValidPkg ≠ 0 → VLPKG_ERROR_MSG[code] message +
+delete + loadRecent. Success path: **addRecentItemToList(s1,s2,s3)**
+(promote the clicked item to the recent list), codecForName("GBK") →
+fromUnicode(path) → **showMainWindow(gbkPath)** (open the lab),
+loadRecent, VLPackage cleanup + losetuploop; a fromLatin1 + operator+=
+×2 path-assembly block @0x4c86d4 (branch placement pending).
+
+### 13e. Fidelity status + remaining round-3b polish
+
+Instruction-level: ctors, dtor, closeEvent, procDirectLoadFile,
+procFlashHelpClick, procNewClick, procOpenAllClick. Call-flow-level
+(marked APPROXIMATE in vlmainwnd.cpp): initUI (pixmap path assembly +
+header insertion sequence pending), loadRecent (loop registers;
+firstChild-based view clearing), procRecentClicked (branch structure;
+item member extraction needs the VLRecentListItem round). These land
+with the dependency rounds (VLPackage → VLFileBrowser → VLPkgBrowser →
+NK2MessageBox/NK2SkinLabel/VLRecentListItem → VL free functions).
