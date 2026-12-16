@@ -3838,3 +3838,77 @@ The engine-touching small methods (readelf sizes in B):
   resizeEvent/doResize/doAutoScroll (the timer starts),
   drawContentsOffset/selectedText/copy/keyPress/mouse handlers,
   heightForWidth, paletteChange, the ~CTextEdit teardowns, showEvent.
+
+### 38ab. The widget-level events IMPLEMENTED + the QWidget layout cracked (8bb; opie-vendor b5c04e03a)
+- **THE QWidget LAYOUT (offsetof-verified under qemu — the round's key
+  unlock)**: sizeof(QWidget)=156; widget_state@56, widget_flags@60,
+  **crect@76** (QRect = {x1@76, y1@80, x2@84, y2@88} — corner coords,
+  qrect.h:128-133 non-MAC branch), **bg_col@92** (QColor 8 B),
+  **pal@100** (QPalette = **{QPalData* data} — 4 B handle!**),
+  **fnt@104** (QFont = **4 B handle!**). QFont = 4 B explains
+  createRichText/heightForWidth's [vp+104] font leg = the viewport's
+  fnt member (font() reads it — the `QFont f = viewport()->font()`
+  reconstruction is exact). QPalData : QShared {count@0, normal@4,
+  disabled@12, **active@20**, ser_no@28, inactive@32} (qpalette.h:
+  152-158); QPalette::active() = data->active (public ✓).
+- **showEvent @0x4ea75c (56 B) IMPLEMENTED**: `if ([eng+120] & 2)
+  updateLayout();` (the tail) — the base SUPPRESSED. The +120 flag
+  bits are independent (setText clears bit 0; showEvent gates on
+  bit 1; paletteChange gates on bit 3).
+- **focusInEvent @0x4e5398 (108 B) IMPLEMENTED**: the base SUPPRESSED;
+  the [this+76..+88] ints = **crect** (x1,y1,x2,y2); dx = x2-x1
+  (width), dy = y2-y1 (height); the call = vtable **slot 99
+  @0x643b0c = QWidget::setMicroFocusHint(int,int,int,int,bool)**
+  (qwidget.h:523 — my first slot arithmetic slipped to 0x643b1c =
+  setMidLineWidth; 0x643980+396 = 0x643B0C) with x = ((width+1) +
+  sign) >> 1 — the vendor's `srl 31/addu/sra 1` rounding (sign = 1
+  for negative w; reproduced literally with the unsigned shift),
+  y = 0, w = 1, h = height+1, text = FALSE.
+- **paletteChange @0x4e5494 (136 B) IMPLEMENTED**: FIRST the base
+  QWidget::paletteChange(p) — the direct call @0x4e54b8, GOT slot
+  0x646c7c RUNTIME-VERIFIED (gdb probe: 0x2ba59668 = libqte base +
+  0x2e7668 = **QWidget::paletteChange, 8 B** — the devirtualized
+  qualified base call). Then `if (!(flag120 & 8))`: eng+24 =
+  pal.data->active ([this+100]+20; **a0 = eng+24 is set in the BEQZ's
+  delay slot @0x4e54d8** — the decode trap) + the TAIL eng+32 =
+  eng+24. Bit 3 set → early return (the custom colors — setPaper —
+  survive the palette change; the flag semantics). The vendor reads
+  its OWN pal member — palette() (the inline `return pal`) is exact.
+- **resizeEvent @0x4ec428 (408 B) IMPLEMENTED**: height changed
+  ([e+12] vs [e+20] = size.height() vs oldSize.height() — QEvent
+  base {vptr,type} + s@8{w,h} + olds@16{w,h}, qevent.h:296-307) →
+  setUpdatesEnabled(FALSE) (slot 38 @0x643a18) + QScrollView::
+  resizeEvent(e) + setUpdatesEnabled(TRUE) + the relayout block
+  (richText()->invalidateLayout(); richText()->flow()->
+  initialize(visibleWidth()); updateLayout() tail). Height equal →
+  oldW = visibleWidth() (@0x4ec564); base resizeEvent; **oldW saved
+  in the delay slot @0x4ec580 BEFORE the base call** (the same trap
+  family as setText's flow save — the `move s0,v0` carries the FIRST
+  width, not the void result); `if (visibleWidth() != oldW)` → the
+  relayout block (@0x4ec5a0 bne → 0x4ec4b8).
+- **heightForWidth @0x4e5988 (380 B) STUB, fully decoded in-file**:
+  the temp CRichText (the 6-arg ctor; the margin source = **vp+16**
+  — pending) + doLayout(NULL, width) + the return from [sp+144]
+  (the spill — pending); the cleanup path @0x4e5ac8 calls the
+  **[0x644e18] data-slot fnptr (= 0x5cad50 — the SAME slot as the
+  setText orphan block — the EH-suspect family now confirmed in TWO
+  functions)**.
+- **doResize/doAutoScroll stub comments enriched**: doResize uses
+  **[eng+72] = a CRichTextFormatter\*** (per the call annotation
+  @0x4ec60c — but init() zeroes +72 → the formatter must be created
+  in a pending createRichText/ctor leg; the [f+84]+1000+[f_vptr+100]
+  width expression has an unresolved vtable-slot addend), the
+  QTimer::start re-arm @0x4ec61c (the debounce), the [flow+4]-1 vs
+  visibleWidth slt @0x4ec678 (the autoscroll decision?) and slot 116
+  @0x643b50 = QScrollView::resizeContents ([vptr+464]).
+- **The crect unlock retro-applies**: createRichText's margin check
+  ([this+76]/[this+84]) = **(crect.width() + 1) < 240 → margin 8
+  else 4** — implementable now (next round; the 8ba skeleton passes
+  a fixed 8).
+- **Future**: the init() +84 color-group leg (now decodable:
+  [this+100] = pal.data — the 8ax "+84 color group from [this+100]"
+  = a QPalData group) + the -1 sentinels; the cluster core (the
+  CRichText ctors/init/parse, CTextParagraph::init, CTextFlow, the
+  formatter, the selection/draw family, the ~CTextEdit teardowns,
+  setMimeSourceFactory's [vp+8] quirk); then NK2Config initGroup/
+  groupIsEmpty + the NK2MessageBox style-4 palette.
