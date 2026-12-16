@@ -522,3 +522,107 @@ small proc* slots; ctor calls NK2DialogC2(this,parent,name,1,1,0) →
 flags=1 (taskbar hidden), modal=1, f=0; members +256 QString caption
 (same shared-null init), +232 inherited) → then NK2Window/NK2Widget +
 MyToolBar/NK2SkinButton full rounds → VLEMainWindow → VLECanvasView.
+
+## 12. Round 3b IN PROGRESS (2026-12-16): VLMainWnd — first half decoded
+
+VLMainWnd (电学实验室 suite main window, : NK2Dialog). 13 hand-written
+funcs (18.5 KB) + moc. Decoded so far (this checkpoint); the three big
+functions (loadRecent 5692 B, procRecentClicked 4848 B, initUI 3572 B)
++ moc are the next batch — code lands when they're done.
+
+### 12a. Class facts
+
+- Members: **+248** = the recent-list view object (loadRecent's first
+  call: `[this+248]->vtable[139]()` — a clear-ish virtual), **+252** =
+  VLPkgBrowser* (lazy in procOpenAllClick, virtual-deleted in dtor +
+  procOpenAllClick), **+256** = QString package path.
+- Ctors both call NK2DialogC2(this, parent, name, **1, 1, 0**) →
+  flags=1 (taskbar hidden), modal=1, f=0. Ctor1 (QWidget*, char*):
+  +256 = QString(""). Ctor2 (const char*, QWidget*, S1_=QWidget*):
+  +256 = codecForName("GBK")->toUnicode(param1) — param1 = GBK path;
+  param3 goes to NK2Dialog's char* name slot — TYPE-CONFUSED (S1_ =
+  P7QWidget per the mangling; dead path, vendor quirk, documented).
+  Both end with VLMainWnd::initUI (local GOT slot).
+- closeEvent (28 B) = pure tail-call NK2Dialog::closeEvent.
+- D0/D1/D2: delete +252 (virtual), release +256 (Qt2 shared-null
+  pattern), NK2Dialog::D2.
+
+### 12b. Decoded methods
+
+- **procDirectLoadFile** (924 B): `pkg = new VLPackage(m_path@+256)`;
+  `err = pkg->isValidPkg()` (0 = OK); err != 0 →
+  `NK2MessageBox::message(QString(""), tr(VLPKG_ERROR_MSG[err]),
+  QString::null, 0, 0)` + delete pkg + return; else
+  `VLFileBrowser* b = new VLFileBrowser(300 B); VLFileBrowser(b, pkg,
+  this, "vlfilebrowser"); b->exec(true); delete b; delete pkg;
+  losetuploop()` (round-2's vlfile function — the ISO mount/umount
+  lifecycle closes here).
+- **VLPKG_ERROR_MSG** (exported char*[5] @0x6444a0): {正常, 数据包文件
+  不存在, 数据包格式错误, 未知错误} — isValidPkg's error codes.
+- **procFlashHelpClick** (1404 B): trace macro (line 178);
+  `s = VLE_DEFAULT_DIR + gs_flashHelp` (电学帮助.nwf); `QFile(s).exists()`
+  → `codecForName("GBK")->fromUnicode(s)` → **execNEPlayer(gbkBytes)**
+  (the round-2 inventory's 0x4c388c, 2508 B); else →
+  `NK2MessageBox::warning(this, QString(""), tr("学习指导文件不存在!"),
+  null, null, 0, -1)` — behind a TAUTOLOGICAL `if (s == "")` check
+  (vendor quirk, reproduced faithfully).
+- **procNewClick** (120 B): trace (171); `showMainWindow(0)`;
+  `loadRecent()` (tail).
+- **procOpenAllClick** (312 B): trace (160); lazy
+  `m_browser = new VLPkgBrowser(this, "all")` (280 B object);
+  `exec(true)`; `loadRecent()`; `delete m_browser; m_browser = 0`.
+- **The qDebug trace macro**: `qDebug("[%s:%d]%s",
+  "../vlpublic/pkgbrowser/vlmainwnd.cpp", LINE, "FUNC")` — the vendor's
+  SOURCE PATH + line numbers (160/171/178 so far) — fidelity gold;
+  reproduced with literals.
+
+### 12c. Dependency surfaces (mapped, not yet reconstructed)
+
+- **VLPackage**: C1(QString const&) 76-B object, isValidPkg, parseInfo,
+  parseTagConfig, readPackageInfo, mountISO, umountISO,
+  getItemListByNode(VLNodeItem&, QList<VLNodeItem>&), D1. The courseware
+  package loader (ties into the /mnt/vleiso loop-mount layer).
+- **VLPkgBrowser** (~15 methods, 12 KB): initIconView, initTitleWidgets,
+  addOnePackage/addPackageToView, procSearchPkg/toProcSearchPkg (3584),
+  loadPkgFromConfig, procLoadPkg, showFileBrowser,
+  procIconViewItemClicked(QIconViewItem*) (3216), procTitleButtonClicked
+  + moc. The "open all" package browser dialog.
+- **VLInstructor** (big): initUI 2280, procEnterLab 3540, procSelectTab,
+  initTabBar, C1(QString&, bool, VLPackage*, QWidget*, char*) — the
+  进入实验室 flow.
+- **NK2MessageBox**: static message(QString,QString,QString,QWidget*,
+  char*) + warning(QWidget*,QString×4,int,int) — parameter semantics
+  unconfirmed (NK2MessageBox round).
+- Free functions: **showMainWindow(char*)** @0x55c3d0 (384 B — sits in
+  the static-init region!), **execNEPlayer(char*)** 2508 B,
+  **addRecentItemToList(QString,QString,QString)** 5696 B,
+  **isExistsSDCard()** 232 B. **VLRecentListItem**: C1(QString&,
+  QString&, QString&, QListView*) 2764 B, D1/D0, _ZTV 104 B.
+
+### 12d. The recent-list structure (open puzzle → next deep-dive)
+
+getRecentList() (vendor @0x4c26a0) = `return 0x647e44` — round-2's
+recent-list global ✓ (our QStringList* reconstruction stays). But
+loadRecent treats it as: `[ret] → [x+8] / 3` (the 0xaaaaaaab magic =
+divide-by-3) item count, then walks/builds **12-byte intrusive nodes
+{next, prev, QString@+8}** with circular self-links and Qt2 null-shared
+refcounting — while VLRecentListItem is a QListViewItem-family class
+holding THREE QStrings + a QListView*. addRecentItemToList(QString,
+QString, QString) (5696 B) + readRecentFromFile + VLRecentListItem's
+ctor are the intertwined pieces. The /3 + 3-strings-per-item pattern
+suggests each recent entry = {icon-ish, caption, path} — to be settled
+by decoding addRecentItemToList + readRecentFromFile against the node
+structure (next batch, together with loadRecent itself).
+
+### 12e. Remaining round-3b work
+
+1. loadRecent (5692 B) + the recent-list structure (addRecentItemToList,
+   readRecentFromFile re-check, VLRecentListItem).
+2. procRecentClicked (4848 B).
+3. initUI (3572 B — builds the whole window: identifies +248's class,
+   menus, toolbar, the recent view).
+4. moc region (VLMainWnd signals/slots — proc* are connect targets).
+5. Partial headers + stub bodies: VLPackage, VLFileBrowser, VLPkgBrowser,
+   NK2MessageBox, showMainWindow, execNEPlayer, isExistsSDCard,
+   VLRecentListItem (full rounds later); then vlmainwnd.{h,cpp} +
+   build + qemu + export check + commit.
