@@ -3143,3 +3143,29 @@ bulk; the semantic core extracted):
 - **PENDING (NK2Tab family)**: the dtors (NK2TabButton D1 @0x45dbfc
   408 B, NK2TabItem D1 @0x45e8e4 376 B, NK2TabBar D1 @0x45a2c0
   1460 B / D0 @0x45a874 1436 B).
+
+### 38p. The NK2Tab family dtors DECODED — the family is COMPLETE (8ao; opie-vendor 14731592c)
+- **NK2TabButton D1 @0x45dbfc (408 B)**: vtable reset; the QString@184
+  release; the QImage D1 ×3 @0x45dc78-0x45dcb0; QButton D2 @0x45dcc0;
+  operator delete @0x45dcd8 — ALL automatic in C++ (members + base) —
+  the empty body stands.
+- **NK2TabItem D1 @0x45e8e4 (376 B)**: vtable reset; if (priv) (the
+  priv==0 guard @0x45e920 = the delete-null no-op): the QString text
+  release (priv+40), the QPixmap D1 ×2 (priv+0/+16), operator
+  delete(priv) @0x45e9a4; QWidget D2 — IMPLEMENTED as
+  `delete m_priv` (the priv holds every member).
+- **NK2TabBar D1 @0x45a2c0 (1460 B) / D0 @0x45a874 (1436 B)**:
+  vtable reset; the QString@172 release (deleteSelf @0x45a350); the
+  QMap teardown (the ref-- guard @0x45a36c-0x45a380, the
+  QMapPrivate::clear recursive node free @0x45a438-0x45a594, the priv
+  free); QWidget D2 @0x45a5a4 — which destroys the CHILDREN (the two
+  arrows + the QScrollView; **the items live under the scrollview
+  viewport via addChild** — the whole widget tree goes with it);
+  operator delete @0x45a5bc. All automatic — the empty body stands.
+- **THE NK2TAB FAMILY IS COMPLETE**: C1/initUI, appendItem,
+  insertItem, setCurrentItem, count, reNew (the carousel), the
+  keyPress/button handlers, the NK2TabItem core, NK2TabButton
+  C1/drawButton, the dtors. The only deviations: the two
+  load-resolution artifacts (rightbtn→setOpen, mouseRelease→
+  setFocusProxy) + the reNew blez-path s7 garbage + the edge192
+  wrap-clamp — all documented.
