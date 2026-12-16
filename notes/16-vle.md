@@ -4436,3 +4436,39 @@ The engine-touching small methods (readelf sizes in B):
   createRichText's attribute loop + the [eng+72] formatter creation,
   the selection/draw family, the two ~CTextEdit teardowns, the
   mouse/key handlers.
+
+### 38am. CTextFlow's +16/+48 = QList<CTextCustomItem> — the QGList::clear() identification (8bm; opie-vendor 474a86001)
+- **The runtime GOT probe** (main bp @0x51af80): [0x644D9C] → libqte
+  0x1371EC = **QGList::clear()** (268 B); [0x644D48] → libqte
+  0x136440 = **QGList::QGList()** (60 B). libqte base = 0x2B772000
+  (shared_null-anchored).
+- **ctor @0x4f3020 (244 B)**: QGList::QGList() + the vptr stores
+  (**_ZTV5QListI15CTextCustomItemE**+8) on the members at +16 and
+  +48; [this+0/4/8/12] = 0 → the two members ARE
+  **QList<CTextCustomItem>** (sizeof = sizeof(QGList) = 32 verified;
+  16+32+32 = 80 == the vendor's new(80)).
+- **initialize @0x4efff8 (84 B)**: [this+0] = width, [this+4] = 0,
+  [this+8] = 0, then **QGList::clear() on BOTH lists** (+16
+  @0x4f0028, +48 @0x4f0038 — the tail) — "re-init = width + clear
+  both custom-item lists" — **the 8ba "constructing sub-objects"
+  reading was WRONG**.
+- **dtor @0x4f2db8 (308 B)**: per list (+48 first, then +16 — the
+  tail @0x4f2e5c): the vptr switch + QGList::clear() + ~QGList (D2)
+  = **exactly the ~QList() { clear(); } + base dtor shape**
+  (qlist.h:46-72 — QList<T> : public QGList with the PUBLIC ctor/
+  dtor/clear re-exposing the protected QGList ones; ~QList() {
+  clear(); } @51, clear() @72; QGList's own ctor/dtor/clear are
+  PROTECTED (qglist.h:79+)).
+- **The skeleton upgraded to the faithful QList<CTextCustomItem>
+  members** (+ the CTextCustomItem skeleton class — the type
+  parameter only; <qlist.h>) — my binary instantiates
+  QList<CTextCustomItem> like the vendor. initialize():
+  m_items16.clear()/m_items48.clear() (public ✓); the ctor/dtor map
+  to the vendor's sequence exactly. offsetof-verified: CTextFlow
+  sizeof=80, items16=16, items48=48 — exact.
+- **Future**: parse (16040) + parseOpenTag (5168) + parseWord (1632)
+  + parseHTMLSpecialChar (1952) + parsePlainText (1336) + eatCloseTag
+  (980) bodies, CTextParagraph::init (1644) + the base ctors
+  (1004/640), the formatter bodies, createRichText's attribute loop
+  + the [eng+72] formatter creation, the selection/draw family, the
+  two ~CTextEdit teardowns, the mouse/key handlers.
