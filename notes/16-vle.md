@@ -2405,3 +2405,121 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
   title-button mechanism (+32 setter), NK2Config load/createDir/
   groupIsEmpty/initGroup bodies, NK2MessageBox leftovers (nk2LoadPixmap
   leg, adjustSize, C2, style-4 palette).
+
+## 34. Rounds 8k–8n (2026-12-16): VLInstructor C1/initUI/procSelectTab/initTabBar/procEnterLab + the tagRubric/NK2TabBar/CTextEdit skeletons (opie-vendor 8d00bd72d / e9a3218c6 / 8e9fc9113 / 516676c20)
+
+### 34a. C1 + the tagRubric layout (8k)
+- **VLInstructor::C1** @0x4e2468 INSTRUCTION-LEVEL: NK2Dialog(parent,
+  name, 1, true, 0) — parent/name from the caller [16]/[20] stack
+  words (the vendor 6-slot call layout vs the 5-param mangled form =
+  ODR/declaration drift; both call sites @0x4db888/0x51fd68 and the
+  callee agree on [16]/[20], a4 ignored); m_path = path (the manual
+  d-store + refcount++ @0x4e2508; the null guard → makeSharedNull
+  @0x4e2700 = the null-safe copy); [tagRubric member ctor @0x4e2510
+  — [0x644A28] = 0x4e4dcc]; m_pkg = pkg @0x4e253c (+300); m_b = b
+  (byte) @0x4e2540 (+240); xml = m_path + ".xml" — a TEMPORARY (the
+  7a "xml member" was WRONG); if (!parseRubric(xml, m_rubric)) {
+  str1..str5 = "" (the 7a "six members" = FIVE — all tagRubric
+  QStrings); items.del_item = 1; items.clear() }; initUI() — both
+  paths reach it.
+- **tagRubric layout RESOLVED**: +0..+16 five QStrings; +20 embedded
+  QGList (vptr@+20, **del_item@+24** — the QCollection protected
+  byte, C1's "byte flag = 1" = del_item!), firstNode@+28 …
+  **numNodes@+44** (= initTabBar's [list+24] count read ✓),
+  iterators@+48. The 7a "[0x644d9c] quirk slot" runtime-probed =
+  **QGList::clear** (libqte 0x1371ec).
+- **tagRubricList** — the QGList subclass (QGList ctor/dtor/clear all
+  PROTECTED — qglist.h:80/82/104; the vendor embeds/calls via stubs).
+- **parseRubric** @0x4dcd18 (3644 B) + **converRichText** @0x4e0ee8
+  (4420 B) — declared + skeleton stubs.
+- **NK2TabBar skeleton**: : QWidget (verified via the C1 first call —
+  [0x644FB8] = QWidget::QWidget(QWidget*, char const*, uint)); the
+  full vendor map in the header (C1 @0x459020 2384 B, appendItem
+  @0x45c1b0 672, …D1 1460/D0 1436).
+
+### 34b. initUI + the CTextEdit skeleton (8l)
+- **initUI** @0x4ddb54 CALL-FLOW-LEVEL: setFixedSize(320,214);
+  move(0,0) (vtable[47] = QDialog::move via the _ZTV12VLInstructor
+  reloc); caption = **m_rubric.str4** + "－－实验指导" when str4
+  non-empty (str4 = the +260 member = tagRubric+12 — the lab title;
+  [vtable+120] = slot 30 = setCaption); new QAccel(this,0) (40 B);
+  **m_tabBar = new NK2TabBar(TRUE,TRUE,this,0)** (new(244) =
+  sizeof; [0x64550C] = 0x459020 verified); setFixedSize(320,30);
+  move(0,0); connect selected(int) → procSelectTab(int); QAccel keys
+  4114/4116 (0x1012/0x1014) → m_tabBar leftbtnClicked/rightbtn
+  Clicked; **m_textEdit = new CTextEdit(this,0)** (new(196) =
+  sizeof; [0x644EC8] = 0x4e6564); move(10,35); setTextFormat(1 =
+  RichText — [0x645B1C] = 0x4e5374); setFixedSize(300, [this+88]-79
+  — APPROXIMATE: the vendor-QWidget inline-geometry cluster +72..+88,
+  214-hypothesis → 135); **new QPushButton("进入实验", this, 0)**
+  (176 B); setFixedSize(70,24); move((( [this+84]-[this+76] ) -
+  ([btn+84]-[btn+76]) )/2, [textEdit+72]+([textEdit+88]-
+  [textEdit+80])+11 — APPROXIMATE, same cluster); connect clicked →
+  procEnterLab; QAccel key 4101 (0x1005) → this procEnterLab. The
+  tail @0x4ddfbC: the m_path findRev("/",-1,TRUE)/left directory
+  extraction + the CTextEdit content fill — PENDING detail.
+- **CTextEdit skeleton**: : QScrollView (verified — C1 @0x4e6564
+  calls QScrollView::QScrollView via [0x6460C4] + the +568 secondary
+  vtable); setText @0x4e52e0, setTextFormat @0x4e5374,
+  paperColorGroup — the vendor addition; the CRichText cluster
+  (converRichText 4420 B) its own round.
+- **NK2TabBar**: Q_OBJECT + selected(int) signal + leftbtnClicked/
+  rightbtnClicked slots (the connect strings need them in the
+  meta-object).
+
+### 34c. procSelectTab + initTabBar (8m)
+- **procSelectTab** @0x4e202c INSTRUCTION-LEVEL: rubric-list
+  locate(index) → data → converRichText(*(QString*)(data+4)) (the arg
+  ALIASES the list rich text) → **m_textEdit->setText** ([0x645F20]
+  = 0x4e52e0 — the "operator= on [this+244]" mid-round read was the
+  adjacent slot misfiled). The vendor operator=(s0,s0) self-assign =
+  gcc2 artifact.
+- **initTabBar** @0x4dcb80 INSTRUCTION-LEVEL: for i < rubric count
+  (re-read [list+24] = numNodes each iteration): data =
+  items.locate(i)->data; data2 = **g_tabNames**.locate((uint)data[0])
+  ->data; name = *(QString*)(data2+4); m_tabBar->appendItem(name).
+  The item/registry struct = {int id@0, QString@4} — pending
+  parseRubric/loadDefaultTag. The vendor reads data2+4 UNGUARDED
+  when locate returns 0 (crash shape) — ours guards (documented).
+- **g_tabNames** — the vendor global QGList @0x647e70 (.bss): the
+  tab-name registry (loadDefaultTag fills; VLPackage::~VLPackage
+  clears; initTabBar looks up).
+
+### 34d. procEnterLab (8n)
+- **procEnterLab** @0x4de43c CALL-FLOW-LEVEL: p = m_path +
+  FILE_EXTENDED_NAME (the [0x6457CC] slot = 0x6484a8 =
+  &FILE_EXTENDED_NAME — **runtime-probed: ".vle"** — already in
+  vlfile.cpp); QFile f(p); !exists → NK2MessageBox::information
+  (this, "", 实例试验文件不存在，是否创建新的试验?, **是, 否**, &null, 0,
+  -1) — the query function (0x4412dc) is NOT used here; the 是/否
+  strings are the button/detail1 params → return. exists → p rebuild
+  (s4 = sp+88 via the b-NE DELAY SLOT @0x4de52c); if (m_pkg)
+  p.replace(0, m_pkg->m_strMountDir.length()+1, "") — v1 =
+  [mountDir.d+12] = len @0x4de83c, X = len+1 strips the "mountDir/"
+  prefix; **addRecentItemToList(p, "", m_rubric.str4)** ([0x645578]
+  = 0x4c4258 = the round-4 vlfree function — the STRIPPED path +
+  the rubric title); bytes = codecForName("GBK")->fromUnicode(m_path
+  + ".vle") — the UNSTRIPPED path; **showMainWindow(bytes.data())**
+  ([0x6470AC] = 0x55c3d0 = the round-3b function — VLEMainWindow
+  (path, parent, 0) + exec — the lab opens in the main window).
+- **QUIRK CORNER**: the vendor captures the information v0 residual
+  and branches s0 == 0 → showMainWindow(0) @0x4dec24 (the bare main
+  window). The vendor information returns the dialog result; ours is
+  void — the return-value convention lands with the NK2MessageBox
+  return round.
+- **vleBytes** — the QGArray subclass (copy ctor/dtor/data() all
+  PROTECTED — qgarray.h:60/61/67; array_data = {ref@0, data@4,
+  len@8}).
+- GBK strings byte-verified: 实例试验文件不存在，是否创建新的试验? (the
+  fullwidth ，+ ASCII ?) + 是 + 否.
+
+### 34e. Session state
+- opie-vendor HEAD `516676c20`; trees clean.
+- Remaining VLE: VLInstructor D0/D1 (QGList clear ×2 + ~QGList ×4 +
+  delete) + the initUI content tail + the initTabBar call site;
+  parseRubric/converRichText/NK2TabBar/CTextEdit/NK2SearchFileDialog
+  bodies; the NK2Dialog title-button mechanism (+32 setter);
+  NK2Config load/createDir/groupIsEmpty/initGroup; NK2MessageBox
+  leftovers (the return-value convention, nk2LoadPixmap leg, adjust-
+  Size, C2, style-4 palette); loadItem text-compare tail + procUp
+  full trace; the vendor-QWidget inline-geometry layout (+72..+88).
