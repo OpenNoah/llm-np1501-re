@@ -266,7 +266,7 @@ They should change together with the code.
 The "Not changed (needs a decision): code fixes" items above were then acted on. This pass
 applies the audit's LOGIC/DEAD findings as source fixes, each verified by a rebuild and
 `make check` (NEEDED/exports), plus the difftests/harnesses where they exist. Work is on
-opie-vendor branch `noah-libs-work`, commits `a103b970e`..`724599c92` (28 commits). The
+opie-vendor branch `noah-libs-work`, commits `a103b970e`..`b4ebbf2fe` (29 commits). The
 target remains behaviour equivalence; every fix cites the vendor address from the report.
 
 ### Applied (component — commit — what)
@@ -295,6 +295,21 @@ target remains behaviour equivalence; every fix cites the vendor address from th
   Tab ascii 1) **plus the RCBButton::drawButton lead, now verified** (vendor calls
   `QPushButton::drawButton`, 0x2befc). Each cross-checked against the vendor vtable slot /
   disassembly. Cosmetic items (names.clear, m_radios.clear, pix roles) left as-is.
+- **libnm (fix pass round 7)** — `b4ebbf2fe` + verification — the audit's libnm remainder is
+  addressed. Code changes: the cosmetic cleanups (`b4ebbf2fe`: names.clear, m_radios.clear, the
+  bodyRect comment). Everything else verified by disassembly with ZERO deltas (no QWS, so no
+  runtime): the four small unread items (NMDialog::bodyRect — redundant else-store; NMLineEdit::
+  setComment — profile 8/8; NMPushButton::drawButton — dead QColor() null-init; NMTapButton::
+  drawButton — same bits 3-4, same magic division); NMLabel (0 size-differing functions); and
+  the WHOLE NMStyle round-30 body list: drawPopupPanelMask(QRegion&) (all 20 bands present —
+  the 19-vs-20 `operator-=` site count is a tail-merge of shadow band 14 with else band 6; the
+  merged pair's x1 constants are exactly right-3 / right-2, 800(sp)-4 vs 784(sp)=800(sp)-3),
+  drawPopupPanelMask(QPainter*) (callee profiles 1:1), drawPushButtonMask (the init loop is the
+  documented deviation), drawExclusiveIndicator (the three point tables match the vendor's
+  .rodata byte-for-byte @0x3ec80/0x3ec20/0x3ebe0), drawComboButton, drawTabMask, tabbarMetrics
+  — all codegen-only deltas (mainly our out-of-line `QRect(QPoint,QPoint)` and
+  `QColorGroup::color()` calls vs the vendor's inline forms). `make check`: NEEDED identical,
+  exports identical.
 - **librecorder** — `23e78585c` — D1 (`open_dsp` compares `st_ino`, verified 0x47c0/0x4804),
   D2 (no `close(fd)` on the DSP_SPEED error path, matching the vendor leak), D7 (global
   initialisers g_rate=16000 / g_seek_factor=1.0f / g_play_fd in .bss), D8 (wav_thread header
@@ -642,9 +657,15 @@ device), are triage-only in the audit, or live in a separate component:
   NMFileTypeIconSet vtable stays a documented non-issue (QCache→QGCache→QCollection forces
   virtuality; the audit's "non-virtual dtor" fix does not apply — harmless for a private app
   class).
-- **libnm**: the classes the audit paused on (NMStyle round-30 bodies, NMPopupMenu,
-  NMAnimationDialog, NMInputDialog, NMPopupInputDialog, RingConfirmBox, the rest of
-  NMMessageDialog, NMLabel).
+- **libnm** (remainder after `b4ebbf2fe` + round-7 verification): the classes the audit paused
+  on by request — NMPopupMenu, NMAnimationDialog, NMInputDialog, NMPopupInputDialog,
+  RingConfirmBox, the rest of NMMessageDialog (setButton/ctor/adjustForm/adjustString). These
+  are flagged approximate in the notes; their stub-vs-vendor size gaps are large (e.g.
+  RingConfirmBox::adjustForm 3200 B vs our 100 B, NMMessageDialog ctor 2660 B vs our 900 B,
+  NMPopupInputDialog::addInputButton 980 B vs our 28 B) and reconstructing them is a separate
+  RE effort, not runtime-verifiable here. RESOLVED in round 7: the NMStyle round-30 bodies,
+  NMLabel and the four small unread items (all verified equivalent — see the Applied entry
+  above).
 - **libscical** (remainder after `13a36dec8`): NONE — the whole audit list is addressed
   (rounds 1, 2, 2b-2e). RESOLVED in `13a36dec8`: the NK2SimpleCal::createAllPushButton
   tables and the GetButtonImage round-8 claims (both verified, zero deltas). RESOLVED since:

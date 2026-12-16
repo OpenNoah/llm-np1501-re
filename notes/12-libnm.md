@@ -28,10 +28,13 @@ addresses are in the report):
 12. `NMDialog::keyPressEvent` synthetic Tab has ascii 1.
 
 Unverified lead: `RCBButton::drawButton` calls `QPushButton::drawButton` in the vendor and
-`QButton::drawButton` in ours.
+`QButton::drawButton` in ours. **VERIFIED AND FIXED in the fix pass** (`8fb3205d6`: the vendor
+calls `QPushButton::drawButton`, 0x2befc).
 
-Not audited: the NMStyle round-30 bodies, NMPopupMenu, NMAnimationDialog, NMInputDialog,
-NMPopupInputDialog, RingConfirmBox, the rest of NMMessageDialog, and NMLabel.
+Still not audited (the audit paused these by request): NMPopupMenu, NMAnimationDialog,
+NMInputDialog, NMPopupInputDialog, RingConfirmBox, the rest of NMMessageDialog. The NMStyle
+round-30 bodies, NMLabel and the four small unread items WERE verified in the fix pass round 7
+(see the bottom of this note) — no deviations found, no code change.
 
 ## Survey
 
@@ -167,14 +170,13 @@ headers agree (index = offset/4):
 ## Open items
 
 - Runtime: not testable here (needs QWS and the product Qt). Behaviour is from the decompile.
-- Approximate bodies (marked RE in the sources): NMStyle (all drawing: forwarders),
-  NMMessageDialog and RingConfirmBox layout (adjustForm/adjustString), NMPopupMenu item
-  numbering and drawContents, NMAnimationDialog layout, NMInputDialog and NMPopupInputDialog
-  constructors and dictionary search, NMDialog::keyPressEvent key switch (jump table not
-  recovered; **stale**, round 30 recovered it), NMPopupDialog::bodyRect tail (**resolved by
-  the 2026-12-15 audit**: `moveTopLeft(QPoint(0,0))`, so the result equals rect() and matches
-  ours), NMFontSetting T_FONTINFO (2 shorts, guess).
-  Round 30 reconstructed the NMStyle drawing, so "all drawing: forwarders" is stale.
+- Approximate bodies (marked RE in the sources): NMMessageDialog and RingConfirmBox layout
+  (adjustForm/adjustString), NMPopupMenu item numbering and drawContents, NMAnimationDialog
+  layout, NMInputDialog and NMPopupInputDialog constructors and dictionary search, NMFontSetting
+  T_FONTINFO (2 shorts, guess). (NMStyle "all drawing: forwarders" is stale — round 30
+  reconstructed it and the fix pass round 7 verified it; NMDialog::keyPressEvent jump table is
+  stale — round 30 recovered it; NMPopupDialog::bodyRect tail is resolved by the 2026-12-15
+  audit: `moveTopLeft(QPoint(0,0))`, so the result equals rect() and matches ours.)
 - Register allocation differences (vendor keeps locals in other s-registers) are the main
   source of "differs" in the drawing and init functions; not chased.
 - Missing exports: QPointArray/QArray<QRect>/QArray<QPoint>/QKeyEvent dtors and vtables (10 functions
@@ -338,6 +340,61 @@ also needs its drawing functions (not reconstructed: 36 callee differences in dr
 - "virtual slot 30 as a redraw with no arguments" → **deviation**. Slot 30 is
   `setCaption(title)`, so the source should call setCaption.
 - All NMStyle rows still say "forwarders; not reconstructed (7/0/39)". This is stale after round
-  30 and the rows need re-evaluation against the round-30 code.
+  30. Re-evaluated in the fix pass round 7 (section below): every round-30 NMStyle body listed
+  in the audit's section 5 verifies against the vendor; the rows' evidence should now read
+  "round-30 reconstruction; verified round 7".
 - The 12 audit findings at the top of this note add LOGIC deviations that had no RE: marker.
 - Revised (rows only): CONFIRMED 12, deviating 1, UNRESOLVED 27.
+
+## Fix pass round 7: the audit's libnm remainder verified (2026-12-16)
+
+Code changes: the cosmetic cleanups only (`b4ebbf2fe`: names.clear, m_radios.clear, the
+bodyRect comment). Everything else below was verified by disassembly reads with ZERO deltas —
+no QWS, so no runtime. `make check` after the cosmetic commit: NEEDED identical, exports
+identical.
+
+- **NMStyle round-30 bodies** (audit section 5; all verified, codegen-only deltas):
+  - `drawPopupPanelMask(QRegion&)` (vendor 0x229b4, 2188 B vs our 0x2f41c, 2700 B): the size
+    delta is our out-of-line `QRect(QPoint,QPoint)` (qrect.cpp:90) where the vendor uses the
+    inline `QRect(int,int,int,int)` (qrect.h:153). All 20 subtractBand calls are present: the
+    vendor has 20 `operator-=` sites, ours 19, because shadow band 14 (right-3,bottom,right,
+    bottom) and else band 6 (right-2,bottom,right,bottom) are tail-merged into one shared call
+    sequence (QRect ctor call → QRegion ctor → operator-= → QRegion dtor → epilogue at
+    0x2fb8c-0x2fbd8). Each path builds its OWN corner points before the merge: the shadow path
+    falls through with x1 = 800(sp)-4, the else path stores 784(sp) = 800(sp)-3 at 0x2fc20 and
+    branches (`b 2fb8c`, 0x2fea0) — with 800(sp) = x+w (right+1), 796(sp) = y+h-1 (bottom) and
+    s7 = x+w-1 (right) from the prologue, the two x1 values are exactly right-3 and right-2,
+    the source's constants. The trailing QWindowsStyle::staticMetaObject read
+    once looked in-range — it belongs to the next function (this one ends at 0x2fea8).
+  - `drawPopupPanelMask(QPainter*)` (vendor 0x244f8, 592 B vs our 0x2df48, 616 B): callee
+    profiles identical 1:1 (QRegion ctors/dtor, operator-=, rects(), the msg_index loop,
+    fillRect, QBrush); the loop structure matches (count check, then per-iteration
+    `QGArray::msg_index` bound check).
+  - `drawPushButtonMask` (vendor 0x24748, 1060 B vs our 0x2e7e0, 1192 B): identical callee
+    profile (QGArray(64) = QPointArray(8), shape dispatch, setPoint/drawPoints sequences) except
+    our 8-iteration init loop `setPoint(i,0,0)` that the vendor lacks — the documented round-30
+    deviation (unused points are deterministic (0,0) instead of the vendor's uninitialised heap
+    reads; noted at round 30, kept).
+  - `drawExclusiveIndicator` (vendor 0x255b4, 820 B vs our 0x2f09c, 896 B): the three point
+    tables match the vendor's .rodata BYTE-FOR-BYTE — outer 12 pts @0x3ec80, inner 12 pts
+    @0x3ec20, disc 8 pts @0x3ebe0. Only delta: our 5 `QColorGroup::color()` calls vs the
+    vendor's direct `br[role].color()` field reads (same values).
+  - `drawComboButton` (vendor 0x25f68, 648 B vs our 0x2d670, 668 B): identical except the same
+    color() vs inline-read delta (x1).
+  - `drawTabMask` (vendor 0x24b6c, 1588 B vs our 0x2e1b0, 1584 B): identical except the vendor
+    emits `QGArray()` default ctors x2 where ours emits x1 (codegen).
+  - `tabbarMetrics` (224 B both): same size, same constants (+15, 2).
+- **NMLabel**: 0 size-differing functions vs the vendor — the whole class matches.
+- **The four small unread items** (audit section 5), all verified equivalent, no change:
+  - `NMDialog::bodyRect` — a redundant else-store + dead subu is the size delta.
+  - `NMLineEdit::setComment` — callee profile 8/8 identical; vtable 424; m_showComment +0xd0.
+  - `NMPushButton::drawButton` — our extra `lui 0x40000000` is a dead QColor() null-init
+    (RGB_INVALID), overwritten by setRgb; drawImage defaults equal.
+  - `NMTapButton::drawButton` — the vendor's `andi 0x18` vs our `srl 3 + andi 3` test the same
+    bits 3-4 of +0xa4; the `width()*0x1a/0x5c` magic division is identical.
+
+Still approximate (the audit paused these by request): NMPopupMenu, NMAnimationDialog,
+NMInputDialog, NMPopupInputDialog, RingConfirmBox, the rest of NMMessageDialog (setButton/
+ctor/adjustForm/adjustString). Their stub-vs-vendor size gaps are large (e.g.
+RingConfirmBox::adjustForm 3200 B vs our 100 B, NMMessageDialog ctor 2660 B vs our 900 B);
+reconstructing them is a separate RE effort.
