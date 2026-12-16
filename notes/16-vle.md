@@ -1,8 +1,10 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-16: **baseline only** — no source reconstruction started, no audit yet.
-Everything below is from the vendor binary, the firmware resources and the help HTML
-(verification level: read-only inspection; nothing built or run).
+Status 2026-12-16: **round 1 done** — baseline + main-TU reconstruction skeleton
+(noah-apps/VLE: Makefile + main.cpp, build green, integrity gate verified
+instruction-identical + behaviourally identical under qemu). See §9. Everything
+in §1-§8 is from the vendor binary, the firmware resources and the help HTML
+(verification level: read-only inspection unless marked otherwise).
 
 ## 1. Identity and suite context
 
@@ -160,3 +162,130 @@ subagents). A full reconstruction is a multi-round program, not one pass.
    noah-libs/ sources (matters for VLM/VLC/VLP reuse).
 3. CRichText: RE from binary vs upstream-source hunt (offline trees don't have it).
 4. dingyiblii's true name/role (pinyin guess: 定义…? — decode will tell).
+
+## 9. Round 1 (2026-12-16): skeleton + main-TU decode (opie-vendor noah-apps/VLE)
+
+`noah-apps/VLE/{Makefile,main.cpp}` — round-1 scope: the main translation unit
+(main + createDefautDir + the globals + the dispatch skeleton with marked
+VLMainWnd/VLEMainWindow stubs), build loop, and the integrity-gate finding
+below. Build flags: `-O2 -fno-rtti -DQWS` — **exceptions ON** (the vendor has
+`.gcc_except_table` 13,940 B + `_Unwind_Resume` landing pads inside main @
+0x51ba14) but **no typeinfo symbols** (RTTI off) — unlike the rmanager/SciCal
+`-fno-exceptions -fno-rtti` pair.
+
+### 9a. THE suite-wide dead gate (qemu-verified, vendor rootfs as sysroot)
+
+main's first act (0x51afac) is an integrity gate: copy a 48-byte .data blob
+(0x6444F0) to the stack, call **`syscall(4322, buf, 48, 0)`** — which must
+return 0 — then compare buf byte-for-byte against a second 48-byte blob
+(0x644524). Failures: `puts("decode bad")` + banner + **exit(2)** (syscall) or
+`puts("cmp bad")` + banner + **exit(1)** (mismatch). The banner (vendor strings
+verbatim, typos included): "WARING!!!", "NO COPYRIGTH BY NOAH (www.noahedu.com)
+FROM 2007 TO 2010", "PLEASE CALL FANYOOU,A SKYPE ACCOUNT,YOU WILL GET SOME
+HELP.", "BY FANYOOU@126.COM SKYPE:FANYOOU", "2007-07-18". Success: "cmp ok"
+(stdout, buffered — it flushes only at exit; that is why it appears last in
+strace).
+
+**syscall 4322 does not exist**: the JZ vendor kernel tree (linux-2.6.24.3,
+notes/01) ends its o32 table at 4320 (fallocate; timerfd 4318, eventfd 4319),
+and 4322 appears nowhere in the tree. → the syscall returns -ENOSYS → **the
+vendor app always exits(2) before anything else runs**. Verified by running the
+unpatched vendor binary under qemu-mipsel with the device rootfs as sysroot:
+"decode bad" + banner + exit 2. The same gate strings are in **VLM/VLC/VLP** —
+the whole virtuallab suite is dead on arrival on the known kernel (qpe does NOT
+have the gate). Consequence: everything after the gate in all four binaries —
+including the zero-reference tr.load call and the VLMainWnd dispatch — is
+unreachable on the device; the reconstruction reproduces the gate exactly and
+dies identically (verified: our build prints the identical banner + exit(2)
+under the same qemu setup).
+
+### 9b. main() decode (0x51af80, 3680 B) — now in main.cpp
+
+After the gate: `createDefautDir()` (0x55c550, the vendor typo "Defaut" kept) =
+`QTextCodec::codecForName("GBK", 0)` then, for each of VLE_DEFAULT_DIR /
+VLE_TEMP_DIR / CONFIG_PATH: `QCString s = codec->fromUnicode(DIR)` (block 1
+constructs in place — NRVO; blocks 2/3 assign through temporaries via
+QGArray::assign) + `sprintf(buf, "mkdir -p %s", s.data())` + `system(buf)`.
+Observed dirs (patched-gate qemu run): VLE_DEFAULT_DIR = a **GBK-encoded
+Chinese path** `/mnt/UsrDisk/学习/…/电学实验室/…` (hence fromUnicode(GBK) —
+the shell needs GBK bytes), VLE_TEMP_DIR = `/tmp/vle/`, CONFIG_PATH =
+`/mnt/Settings/VLE/`.
+
+Then: `QPEApplication app(argc, argv, QApplication::GuiClient)` (Type=1 — the
+enum is {Tty, GuiClient, GuiServer}; matches the observed client-mode QWS
+failure); `if (QString(QTextCodec::locale()).contains("zh_CN", true))
+app.setDefaultCodec(codecForName("GBK", 0))` (member — a0=app observed);
+`QTranslator tr(0,0)` + `tr.load(qpeDir() + QString("i18n/") +
+QString::fromLatin1(locale()) /* a SECOND locale() call — profile shows 2 */ +
+QString::fromLatin1("/libnmui.qm"), …)` + `app.installTranslator(&tr)` — the
+path uses the (QString,QString) operator+ overload (three copy-ctor++=
+temporaries observed; the "i18n/" operand goes through QString(char*), the
+other two through fromLatin1 — mixed, as compiled). **libnmui.qm does not
+exist** in the firmware's i18n dirs (zh_CN has libhomeapplet/gradedic/… .qm
+files, no libnmui).
+
+Dispatch (via the **inline** `app.argc()`/`app.argv()` accessors — the
+app_argc/app_argv members at +36/+40, which is why main reads them as direct
+field reads): `argc < 2` → `VLMainWnd w(0, "vlmainwnd")` (ctor #2
+(QWidget*,const char*)); else `QString s = codecForName("GBK",0)->toUnicode(argv[1])`
+(the 1-arg `_ZNK10QTextCodec9toUnicodeEPKc`), `if (s.right(4) ==
+FILE_EXTENDED_NAME)` → `VLEMainWindow* w = new VLEMainWindow(argv[1], 0, 0)`
+(ctor (const char*,QWidget*,char*); sizeof 552), `g_pMainWindow = w`,
+`app.setMainWidget(w)`, a vtable-slot-44 call (plausibly show()), `app.exec()`;
+else `VLMainWnd w(argv[1], 0, 0)` (ctor #1) + the same two mystery calls +
+exec. Cleanup: `if (g_pMainWindow) { delete g_pMainWindow; g_pMainWindow = 0; }`
+(vtable D0 observed), ~tr, ~app, return exec's rc.
+
+### 9c. The vendor linker's zero-slot artefacts (documented, NOT reproduced)
+
+**Zero of the .got relocations in ALL FOUR suite binaries** (and in bin/qpe —
+checked; their 5933/6040ish R_MIPS_REL32 relocs all target .data.rel.ro
+vtables). Local data is reached through **statically-resolved address slots**
+(e.g. g_pMainWindow via slot 0x645ea4 = 0x647f00; the dir globals via slots
+holding 0x64849x/0x6484ax). But three slots used by main/NK2Window are
+**permanently 0**: 0x6451bc (the tr.load directory/delims/suffix references),
+0x645710 (147 readers, incl. NK2Window::hide's tail-path and both VLMainWnd
+dispatch paths — a vtable[15] call on [[slot]] with a1=w), 0x6465a8 (2 readers —
+a call with a0=w). Verified: no writes of any form anywhere in the binary (no
+gp-relative sw/swl/swr/sb/sh, no addiu-based addressing, no absolute
+materialisation, no pointer tables holding their addresses). QTranslator::load
+dereferences search_delimiters unconditionally (`delims =
+search_delimiters.isNull() ? …` — first use at libqte 0x287fa4, before any
+file check), so the vendor's own zero-reference load() call **would trap if
+ever reached** — it never is, because the gate kills the app first. Our
+main.cpp passes the intended `QString::null` defaults instead (documented
+defensive deviation — identical behaviour where it matters, safe where it
+isn't). The two dispatch-path mystery calls (0x645710/0x6465a8) are left as
+TODO(round 2) comments — not guessed.
+
+### 9d. Static-init side effects around the gate (later rounds)
+
+Observed under qemu around the dead gate (global-object ctor/dtor code — NOT
+yet attributed to classes): ctor: `system("mkdir -p /mnt/vleiso/")` (the ISO
+courseware mount point); stderr "LANG isn't zh_CN, maybe cause to some error!"
+when LANG≠zh_CN; reads `/mnt/Settings/VLE/recent.cfg` (warns on miss).
+atexit/dtors after exit(2): `system("umount /mnt/vleiso/*")`, **7× losetup**
+detach attempts, `system("rm -rf /mnt/vleiso/*")`, recent.cfg write (warns on
+miss). So the suite's courseware mechanism = ISO images loop-mounted at
+/mnt/vleiso. Another static ctor (0x55bf4c, via thunk 0x55c358 in .ctors)
+builds `getenv("OPIEDIR") + "/pics/np1000/nk2pub/"` into a global at 0x6483e0
+(NK2 skin path). The dir globals themselves (VLE_DEFAULT_DIR etc.) are .bss
+QString never written by any code found so far (their initialisers are in the
+0x55c7xx-0x55cxxx region — round 2).
+
+### 9e. Round-1 verification + TODO
+
+- Build green (single TU); `main` = 3940 B vs vendor 3680 (frame/inlining
+  deltas: stub classes, inlined warn-exit helper, QTranslator/app layout).
+- **The gate block is instruction-identical in shape**: same unaligned 16-byte
+  lwl/lwr memcpy loop (register-for-register), same `li a0,4322; move a1,s0;
+  li a2,48; jalr syscall; move a3,zero; lw gp; bnez` sequence, same branch
+  polarity; blobs byte-exact.
+- qemu run of our build (device rootfs sysroot): identical output to the
+  vendor's — "decode bad" + the 5-line banner + exit(2). (The vendor additionally
+  shows the §9d side effects — our build lacks them until the global-object
+  rounds.)
+- TODO round 2: VLMainWnd + VLEMainWindow classes (ctors, the mystery
+  vtable[15]/call slots stay documented-unreproduced), the static-init global
+  objects (§9d), the dir-global initialisers + FILE_EXTENDED_NAME's value
+  (0x55c7xx-0x55cxxx region), then the VLE* app classes per §7.
