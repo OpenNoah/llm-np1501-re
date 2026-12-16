@@ -24,6 +24,7 @@ compiled output matches byte-for-byte.
 | [13-libmadplayer.md](13-libmadplayer.md) | libmadplayer = upstream libmad 0.15.1b + libid3tag 0.15.1b + madplay 0.15.2b + vendor mp3wrap.c; audit |
 | [14-scical-libs.md](14-scical-libs.md) | libsciparser + libscical + scical app: parser/formatter/state-machine RE, difftest harness, audit rounds 2-8 |
 | [15-rmanager.md](15-rmanager.md) | rmanager file manager (11 classes + main) reconstruction + approximation audit |
+| [16-vle.md](16-vle.md) | VLE 电学实验室 (virtuallab suite): **baseline only** — binary inventory, family breakdown (VLE*/vle*/VL*/NK2*/CRichText*), import map, courseware-format clues, reconstruction plan |
 | [../audit/README.md](../audit/README.md) | **audit log** (separate): independent audits of the work and these notes; findings, corrections applied, open fixes |
 
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
