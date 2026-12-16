@@ -3507,3 +3507,54 @@ class map (readelf dynsym, all sizes in B):
   (5) createRichText/doSelection/drawContentsOffset/setText-virtual/
   the event handlers. The skeleton (ctextedit.{h,cpp}) stands until
   those rounds.
+
+### 38w. The CTextEdit small-method batch DECODED + the refined engine map (8au)
+The engine-touching small methods (readelf sizes in B):
+- **setText(QString const&) @0x4e52e0 (36)**: the TAIL of the
+  virtual setText(text, QString::null) via [vptr+540] = slot 135
+  (the a2 = the [0x6451BC] QString::null cell).
+- **setTextFormat(Qt::TextFormat) @0x4e5374 (28)**: `[engine+68] =
+  fmt` (@0x4e5380 — **engine+68 = the int format**), then the TAIL
+  the virtual setText(&engine->text@+12, &engine->context@+20)
+  (the a1/a2 = engine+12/engine+20 @0x4e5384-0x4e538c).
+- **mimeSourceFactory() const @0x4e5920 (52)**: `v0 = [engine+8]`
+  (**engine+8 = the QMimeSourceFactory***); return v0 ? v0 :
+  QMimeSourceFactory::defaultFactory() (the beqz @0x4e593c).
+- **setMimeSourceFactory @0x4e540c (68)**: `vp = viewport();
+  [vp+8] = f` (@0x4e5434 — **THE VENDOR'S +8 MISMATCH**: it writes
+  the FACTORY at viewport+8, but mimeSourceFactory() READS
+  engine+8 — so the setter never populates the getter's field; the
+  8ap-flagged quirk, confirmed) + the tail `vp->update()`.
+- **setPaper(QBrush const&) @0x4e5854 (204)**: `engine+24
+  .setBrush(role, brush)` (@0x4e588c) AND `engine+32.setBrush(role,
+  brush)` (@0x4e58a8 — both color groups take the paper brush), then
+  viewport() (@0x4e58c8 — the repaint leg).
+- **styleSheet() const @0x4e5954 (52)**: the lazy `[engine+X] ?:
+  QStyleSheet::defaultSheet()` (the same fallback shape as
+  mimeSourceFactory).
+- **paletteChange(QPalette const&) @0x4e5494 (136)**:
+  `(engine+24).operator=([this+100]+20)` (@0x4e54f0 — the source is
+  a QColorGroup 20 bytes into the CTextEdit+100 object) then
+  `(engine+32).operator=(engine+24)` (@0x4e5500-0x4e5510 — the
+  paper group mirrors +24).
+- **paper() @0x4e57d4 (32)**: `(engine+32).brush(Base=9)` (the tail).
+- **paperColorGroup() @0x4e5304 (12)**: `return engine+32`.
+- The REFINED ENGINE MAP (the new(124) @0x4e5f34, raw — NO ctor, so
+  NO vptr; +0 is a plain field): **+4** the lazy CRichText* (richText
+  @0x4e978c), **+8** QMimeSourceFactory*, **+12** QString text,
+  **+16** a QString (shared_null in init; the styleSheet leg reads a
+  pointer field — the +16 semantic still open), **+20** QString
+  context, **+24/+32** the two QColorGroups (setPaper/paletteChange
+  write both; +32 = paperColorGroup), **+40/44/48/52** ints (0,
+  0x40000000, 0, 0x40000000), **+68** int format, **+76/80** ints
+  (0,0), **+84** QColorGroup (init: operator= from [this+100]),
+  **+88/92/100/104/112/116** = -1 sentinels, **+96/+108** QColor-
+  Groups. The CTextEdit+100 object (the paletteChange source, +20
+  its QColorGroup) is the QAbstractScrollArea/QWidget palette leg —
+  the +84 init source.
+- **The implementation gate**: setText/setTextFormat TAIL the
+  virtual setText(QString,QString) @0x4ed5dc (1164) — so the
+  engine+widget implementation lands WITH the virtual-setter round
+  (the accessors text/context/paper/paperColorGroup/mimeSourceFactory
+  are independently implementable once the engine struct exists).
+  The cluster continues: the virtual setText + createRichText next.
