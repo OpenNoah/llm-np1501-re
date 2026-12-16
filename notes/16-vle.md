@@ -1301,3 +1301,85 @@ through loadDefaultTag() — the default-tag fallback is the safety net
 for every config failure. loadDefaultTag @0x4d2254 (1432 B) joins the
 pending checklist with getItemListByNode/VLNodeItem/PKGIconViewItem/
 FileIconItem/VLFileBrowser/VLPkgBrowser/VLInstructor.
+
+## 18. Round 4f/4g (2026-12-16): VLNodeItem + g_nodeTagList/loadDefaultTag + getItemListByNode skeleton (opie-vendor ed625fc22 / 00a60c52d / b01c8b891)
+
+### 18a. VLNodeItem — layout + ctors/dtor/setNode instruction-level
+
+Layout: **+0 QDomNode m_node** (constructed IN PLACE at `this` — the
+vendor calls QDomNode::QDomNode(this)), **+8/+12/+16 QStrings** = 16 B:
+
+- **VLNodeItem()** @0x4d0cdc (664 B): members = "" (null-init ×3 via
+  the lazy global + operator=(const char*, "") ×3).
+- **VLNodeItem(QDomNode&)** @0x4d1d9c (604 B): m_node = node +
+  members stay **NULL** — no "" assignment (vendor asymmetry vs the
+  default ctor — reproduced).
+- **~VLNodeItem** @0x4d120c (640 B): **qDebug("~VLNodeItem") trace**
+  (@0x5cf9fc — the vendor traces every node destruction) + the three
+  QStrings + ~QDomNode tail call.
+- **setNode** @0x4d148c (1680 B): m_node = node; isNull → the
+  vendor's **no-op pair** (VLNodeItem construct+destruct of a stack
+  local @0x4d1798 — only observable via the dtor trace; reproduced
+  literally); else tagName → +8, attribute("name") → +12, and +16 =
+  attribute("dms_id") when tagName == "item" (compared via the STORED
+  member) else attribute("dir").
+- **dirPath** @0x4d7d78 (2444 B): ancestor dir-path builder —
+  parentNode() walk upward, prepend attribute("dir") + "/" per level,
+  "root"-terminated, "item"-special-cased at the head; skeleton
+  documented, body pending.
+
+### 18b. g_nodeTagList = QList<VLTagItem> + loadDefaultTag + DEFAULT_TAG
+
+- **g_nodeTagList** (vendor .bss 0x647e70, size 32) = **QList<T>** —
+  QList adds nothing to QGList: {vptr@0, **del_item@4**, firstNode@8,
+  lastNode@12, curNode@16, curIndex@20, **numNodes@24**, iterators@28}
+  = exactly 32 B. The vendor's call sites all resolve through
+  QList's PUBLIC inline wrappers: clear() → QGList::clear (UND import
+  193; the vendor linker anomalously routed it through the **zero GOT
+  slot 0x644d9c** — quirk #2's real identity: the weak
+  QList<QObject*>::clear @0x45ff78 and the QList<VLNodeItem>::clear
+  @0x4dc48c 28-B thunks are the same family — `lw t9,[slot]; jr t9`);
+  **append(const T\*) → QGList::append(void\*)** (the vendor's stub
+  call — QList<T> appends POINTERS in Qt 2.3!); count() inlined from
+  numNodes@+24; setAutoDelete public (QCollection).
+- **parseTagConfig's entry `sb 1,4(v1)` = the inlined
+  setAutoDelete(TRUE)** (del_item = ownership of the heap items);
+  its @0x4d354c check = **count() == 0 → loadDefaultTag()**.
+- **VLTagItem** — the 16-B heap item (NOT VLNodeItem: loadDefaultTag
+  inlines FOUR QString null-inits at +0/+4/+8/+12 — no QDomNode ctor):
+  {code, name, f8 = tr("true"), f12 = tr("true")} — working names,
+  consumer rounds finalize.
+- **loadDefaultTag** @0x4d2254 (1432 B, GLOBAL): clear → 6 iterations:
+  new(16) item, code = **QObject::tr**(DEFAULT_TAG[2i]), name =
+  QObject::tr(DEFAULT_TAG[2i+1]), f8/f12 = QObject::tr("true") (the tr
+  context is QObject itself), QGList::append.
+- **DEFAULT_TAG** — vendor .data 0x6444b4 (= right after
+  VLPKG_ERROR_MSG), 48 B = 12 ptrs = the 实验默认标签 {symd/实验目的,
+  syqc/实验器材, sybz/实验步骤, xgzs/相关知识, tblx/同步练习,
+  dyjh/答疑解惑} — GBK byte-exact from 0x5cfba4-0x5cfc10.
+- VLPKG_ERROR_MSG declaration switched to a non-const array → .data
+  like the vendor's (was .rodata — section-fidelity fix).
+
+### 18c. getItemListByNode (0x4d4d58, 3048 B) — structure only
+
+(1) isNull-guarded child loop @0x4d4da0: new VLNodeItem(child) via the
+QDomNode-ctor slot @0x4d4e1c → append to the QList<VLNodeItem>& param
+→ nextSibling; tail branches back (@0x4d55b4 = recursion/iteration).
+(2) tagName dispatch chain grade/chapter/section/item
+@0x4d4f4c-0x4d4fb0. (3) documentElement() + node.setNode()
+@0x4d5010/0x4d502c. (4) contentPath assembly + m_pContentDoc = new
+QDomDocument("content") (+56) @0x4d51ac + fopen(GBK,"rb") whole-file
+read (new char[size+1] pattern) + fromUtf8 + setContent. (5) cleanup +
+loop-back. Body pending — the recursion reads best with the
+VLFileBrowser round.
+
+### 18d. Code state
+
+VLMainWnd: 100% instruction-level. VLPackage: 7/9 methods implemented
+(all but parseTagConfig/getItemListByNode bodies — structures
+documented), VLNodeItem 4/5 + loadDefaultTag + the tag-list globals.
+Export delta clean (loadDefaultTag/DEFAULT_TAG/g_nodeTagList present;
+known C2/D2 link-drop extras only). Build green; qemu gate intact
+(exit 2 + banner) on every commit. Next: getItemListByNode body +
+parseTagConfig body (with the VLFileBrowser round), then NK2MessageBox
+→ VLPkgBrowser → PKGIconViewItem/FileIconItem → VLInstructor.
