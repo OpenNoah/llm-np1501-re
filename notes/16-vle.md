@@ -1846,3 +1846,58 @@ skeletons: nk2LoadPixmap 2012 B, adjustSize 1084 B, resizeEvent
 804 B, C2 body, the vtable[50] init call, the init palette-path
 detail in standardIcon (style 4). Gate identical; next: nk2LoadPixmap
 + adjustSize/resizeEvent, then VLFileBrowser.
+
+## 26. Rounds 5f/5f+/6a (2026-12-16): nk2LoadPixmap + adjustSize structure + VLFileBrowser skeleton (opie-vendor b08b6e802 / 0c6059ff3 / 909aa734d)
+
+### 26a. nk2LoadPixmap @0x4545a4 (2012 B) — call-flow level
+
+pm = QPixmap(name) direct (sret = the return buffer); valid (the
+[pm+12]/[data+4] isNull pair) → return; else PREFIX + name + ".png"
+(fromLatin1 @0x5cf500) → load; else PREFIX + name + ".bmp"
+(@0x5d1928) → load → return. **PREFIX = "/pics/np1000/nk2pub/"** —
+the QString global at vendor .bss 0x647a70 (ctor-initialized;
+runtime probe: UCS-2, len 20). QStringData layout CONFIRMED from the
+vendor tree (qstring.h:337 — QShared ref@0, unicode@4, ascii@8,
+**len@12**, maxl/dirty@16) — the len@+12 isEmpty reads check out.
+(QSql... the probe harness read the UCS-2 bytes directly.)
+
+### 26b. adjustSize @0x43e7b8 (1084 B) — structure only
+
+A text-metric + style-metric size calculator: the text label's
+measurement ([box+168] + its +76/+8/+4 size fields),
+QStyle::buttonDefaultIndicatorWidth(), a style-number check (4 → 7),
+the container contribution, width arithmetic s3 = s0*3 + s3 + s2,
+TWO QDialog::resize(QSize) calls + sendPostedEvents(0,...) flush.
+BEHAVIOURALLY ABSORBED: C1 pins setFixedSize(205,79) right after.
+resizeEvent (804 B) = the same machinery for live resizes (the box
+never resizes). Skeletons stand, documented.
+
+### 26c. VLFileBrowser — skeleton + ctor (round 6a)
+
+The 12-method map (~12.5 KB) in vlfilebrowser.h: C1 @0x4dc2c8 (432),
+D1 @0x4dbe0c (420)/D0 @0x4dbfb0 (396), initUI @0x4da374 (520),
+initIconView @0x4d99dc (568), initTitleWidgets @0x4d9c14 (1888),
+loadItem @0x4da8e4 (2656), procUp @0x4db344 (728), procEnter
+@0x4dbbd4 (136), keyPress @0x4db61c (84), procTitleButtonClicked
+@0x4d9930 (172), procIconViewItemClicked @0x4db670 (1380).
+
+**C1 INSTRUCTION-LEVEL**: NK2Dialog(parent, name, 1, true, 0) —
+vendor mangled (QWidget*, char const*, char, bool, uint); vtable
+stores [this]=_ZTV+8 / [this+36]=_ZTV+452 / [this+168]=_ZTV+496 (the
+nk2 MI pattern — conforming single inheritance, documented); members
+**+244 VLPackage\*, +248 QList<VLNodeItem>** (QGList ctor @0x4dc344
++ the _ZTV5QListI10VLNodeItemE vtable @0x4dc360 — the QList<T>-with-
+own-vtable pattern; Qt 2.3: template QList : public QGList, qlist.h:46),
+**+280 VLNodeItem root** (the DEFAULT ctor — ""×3); then initUI() +
+**loadItem(m_root)** — the ctor loads the root node.
+
+**loadItem structure** (6b lights it up): QGList local + new +
+QListView::ensureItemVisible + QGList::locate + childCount +
+QDomNode::isNull + firstChild walks + verticalScrollBar/setValue +
+**the QList<T>::clear quirk slot [0x644d9c] ×2** + QGList dtors ×3 +
+QString copy/== ×6/×4 + currentItem/itemPos + operator delete.
+
+Gate identical; export delta = known artifact classes only. Next:
+6b = initUI + initIconView + initTitleWidgets + loadItem body (which
+completes VLPackage 9/9 via getItemListByNode and VLNodeItem 5/5 via
+dirPath), then procIconViewItemClicked/procUp/procEnter/keyPress.
