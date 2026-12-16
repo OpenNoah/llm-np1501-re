@@ -4472,3 +4472,59 @@ The engine-touching small methods (readelf sizes in B):
   (1004/640), the formatter bodies, createRichText's attribute loop
   + the [eng+72] formatter creation, the selection/draw family, the
   two ~CTextEdit teardowns, the mouse/key handlers.
+
+### 38an. CTextParagraph is NOT polymorphic — the base ctor FULLY DECODED — the skeleton corrected (8bn; opie-vendor 06c28f79e)
+- **The 4-arg base ctor @0x50a918 (1004 B)** — fully decoded:
+  - **NO vptr — CTextParagraph is NOT polymorphic**: NO
+    _ZTV14CTextParagraph/_ZTV9CRichText/_ZTV9CTextFlow in the dynsym
+    (the _ZTV list carries QDict<CTextCharFormat>/QList<...>/
+    CTextTable/CTextEdit/CTextCustomItem/CTextTableCell/**CTextCharFormat
+    (16 B)** — but NOT the paragraph/flow/richstring classes); the
+    ctor stores the parent arg at **+0** (@0x50a95c `sw a1,0(a0)` —
+    no vptr store in the whole 1004 B); every call site is direct.
+    **The 8ba "virtual dtor proves vptr@0" inference was WRONG** —
+    the skeleton's virtual dtor REMOVED; +0 = the parent field
+    (prevInDocument's [this+0] fallback @0x4efa74 ✓).
+  - [this+0] = parent; **[this+4] = coll** — the second arg is the
+    CTextFormatCollection* = the QDict<CTextCharFormat>* setText's
+    teardown deletes (**CTextFormatCollection derives
+    QDict<CTextCharFormat> with NO own vtable** — shares the QDict's;
+    the teardown's vtable switch to _ZTV5QDictI15CTextCharFormatE =
+    the QDict base chain).
+  - CTextCharFormat copy ctor → **this+8** (@0x50a950-0x50a96c —
+    the fmt member; the vendor's CTextCharFormat size pending —
+    opaque, the copy inert).
+  - **CTextRichString(this+60, coll)** (@0x50a978-0x50a984) — the
+    rich-string member at +60 (16 B — +60..75): the new skeleton
+    class (the vendor ctor @0x4efc64 = the **20-B trivial** coll
+    store; dtor @0x4f7fc0 28 B, operator= @0x4f7cd8 744 B, insert
+    @0x4fa928 436 B, clear @0x4f7bb0 296 B, setLength @0x4f7674
+    896 B — the cluster round).
+  - [this+76] = item (@0x50a988-0x50a990 — the 4th arg via the
+    stack slot [sp+80]).
+  - **the +80 map: the INLINE QMap default-ctor** (@0x50a994-0x50aa28:
+    new(12) QMapPrivate{count=1, node_count=0} + new(24) header node
+    {leaf, data/key = shared_null refs} + [this+80] = sh @0x50aa18)
+    — the m_attr80 member's automatic construction is IDENTICAL
+    (QMap() { sh = new QMapPrivate; }).
+  - **CTextParagraph::init()** @0x50aa2c (the 1644 B field
+    initializer — the +84/+88/+92 list pointers, the +100 height,
+    the +120 flow — stub added; called by both base ctors).
+  - **The EH cleanup region @0x50aaa4-0x50acd0** (the dtor cluster:
+    ~CTextRichString/~CTextCharFormat/deleteSelf/delete/QMapPrivate::
+    clear — unreachable in the normal flow: the only entries are the
+    makeSharedNull retries @0x50aa6c/0x50aa88 rejoining @0x50aa04/
+    0x50a9e8) — NOT reproduced.
+- **nextInDocument/prevInDocument** (the list-pointer fields):
+  next descends from **[this+92]** via the **[+84]** chain
+  (@0x4ef9c8-0x4ef9ec); prev uses **[this+88]** with the **[this+0]
+  parent** fallback (@0x4efa28/0x4efa74) — +84/+88/+92 documented
+  in the opaque84 region (semantics pending).
+- offsetof-verified: CTextParagraph/CRichText sizeof=156 (**parent=0
+  dict4=4 rich60=60** item76=76 attr80=80 h100=100 flow120=120
+  flag124=124 ctx128=128 item132=132 ss136=136 fac140=140 root144=
+  144 flag148=148 exit152=152), CTextFlow=80, **CTextRichString=16**.
+- **Future**: CTextParagraph::init (1644) + the 5-arg ctor (640),
+  the parse family bodies, the formatter bodies, createRichText's
+  attribute loop + the [eng+72] formatter creation, the selection/
+  draw family, the two ~CTextEdit teardowns, the mouse/key handlers.
