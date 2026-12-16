@@ -4645,3 +4645,53 @@ The engine-touching small methods (readelf sizes in B):
   bodies, createRichText's attribute loop + the [eng+72] formatter
   creation, the selection/draw family, the two ~CTextEdit teardowns,
   the mouse/key handlers.
+
+### 38ar. isBreakable FULLY DECODED + implemented — the word-break helper; the QChar byte layout EMPIRICALLY verified (8br; opie-vendor 84f76f6b1)
+- **isBreakable @0x4f0e90 (216 B)** — the FREE function
+  `isBreakable(QChar const*, bool)` (GLOBAL `_Z11isBreakablePK5QCharb`):
+  - **CALLERS**: `CRichText::parsePlainText` (@0x4f835c) +
+    `CRichTextFormatter::makeLineLayout` (**TWO** sites @0x4ffd54/
+    0x500078) — the line-wrap logic. (The GOT slot -29064(gp) =
+    0x645558.)
+  - **QChar layout EMPIRICALLY verified** (compile + qemu run): the
+    QWS build (qglobal.h:333 `#ifdef QWS → #define _WS_QWS_` → the
+    qstring.h:190 `#if defined(_WS_QWS_)` branch) is
+    **{rw@0 = HIGH byte, cl@1 = LOW byte}**, sizeof(QChar) = 2 —
+    `QChar(0x1234)` → byte0=0x12 byte1=0x34; `QChar('A')` → byte0=0x00
+    byte1=0x41; `unicode() = (rw<<8)|cl`. The 8bk "{rw@0,cl@1}, high
+    byte first" conclusion RE-CONFIRMED empirically. The vendor reads
+    the RAW bytes (`lbu 0` = rw, `lb 1` = cl).
+  - **The logic** (fully decoded):
+    - `rw = byte 0 (HIGH)`; if `rw != 0` (non-Latin1, U+0100+):
+      `rw < 17` → false (sltiu 17); `D = (rw-46)&0xff`; `D >= 205` →
+      false (the @0x4f0f10 `bne v1(rw!=0),v0(0)` ALWAYS branches → 0;
+      the @0x4f0f18/20 legs are **DEAD**); else (`rw ∈ [46,250]`) if
+      `b` → `!c[1].isPunct()` (@0x4f0f40 — isPunct on `a0+2` bytes =
+      **c[1], the NEXT QChar**, inverted xori 1 &0xff — the kinsoku
+      "don't break before punctuation"), else true (@0x4f0f04 — the
+      @0x4f0ef4 `li v0,17` delay slot is dead).
+    - `rw == 0` (Latin1/ASCII): `cl = byte 1 (LOW)`; `cl == 0` → false
+      (@0x4f0ec0 fallthrough → @0x4f0ecc move v0,zero — the @0x4f0ec4
+      `li v0,32` is dead); else `return cl == 10` (**only '\n'** —
+      xori 0xa + sltiu 1; the @0x4f0f28 `beq a0(cl),v0(rw=0)` is dead;
+      the `lb` sign-extension is immaterial — sltiu is unsigned).
+  - **THE QUIRK** (reproduced literally): for Latin1/ASCII (rw == 0)
+    **ONLY '\n'** is "breakable" HERE — the space/hyphen word-break
+    opportunities are handled by the CALLERS (the line-wrap logic). For
+    non-Latin1 (rw != 0, e.g. CJK) a char whose HIGH byte ∈ [46,250]
+    is breakable, with `b` suppressing the break before next-char
+    punctuation.
+  - **FUZZ-VERIFIED**: the skeleton's C++ vs a direct transcription of
+    the MIPS control flow — **0 mismatches / 262144** (all 65536 QChar
+    values × both next-char punct states × both b values) under
+    qemu-mipsel.
+  - Non-static (matches the vendor's external linkage); currently
+    unused in the skeleton (parsePlainText/makeLineLayout are stubs) —
+    lands with them.
+- **Future**: the 5-arg base ctor (640) + init()'s attribute phase,
+  the parse family bodies (parsePlainText 1336 — uses isBreakable /
+  parseWord 1632 / parseHTMLSpecialChar 1952 / parseOpenTag 5168 /
+  parse 16040), makeLineLayout (2912) + the formatter bodies,
+  ~CTextParagraph (944) + the ~CRichText D2 chain, createRichText's
+  attribute loop + the [eng+72] formatter creation, the selection/draw
+  family, the two ~CTextEdit teardowns, the mouse/key handlers.
