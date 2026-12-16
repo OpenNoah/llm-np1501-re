@@ -1241,3 +1241,30 @@ Build green; qemu gate intact (exit 2 + banner).
 - The info.xml shape: `<root ver="..."><name/><stage/><subject/>
   <data_size/><index_size/><publisher code name/><module code name/>
   <tags_type code name/>…</root>`.
+
+### 17g. ADDENDUM: zero-slot #2 RESOLVED — the QList::clear thunk family + loadDefaultTag
+
+The zero GOT slot 0x644d9c (99 read sites, no writer/reloc) is the
+shared tail-call target of the **QList<T>::clear() thunk family**:
+e.g. `_ZN5QListI7QObjectE5clearEv` @0x45ff78 =
+`lw t9,[0x644d9c]; jr t9` (28-byte thunks — the exported
+QList<VLNodeItem>::clear() @0x4dc48c is one too). The slot's target
+is zero in file with no reloc — the vendor linker failed to resolve
+the shared clear body (same failure mode as setText/setPixmap slots
+0x645274/0x644a24: latent jump-to-zero or vendor-loader-pre-filled;
+all paths dead-gated). The two REAL call sites through it:
+VLPackage's D1 and parseTagConfig's entry, both with a0 =
+**&g_nodeTagList** (0x647e70, 32-B .bss OBJECT).
+
+parseTagConfig's entry block (@0x4d3160): `g_nodeTagList.byte@+4 = 1`
+(sb) THEN clear() — a flag set + list reset before reparse. Second
+reference (@0x4d3544): `if (g_nodeTagList.@+24 == 0)
+loadDefaultTag();` — slot 0x644dac RESOLVES to **loadDefaultTag()
+@0x4d2254 (1432 B, no params — the a0 is ignored)**: when the tag
+list carries no entries, the default tags load. g_nodeTagList's exact
+type stays open (QList-family candidate: 32 B; the +4 byte + +24
+field don't match a plain QGList public layout — the VLNodeItem/
+loadDefaultTag rounds will pin it down).
+
+**loadDefaultTag()** joins the pending-rounds checklist (1432 B,
+exported GLOBAL, near parseTagConfig in the 0x4d2xxx region).
