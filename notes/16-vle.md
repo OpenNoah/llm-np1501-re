@@ -2114,3 +2114,66 @@ Next: VLInstructor initUI/initTabBar/procEnterLab/procSelectTab +
 D0/D1 (7b), the dirPath body (now core), VLPkgBrowser +
 PKGIconViewItem, FileIconItem body, vleLoadPixmap, nk2LoadPixmap
 body, the loadItem/procUp tails.
+
+## 31. Rounds 7b/8a/8b/8c (2026-12-16): dirPath + VLPkgBrowser skeleton/initUI/showEvent (opie-vendor e60e5d485 / 13d936380 / c69b8dede / b881e2b95)
+
+### 31a. VLNodeItem::dirPath @0x4d7d78 (2444 B) — implemented (call-flow)
+
+result = ""; if (m_strTag == "item") result = m_strDir; else if
+!m_strDir.isEmpty() result = m_strDir + "/"; isNull(m_node) → return;
+walk upward: parent = n.parentNode(); null → stop; toElement;
+tagName == "root" (@0x5cfad0) → stop; dir = attribute("dir",
+QString::null) (@0x5cfa18); if !dir.isEmpty() → result = dir + "/" +
+result (prepend); n = parent; loop. The ITEM path's core consumer
+(mountDir + "/" + dirPath()).
+
+### 31b. VLPkgBrowser — skeleton + C1 + initUI + showEvent
+
+17 exports, ~17 KB (map in vlpkgbrowser.h): C1 @0x4cd738 (248), D0
+@0x4cbb44 (240)/D1 @0x4cbc34 (216), showFileBrowser @0x4cb9d8 (192),
+procTitleButtonClicked @0x4cba98 (172), showEvent @0x4cbde4 (260),
+addPackageToView @0x4cbee8 (368), initIconView @0x4cc34c (916),
+procSearchPkg @0x4cc6e0 (1564), initTitleWidgets @0x4cccfc (1924),
+initUI @0x4cd480 (696), loadPkgFromConfig @0x4cd928 (1520),
+procLoadPkg @0x4cdf18 (240), addOnePackage @0x4ce008 (1220),
+toProcSearchPkg @0x4ce4cc (3584), procIconViewItemClicked
+(**QIconViewItem***) @0x4cf2cc (3216) + moc.
+
+- **C1**: NK2Dialog(parent, name, 1, true, 0) (the VLFileBrowser
+  pattern) + the **NK2Config member at +244** (NK2Config::C1
+  @0x4463e4) + initUI(). NK2Config stub class added (8-method vendor
+  map: C1 284/D0 148/removeGroup 112/createDir 712/write 560/
+  initGroup 1716/load 1556/groupIsEmpty 2800 — NOT a QObject).
+- **initUI**: caption tr("实验范例浏览") (SAME as VLFileBrowser) +
+  setFixedSize(320,240) + initTitleWidgets() + **m_config.load
+  (CONFIG_PATH + PACK_CONFIG_NAME)** — the two .bss QString globals
+  runtime-probed: 0x648490 = "/mnt/Settings/VLE/" + 0x647e14 =
+  "package.cfg" (= the reconstruction's CONFIG_PATH/PACK_CONFIG_NAME
+  from round 2!) — the load slot [0x6472D8] = NK2Config::load +
+  m_iconView = new QIconView(this,0,0) (new(196), member +240) +
+  move(0,0) + setFixedSize(320,214) + initIconView() tail. Members:
+  +240 icon view, +276 byte flag.
+- **showFileBrowser**: exec(true) on the nested dialog (+272);
+  accept(1) → pending path; else focusNextPrevChild (vtable[101]) +
+  delete nested + clear; tail **losetuploop()** (the round-2 function).
+- **showEvent**: if (m_nested): currentItem → item->[+112] = the
+  PKGIconViewItem's VLPackage* → mountISO() + parseTagConfig() →
+  singleShot(0, SLOT(showFileBrowser())); if (!iconView->count()) →
+  singleShot(50, SLOT(procLoadPkg())) (the empty-view auto-populate);
+  tail QWidget::showEvent — probed [0x645DB8] = libqte 0x2eaef8
+  (absent from dynsym → the _ZTV7QWidget slot-77 technique).
+- **procTitleButtonClicked**: the qDebug trace + the [this+32]==
+  [this+236] fragment (the {func,X} pair dispatcher @0x63CBB8 — the
+  VLFileBrowser pattern; func pending).
+
+### 31c. Session state
+
+Rounds 6f→8c landed (21 opie-vendor commits, 12 np1501 notes). Gate
+identical throughout; nothing pushed. The reconstruction now covers:
+VLMainWnd 100%, VLPackage 7/9+bodies, NK2MessageBox ~95%,
+VLFileBrowser ~80%, VLPkgBrowser ~30% (C1/initUI/showEvent/skeleton).
+Next: PKGIconViewItem @0x4d01a4 (1148 B — the +112 package field) +
+VLPkgBrowser initIconView/procLoadPkg/loadPkgFromConfig/addOnePackage/
+addPackageToView/toProcSearchPkg/procSearchPkg/procIconViewItem
+Clicked, then VLInstructor initUI/initTabBar/procEnterLab/
+procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
