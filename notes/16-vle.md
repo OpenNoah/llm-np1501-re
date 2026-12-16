@@ -3247,3 +3247,36 @@ bulk; the semantic core extracted):
   QObject::timerEvent; other → tail QObject::timerEvent (probe
   0x6455f8).
 - **PENDING**: start/run/searchDir/getShortPathInfo/initUI/C1/dtors.
+
+### 38s. NK2SearchFileDialog start/run + the state machine (8ar; opie-vendor d1bdea26f)
+- **start @0x44f96c (504 B)**: the QValueList copy-assign paths →
+  +188 (the dir queue — the ref++/old-release churn; the delay-slot
+  store @0x44faf0 = the priv pointer); the QString operator= ext →
+  +192; **startTimer(60) → +196** + **startTimer(100) → +200**. The
+  state is NOT set here.
+- **run @0x44f6bc (688 B)**: state(+204) = **1 (RUNNING)**; the
+  count read ONCE ([priv+8]); per element: **searchDir(&list[i])**
+  (the direct call @0x44f860); the QValueList **DETACHING
+  operator[]** (qvaluelist.h:383 — `T& operator[](uint i) { detach();
+  return sh->at(i)->data; }`) = the vendor's per-iteration detach
+  churn + the node walk; the assert:
+  `qWarning("ASSERT: \"i <= nodes\" in
+  /home/1500/source/np1500_sdk/qt-2.3.10/include/qvaluelist.h (284)")`
+  @0x44f8cc — **THE VENDOR BUILD PATH LEAKS: np1500_sdk** — the
+  assert warns and continues; after each: state == 3 (stop fired) →
+  break; loop end/break → state = **2 (DONE)** @0x44f894.
+- **The full machine**: showEvent → singleShot(10) → run; run:
+  1 → per-dir searchDir → (3-break) → 2; the 100-ms timer → state 2
+  → killTimers + accept; stop() during search → 3 → run breaks → 2
+  → the next tick accepts.
+- **+188 = QValueList<QString>** — QStringList = `class QStringList :
+  public QValueList<QString>` (qstringlist.h:51) — NOT QList<QString>
+  (the QGList wrapper — wrong: no refcount/detach semantics). The
+  node = {next@0, prev@4, QString data@8} — 12 B (the new(12) churn).
+  The field layout closes: +172 label, +176 layout, +180/+184 the
+  QString pair, +188 list, +192 ext, +196/+200 timers, +204 state →
+  **sizeof 208 = the vendor's new(208)** ✓.
+- **moc lesson**: moc's simplified parser chokes on a `class X :`
+  pattern inside a header comment — reword.
+- **PENDING**: searchDir (2960 B), getShortPathInfo (1988 B),
+  initUI (1400 B), C1 (1548 B), the dtors.
