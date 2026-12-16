@@ -3684,3 +3684,157 @@ The engine-touching small methods (readelf sizes in B):
   @0x4ea384 (156), showEvent @0x4ea75c (56), styleSheet @0x4e5954
   (52), the two ~CTextEdit @0x4e5b04 (1016)/@0x4e8180 (1036),
   createRichText @0x4e858c (4608).
+
+### 38aa. The virtual setText FULLY DECODED + implemented; the cluster skeleton; the GOT-slot forensics (8ba; opie-vendor 27ccdfaca)
+- **setText(QString,QString) @0x4ed5dc (1164 B) — vtable slot 135**
+  (statically linked: 0x643b9c = 0x4ed5dc; 136 = text @0x4e5628;
+  137 = context @0x4e55e0; 0x643ba8 = 0xffffffdc = the -36 secondary
+  offset-to-top; 0x643bb0 = the ~CTextEdit thunk):
+  1. **the old rich-text teardown** (@0x4ed610-0x4ed6a0): rt = [eng+4];
+     if (rt) { d = [rt+4] (the **QDict<CTextCharFormat>***);
+     ~CRichText(rt) @0x4ed620 + operator delete; if (d) { the vendor's
+     vtable-switch to _ZTV5QDictI15CTextCharFormatE + QGDict::clear +
+     QGDict::~QGDict (D2) + operator delete (@0x4ed654-0x4ed698) —
+     exactly what `delete d` generates (QDict<T>::~QDict() { clear(); },
+     qdict.h:52; QDict<CTextCharFormat> instantiated app-side @0x4edc10-
+     0x4edddc); engine reload }.
+  2. @0x4ed6a8: **[eng+120] &= ~1** (`li v1,-2; and`); [eng+4] = 0;
+     m_text = text; m_context = context.
+  3. **the SOURCE selection** (@0x4ed6e4): if ([text.d+12] == 0 — the
+     QStringData len field, qstring.h:349) → m_q16 = fromLatin1
+     ('<p></p>' @0x5cfeb0, -1) (@0x4ed8c0); else fmt = [eng+68]:
+     **fmt==2** → mightBeRichText(text) ? text : convertFromPlainText
+     (@0x4ed920/0x4ed960); **fmt==0** → convertFromPlainText
+     (@0x4ed840); **else (fmt==1)** → text (@0x4ed718). All →
+     QString::operator=(&m_q16 @+16). The vendor's inlined local
+     QString dtors only store ref-1 when it reaches 0 (the shared case
+     skips the decrement — a refcount quirk; the dead ref==1 path would
+     read the shared_null slot — never taken since operator= shares).
+     The **unreachable tail block @0x4ed9b4-0x4eda64** (self-referential
+     only; calls a data-slot fnptr @0x644e18 = 0x5cad50 = non-code —
+     would crash if run; suspected EH cleanup) — documented, NOT
+     reproduced.
+  4. **the common tail** (@0x4ed72c): setContentsPos(0,0) (vtable slot
+     117 @0x643b54 = QScrollView::setContentsPos); richText() (lazy);
+     CTextParagraph::invalidateLayout; **richText()->flow()->
+     initialize(visibleWidth())** — THE DECODE TRAP: the delay-slot
+     `move s0,v0` @0x4ed7b8 executes BEFORE visibleWidth, saving
+     flow()'s CTextFlow* (verified: flow() = `[lw v0,120(a0); jr ra]`
+     @0x4efc44; initialize(int) @0x4efff8 derefs a0: [this+0]=width,
+     [this+4]=0, [this+8]=0 + two sub-object ctors at +16/+48 pending);
+     updateLayout(); viewport()->update(). The vendor calls richText()
+     twice (the 2nd = the cached pointer) — single cache here,
+     behaviourally identical.
+- **setText(QString) @0x4e52e0 (36 B)**: the TAIL setText(text,
+  **QString::null**) via slot 135 — the context GOT slot 0x6451bc
+  RUNTIME-VERIFIED (gdb probe: 0x2bcb52d4 = libqte base 0x2b772000 +
+  0x5432d4 = QString::null ✓). **setTextFormat @0x4e5374 (28 B)**:
+  [eng+68] = fmt + TAIL setText(&eng+12, &eng+20). **styleSheet
+  @0x4e5954 (52 B)**: [eng+0] ?: QStyleSheet::defaultSheet() — so
+  **engine+0 = QStyleSheet\***. **richText @0x4e978c (108 B)**: the
+  lazy createRichText (CONST _ZNK + non-const createRichText → the
+  vendor's source must const_cast; reproduced).
+- **createRichText @0x4e858c (4608 B) — SKELETON implemented, FULL
+  decode recorded**: head (proven): QColorGroup::operator==(&eng+24,
+  &eng+32) → if equal { m_paper = m_cg24 (self-assign); m_color48 =
+  m_color40 }; the **[this+76]/[this+84] range check** ((v1-v0+1) <
+  240 → s6 = 8 else 4 — the margin int; the widget fields PENDING →
+  the skeleton passes 8); the local QFont = copy of **[vp+104] =
+  QWidget::fnt** (qwidget.h:585 — font() reads it); factory =
+  mimeSourceFactory(); ss = styleSheet(); rt = new(156) CRichText;
+  the **6-arg ctor @0x5174e8 (1444 B) — signature VERIFIED**:
+  (QString const& source, QFont const&, QString const& context, int,
+  QMimeSourceFactory const*, QStyleSheet const*) (the earlier "S2_"
+  reading was a truncated-annotation slip); ~QFont; [eng+4] = rt.
+  **The style-attribute loop** (@0x4e86ec-0x4e9194 — decoded, stubbed
+  for the cluster round): for each of 'bgcolor' (@0x5cff28) / 'link'
+  (@0x5cff30) / 'text' (@0x5cb5f0) / ...: copy the **QMap<QString,
+  QString> at [rt+80]** (the QShared ref++ on the QMapPrivate), the
+  inlined QMapNode tree walk (operator<(node.key@+20, name); left@+0/
+  right@+4; the header sentinel @QMapPrivate+8; the found test =
+  s0 != header @0x4e8804), if found: QMap::operator[] → value.latin1()
+  → **QColor(char const*)** → the engine color-group stores (the
+  **0x40000000 spec-mask** logic @0x4e88ec — QColor+4 = rgbVal, bit
+  30); ~QMap (deref). The tail @0x4e9194/0x4e923c pending.
+- **GOT-slot forensics (the round's key mechanism find)**: VLE's .got
+  slots (0x6446f0-0x6479fc) have **NO relocations** (the 5933
+  R_MIPS_REL32 are all .data.rel.ro vtable entries) — imported DATA
+  symbols are resolved by the loader at load time into the slots
+  (file value 0 = static content only). RUNTIME-VERIFIED via the gdb
+  probe (main bp @0x51af80): **[0x6467D4] = &QString::shared_null**
+  (libqte 0x5432d0, .bss), **[0x6451BC] = &QString::null** (0x5432d4),
+  **[0x645098] = &Qt::blue** (0x526300, .data.rel.ro). libqte base
+  = 0x2b772000 in that run. The ~QString inlined pattern everywhere
+  (`v1 = [0x6467D4]; if (d == [v1]) [v1] = 0; deleteSelf(d)`) =
+  `if (d->deref()) { if (d == shared_null) shared_null = 0;
+  d->deleteSelf(); }` (qstring.h:651-658) ✓ — NK2Window::~NK2Window
+  @0x438654 uses the same slot (the ~QString family).
+- **Qt's global colors** (qnamespace.h:49-72 + qcolor.cpp:129-145):
+  `class Qt { QT_STATIC_CONST QColor& black/white/...; }` — the
+  references to **stdcol[19]** (a static QColor array in libqte .bss,
+  lazily initialized — initGlobalColors); QColor = 8 B {uint pix@0;
+  QRgb rgbVal@4} (qcolor.h:146-147). Qt::blue = stdcol[9] — the
+  engine's initial color (init: m_color40 = m_color48 = Qt::blue) and
+  the VLEDraw::Draw_* pen color (the 18 sites reading [0x645098]:
+  Draw_diandeng/dcjdq/qiege_and_jinshugan/dianyuan/xudianchizu/
+  xudianchi/gandianchi/... — the circuit-drawing family).
+- **init()'s completed legs** (@0x4e6050-0x4e6118): m_color40 =
+  Qt::blue (@0x4e6050-0x4e6064); m_color48 = m_color40 (@0x4e606c);
+  [eng+56] = 1 (`sb` @0x4e6090) + [eng+72] = 0 (@0x4e6094);
+  **setKeyCompression(true)** (slot 98 @0x643b08, the call @0x4e609c);
+  **setVScrollBarMode(Auto=0)** (slot 113 @0x643b44 @0x4e60b4) +
+  **setHScrollBarMode(Auto=0)** (slot 114 @0x643b48 @0x4e60cc — the
+  ScrollBarMode {Auto, AlwaysOff, AlwaysOn}, qscrollview.h:83);
+  **[eng+0/+4/+8] = 0** (@0x4e60e8-f0 — the 8ax "uninitialized latent
+  bug" note was WRONG: the stores exist; my ctor value-inits
+  equivalently); **m_q16 = fromLatin1('<p></p>',-1)** (@0x4e60e0-
+  0x4e6118 — overwriting the shared_null copy @0x4e5f80). The QString
+  copies @0x4e5f44-0x4e5f9c: +12/+16/+20 = [0x6467D4] = shared_null
+  (with the makeSharedNull() fallback @0x4e6374) = the ctor's default
+  QStrings ✓. PENDING: the +84 color group from [this+100] + the -1
+  sentinels (@+88/92/100/104/112/116).
+- **QMap internals** (qmap.h:47-79, 283-311, 501+): QMap = {QMapPrivate*
+  sh} — default ctor ALLOCATES (sh = new QMapPrivate; never 0); copy =
+  {sh = m.sh; sh->ref()}; dtor = {if (sh->deref()) delete sh}.
+  QMapPrivateBase : **QShared** {uint count@0} + {int node_count@4};
+  QMapPrivate adds **header@8** (the sentinel node). QMapNodeBase =
+  {left@0, right@4, parent@8, color@12}; QMapNode<K,T> adds {T data@16,
+  K key@20} → for <QString,QString>: **key@20** ✓ (the tree walk).
+- **crichtext.h/cpp (new)**: the cluster skeleton — CTextCharFormat
+  (complete-type for the QDict instantiation — deleteItem deletes
+  items), CTextFlow (initialize: the three proven stores; the +16/+48
+  sub-object ctors pending), CTextParagraph (**VIRTUAL dtor — the
+  vendor's +4/+80/+120 offsets prove vptr@0**; the sizeof padded so
+  CRichText = 156), CRichText : CTextParagraph (the 6-arg ctor + dtor
+  stubs). **offsetof-verified under qemu: CRichText sizeof=156 == the
+  vendor's new(156) @0x4e8694; dict4=4, attr80=80, flow120=120.** The
+  full dynsym method map (parse 16040 B @0x5108dc, parseOpenTag 5168,
+  parseHTMLSpecialChar 1952, parseWord 1632, parsePlainText 1336,
+  init 2204, the 9-arg ctor 772 (QMap const&,QString const&,int&,
+  QStyleSheetItem const*,CTextCharFormat const&,QString const&,int,
+  QMimeSourceFactory const*,QStyleSheet const*), append 360,
+  eatCloseTag 980, eatSpace 344, eat 124, lookAhead 84, hasPrefix
+  96/156, doLayout 256, draw 584, space_ .bss@0x647ec0; CTextParagraph
+  ctors 1004/640, dtors 944×2, init 1644, listStyle 1852,
+  numberOfSubParagraph 756, invalidateLayout 104, flow 12, the margin
+  family; CTextFlow ctor 244/dtor 308/initialize 84/adjustFlow 172/
+  adjustLM-RMargin 216/228/drawFloatingItems 424/registerFloatingItem
+  168; CRichTextFormatter ctor 132/makeLineLayout 2912/gotoNextItem
+  988/drawLabel 2332/rightOneItem 336/lazyRightOneItem 220/
+  initParagraph 76/update 256/pastEnd 28; CRichTextIterator::goTo 960;
+  CTextTable::verticalBreak 404; the QDict<CTextCharFormat> +
+  QList<CRichTextIterator::Item> instantiations) recorded in the
+  header for the cluster rounds.
+- **The engine struct re-split** (offsetof-verified: sizeof=124,
+  styleSheet=0 richText=4 factory=8 text=12 q16=16 context=20 cg24=24
+  paper=32 color40=40 color48=48 flag56=56 timer60=60 timer64=64
+  format=68 opaque72=72 flag120=120).
+- moc 2.3 quirk AGAIN: elaborated `class X*` member/method declarations
+  = syntax error — forward-declare + bare names (2 occurrences fixed).
+- **Future rounds**: the CRichText 6-arg/9-arg ctors + init/parse
+  (the parser family), CTextParagraph::init, CTextFlow, the
+  CRichTextFormatter engine, the createRichText attribute loop +
+  [this+76]/[this+84] fields, the init() +84/sentinel legs,
+  resizeEvent/doResize/doAutoScroll (the timer starts),
+  drawContentsOffset/selectedText/copy/keyPress/mouse handlers,
+  heightForWidth, paletteChange, the ~CTextEdit teardowns, showEvent.
