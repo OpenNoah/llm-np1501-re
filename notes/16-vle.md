@@ -3968,3 +3968,52 @@ The engine-touching small methods (readelf sizes in B):
   ~CTextEdit teardowns, setMimeSourceFactory's [vp+8] quirk); then
   NK2Config initGroup/groupIsEmpty + the NK2MessageBox style-4
   palette.
+
+### 38ad. NK2Config::initGroup FULLY DECODED + implemented + wired into load() (8bd; opie-vendor 005d02497)
+- **initGroup @0x446b20 (1716 B)** — the load's post-read group-cursor
+  setup (called @0x4473f8 right after Config::read). The libqpe Config
+  source (opie library/config.h:96-99 + config.cpp:358-367) cracked
+  it: `groups` = ConfigGroupMap = QMap<QString, ConfigGroup> (Config
+  member @+0 — Config is non-polymorphic, groups first), `git` = the
+  group cursor (ConfigGroupMap::Iterator @+4).
+  - **the entry**: v1 = [this+0] = groups.sh; [sh+4] = node_count —
+    `beqz → 0x446dac` = **groups.isEmpty()** (QMap::isEmpty() =
+    node_count == 0, qmap.h:543) → **setGroup("DefaultGroup")**
+    (@0x446dac — the local L = QString("DefaultGroup") via the
+    QString(const char*) ctor @0x446db0 (qstring.h:364), str
+    @0x5ccda0; setGroup @0x446dcc).
+  - **the count < 2 (unique) normal path** (@0x446cfc — the
+    `sltiu v0,a0,2; bnez` on [sh+0] = the QShared count): header =
+    [sh+8]; min = [header+0] (**header->left** — QMapPrivate::begin()
+    = header->left, qmap.h:383); L = *(QString*)(min+20) (the QString
+    copy ctor @0x446d00 — QMapNode<QString,ConfigGroup> {left@0,
+    right@4, parent@8, color@12, data@16, key@20} — QMapIterator::
+    key() = node->key, qmap.h:114); setGroup(L) @0x446d2c —
+    **== setGroup(groups.begin().key())**.
+  - **the count ≥ 2 cluster** (@0x446b84-0x446cf8 — the 4×
+    new(12)/new(16)/new(24) + the QMapPrivate<QString,QString>::copy
+    recursion @0x446c8c + the clear @0x4470b0 + the deleteSelf/del
+    cleanup) = **the INLINED QMap::detach()** (qmap.h:575 — `if
+    (sh->count > 1) { sh->deref(); sh = new QMapPrivate(sh); }`):
+    new(12) = the new QMapPrivate (**12 B = {count@0, node_count@4,
+    header@8}** — the tree's QMapPrivate adds nothing beyond the
+    header), new(16) = the header node (QMapNodeBase), new(24) = the
+    QMapNode<QString,ConfigGroup> tree nodes (16-B base + data@16 +
+    key@20), the copy() recursion = the deep copy of the inner
+    ConfigGroup maps. The non-const begin() detaches (qmap.h:522) —
+    so `groups.begin().key()` reproduces the whole structure. The
+    8y "threading cluster PENDING" is resolved: it is detach(), not
+    custom housekeeping.
+  - **The implementation** (vldeps.cpp): `if (groups.isEmpty())
+    setGroup(QString("DefaultGroup")); else { QString first =
+    groups.begin().key(); setGroup(first); }` — the local `first` =
+    the vendor's local L.
+- **load() wired**: the initGroup() call (@0x4473f8 — the [0x644DD0]
+  slot) landed now that the body exists. The gate is unchanged (the
+  setGroup insert prints nothing; the gated run never reaches a
+  config write).
+- **groupIsEmpty @0x4499cc (2800 B)** — remains DEAD-IN-FLOW (never
+  called in VLE's code; NK2Config non-polymorphic → no vtable entry
+  either) — documented, not reproduced (the standing rule).
+- **Remaining**: the NK2MessageBox style-4 palette; the CTextEdit
+  cluster core (the big one).
