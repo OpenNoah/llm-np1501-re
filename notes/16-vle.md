@@ -3592,3 +3592,42 @@ The engine-touching small methods (readelf sizes in B):
   paletteChange (the +24/+32/+84 color-group plumbing); doSelection/
   drawContentsOffset/selectedText/copy; the CRichText parser +
   CRichTextFormatter engine.
+
+### 38y. CTextEdit setPaper + the empty event overrides + the Makefile header-dependency fix (8ay; opie-vendor d96d1434b)
+- **setPaper @0x4e5854 (204 B) IMPLEMENTED**: `engine+24.setBrush
+  (Base=9, b)` (@0x4e588c — the role 9 = `li a1,9`) AND
+  `engine+32.setBrush(Base=9, b)` (@0x4e58a8) — BOTH color groups
+  take the paper brush (+32 = paperColorGroup, mirroring paper()'s
+  .brush(Base)). The vendor's viewport leg (@0x4e58b0-0x4e5914:
+  viewport(); [vp+8] = [vp+0]; viewport()->update()) is the same
+  [vp+8] quirk family as setMimeSourceFactory — NOT reproduced
+  (documented deviation; the repaint is the only behavioural effect).
+- **The empty event overrides**: focusOutEvent (@0x4e5404),
+  viewportMouseMoveEvent (@0x4e5358), viewportResizeEvent (@0x4e533c)
+  are EMPTY in the vendor (`jr ra`) — they SUPPRESS the
+  QScrollView/QWidget base behavior. Reproduced as inline empty
+  overrides (all three confirmed virtual in the bases with matching
+  signatures). clipboardChanged (@0x4e5390, empty) is NOT a base
+  virtual — it is a CTextEdit-specific no-op method (harmless).
+  showEvent (@0x4ea75c, 56 B) → updateLayout() (the [engine+4]
+  lazy-createRichText guard) — cluster-dependent, a future round.
+- **THE MAKEFILE HEADER-DEPENDENCY FIX (the round's key find)**: the
+  VLE Makefile's `%.o: %.cpp` rule had NO header dependencies — a
+  header-only edit (e.g. the inline empty overrides in ctextedit.h)
+  did NOT recompile the .cpp, producing a STALE ctextedit.o (the
+  empty overrides never compiled in; the vtable referenced the base
+  classes). FIXED with `-MMD -MP` (DEPFLAGS) + `-include $(DEPS)` +
+  the .d files in clean. Verified: ctextedit.d lists ctextedit.h;
+  `touch ctextedit.h && make` now recompiles ctextedit.cpp; after a
+  clean rebuild the three overrides are generated (W
+  CTextEdit::focusOutEvent/viewportMouseMoveEvent/viewportResizeEvent)
+  with NO base-class U refs — the vtable now uses them. **This was a
+  latent build-correctness risk for the whole project** (any
+  header-only change silently stale).
+- **PENDING (the cluster core)**: the virtual setText(QString,
+  QString) @0x4ed5dc (1164 — setText/setTextFormat tail it);
+  createRichText @0x4e858c (4608); the CRichText parser + the
+  CRichTextFormatter engine; doSelection/drawContentsOffset/
+  selectedText/copy; the Q_OBJECT meta-object (CTextEdit is Q_OBJECT
+  in the vendor — needed for the metaObject vtable slots + the
+  timer connects).
