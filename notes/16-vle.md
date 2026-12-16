@@ -3359,4 +3359,87 @@ bulk; the semantic core extracted):
   `\xb4\xe6\xb4\xa2\xbf\xa8:` — both verified byte-exact against
   the vendor rodata.
 - **PENDING**: initUI @0x44ddf0 (1400 B), C1 @0x450170 (1548 B),
-  the dtors @0x45077c/0x451078/0x451dbc.
+  the dtors @0x45077c/0x451078/0x451dbc. (All landed in 8at —
+  see §38u.)
+
+### 38u. NK2SearchFileDialog initUI + C1 + dtors + the +168 layout fix (8at; opie-vendor d6a76e99d)
+- **initUI @0x44ddf0 (1400 B) FULLY DECODED**:
+  1. `QPalette pal = palette()` (copy-ctor @0x44de1c) +
+     `pal.setColor(Foreground, Qt::white)` (@0x44de40 — the
+     **[0x644f10] probe = &Qt::white** (libqte .data 0x5262e8),
+     role 0 = Foreground — the white text on the dark popup bg) +
+     `setPalette(pal)` (vtable[22] @0x44de58);
+  2. `setCaption(tr("Search"))` (vtable[30] @0x44de98 — the tr() =
+     `QApplication::translate("NK2SearchFileDialog", ...)`);
+  3. `setGeometry(QRect)` (**vtable[50]** @0x44def8 — NOT setCaption;
+     the vendor GLOBAL QRect @0x647a74, **runtime-probed
+     (57,67,261,145)** = a 204×78 dialog; the .bss init source not
+     found statically — the probed values are used, documented);
+  4. `setBackgroundPixmap(nk2LoadPixmap("bg_popup_large"))`
+     (**vtable[21] = setBackgroundPixmap** — the 8aq "setAlignment
+     vslot 21" guess was WRONG; the pixmap @0x5cb784);
+  5/6. the two QLabels — **+168 = QLabel(tr("搜索..."), this, 0)**
+     (the new(228) @0x44dfb8), **+172 = QLabel(this, 0)** (the
+     new(228) @0x44e0a8, NO text) — each `setBackgroundOrigin
+     (ParentOrigin=1)` + the same bg pixmap + `setFixedWidth(185)`;
+  7. `QVBoxLayout(this, 10, 8)` (+176, the new(88) @0x44e114) +
+     `addWidget(+168)` + `addWidget(+172)`;
+  8. `QPEApplication::setInputMethodHint(this, AlwaysOff=1)`
+     (@0x44e18c — the search dialog is display-only).
+- **THE LAYOUT FIX (the round's key find)**: initUI stores **THREE**
+  pointers — `sw s0,168` / `sw s0,172` / `sw s0,176` (@0x44dff8/
+  0x44e0bc/0x44e14c). The 8aq header declared only +172/+176,
+  **MISSING the +168 QLabel*** — with sizeof(QDialog) = 168 that
+  shifted EVERY later field by 4 (sizeof would have been 204, not
+  the vendor's new(208)). Added `m_label168` → my compiled initUI
+  now stores at **+168/+172/+176** (verified by disassembly = the
+  vendor's exact offsets). **This retroactively fixes 8ar's start/
+  run** (m_list188/m_ext192/m_timer196/m_timer200/m_state204 were
+  all 4 bytes off — latent because the gate never exercises them).
+- **C1 @0x450170 (1548 B)**: the QDialog(parent,name,TRUE,0x10)
+  base (@0x4501ac) + vptr = _ZTV19NK2SearchFileDialog+8 + the
+  SECONDARY vptr = +432 (@0x4501e8 — the MI pattern, conforming
+  single inheritance here) + the field init: **m_info180 =
+  QString::null ALIASED to the shared_null cell** (@0x4501fc),
+  m_shown184 = "" (@0x450210), m_list188 = the empty QValueList
+  (the two new(12) node churn @0x450220-0x450314), **m_ext192 =
+  the shared_null cell aliased** (@0x4502a4 — vendor quirk),
+  m_timer196/m_timer200/m_state204 = 0 (@0x450318-0x450320); then
+  **initUI() @0x450324**. The QString/QValueList members auto-init
+  in C++.
+- **Dtor (D1 @0x451078, 1432 B)**: the vptrs reset to the base;
+  then the vendor **explicitly deletes** the two labels (+168
+  @0x4510ac, +172 @0x4510e4 — the virtual dtor via **vtable[1]**)
+  + the layout (+176 @0x451114), **nulling each after**; then
+  m_ext192 (+192 @0x451144) + the QValueList (+188 @0x45118c —
+  the inlined ~QValueList node walk) + the QString members; then
+  the QDialogD2 base. **Reproduced** (safe — ~QWidget self-removes
+  from the parent childList, preventing double-free; the vendor
+  deletes BEFORE the base dtor, proven against the same libqte this
+  links). **The dtor-artifact family**: the vendor binary carries
+  TWO ~NK2SearchFileDialog functions (@0x451078 1432 B + @0x45077c
+  1452 B) + TWO non-virtual thunks (@0x451bb0/@0x451bd4, 36 B) +
+  the C1 secondary-vptr-store (+432 @0x4501e8) — but QDialog is
+  single-inheritance (`: public QWidget`, qdialog.h:52) and C1 sets
+  only ONE vptr, so these are **vendor-build artifacts** (the
+  conforming single-inheritance reading stands); my compiler
+  generates the standard D0/D1 trio, the artifacts documented not
+  reproduced.
+- **vtable slot resolutions** (NSFD vtable @0x63da98, vptr +8):
+  [21] @+84 = setBackgroundPixmap, [22] @+88 = setPalette,
+  [30] @+120 = setCaption, [49] @+196 = setGeometry(int×4),
+  [50] @+200 = setGeometry(const QRect&) — cross-checked against
+  the libqte QDialog vtable @0x52d750.
+- **Single inheritance CONFIRMED**: initMetaObject @0x5b087c does
+  `strcmp(className(), "QDialog")` + `badSuperclassWarning
+  ("NK2SearchFileDialog", "QDialog")` — the meta-object declares
+  **QDialog as the sole superclass**. So the two dtor fns + the two
+  non-virtual thunks + the C1 +432 secondary-vptr store are
+  vendor-build artifacts (the conforming single-inheritance reading
+  stands; my compiler generates the standard D0/D1 trio).
+- **NK2SearchFileDialog is now COMPLETE** (start/run/stop/
+  timerEvent/showEvent/closeEvent/keyPressEvent/updateInfo/
+  searchDir/getShortPathInfo/initUI/C1/dtor all implemented).
+- **PENDING (VLE)**: the CTextEdit/CRichText cluster (the dedicated
+  multi-round project), the NK2Config initGroup/load clusters, the
+  NK2MessageBox style-4 palette, groupIsEmpty (dead-in-flow).
