@@ -3631,3 +3631,56 @@ The engine-touching small methods (readelf sizes in B):
   selectedText/copy; the Q_OBJECT meta-object (CTextEdit is Q_OBJECT
   in the vendor — needed for the metaObject vtable slots + the
   timer connects).
+
+### 38z. CTextEdit Q_OBJECT + the init() resize-timer machinery (8az; opie-vendor 0c4a54979)
+- **Q_OBJECT confirmed + implemented**: the vendor's CTextEdit vtable
+  slots [4]/[5]/[9] = metaObject/className/initMetaObject, and the
+  dynsym carries `CTextEdit::metaObj` @0x765690 (4 B) +
+  `staticMetaObject()` @0x5c1fa4 (596 B) + `initMetaObject()`
+  @0x5c22b0 (176 B) + `metaObject() const` @0x5c2360 (28 B) +
+  `className() const` @0x5c1f00 (24 B) — EXACTLY the layout this
+  Qt tree's Q_OBJECT macro (qobjectdefs.h:81-92) + moc 2.3.10
+  generate (verified against nk2searchfiledialog.moc: metaObj /
+  staticMetaObject() / initMetaObject() with the badSuperclass
+  check). Q_OBJECT + `private slots: doResize()/doAutoScroll()`
+  added; the generated moc slot table stores the PLAIN names
+  "doResize()"/"doAutoScroll()" — matching the vendor's bare moc
+  strings @0x613ea4/0x613ec4 (the '1'/'2' prefixes live only at the
+  connect() call sites, from the SLOT()/SIGNAL() macros —
+  qobjectdefs.h:102-107). The vendor's doResize @0x4ec5c0 (308 B) /
+  doAutoScroll @0x4e9f34 (252 B) are cluster-dependent → stubs
+  (APPROXIMATE).
+- **init()'s timer machinery IMPLEMENTED** (@0x4e6244-0x4e6300, the
+  LAST leg of init — init ends exactly at C1's 0x4e6564): TWO
+  new(44) QTimers **PARENTED TO CTextEdit** (the a1 = s2 in both
+  `QTimer::QTimer(QObject*, char const*)` calls @0x4e6268/0x4e62cc):
+  timer1 NAMED 'qt_resizetimer' (@0x5cfeb8) stored at **engine+60**
+  (@0x4e6280 `sw s0,60(s1)`), then `connect(timer1, '2timeout()',
+  this, '1doResize()')` (@0x4e628c; the slot string @0x5cfec8);
+  timer2 UNNAMED (the a2 = zero @0x4e62d8) stored at **engine+64**
+  (@0x4e62e4 `sw s0,64(s1)`), then connect → '1doAutoScroll()'
+  (@0x4e62ec; @0x5cfed4). **No start() in init()** — the timers are
+  started from the resize path (the resizeEvent @0x4ec428 round).
+- **CRichTextEngine split**: m_opaque[84] → m_opaque40[20] +
+  `QTimer* m_timer60` + `QTimer* m_timer64` + m_opaque68[56] —
+  re-verified with an offsetof test under qemu: **sizeof=124,
+  t60=60, t64=64** (matching the vendor's stores). Makefile:
+  ctextedit added to MOCGROUPS.
+- **moc 2.3 grammar quirk**: elaborated `class X*` member
+  declarations (`class QMimeSourceFactory* m_factory;`) are a
+  SYNTAX ERROR for moc 2.3.10 (ctextedit.h:108) — forward-declare
+  the type and use the bare name (the same family as the
+  "class X : in comments" quirk from earlier rounds).
+- **The full vendor CTextEdit method map** (dynsym, for the cluster
+  rounds): setText(QString,QString) @0x4ed5dc (1164), selectedText
+  @0x4eb2d8 (2240), drawContentsOffset @0x4ec6f4 (1728),
+  viewportMousePressEvent @0x4ec100 (808), copy @0x4ebb98 (820),
+  keyPressEvent @0x4ebecc (564), selectAll @0x4ea794 (540),
+  clearSelection @0x4ea030 (852), updateLayout @0x4ea420 (828),
+  resizeEvent @0x4ec428 (408), heightForWidth @0x4e5988 (380),
+  doResize @0x4ec5c0 (308), doAutoScroll @0x4e9f34 (252),
+  richText @0x4e978c (108), paletteChange @0x4e5494 (136),
+  focusInEvent @0x4e5398 (108), viewportMouseReleaseEvent
+  @0x4ea384 (156), showEvent @0x4ea75c (56), styleSheet @0x4e5954
+  (52), the two ~CTextEdit @0x4e5b04 (1016)/@0x4e8180 (1036),
+  createRichText @0x4e858c (4608).
