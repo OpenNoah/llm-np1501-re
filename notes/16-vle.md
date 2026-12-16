@@ -2277,3 +2277,131 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
   initTitleWidgets @0x4cdff8?? (1924 B), procTitleButtonClicked,
   D0/D1. Then VLInstructor body, FileIconItem, vleLoadPixmap/nk2
   LoadPixmap bodies, loadItem/procUp tails.
+
+## 33. Rounds 8g–8j (2026-12-16): the VLPkgBrowser search/click/title family — the class completes (opie-vendor a2f0ef4c7 / e5b6f7ad3 / c659c364f / 9d8df6116)
+
+### 33a. procSearchPkg + NK2Config::write (8g)
+- **NK2Config::write** @0x4467c8: `if (name.len()) filename = name`
+  (the +8 member = **Config::filename — the PROTECTED opie config.h
+  member** (groups@0, git@4, filename@8) — NK2Config derives, so the
+  access is legal); `i = filename.findRev(QString::fromLatin1("/",-1),
+  -1, TRUE)`; `if (i > 0) createDir(filename.left(i))`;
+  **`Config::write(filename)` — QUALIFIED** (NK2Config::write shadows
+  the non-virtual Config::write); **`system("sync")`** @0x5ccd90 —
+  the FS flush.
+- **NK2Config::load head**: `groups.clear()` ([0x6450B4] = 0x44d0c4 =
+  QMap<QString,QMap<QString,QString> >::clear — the ConfigGroupMap) +
+  `filename = path` — confirms the +8 reading.
+- **procSearchPkg** @0x4cc6e0: VL_TRACE(180); iconView->clear();
+  `num = readEntry("PACK_NUM", null).toUInt(&ok, 10)` (UINT — toInt
+  in loadPkgFromConfig); `if (ok) { for i<num: removeEntry("PACK%1"
+  .arg((ulong)i,0,10)); removeEntry("PACK_NUM") }` (!ok jumps PAST
+  the removals); `m_config.write(QString::null)`; `singleShot(10,
+  this, SLOT(toProcSearchPkg()))`.
+- **The singleShot msec VENDOR UB**: no a0 setup — the register
+  passes through NK2Config::write (last call = system("sync")) → the
+  vendor msec = the libc residual, run-dependent; the dead
+  `li a0,10` in the call's delay slot = the intent signal → 10
+  (documented deviation).
+- **Slot-string format RESOLVED**: qobjectdefs.h:102 — `SLOT(a)` =
+  "1"a, `SIGNAL(a)` = "2"a — the leading digit is the **TYPE CODE**
+  (connect does signal++/member++ — qobject.cpp:1517/1561), NOT an
+  arg count; qt_rmWS normalizes the " &" spacing away.
+
+### 33b. toProcSearchPkg + the NK2SearchFileDialog skeleton (8h)
+- **toProcSearchPkg** @0x4ce4cc CALL-FLOW-LEVEL: new
+  NK2SearchFileDialog(this, 0) (new(208) = sizeof; C1 @0x450170);
+  connect SIGNAL(oneFileHaveFound(const QString&)) →
+  SLOT(addOnePackage(const QString&)) — every found ".dtb" becomes a
+  package; QStringList {"/mnt/mmc"@0x5cf9a0, "/mnt/UsrDisk"@0x5cf9ac}
+  — the vendor ~10 new(12) + 6 QString-copy blocks = the INLINED
+  QValueList append/copy mechanics (12-B nodes {prev, next,
+  QString@8}, circular insert, count field); `dlg->start(paths,
+  gs_PackageExt)` ([0x647228] = 0x44f96c = start(QStringList const&,
+  QString const&); a2 = [0x645C7C] = &gs_PackageExt ".dtb"); exec();
+  delete dlg (vtable[1] D0, beqz-guarded gcc2 pattern); count != 0 →
+  the selection triple; else tr(GBK_NOPKGFOUND) →
+  NK2MessageBox::information(this, null, msg, msg, null, &null, 0, -1)
+  (the a3 = the tr result → the SAME QString for text AND button) →
+  **close(FALSE)** (vtable[51] = QWidget::close(bool) — the browser
+  closes itself when nothing is found).
+- **GBK_NOPKGFOUND** = 没有发现数据包,请登录以下网站下载\nwww.noahedu
+  .com @0x5cf910 — byte-exact (ASCII ',' + real 0x0A verified; the
+  compiled bytes hex-diffed against the vendor).
+- **NK2SearchFileDialog skeleton** (new files + moc): the full vendor
+  map in the header — C1 @0x450170 (1548 B) = QDialog(parent, name,
+  TRUE, **0x10** WFlags) via the [0x644EC0] stub + UI build; start
+  @0x44f96c (504); run @0x44f6bc (688); getShortPathInfo @0x44e368
+  (1988); stop @0x44db90 (132); timerEvent @0x44dd30 (192);
+  oneFileHaveFound @0x5b0584 (36 — the signal body); D1 @0x451078
+  (1432)/D0 @0x451dbc (244) + thunk. addOnePackage/toProcSearchPkg
+  moved to public slots (the connect/singleShot strings target them).
+
+### 33c. procIconViewItemClicked + the vtable[101] correction (8i)
+- **procIconViewItemClicked** @0x4cf2cc INSTRUCTION-LEVEL — the
+  browser core action: qDebug plain trace; item==0 guard;
+  `pkg = (PKGIconViewItem*)item->m_pkg`; `path = pkg->m_strPath`;
+  `QFile f(path)`.
+  NOT-exists: setCloseTime(4000) (the delay-slot li a0,4000 —
+  [0x644B44] = 0x43e3bc = NK2MessageBox::setCloseTime); disp.replace
+  over the three QRegExp(pattern, caseSensitive=1, wildcard=0) pairs
+  — "/mnt/UsrDisk"→tr(本地磁盘:), "/mnt/mmc"→tr(存储卡:), "/"→the
+  single 0x5C byte; msg = tr(“) + disp + tr(”文件不存在);
+  NK2MessageBox::warning(this, "", msg, null, null, &null, 0, -1)
+  ([0x645C40] = 0x441204); setCloseTime(2000); **m_flag276 = 1**
+  (the flag's ONLY setter — nothing in the class reads +276);
+  **accept()** (vtable[101]).
+  Exists: `pkg->mountISO()`; m_nested == 0 → `m_nested = new
+  VLFileBrowser(pkg, this, "vlfilebrowser")` — new(300) = sizeof;
+  **the m_nested store is the b's DELAY SLOT @0x4cfa68**;
+  showFileBrowser() — BOTH paths reach it.
+- **vtable[101] = QDialog::accept** — the round-8a "focusNextPrev-
+  Child" note was WRONG (focusNextPrevChild = slot 97/byte 388; the
+  QWidget table has a reloc GAP at 400/404 — **QDialog adds
+  done/accept/reject/setDefault at slots 100–103** — verified via
+  the VLE _ZTV12VLPkgBrowser relocs @0x643478-0x643484).
+- **showFileBrowser completed**: exec(true) with NO null guard (every
+  call site guarantees m_nested != 0); exec == 1 → cleanup only; else
+  → accept() + cleanup; cleanup = delete m_nested + clear; tail
+  losetuploop().
+
+### 33d. The title family + VLPkgBrowser COMPLETE (8j)
+- **initTitleWidgets** @0x4cccfc: base = "fresh"@0x5cf8ac (the
+  opening shared-null refcount dance = the three null QString temps;
+  the len guard dead for the literal); `m_ownButton = new
+  NK2SkinButton(256 B)(customBar(), vleLoadPixmap("fresh"),
+  vleLoadPixmap("fresh"+"_clk"), vleLoadPixmap("fresh"+"_gry"),
+  tr("刷新"))` — the runtime operator+ reproduced; [24]/[28] = the
+  7-param ctor defaults; [this+236] = button; connect clicked →
+  1procTitleButtonClicked().
+- **procTitleButtonClicked** @0x4cba98: qDebug; `m_titleClicked ==
+  m_ownButton` → **tail procSearchPkg()** via the {func,X} pair:
+  a1 = **[0x6446FC] = 0x640000** (the -32740(gp) slot — the round-5a
+  page anchor); a0 = 0x640000-13688 = **0x63CA88 = {0x4CC6E0 =
+  procSearchPkg, X = 0}**; X&1 == 0 → the generic tail. (Mid-round
+  arithmetic slip: reading -32740 as 0x644704 → 0x440000-13688 =
+  0x43CA98 landed in NK2SkinButton::click CODE (0x1000FFCA = a b
+  instruction) → a false "corrupt pair/crash" theory — corrected:
+  0x64C6E0-32740 = 0x6446FC. The same anchor serves VLFileBrowser
+  0x640000-13480 = 0x63CB58 = {procUp, 0} — 6d consistent.)
+- **D0 @0x4cbb44 / D1 @0x4cbc34**: the MI vtable-reset pattern
+  ([this]/[this+36]/[this+168] = _ZTV+8/+452/+496 — compiler
+  machinery) + **losetuploop() — THE DESTRUCTOR DETACHES THE LOOP
+  DEVICES** + ~NK2Config + ~NK2Dialog + D0 tail operator delete.
+  m_iconView = child (Qt cleanup); m_nested NOT deleted here
+  (showFileBrowser owns it — live-at-destruction leaks).
+- **VLPkgBrowser COMPLETE** — every method reconstructed. Open item:
+  the m_titleClicked (+32) setter — NK2Dialog title-button mechanism
+  round (the 104 binary-wide `sw r,32(r)` scan found no NK2Dialog
+  writer yet).
+
+### 33e. Session state
+- opie-vendor HEAD `9d8df6116`; np1501 notes current; trees clean.
+- Remaining VLE: VLInstructor (C1 full body + initUI @0x4ddb54 2280
+  + initTabBar @0x4dcb80 408 + procEnterLab @0x4de43c 3540 +
+  procSelectTab @0x4e202c 328 + D0/D1), FileIconItem body @0x4dc6b4
+  (1076), vleLoadPixmap/nk2LoadPixmap bodies, loadItem text-compare
+  tail + procUp full trace, NK2SearchFileDialog bodies, the NK2Dialog
+  title-button mechanism (+32 setter), NK2Config load/createDir/
+  groupIsEmpty/initGroup bodies, NK2MessageBox leftovers (nk2LoadPixmap
+  leg, adjustSize, C2, style-4 palette).
