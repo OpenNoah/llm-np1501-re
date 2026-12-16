@@ -4149,3 +4149,64 @@ The engine-touching small methods (readelf sizes in B):
   CTextFlow, the formatter, createRichText's attribute loop, the
   selection/draw family, the ~CTextEdit teardowns, setMimeSource
   Factory's [vp+8] quirk.
+
+### 38ag. The parser primitives FULLY DECODED + implemented (8bg; opie-vendor 33cdea7b3)
+- **eat(source, pos, c) @0x4ef58c (124 B)** — the STICKY-flag
+  consume: `if (![this+124]) → flag = 0, return 0` (the entry
+  `lbu v0,124; beqz → 0x4ef5e0` — the previous eat's failure sticks
+  across the chain); else compare source[pos] with c **BYTEWISE**
+  (the high byte first @0x4ef5cc/0x4ef5d0 `lbu 1(...)`, then the low
+  @0x4ef5d4/0x4ef5d8 — QChar = ushort LE; equivalent to QChar ==):
+  match → pos++ (@0x4ef5f4 `addiu`/0x4ef5f8 store), flag = 1, return
+  1; mismatch → flag = 0, return 0 (@0x4ef5e0 `sb zero,124`). No
+  range check (the parse loop guards). The buffer = source.d->unicode
+  ([d+4] — the QStringData {ref@0, unicode@4, ascii@8, len@12},
+  qstring.h:343-351; 2 B/char — the `sll 1`) or the **[0x64743C] GOT
+  slot** when d == 0 (@0x4ef5ac — file 0, loader-resolved — PENDING
+  identification; the same slot in lookAhead @0x4ef618 + eatSpace
+  @0x4f0c90 + hasPrefix#2).
+- **lookAhead(source, pos, c) @0x4ef608 (84 B)** — the non-consuming
+  compare: source[pos] == c → 1 else 0 (the byte-wise high/low
+  compare @0x4ef638-0x4ef650 — the **xor/sltiu trick**: (low ^ low)
+  < 1 unsigned = equal; the high mismatch → the delay-slot
+  `move a3,zero` @0x4ef648 → return 0). pos UNTOUCHED. No range
+  check, no sticky flag.
+- **hasPrefix(source, pos, c) @0x4ef65c (96 B)** — `(pos <
+  source.len — the SIGNED slt @0x4ef66c) && [this+124] != 0
+  (@0x4ef678 — the sticky flag: 0 → return 0 WITHOUT comparing) &&
+  source[pos] == c` (the byte compare @0x4ef69c-0x4ef6b8). The &&
+  short-circuit order matches.
+- **hasPrefix(source, pos, s) @0x4ef6bc (156 B)** — `(pos + s.len) <
+  source.len` — the **UNSIGNED sltu @0x4ef6d8/dc — QUIRK: the STRICT
+  <** (a prefix ending exactly at the source's end is REJECTED);
+  s.len <= 0 → 1 (@0x4ef6e8 `blez` → @0x4ef750 `li v0,1`); else the
+  bytewise loop (@0x4ef700-0x4ef744: the highs first, then the lows
+  — all match → 1 at i == s.len (`beq t1,a0`), mismatch → 0). NO
+  sticky-flag check (unlike the QChar variant).
+- **eatSpace(source, pos, b) @0x4f0c34 (344 B)** — start = pos (the
+  s4 save in the BEQZ's delay slot @0x4f0c80); while (pos < len —
+  the SIGNED slt @0x4f0c74/0x4f0cd0 — && source[pos].isSpace() —
+  QChar::isSpace() via the &source[pos] pointer @0x4f0cec): if (b)
+  pos++ (@0x4f0d08-0x4f0d24); else the NBSP path @0x4f0c8c: beq
+  source[pos].HIGH, s3 → 0x4f0d50 { bnez low → consume; else stop
+  (the undo @0x4f0d58) }; high != s3 → consume (the fall-through
+  @0x4f0cc0). **QUIRK: `li s3,160` @0x4f0c88 is DEAD** (the `b
+  0x4f0cdc` @0x4f0c84 skips it; no branch targets it — grep-
+  verified) — **s3 = the CALLER'S STALE callee-saved register** →
+  the compare is against garbage (a vendor bug); the consume path
+  dominates in practice. Return = (start < pos) — "ate at least
+  one" (the slt @0x4f0d2c/0x4f0d60/0x4f0d6c). The skeleton consumes
+  while isSpace (the dominant behavior); the stale-register quirk is
+  documented, not reproducible in C++.
+- **The +124 sticky flag** = a CTextParagraph field (m_flag124 —
+  the vendor's [this+124] through the CRichText this; the +124..127
+  opaque split — offsetof re-verified: sizeof=156, all offsets exact).
+- **The implementations** (crichtext.cpp): at()-based QChar compares
+  (the uint conversion vs the vendor's signed index — the OOB edge
+  documented); the hasPrefix#2 range guard as the unsigned compare;
+  the eatSpace consume-while loop.
+- **Future**: CRichText::init (2204) + parse (16040) + the parse*
+  family, CTextParagraph::init (1644), CTextFlow, the formatter,
+  createRichText's attribute loop + the [eng+72] formatter creation,
+  the selection/draw family, the ~CTextEdit teardowns,
+  setMimeSourceFactory's [vp+8] quirk, the mouse/key handlers.
