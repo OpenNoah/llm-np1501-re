@@ -1383,3 +1383,42 @@ known C2/D2 link-drop extras only). Build green; qemu gate intact
 (exit 2 + banner) on every commit. Next: getItemListByNode body +
 parseTagConfig body (with the VLFileBrowser round), then NK2MessageBox
 → VLPkgBrowser → PKGIconViewItem/FileIconItem → VLInstructor.
+
+## 19. Round 4g++ (2026-12-16): NK2MessageBox static family decoded (opie-vendor 9965e4b70)
+
+- **message @0x441460 (388 B)**: `btn = button.isEmpty() (data len@+12
+  check) ? NK2MessageBox::tr("OK") : button` →
+  **information(parent, caption, text, btn, null, null, 0, -1)** — the
+  name param is DISCARDED. The per-class tr symbols (NK2MessageBox::tr
+  @0x5af698, VLMainWnd::tr @0x5c05d4 — 92 B each) take the destination
+  buffer in a0 (sret pattern — no store between the jalr and the next
+  use).
+- **information @0x441270 / warning @0x441204 (108 B twins)**: tail
+  into the **LOCAL common impl @0x440DF4** (right after C1 — the call
+  = [0x644704] = 0x440000 page anchor + addiu 0xDF4; the
+  0x644700/04/08 slot trio = 0x5d0000/0x440000/0x450000 page anchors)
+  with **a1 = TYPE CODE (information=1, warning=2)**; the 9th arg slot
+  reads one past the parameter area (vendor sloppiness — the callee
+  ignores it). The common impl builds + shows the box (len@+12 checks).
+- **query @0x4412dc (388 B)** — the third static (message-shaped).
+- **The class**: NK2MessageBox is a full QObject dialog — ctor @0x440b34
+  (704 B — (QString const&, QString const&, Icon, int, int, int,
+  QWidget*, char const*, bool, uint)), D0/D1, init(int,int,int)
+  @0x43fd50 (3556 B), standardIcon(Icon, Qt::GUIStyle) @0x43f308
+  (1520 B), setText/setIcon/setBackgroundColor/setBackgroundPixmap,
+  key/mouse/resize handlers, staticMetaObject @0x5af504, tr @0x5af698.
+  Full round pending — the common impl needs the ctor + show machinery.
+
+### Session state (round 4 complete segment)
+
+VLMainWnd 100% instruction-level; VLPackage 7/9 methods implemented +
+both remaining bodies structured; VLNodeItem 4/5; g_nodeTagList/
+DEFAULT_TAG/loadDefaultTag done; NK2MessageBox statics decoded.
+Commits: opie-vendor d5b3c9c21/d611c67e7/0aac9097e/fc28128fe/
+43324c455/f7bf7e437/2b60c6f02/a4df6317d/ed625fc22/00a60c52d/
+b01c8b891/9965e4b70; np1501 0dece60/d84ca23/c138754/b1144a4/c16f3fc/
+166b76b/5c666b6 + this. Build green; qemu gate intact throughout;
+nothing pushed. Next: the NK2MessageBox class round (ctor/init/
+standardIcon/common impl + the three statics' bodies), then
+VLFileBrowser/VLPkgBrowser (which light up getItemListByNode/
+parseTagConfig bodies), PKGIconViewItem/FileIconItem, VLInstructor.
