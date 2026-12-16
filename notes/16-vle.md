@@ -4783,3 +4783,68 @@ The engine-touching small methods (readelf sizes in B):
   createRichText's attribute loop + the [eng+72] formatter creation,
   the selection/draw family, the two ~CTextEdit teardowns, the
   mouse/key handlers.
+
+### 38au. The CRichText parser interface completed — parseHTMLSpecialChar's return PROVEN to be a QChar (NOT QString) + parsePlainText (8bu; opie-vendor 72285ef1c)
+- The two remaining CRichText parser methods — declared (decoded
+  signatures) + documented stub bodies, completing the parser
+  interface (parse/parseOpenTag/parseCloseTag/eatCloseTag/parseWord/
+  parseHTMLSpecialChar/parsePlainText):
+  - **`QChar parseHTMLSpecialChar(const QString& source, int& pos)`**
+    — vendor @0x4f6334 (1952 B). **RETURNS QChar (NOT QString!)** via
+    the hidden sret — **PROVEN**: BOTH callers feed the sret buffer
+    straight to `QString::operator+=(QChar)` (parseWord @0x4f8ae8
+    a1=s2 = the sret @0x4f8ac4 `addiu s2,sp,26`; parsePlainText
+    @0x4f85cc a1=s1 = the sret @0x4f85a8) — so the decoded entity is
+    ONE QChar (QChar is non-trivial — the user-defined copy ctor → the
+    sret/invisible-ref ABI). The entity parser builds an internal
+    `QMap<QCString,QChar>` table (QGArray + QMapPrivate::copy + strcmp
+    + QCString::toInt for the numeric &#NNN;) — the container tangle
+    decode PENDING. Stub returns QChar().
+  - **`QString parsePlainText(const QString& source, int& pos,
+    QStyleSheetItem::WhiteSpaceMode wsm, bool b)`** — vendor @0x4f82a4
+    (1336 B). **RETURNS QString** via the hidden sret — PROVEN: the
+    sret is init'd to a NULL QString (@0x4f8308 `sw v1,0(s3)` =
+    shared_null.d) then the chars append. The plain-text parser: loops
+    to '<' (@0x4f834c), NBSP (160, @0x4f8390), isSpace, the
+    WhiteSpaceMode (s5=[sp+96]) + bool (s4=[sp+100]) cases, dispatches
+    '&' (38, @0x4f8510) to parseHTMLSpecialChar, uses isBreakable
+    (@0x4f8364 — 8br), appends via operator+=(QChar/char), writes
+    m_flag124 (@0x4f8598). The WhiteSpaceMode-branch decode PENDING.
+    Stub returns QString::null.
+- The SIGNATURES are the value (the QChar return is non-obvious — a
+  wrong QString guess was the trap).
+
+### 38av. CRichTextFormatter ctor FULLY DECODED + implemented — the formatter fields modeled (sizeof 112) + initParagraph/pastEnd investigated (8bv; opie-vendor 8af59c4e6)
+- **The formatter ctor @0x4efd24 (132 B)** — fully decoded +
+  implemented (the formatter cluster's foundation; doLayout's
+  stack-local + the future [eng+72] creation use it):
+  - **[this+0] = [this+80] = &rt** (the TWO CRichText& stores —
+    @0x4efd34/0x4efd3c).
+  - **the float consts**: $f0 = **0.0** (@0x5CD3B0), $f1 = **1.875**
+    (@0x5CD3B4) — read from the rodata base 0x5d0000 (= the
+    [gp-32736] slot = s6) - 11344/-11340. → [this+96] = [this+104] =
+    0.0, [this+100] = [this+108] = 1.875.
+  - **[this+12] = -1** (@0x4efd44 li v0,-1 + @0x4efd50).
+  - zeroes +8, +16..+72, +84, +88 (@0x4efd54-0x4efd98).
+  - **the +4/+76/+92 gaps**: the vendor's ctor leaves them
+    UNINITIALIZED (a latent bug masked by the allocator) — the skeleton
+    ZEROES them via the pad arrays (the documented defensive
+    deviation).
+  - The fields are modeled by offset (the semantics MOSTLY OPAQUE —
+    the layout engine decodes pending): m_rt0(+0)/m_pad4/m_x12/
+    m_op16/m_rt80(+80)/m_pad84/m_f96..m_f108. **offsetof-verified:
+    sizeof=112** (rt0=0 x12=12 op16=16 rt80=80 f96=96 f100=100 f104=
+    104 f108=108) — doLayout's 160-B stack frame (@0x5005a4 `addiu
+    sp,sp,-160`) fits it.
+- **initParagraph @0x4fb218 (76 B)** (investigated, stub kept):
+  propagates [par+96] DOWN the [par+84] child chain (each node's +96 =
+  the previous; [par+100]=0) then TAILS `gotoParagraph(p, par)`
+  (@0x4fb254 — the -19728(gp) slot) — the +84/+96 fields are opaque +
+  gotoParagraph pending.
+- **pastEnd @0x4efdd4 (28 B)** (investigated): returns
+  ([[this+0]+68]-1 < [this+16]) — the semantics unclear.
+- **Future**: the formatter bodies (makeLineLayout 2912 / gotoNextItem
+  988 / drawLabel 2332 / rightOneItem 336 / lazyRightOneItem 220 /
+  gotoParagraph / update 256 / the +96/+84 field semantics), the
+  parse family bodies, the CTextEdit selection/draw cluster, the two
+  ~CTextEdit teardowns.
