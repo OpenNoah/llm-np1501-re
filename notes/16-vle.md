@@ -4210,3 +4210,77 @@ The engine-touching small methods (readelf sizes in B):
   createRichText's attribute loop + the [eng+72] formatter creation,
   the selection/draw family, the ~CTextEdit teardowns,
   setMimeSourceFactory's [vp+8] quirk, the mouse/key handlers.
+
+### 38ah. CRichText::init FULLY DECODED + call-flow implementation; the parser family stubs; _Unwind_Resume confirmed (8bh; opie-vendor d9de1e2d0)
+- **init(source, state) @0x5148ec (2204 B)** — fully decoded +
+  implemented (call-flow level):
+  - flow == 0 → flow120 = new CTextFlow — the **new(80)** @0x514e0c-
+    0x514e3c → **sizeof(CTextFlow) = 80** (the skeleton pads; the
+    store in the `b 0x51493c` delay slot).
+  - L = QString(''); item = m_ss136->item(L) — the **CONST**
+    QStyleSheet::item overload (the stub index 2464 — verified via
+    the -D symbol table); m_rootItem144 = item (@0x514978 — the +144
+    field); ~L.
+  - **flag124 = 1** (@0x5149c8 — the sticky eat flag INIT — the 8bg
+    flag gets its writer); **space_ = 0** (@0x5149cc — the static
+    char @0x647ec0 zeroed every init; the CRichText::space_ symbol).
+  - if (!flag148): the single-pass path @0x514d9c (fmt = the +8
+    copy; parse; ~fmt; **[this+152] = 0 in the delay slot** @0x514e00;
+    return) — DEAD in practice (the 6-arg ctor sets +148 = 1 @0x51782c
+    before init @0x517834).
+  - the LOOP path: fmt = the **+8 charFormat copy** (both paths copy
+    a CTextCharFormat from this+8 @0x5149f4/0x514db0 — the +8 member
+    = the 4-arg base ctor's fmt copy — opaque in the skeleton,
+    reached via the documented reinterpret); parse(this, this,
+    m_item76, 0, fmt, source, state, wsm=0) @0x514a1c — **NO sret
+    (a0 = this — void return)**; ~fmt (@0x514a2c).
+  - **the tag dispatch @0x514ab0-0x514b04 — DEAD via the vendor's
+    QChar byte-reversal quirk**: the hasPrefix QChar args are
+    stack-built {byte0=0, byte1=60} (@0x514ab4-0x514abc, a3 = sp+43)
+    / {0,47} (@0x514adc-0x514ae8, a3 = sp+41) = **QChar 0x3C00/
+    0x2F00 — NOT '<' (0x003C) / '/' (0x002F)** → hasPrefix never
+    matches → always falls to the state++ exit. **REPRODUCED
+    LITERALLY** (QChar(0x3C00)/QChar(0x2F00) + the parseCloseTag/
+    parseOpenTag legs — the dead dispatcher stays faithful).
+  - the exit: state++ (@0x514d14/514d1c); if (state < len-1 — the
+    SIGNED slt @0x514a64-0x514a74) → the loop restart (@0x5149e4);
+    else m_exit152 = 0 (@0x514a7c) + return. The (int)(len-1) cast
+    in my code matches the signed compare (the len=0 wrap edge).
+- **The parser family signatures VERIFIED via the sret analysis**:
+  - **parse(par, item, par2, fmt, source, state, wsm)** — NO sret
+    (a0 = this — void; the result unused at the call site); the fmt
+    stack slot carries the ADDRESS (@0x5149fc — the by-value mangling
+    quirk family; the reference declaration matches the data flow) —
+    stub (16040 B @0x5108dc).
+  - **parseOpenTag(source, pos, attrs, b) RETURNS QString** — the
+    hidden sret a0 @0x514bc0 = init's local @sp+48; this = a1; source
+    = a2; pos = a3 — **read + written back** (@0x5075e4 `sw s2,0(a3)`
+    — *pos = *pos+1); attrs = [sp+136] (the QMap **detach** inlined
+    @0x507990 — the count<2 sltiu pattern); b = [sp+140] — ***b = 0
+    at entry** (@0x5075e8). Decoded so far: hasPrefix(pos+1, '!')
+    (@0x5075bc — QChar 33 on the stack) then hasPrefix#2(pos+2, "--")
+    (@0x50762c — "--" @0x5d085c) — the "<!"/"<!--" comment/
+    declaration detection — stub (5168 B @0x50757c).
+  - **parseCloseTag(source, pos) RETURNS QString** — the sret @sp+52
+    (@0x514d24; this = a1 via the delay-slot pre-set @0x514b08) —
+    stub (292 B @0x4f8e3c).
+- **THE _Unwind_Resume CONFIRMATION**: the [0x644E18] data slot
+  (the setText orphan block + the heightForWidth/parseOpenTag cleanup
+  paths) = **dynsym 370 = _Unwind_Resume@GCC_3.0 (500 B, UND)** —
+  the orphan blocks ARE exception landing pads (the vendor compiled
+  with exceptions ON — the Makefile note confirmed; VLE has
+  .gcc_except_table). The stubs' cleanup paths documented.
+- **The field layout extended**: +8 charFormat (opaque — the base
+  ctor's copy), +124 flag124 (init sets 1), +144 rootItem144 (const
+  QStyleSheetItem*), +148 flag148 (the init branch), +152 exit152
+  (zeroed at every exit). **offsetof re-verified: CTextParagraph/
+  CRichText sizeof=156 (item76=76 attr80=80 flow120=120 flag124=124
+  ctx128=128 item132=132 ss136=136 fac140=140 root144=144 flag148=
+  148 exit152=152), CTextFlow=80.**
+- **Future**: the parse family bodies (parse 16040 / parseOpenTag
+  5168 / parseCloseTag 292 / parseHTMLSpecialChar 1952 / parseWord
+  1632 / parsePlainText 1336), CTextParagraph::init (1644) + the
+  base ctors (1004/640), CTextFlow ctor/dtor, the formatter,
+  createRichText's attribute loop + the [eng+72] formatter creation,
+  the selection/draw family, the ~CTextEdit teardowns,
+  setMimeSourceFactory's [vp+8] quirk, the mouse/key handlers.
