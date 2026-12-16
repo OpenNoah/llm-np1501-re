@@ -4590,3 +4590,58 @@ The engine-touching small methods (readelf sizes in B):
   D2 chain, the formatter bodies, createRichText's attribute loop +
   the [eng+72] formatter creation, the selection/draw family, the two
   ~CTextEdit teardowns, the mouse/key handlers.
+
+### 38aq. CRichText::eatCloseTag FULLY DECODED + implemented — the close-tag state machine + the QStyleSheet::error warnings (8bq; opie-vendor 91ce92204)
+- **eatCloseTag @0x4f8f60 (980 B)** — `CRichText::eatCloseTag(QString
+  const&, int&, QString const&)` — fully decoded, call-flow-level:
+  - **LIVE**: called from **parse()** at 3 sites (@0x5124d0/0x512d58/
+    0x512fb4, the GOT slot **-25312(gp) = 0x6463D0**); the caller
+    tests the return (`beqz v0` → the mismatch/skip path @0x513d4c).
+  - `[sp+32] = parseCloseTag(source, pos)` — consumes `</name>`,
+    **ADVANCES pos** (@0x4f8fb0).
+  - **if (m_flag124 == 0)** (@0x4f8fc0 `bnez` — the "no close
+    expected" state): `m_ss136->error(sprintf("QText Warning: Document
+    not valid ( '%s' not closing #%d)", name.ascii(), pos))`
+    (@0x4f8ff0-0x4f903c); `m_flag124 = 1` (@0x4f9058 — control flow
+    to the compare).
+  - **the compare** (@0x4f91bc — `operator==(parsed, name)`) ALWAYS
+    runs (both legs converge): `parsed == name` → `m_flag124 = 1`
+    (@0x4f920c); else `m_flag124 = 0` (@0x4f91dc) + `m_ss136->error
+    (sprintf("QText Warning: Document not valid ( '%s' not closed
+    before '%s' #%d)", name.ascii(), parsed.ascii(), pos))`
+    (@0x4f90a8-0x4f9128 — **\*pos = the 3rd vararg via the stack slot
+    [sp+16]** @0x4f90f0).
+  - **return m_flag124** (@0x4f9194 — the reload [this+124] @0x4f9150)
+    — 1 = matched, 0 = mismatch. **Net: return == (parsed == name)**;
+    warn1 iff the INITIAL m_flag124 == 0; warn2 iff parsed != name
+    (both can fire).
+- **Key identifications**:
+  - the warning virtual = **`QStyleSheet::error(QString const&) const`**
+    (vtable **slot 17** — the libqte reloc @0x52d9d4 on
+    _ZTV11QStyleSheet @0x52d988; **PUBLIC** qstylesheet.h:190 — the
+    class is fully defined there, the skeleton's `class QStyleSheet;`
+    fwd-decl is redundant); `[this+136]` = m_ss136 = the QStyleSheet*.
+  - the warning format strings **@0x5d0718 / @0x5d0754** (verbatim;
+    warn2 has THREE specifiers `%s %s %d`).
+  - **QString::sprintf = the MEMBER** (qstring.h:398, `QString&
+    sprintf(const char*, ...)`, libqte @0x145774) — `[sp+36]` is the
+    `this` object (init'd to shared_null.d @0x4f8fe4), **NOT an sret
+    buffer**; the shared_null.data ref++ (@0x4f8fe8) is the vendor
+    compiler's lowering of the sprintf temporary — the skeleton's real
+    QString manages its own refs (the refcount dance NOT reproduced).
+- **LATENT-NULL vendor quirk (reproduced literally, NO guard)**: the
+  6-arg ctor **ZEROES m_ss136/m_factory140 after init()** (vendor
+  @0x517848-0x51784c `sw zero,136/140(s1)`; the skeleton's 6-arg ctor
+  lines 216-217 match) — so m_ss136 is **NULL** once built and this
+  error() path **would null-deref IF reached**. It is NOT reached in
+  the skeleton (eatCloseTag is only called from parse(), still a
+  stub). In the vendor it is the malformed-HTML recovery (likely never
+  hit on valid input, or m_ss136 is re-established before parse —
+  unresolved). Reproduced literally per the vendor-quirk policy.
+- **Future**: the 5-arg base ctor (640) + init()'s attribute phase,
+  the parse family bodies (parseOpenTag 5168 / parseWord 1632 /
+  parseHTMLSpecialChar 1952 / parsePlainText 1336 / parse 16040),
+  ~CTextParagraph (944) + the ~CRichText D2 chain, the formatter
+  bodies, createRichText's attribute loop + the [eng+72] formatter
+  creation, the selection/draw family, the two ~CTextEdit teardowns,
+  the mouse/key handlers.
