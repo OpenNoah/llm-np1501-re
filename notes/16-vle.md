@@ -3912,3 +3912,59 @@ The engine-touching small methods (readelf sizes in B):
   formatter, the selection/draw family, the ~CTextEdit teardowns,
   setMimeSourceFactory's [vp+8] quirk); then NK2Config initGroup/
   groupIsEmpty + the NK2MessageBox style-4 palette.
+
+### 38ac. init() COMPLETE — the format default, the flag120 choreography, the viewport config (8bc; opie-vendor 873d5d953)
+- **init() @0x4e5efc (1640 B) FULLY DECODED + IMPLEMENTED** — the
+  remaining legs of the 8ax/8ba partials:
+  - **the color-group init** (@0x4e602c/0x4e6044): QColorGroup::
+    operator=(&eng+24, &pal.data->active) — a1 = [this+100]+20 =
+    QPalData::active (the same +20 leg as paletteChange — the 8bb
+    QPalData layout) + the TAIL operator=(&eng+32, &eng+24). So the
+    engine's +24 group starts as the widget palette's ACTIVE group.
+  - **the nine -1 sentinels** (@0x4e6004-0x4e6030): [eng+84..116]
+    nine words = 0xffffffff — three QColorGroup-shaped slots (br/d +
+    a trailing word each, the 12-B period) with the sentinel —
+    modeled `int m_sent84[9]` (raw ints until the semantics decode;
+    the ctor fills them).
+  - **the QColor transient** (@0x4e5fe8-0x4e5ff4): +40 = {pix=0,
+    rgbVal=0x40000000}, +48 = {0, 0x40000000} — the invalid-QColor
+    marker state, TRANSIENT (overwritten by the Qt::blue assigns
+    @0x4e6050) — the QColor() default-constructor state.
+  - **the format default** (@0x4e616c): **[eng+68] = 2** — the
+    default format is the AUTO/sniff mode (setText's fmt==2 branch:
+    mightBeRichText ? text : convertFromPlainText).
+  - **the flag120 choreography** (@0x4e6170-0x4e61c0): four literal
+    read-modify-writes (each reloading [eng+120]): **|= 2; &= ~1;
+    &= ~5; &= ~9** — reproduced literally.
+  - **the viewport config** (@0x4e61b4-0x4e6238): three virtual calls
+    through the VIEWPORT's vtable (the plain QWidget's — libqte's
+    _ZTV7QWidget @0x52e2a8; the slots resolved from ITS relocations —
+    the CTextEdit vtable was the wrong table for these):
+    **setBackgroundMode(PaletteBase=11)** (slot 19 @0x52e2fc — the
+    enum qwidget.h:213-216; the viewport paints the palette's BASE
+    color = the paper), **setFocusProxy(this)** (slot 37 @0x52e344 —
+    the runtime-verified family), **setFocusPolicy(7 = TabFocus|
+    ClickFocus|StrongFocus)** (slot 36 @0x52e340).
+  - The dead local-dtor paths (@0x4e6330/0x4e633c/0x4e6358 — the
+    makeSharedNull fallbacks + the shared_null check family) = the
+    natural C++ local/RAII equivalents (as in setText).
+- **createRichText's margin check UNBLOCKED** by the 8bb crect
+  layout: the [this+76]/[this+84] leg = **crect.width()+1 < 240 →
+  margin 8 else 4** — implemented (the 8ba skeleton's fixed 8
+  replaced).
+- **Engine struct**: m_opaque72[48] → m_opaque72[12] + m_sent84[9] +
+  m_flag120 — offsetof-verified: sizeof=124, op72=72, sent=84,
+  flag=120.
+- **The slot-arithmetic discipline again**: my first viewport-slot
+  computation used the CTextEdit vtable base (0x643980) for the
+  VIEWPORT's calls — the viewport is a plain QWidget (libqte's
+  _ZTV7QWidget) — the correct table. (Same family as the 8bb
+  setMidLineWidth/setMicroFocusHint slip — always verify the vtable
+  OBJECT, not just the offset.)
+- **Remaining CTextEdit**: the cluster core (the CRichText ctors/
+  init/parse family, CTextParagraph::init, CTextFlow, the formatter,
+  createRichText's attribute loop + the [eng+72] formatter creation,
+  doResize/doAutoScroll bodies, the selection/draw family, the two
+  ~CTextEdit teardowns, setMimeSourceFactory's [vp+8] quirk); then
+  NK2Config initGroup/groupIsEmpty + the NK2MessageBox style-4
+  palette.
