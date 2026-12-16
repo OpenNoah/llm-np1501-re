@@ -3007,3 +3007,37 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
   +168/+192 semantics, the +212 save, the connect/disconnect churn
   with "2clicked(int)"/"1selectionChanged(int)" @0x5cd03c/4c), the
   NK2TabItem D1, the NK2TabBar D1/D0, NK2TabButton C1/drawButton/D1.
+
+### 38l. reNew @0x45b3ac — SKELETON decoded (round 8ak follow-up; no commit — groundwork)
+The 2656-B renderer's structure (the inlined QMap internals = the
+bulk; the semantic core extracted):
+- **The edge buttons** (0x45b3e4-0x45b448 + 0x45bd0c/0x45bd38):
+  vtable slot 15 = **QWidget::setEnabled** (probe: runtime
+  _ZTV7QWidget+8+60 = setEnabled — VIRTUAL in the vendor Qt):
+  `cur == 0 → left.setEnabled(FALSE) else left.setEnabled(TRUE);
+   cur >= count-1 → right.setEnabled(FALSE) else right.setEnabled(TRUE)`.
+- **QMapNode layout** (qmap.h:47-82): left@0, right@4, parent@8,
+  color@12, **data@16 (the NK2TabItem*)**, key@20 (long) — the
+  new(24) node of the C1 map init; the copy-churn at 0x45b4d0+ copies
+  +12/+16/+20 = color/data/key.
+- **The per-node block** (0x45bb00-0x45bb5c): 
+  `connect(node->data, SIGNAL(clicked(int)), bar, SLOT(selectionChanged(int)))`
+  — '2clicked(int)' = SIGNAL, '1selectionChanged(int)' = SLOT
+  (the corrected prefixes); `[bar+212] = node->data` (the x212 = the
+  LAST item); then **vslot 111 = QScrollView::addChild(QWidget*, int,
+  int)** (probe: runtime _ZTV11QScrollView+8+444) — 
+  `addChild(item, s7 * (m_btnW184 + m_x164) = s7*64, 0)` — the
+  horizontal 64-px tab strip; s7 = the per-node counter (0x45bb90/
+  0x45bc00 += 1).
+- **The edge192 walk** (0x45b958-0x45b9a4): `a3 = m_edge192;
+  blez → skip; walk the node chain a2 times (a2 != edge192) → s4 =
+  the node at the edge192 offset` — the carousel window start.
+- **The disconnect** (0x45b738-0x45b74c):
+  `QObject::disconnect(node->data, SIGNAL(clicked(int)), bar,
+  SLOT(selectionChanged(int)))` — the churn around the connects.
+- **The tail** (0x45bc88-0x45bcd4): vslot 57 reparent(?, bar, 0,
+  m_pt232, TRUE) + TAIL QWidget::update(bar).
+- **PENDING full trace**: the 2-3 map-copy regions (the compiler's
+  per-path duplication), the exact loop nesting (the edge192 walk vs
+  the s7 counter vs the disconnect/connect ordering), the reparented
+  object at the tail, the +212 consumer.
