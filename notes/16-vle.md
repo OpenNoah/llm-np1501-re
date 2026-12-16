@@ -3169,3 +3169,51 @@ bulk; the semantic core extracted):
   load-resolution artifacts (rightbtn→setOpen, mouseRelease→
   setFocusProxy) + the reNew blez-path s7 garbage + the edge192
   wrap-clamp — all documented.
+
+### 38q. The CTextEdit vtable-corruption PHANTOM corrected + slot 34 = setFocus (8ap; opie-vendor 9a6a33cf2)
+- **§35a CORRECTION**: the "CTextEdit vtable corruption" was a
+  MISREAD — the raw word at C1 0x4e659c = `lw v0,-28064(gp)` →
+  slot 0x64C6E0 − 0x6DA0 = **0x645940** (not 0x645960 — the old
+  session's slot arithmetic slipped by 0x20), and [0x645940] =
+  0x643978 = **_ZTV9CTextEdit**. C1 sets the CORRECT vptr
+  0x643980 = _ZTV+8. (The old "runtime probe = 0x5ca390" probed the
+  WRONG slot — 0x645960 does hold the QString::find PLT, but nothing
+  reads it.)
+- **The vtable map** (vptr 0x643980): [0]/[1] ~CTextEdit D1/D0;
+  [4]/[5]/[9] metaObject/className/initMetaObject — **CTextEdit IS A
+  Q_OBJECT**; [50] setGeometry(QRect) weak; [55] heightForWidth;
+  [67] keyPressEvent; [69]/[70] focusIn/Out; [75] resizeEvent;
+  [77] showEvent; [88] paletteChange; [93]/[94] setWState/setWFlags
+  weak; [124]-[128] the viewport*Event overrides; [130]
+  drawContentsOffset; **[135] the VIRTUAL setText(QString const&,
+  QString const&) @0x4ed5dc (1164 B)**; [136] text(); [137]
+  context(); [140]/[141] the _ZThn36_ thunks (the +36 secondary base
+  — the nk2 MI family).
+- **The relocations**: the vtables DO carry standard R_MIPS_REL32
+  (.rel.dyn — 6040 entries) — the "no relocations" note applies to
+  the .got CALL slots only. Slot 34 ([0x643a08]) =
+  **QWidget::setFocus()** — the procEnterLab call @0x4de0ac
+  ([vptr+136]) — the old "statically unidentifiable" comment resolved;
+  **the rebuild now makes the call** (setFocus after
+  setMimeSourceFactory — verified in the object: lw v0,0(a0);
+  lw t9,136(v0); jalr).
+- **The CRichText engine fields** ([this+192], built by init
+  @0x4e5efc 1640 B — new engine + QColorGroup ctors/copies + QColor
+  assigns + '<p></p>' @0x5cfeb0 + the 'qt_resizetimer' QTimer
+  @0x5cfeb8 + the connects '2timeout()'→'1doResize()'/'1doAutoScroll()'):
+  +8 factory (mimeSourceFactory @0x4e5920 — defaultFactory fallback
+  when 0), +12 text QString (text() @0x4e5628), +20 context QString
+  (context() @0x4e55e0), +32 QColorGroup (paper() @0x4e57d4 =
+  .brush(role 9); paperColorGroup() @0x4e5304 = +32 itself), +68
+  format int (setTextFormat @0x4e5374 stores then tails the virtual
+  setText(&+12, &+20)). setText(QString const&) @0x4e52e0 = the
+  tail virtual setText(text, null) via [vptr+540]. setMimeSource-
+  Factory @0x4e540c = viewport(); [vp+8] = f; tail update(vp) — the
+  vp+8-vs-+8 mismatch + the 0x4e5450 local twin ([vp+0] = a1) pending.
+- **C1 details**: QScrollView(parent, name, **0x800000**) base +
+  vptr + init() + the +36 = _ZTV+568 secondary vptr.
+- **THE CLUSTER** (dedicated multi-round project): createRichText
+  4608 B, doSelection 1852, updateLayout 828, clearSelection 852,
+  selectAll 540, doAutoScroll 252, heightForWidth 380, paletteChange
+  136, focusInEvent 108, the two ~CTextEdit (1016/1036), + the
+  CRichTextFormatter/CRichTextCharFormat/CRichText engine.
