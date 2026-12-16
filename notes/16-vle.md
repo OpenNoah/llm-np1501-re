@@ -2776,3 +2776,12 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
   ((geometry().width()-enter->width())/2, textEdit.y()+textEdit.height
   ()-1+11) = **(125, 179)** (the 8l (125,181) 2-px off). The last
   APPROXIMATE in VLInstructor::initUI clears.
+
+### 38f. The C2/about-box finding (8af)
+- The (QWidget*, char const*) ctor @0x442000's ONLY caller = the
+  unnamed factory @0x4421c0 (the new(188) + C1 + about-Qt-global
+  setText path @0x442244/0x4422f4 — the "about box" builder) — and
+  THAT factory has NO caller in the binary (no direct call, no GOT
+  slot, no data reference beyond the .eh_frame FDE entries; not in
+  dynsym) → **the about-box feature is DEAD CODE**. The queue item
+  closes as dead.
