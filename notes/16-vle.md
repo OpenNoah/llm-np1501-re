@@ -4072,3 +4072,80 @@ The engine-touching small methods (readelf sizes in B):
   [eng+72] formatter creation, doResize/doAutoScroll bodies, the
   selection/draw family, the two ~CTextEdit teardowns,
   setMimeSourceFactory's [vp+8] quirk, the mouse/key handlers).
+
+### 38af. The CRichText 6-arg ctor FULLY DECODED + implemented; the cluster field layout extended (8bf; opie-vendor d8002be90)
+- **The 6-arg ctor @0x5174e8 (1444 B)** — the createRichText entry —
+  FULLY DECODED + implemented at call-flow level:
+  - coll = new(32) CTextFormatCollection (@0x517524/0x517550 —
+    sizeof = 32 verified; the skeleton pads).
+  - fmt = CTextCharFormat(font, **QColor()**) — the stack local
+    @sp+52 (@0x517568). QColor() = {pix=0, rgbVal=RGB_INVALID=
+    0x40000000} (qcolor.h:46/151-152) — matching the vendor's stores
+    @0x517578/0x51757c — **this confirms createRichText's 0x40000000
+    mask = the RGB_INVALID (invalid-color) test**.
+  - item = new(4) QStyleSheetItem((QStyleSheet*)**0**, QString(""))
+    (@0x5175ac-0x5175d8 — the sheet = NULL via the delay-slot
+    `move a1,zero`; QStyleSheetItem = the **4-B handle** (new(4));
+    the class is **PUBLIC** — include/qstylesheet.h:54 — with the
+    full setter API + the DisplayMode/Margin enums → the reconstruction
+    calls the REAL libqte methods).
+  - CTextParagraph(this, 0, coll, fmt, item) — the 4-arg base ctor
+    @0x5175e8 (vendor @0x50a918, 1004 B — skeleton stub storing the
+    PROVEN item@+76; the 5-arg variant @0x50b370 (640 B) takes the
+    extra QMap → the +80 attr map).
+  - [this+128] = context (the shared_null ref++ dance @0x517668-
+    0x517690 = the natural QString assign); **[this+132] = [this+76]**
+    (@0x51766c/0x517680 — the base's item copy; ALL the item setters
+    read [this+132]).
+  - factory = factory ?: QMimeSourceFactory::defaultFactory()
+    (@0x5178f0 — the beqz s4 leg); ss = ss ?: QStyleSheet::
+    defaultSheet() (@0x5178c0 — the beqz s5 leg); [this+140] =
+    factory; [this+136] = ss (@0x5176a8/ac).
+  - item->setDisplayMode(**DisplayBlock=0**) (@0x5176b4 — the
+    delay-slot `move a1,zero`; the DisplayMode enum {DisplayBlock,
+    DisplayInline, DisplayListItem, DisplayNone} src/kernel/
+    qstylesheet.h:68-72); setFontFamily(font.family()) (@0x5176e8 —
+    the implicit QString(const char*) conversion, qstring.h:364, the
+    temporary dtor @0x517724); setFontItalic(font.italic())
+    @0x517754; setFontUnderline(font.underline()) @0x517784;
+    setFontWeight(font.weight()) @0x5177b4; setFontSize(font.
+    pointSize()) @0x5177e4; **setLogicalFontSize(3)** (@0x5177fc —
+    the HARDWIRED 3, the `li a1,3` delay slot @0x517808);
+    setMargin(**MarginAll=4**, margin) (@0x517814 — the Margin enum
+    {MarginLeft, MarginRight, MarginTop, MarginBottom, MarginAll, ...}
+    src/kernel/qstylesheet.h:117-125; a2 = [sp+160] = the margin arg).
+  - [this+148] = 1 (the BYTE flag, @0x51782c `sb v0,148`);
+    CRichText::init(source, &localInt@sp+40=0) (@0x517834 — the
+    parser init, 2204 B — skeleton stub); **[this+136] = 0; [this+140]
+    = 0** (@0x517848/4c — the ss/factory ZEROED after init —
+    reproduced literally; their lifetime spans only the ctor's
+    setter sequence... or init() reads them — pending).
+  - **The dead teardown region @0x51790c-0x517a8c** (~CTextParagraph
+    D2 + the collection delete + the ~L/~fmt family — UNREACHABLE in
+    the ctor: the fallback paths rejoin @0x5176a4/0x5176ac) — NOT
+    reproduced (dead vendor code).
+  - **The 9-arg ctor @0x515188 (772 B)** — the copy-variant (the
+    CTextCharFormat copy ctor + the QStyleSheetItem copy ctor + the
+    5-arg base ctor with the QMap + the same setter sequence) —
+    **NO CALLERS in the whole binary** (grep-verified) — dead,
+    documented not reproduced.
+- **The cluster field layout extended** (crichtext.h) — CTextParagraph:
+  +76 item, +128 context, +132 item copy, +136 ss, +140 factory,
+  +148 flag — **offsetof-verified under qemu: sizeof=156 (== the
+  vendor's new(156)), dict4=4 item76=76 attr80=80 flow120=120
+  ctx128=128 item132=132 ss136=136 fac140=140 flag148=148**;
+  CTextFormatCollection=32. The +128..155 fields are written through
+  the CRichText this — the sizes force them into the base's span
+  (base-vs-derived attribution pending the base ctor/init decode).
+- **The ctor-chain classes**: CTextCharFormat (the (QFont,QColor)
+  ctor 732 B / copy 520 / dtor 712 / createKey 892 / makeTextFormat
+  4968 — skeleton stubs), CTextFormatCollection (ctor 96 /
+  registerFormat 560 / unregisterFormat 320 — stub), CRichText::init
+  (2204 — stub), the 4-/5-arg base ctors (stubs), ~CRichText (396 —
+  stub), invalidateLayout (104 — stub).
+- **Future**: CRichText::init + the parser primitives (eat 124/
+  lookAhead 84/hasPrefix 96+156/eatSpace 344 — the small self-
+  contained family), then parse (16040), CTextParagraph::init (1644),
+  CTextFlow, the formatter, createRichText's attribute loop, the
+  selection/draw family, the ~CTextEdit teardowns, setMimeSource
+  Factory's [vp+8] quirk.
