@@ -3070,3 +3070,25 @@ bulk; the semantic core extracted):
   drawButton @0x45d180 (252 B — the three-state render), the dtors
   (NK2TabButton D1 @0x45dbfc 408 B, NK2TabItem D1 @0x45e8e4 376 B,
   NK2TabBar D1/D0 @0x45a2c0/0x45a874).
+
+### 38n. NK2TabButton::drawButton IMPLEMENTED (8am; opie-vendor 771f597ff)
+- The vendor @0x45d180 (252 B) — the three-state render; every
+  private-field check maps to an EXACT public accessor:
+  - [+56]&2 = widget_state & **WState_Disabled** (qnamespace.h:119)
+    — the QWidget layout: winid@52, widget_state@56, widget_flags@60,
+    bitfields@64, fpos@68 (the geometry-round anchor confirms) —
+    = **!isEnabled()** (the inline testWState qwidget.h:673 — the
+    exact local bit test, no parent walk).
+  - [+164]&4 = the QButton bitfield word (btext@156, bpixmap@160,
+    bitfields@164, d@168; toggleTyp:2/buttonDown:1) = **isDown()**
+    (qbutton.h:183 — `return buttonDown`).
+  - [img.data+32] = **QImageData::bits** (qimage.h:200-208: QShared
+    ref@0, w@4, h@8, d@12, ncols@16, nbytes@20, bitordr@24, ctbl@28,
+    bits@32) = **!isNull()** (qimage.h:99 — `data->bits == 0`).
+- The three drawImage(2, 0, img, 0, 0, -1, -1): dx=2 pre-branch
+  @0x45d1ac; the dy=0 + the x1/y1/w/h stack args @0x45d1ec/0x45d24c.
+  The GRAY path UNCONDITIONAL (no bits check, no base fallback); the
+  clicked/normal paths fall back to the TAIL QButton::drawButton on
+  the null image (0x45d240).
+- Structure: disabled → gray; else isDown → clicked-if-loaded else
+  base; else normal-if-loaded else base.
