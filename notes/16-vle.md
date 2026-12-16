@@ -1901,3 +1901,84 @@ Gate identical; export delta = known artifact classes only. Next:
 6b = initUI + initIconView + initTitleWidgets + loadItem body (which
 completes VLPackage 9/9 via getItemListByNode and VLNodeItem 5/5 via
 dirPath), then procIconViewItemClicked/procUp/procEnter/keyPress.
+
+## 27. Rounds 6b/6c (2026-12-16): VLFileBrowser init methods + loadItem (opie-vendor d652ce937 / a7e5eb26d)
+
+### 27a. initUI @0x4da374 (520 B) — call-flow level
+
+setCaption(tr("实验范例浏览") @0x5cf8bc — "Experiment Example
+Browser"); setFixedSize(320, 240); initTitleWidgets();
+m_view = new QListView(this, 0) (new(196), member +240);
+m_view->move(0,0) (vtable[47] = QWidget::move); setFixedSize(320,214);
+initIconView().
+
+### 27b. initIconView @0x4d99dc (568 B) — instruction level
+
+setFocusProxy(view) (vtable[37]); header()->hide() (vtable[40]);
+addColumn("Name", -1) (vtable[140], "Name" @0x5cfd30);
+setAllColumnsShowFocus(1) (vtable[152]); setColumnWidth(0, 300)
+(vtable[144]); setSelectionMode(Single=0, qlistview.h:247);
+setSorting(-1, true) (vtable[155]); connect clicked(QListViewItem*) →
+procIconViewItemClicked (SLOT codes "2clicked(...)"/"1proc..."
+@0x5cf68c/0x5cfd38) AND connect returnPressed(QListViewItem*) → the
+SAME slot (@0x5cf6cc — Enter routes identically).
+
+### 27c. initTitleWidgets @0x4d9c14 (1888 B) — call-flow level
+
+The UP button: parent = customBar() (NK2Dialog +220); pixmaps =
+vleLoadPixmap("up"/"up_clk"/"up_gry") (names via += "_clk"
+@0x5ccf34 / "_gry" @0x5ccf40); caption = tr("向上") (@0x5cfd68 —
+VLFileBrowser::tr); new(256) NK2SkinButton → member +236;
+connect(clicked() → procTitleButtonClicked()) @0x5cb764/0x5cecc0.
+The rest = QString cleanup + makeSharedNull fallback paths.
+**NK2SkinButton ctor ODR mismatch** (documented in nk2skinbutton.h):
+the mangled form takes 7 params (QWidget*, QPixmap&×3, QString&,
+bool, char*) but the call site writes FOUR stack words {gry, caption,
+0, 0} and never sets a4-a6 — same class as NK2MessageBox
+information/warning.
+
+### 27d. loadItem @0x4da8e4 (2656 B) — call-flow level
+
+1. m_view->clear() (QListView::clear, vtable[139]).
+2. !m_pkg → tail cleanup @0x4dab40.
+3. Local QList<VLNodeItem> at sp+68 (QGList ctor + the
+   _ZTV5QListI10VLNodeItemE vtable store) — cleanup-tail food,
+   PENDING.
+4. **m_pkg->getItemListByNode(node, m_items)** — the mangled
+   (VLNodeItem&, QList<VLNodeItem>&) confirms the round-4g signature
+   at the call-site level; fills the +248 member list.
+5. Creation loop: new(40) **FileIconItem**(n, m_view, prev) +
+   ensureItemVisible. **FileIconItem** (new in vldeps.h, stub ctor):
+   the vendor @0x4dc6b4 (1076 B) — body pending (setText(0)/
+   setPixmap via the zero-slot family).
+6. Selection: QDomNode::isNull gate → firstChild → setCurrentItem
+   (vtable[151]) → setOpen(firstChild, true) (vtable[149]) →
+   verticalScrollBar()->setValue(itemPos(...)).
+
+**QLNode layout RESOLVED**: {data@0, prev@4, next@8} (qglist.h:50 —
+DATA FIRST; the doc-comment order prev/next/data lies) — the vendor's
+[locate(i)+0] = the VLNodeItem*. The vendor calls the PRIVATE
+QGList::locate; the reconstruction uses the public QListIterator
+(same order — deviation documented; the vendor's headers evidently
+differed).
+
+PENDING (documented in-file): the current-dir-restore text-compare
+phase (QString copy/== ×6/×4 + currentItem @0x4dac0c-0x4dae3c), the
+0x647ea4 .bss global, the [0x644d9c] QList<T>::clear quirk slots,
+QGList dtor ×3 + operator delete tail, the isNull-true else path.
+
+### 27e. Session state
+
+Rounds 5a→6c: NK2MessageBox essentially complete (C1/init
+structure/standardIcon/statics+common impl/all small methods;
+remaining: nk2LoadPixmap 2012 B, adjustSize/resizeEvent absorbed by
+setFixedSize, C2 body, the standardIcon style-4 palette path);
+VLFileBrowser: ctor/initUI/initIconView/initTitleWidgets/loadItem in;
+remaining: loadItem's tail phase, procIconViewItemClicked (1380 B),
+procUp/procEnter/keyPress/procTitleButtonClicked, D0/D1,
+FileIconItem body, vleLoadPixmap (1216 B), then VLPkgBrowser (~15
+methods, 12 KB) + PKGIconViewItem. Commits: opie-vendor b1f0efafc/
+bdd083ef0/68ded54ba/4702022e2/a2c4623d7/b08b6e802/0c6059ff3/
+909aa734d/d652ce937/a7e5eb26d; np1501 a1ef7b5/0fc756e/68964ad/
+f3e9740/f9c149f/64a591b + this. Gate identical on every commit;
+nothing pushed.
