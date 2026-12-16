@@ -4695,3 +4695,46 @@ The engine-touching small methods (readelf sizes in B):
   ~CTextParagraph (944) + the ~CRichText D2 chain, createRichText's
   attribute loop + the [eng+72] formatter creation, the selection/draw
   family, the two ~CTextEdit teardowns, the mouse/key handlers.
+
+### 38as. CTextParagraph::init() attribute-phase INVESTIGATION — the strings identified, the 8bo 'justify' guess CORRECTED (8bs; opie-vendor bb2b4d6be)
+- The init() attribute phase (the 8bo continuation) — investigated;
+  the strings IDENTIFIED, the full dispatch still PENDING (tangled +
+  dead):
+  - **the string base = 0x5d0000** (= s6 = [gp-32736] = [0x644700];
+    the SAME base eatCloseTag's format strings use). The six
+    attribute/value strings:
+    - `'align'` = base+2032 = 0x5d07f0
+    - `'center'` = base+2148 = 0x5d0864
+    - `'clear'` = base+1788 = 0x5d06fc
+    - `'both'` = base+1796 = 0x5d0704
+    - `'left'` = base-12504 = **0x5ccf28** (a DIFFERENT, lower string
+      pool — read from the binary to confirm)
+    - `'right'` = base-12576 = **0x5ccee0**
+  - so the 8bo "left/right/justify?" guess was HALF-right:
+    **'left'/'right' DO exist, 'justify' does NOT**.
+  - 'align' → the inlined QMap find → value.lower() == "center" →
+    **[this+116] = 36** (CONFIRMED, 8bo); the not-center leg →
+    @0x50a790.
+  - the value compares: 'right' @0x50a7a4 (→ **+116 = 2** — the
+    @0x50a7b4 `li v0,2` + @0x50a7bc `sw v0,116`, then b @0x50a4b0);
+    'left' @0x50a724 (→ **+112 = 1** — the @0x50a738 `li v0,1` +
+    @0x50a73c `sw v0,112` — a DIFFERENT field!); 'both' @0x50a828
+    (→ the @0x50a83c/0x50a868 `li v0,3`).
+  - **the full dispatch is TANGLED** — the branches interleave
+    @0x50a71c/0x50a790/0x50a7d0/0x50a7f8/0x50a828 with the
+    `li v0,1` beqz-**delay-slot traps** + the **+112-vs-+116 field
+    split** — a fragment reading is UNRELIABLE, so the exact
+    value→field mapping (+116 ∈ {-1 default, 36 center, 2, 3}; +112 ←
+    'left'?) stays PENDING a dedicated full trace. The attribute phase
+    is **DEAD** in the normal flow (the +80 map is empty for a fresh
+    paragraph → the find fails → the defaults hold).
+- Comment-only refinement (the 8bo init() body unchanged — field init
+  + m_align116 = -1). No behavior change; gate green.
+- **Future**: the init() attribute-phase full trace (the tangled
+  +112/+116 dispatch), the 5-arg base ctor (640), the parse family
+  bodies (parsePlainText 1336 — uses isBreakable / parseWord 1632 /
+  parseHTMLSpecialChar 1952 / parseOpenTag 5168 / parse 16040),
+  makeLineLayout (2912) + the formatter bodies, ~CTextParagraph (944)
+  + the ~CRichText D2 chain, createRichText's attribute loop + the
+  [eng+72] formatter creation, the selection/draw family, the two
+  ~CTextEdit teardowns, the mouse/key handlers.
