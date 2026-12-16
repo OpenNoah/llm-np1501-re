@@ -2785,3 +2785,35 @@ procSelectTab + D0/D1, FileIconItem body, vleLoadPixmap, nk2LoadPixmap.
   slot, no data reference beyond the .eh_frame FDE entries; not in
   dynsym) → **the about-box feature is DEAD CODE**. The queue item
   closes as dead.
+
+### 38g. converRichText FULLY DECODED + string2img found (8ag; opie-vendor 362d55100)
+- **converRichText @0x4e0ee8 (4420 B)** — CALL-FLOW-LEVEL complete:
+  the return QString is built IN PLACE from rich @0x4e0f24 (o32 hidden
+  return ptr); the body converts every <sub>x</sub>/<sup>y</sup> pair
+  via string2img(x, VLE_TEMP_DIR, 0/1) and replaces the WHOLE pair
+  span (open .. close+len(closing tag)) @0x4e1124/0x4e165c; the
+  re-search index = open + img.length() @0x4e11c0/0x4e16f8;
+  unterminated tag → skip to the next block @0x4e1348/0x4e188c;
+  tail 0x4e1a00-0x4e202c = exception landing pads. String base
+  [0x644700] = 0x5d0000 (probe); tags at base-368/-360/-352/-344.
+  QRegExp ctor = (pattern, caseSensitive TRUE, wildcard FALSE).
+- **string2img @0x4df210 (7384 B) DISCOVERED** — symtab:
+  string2img(QString, QString, int); EXACTLY TWO callers, both in
+  converRichText (the -27652(gp) slot 0x645adc scan) — the private
+  sub/sup text→image renderer. PREFIX instruction-level
+  @0x4df24c-0x4df514: replace(<br/>|&nbsp|;, QString::null) ×3 —
+  X = [0x6451bc] = **QString::null** (libqte 0x5432d4; runtime probe
+  0x2bcb52d4; data unicode=0 len=0) — then stripWhiteSpace == null →
+  return null; the out-of-line second check @0x4e02ac (strip again,
+  == "") is redundant-total. RENDER CORE @0x4df5ac+ PENDING 8ah:
+  fontMetrics/QColor/QPixmap fill+save PNG/QPainter pen/'PNG' sig/
+  QFileInfo::isFile/currentDateTime×7+arg×7 over %1%1%1%1%1%1 +
+  %1%1%1%1/'<img src = "'+path+'" />'/'-'+'' strings; flag 0/1 =
+  sub/sup variants.
+- **Segment-map insight** (corrects a mid-session false alarm):
+  LOAD#1 R+E VA = off+0x400000 (.text/.rodata/.MIPS.stubs — the
+  dumpfn str@ 0x5cxxxx annotations are CORRECT), LOAD#2 R+W
+  VA = off+0x440000 (.data/.got/.bss). The GP idiom re-verified by
+  raw decode: lui 0x17 / addiu -18440 / addu t9 → GP = 0x64c6e0.
+  The gdb-probe harness works: re-patch VLE.bp main @0x51af80 with
+  0x0000000D (the patch had been lost), qemu -g, Z0 + c, m-reads.
