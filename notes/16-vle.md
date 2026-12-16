@@ -1686,3 +1686,52 @@ Next: standardIcon (1520 B — the Icon enum + the pixmap sources) +
 the pending init sources (palette/singleShot) → then VLFileBrowser
 (@0x4dc2c8 ctor, loadItem @0x4da8e4 2656 B — lights up
 parseTagConfig/getItemListByNode bodies + dirPath).
+
+## 23. Round 5c (2026-12-16): standardIcon — the icon art, the Icon enum, and a vendor data bug (opie-vendor 68ded54ba)
+
+standardIcon(Icon, Qt::GUIStyle) @0x43f308 (1520 B):
+
+- **Icon dispatch**: 2 → XPM @0x63C3DC = 32x32 None/#ffff00/#000000/
+  #999999 (the yellow warning badge); 3 → @0x63C470 = 32x32
+  None/#999999/#ff0000/#ffffff (the red error disc); 1 → @0x63C33C;
+  else → empty QPixmap (@0x43f35c).
+- **THE VENDOR DATA BUG**: the Icon-1 base @0x63C33C is off by 8 —
+  the array there is {"Ignore", NULL} (the label table's last entry)
+  while the real 5-colour information art (black/gray/white/blue)
+  starts @0x63C344. QImage's XPM parser fails on the "Ignore" header
+  → **standardIcon(Icon 1) = empty pixmap in the vendor**. Confirmed
+  at runtime against the vendor libqte (qemu smoke test: icon2/
+  icon3 = 32x32 null=0, icon1 = 0x0 null=1). Reproduced as-is —
+  information boxes lack icons exactly like the vendor.
+- The XPM runs are contiguous in .data.rel.ro — the parser consumes
+  header+4 colours+32 rows and ignores the trailing strings (the
+  runs continue into the toolbar names xianquan0/1, citie0/1,
+  add/edit/delete + the GBK 添加/编辑/删除/变量编辑器/变量选择器/
+  名称/初始值/说明/修改变量/新增变量/判断1.../循环1... labels —
+  shared app art). Both arrays extracted programmatically; every
+  pixel row verified 32 chars; truncated-array segfault noted (the
+  parser over-reads short arrays — the full runs are required).
+- **Style 4 = the palette path** (@0x43f4c4): QApplication::
+  palette(0) → QColorGroup copy-ctor from the palette's +28 group →
+  per-icon recolour with EIGHT QImage::warningIndexRange("setColor",
+  i) guards (@0x43f668-0x43f814) — the XPM colour indices map onto
+  the app palette. Per-index colour selection PENDING.
+- **Scale path** (other styles): [0x647610] = **&qt_maxWindowRect**
+  (libqte QRect @0x5435d0; resolver slot — probe at main:
+  QRect(0,0,-1,-1)); avail = [obj+8] - [obj+0] + 1 — note the vendor
+  reads the PACKED w|h word (32-bit lw over two 16-bit fields —
+  degenerate-rect arithmetic; effectively never scales on real
+  screens); if avail < image.width*8 → smoothScale(avail>>3,
+  avail>>3) (square, 1/8 of avail); then convertFromImage(image,
+  Auto). Reproduced with width() + documented deviation.
+- **Icon enum**: {1 = Information, 2 = Warning, 3 = Error(red disc)};
+  the vendor enumerator names pending the setIcon(Icon) round.
+
+Class state after 5c: C1/init/standardIcon/statics/common impl/
+setText/setButtonText/indexOf/buttonClicked/setCloseTime implemented
+(instruction- or call-flow-level); remaining skeletons: setIcon(Icon)
+212 B, setIconPixmap 80 B, resizeButtons 324 B, adjustSize 1084 B,
+resizeEvent 804 B, key/mousePress, D0/D1, C2 (about-leg wired), the
+palette path + the init sources ([0x644f10] palette, bg_popup_large
+setter, singleShot msec). Gate identical throughout; next: the
+remaining small methods + D0/D1, then VLFileBrowser.
