@@ -1458,3 +1458,131 @@ key/mouse/resize, staticMetaObject @0x5af504, tr @0x5af698, query
 @0x4412dc, D0/D1 — plus the common impl's remainder (button layout,
 exec result handling). The Icon enum values (information=1,
 warning=2) suggest Icon{...} ordering shared with standardIcon.
+
+## 21. Round 5a (2026-12-16): NK2MessageBox class round + TWO toolchain discoveries (opie-vendor b1f0efafc)
+
+### 21a. The vendor PLT/resolver scheme (qemu -g + sdbbp-at-main + gdbstub probe)
+
+The .got (0x6446f0-0x6479fc) has **NO relocations at all** — yet every
+import resolves. Mechanism (verified empirically):
+
+- **DT_PLTGOT = 0x6446f0**; [0x6446f0] = the resolver, filled by
+  ld.so at load (probe: 0x2b2bba50 inside ld-2.3.6.so).
+- Each .MIPS.stubs entry = `lw t9,[resolver]; move t7,ra; li t8,SYMID;
+  jalr resolver` — a **unique symbol id in t8**. The resolver fills
+  the GOT **EAGERLY at load time** (probe at main: every slot already
+  resolved, including symbols never called before main).
+- File-zero slots are NOT broken — they are pre-resolution state.
+  The probe method: copy the binary, patch main's first word with
+  sdbbp (0x0000000D), run `qemu-mipsel -g PORT`, minimal GDB RSP
+  client (qemu 10 dropped `-gdb`; the option is `-g`; Z0 software
+  breakpoints do NOT trap in qemu-user — sdbbp works).
+- **Slot identities resolved** (runtime addresses → libqte
+  symtab): [0x6451bc] = **&QString::null** (libqte .bss 0x5432d4),
+  [0x6467d4] = **&QString::shared_null** (0x5432d0), [0x645710] =
+  **&qApp** (0x543f60), [0x645f60] = **&QApplication::main_widget**
+  (0x543f84), [0x644d30] = **&Qt::arrowCursor** (libqte .data
+  0x525600), [0x64509c] = **QWidget::setCaption(QString const&)**
+  (libqte 0x1dbc04), [0x646844] = **QWidget::setIcon(QPixmap const&)**
+  (0x1dcc48), [0x647730] = **QWidget::setBackgroundPixmap**. The
+  round-4 "shared-null QString"/"lazy null slot" readings are
+  CONFIRMED at pointer level: every [[P]+12] deref in the common impl
+  is valid (QString::null's data = shared_null, len@+12 = 0).
+- The GOT layout: [0x6446f0] resolver, [0x6446f4] link_map, then
+  MIPS_LOCAL_GOTNO=101 anchor words (0x430000/0x640000/0x5d0000/
+  0x440000/0x450000... page anchors for local calls), then the
+  function slots (2380 static local addrs, 571 resolver-filled).
+
+### 21b. The +16 stack-argument convention
+
+This whole toolchain (VLE + vendor libqte/libqpe) shifts stack
+arguments by **+16**: the 5th arg lives at in_sp+16, not in_sp+0.
+Verified three ways: bitBlt caller writes sp+16..+36 and libqte
+bitBlt reads in_sp+16..; NK2MessageBox C1 reads its QWidget* at
+in_sp+28 per its 7-stack-arg prototype; **the reconstruction
+toolchain (mipseltools-gcc412) uses the SAME convention** (`.frame
+args=24` for a 2-stack-arg function = 16 pad + 8). So reconstructed
+calls interoperate with the vendor libraries both ways — no shims
+needed for bitBlt/qDrawShadePanel-class calls in future rounds.
+Consequence for reading vendor code: a function's Nth stack arg sits
+at in_sp+16+4(N-5); "extra slot" reads (the warning/information X
+word) are simply args past the declared prototype.
+
+### 21c. NK2MessageBox class — implemented (nk2messagebox.{h,cpp})
+
+Vendor map: C1 @0x440b34 (704 B), C2 @0x442000 (448 B), D0 @0x43f140
+(208)/D1 @0x43f210 (188), init @0x43fd50 (3556), standardIcon
+@0x43f308 (1520), setText @0x43e2f4 (32), setIcon(QPixmap) @0x43e608
+(28 = PURE TAIL to base — not reproduced; base virtual serves vtable
+slot 31), setIconPixmap @0x43e624 (80), setIcon(Icon) @0x43f8f8
+(212), setButtonText @0x43ebf4 (164), indexOf @0x43e290 (100),
+setBackgroundColor @0x43e550 (120), setBackgroundPixmap @0x43e4d8
+(120), resizeButtons @0x43e674 (324), adjustSize @0x43e7b8 (1084),
+buttonClicked @0x43e33c (120), setCloseTime @0x43e3bc (24),
+keyPress @0x43f078 (200), mousePress @0x43f2cc (60), resizeEvent
+@0x43ed54 (804), query @0x4412dc (388), metaObj .bss 0x7653a0,
+s_iCloseTime .data 0x6442c0, 2 secondary thunks @0x43dbc/0x43de0.
+
+- **vtable** (_ZTV13NK2MessageBox @0x63d490, 468 B): standard Qt 2.3
+  QWidget/QDialog table verified slot-by-slot vs libqte REL32s;
+  slot 20/21 = local background setters, 26 = setCursor, 30 =
+  setCaption, 31 = the setIcon tail, 100 = **QDialog::done(int)**,
+  101-103 = accept/reject/setDefault. At _ZTV+432: a secondary
+  vtable (7 slots, _ZThn36_ QPaintDevice virtuals: scanLine/
+  bytesPerLine/graphicsContext/cmd/fontInf) with offset-to-top -36,
+  stored at [this+36] — geometrically impossible MI (secondary inside
+  the QDialog primary); NOT reproduced (documented).
+- **Layout**: 188 B; +32 clicked-widget (base-region field reuse!),
+  +168 text-widget ptr (its vtable[113]=setText, [21]=setBgPixmap,
+  [20]=setBgColor), +172 button container {count@0, ids@236,
+  widgets@264 — 7 slots each}.
+- **buttonClicked**: scan widgets[i] == [this+32] → done(ids[i]) —
+  the modal exec() result = the clicked button's id.
+- **C1**: window flags (w & ~0x41)|0x190 when the caption is EMPTY
+  (clears bits 0+6 — vendor quirk) else w|0x190; icon inheritance
+  (parent, then QApplication::main_widget — the vendor's [[icon+12]+4]
+  check == the patched QPixmap::isNull() "!data || data->w == 0");
+  init(flags) → setCaption → setText → setIcon(Icon) →
+  qApp->processEvents() → adjustSize() → **setFixedSize(205, 79)** →
+  qApp->processEvents().
+- **Common impl @0x440df4** (call-flow level): flags = {btn.len>0,
+  d1.len>0 ? (d2.len>0 ? 1 : 2) : 0, 0}; loop `if flags[i] && i==sel1
+  → flags[i] |= 256` (the +=512/a1-walk stores are dead); new box
+  (objectName ALWAYS "information" @0x5cb794 — even for warning);
+  setButtonText(1, btn-or-tr("OK")), (2, d1) if flags[1], (3, d2) if
+  flags[2] — DEAD (always 0); setCursor(Qt::arrowCursor); exec() —
+  result DISCARDED (void API); delete via D0. Deviation: the vendor's
+  in-place tr("OK") write into the caller's QString (corrupts
+  &QString::null on direct information/warning calls with an empty
+  button — latent vendor bug) → local copy.
+- **ODR quirk**: information/warning mangled 7-param
+  (QWidget*,Q,Q,Q,Q,int,int) but every call site writes 4 stack words
+  and the common impl reads 5 (detail2 as QString* type-punned
+  through the int slot; sel2 one past the declaration). The
+  reconstruction uses honest 8-param prototypes (…PS3_ii) with
+  identical runtime values; the vlmainwnd warning call site updated
+  to the 8-arg form (&QString::null, 0, -1).
+- **query** = the detail-string variant of message:
+  information(parent, caption, text, btn, detail, &null, 0, -1);
+  name discarded (as in message).
+- Skeletons pending the init round: init/standardIcon/adjustSize/
+  resizeButtons/C2/D0/D1/events/setIconPixmap/setIcon(Icon)/
+  background setters (patterns decoded; bodies documented in-file).
+
+### 21d. Code state
+
+Export delta: 26 NK2MessageBox symbols IDENTICAL; ours-only =
+information/warning ODR twins + showBox (named common impl) + tr
+2-arg + C2 pairs (known classes); vendor-only = the 7-param twins +
+setIcon(QPixmap) tail. Imports: +2 (QGArray copy ctor,
+QWidget::initMetaObject). NEEDED identical. Makefile: check target's
+diffs now carry make's '-' prefix (a failing diff aborted the recipe
+before the exports stage — the "empty files" mystery). Build green;
+qemu gate exit 2 + banner, output identical to round 4.
+
+Next: NK2MessageBox init (3556 B — the layout builder: text-widget
+class, container type, button creation, the flags→layout mapping) +
+standardIcon (1520 B — the Icon enum) → then VLFileBrowser
+(@0x4dc2c8 ctor 432 B, loadItem @0x4da8e4 2656 B — lights up
+parseTagConfig/getItemListByNode bodies + VLNodeItem dirPath) →
+VLPkgBrowser/PKGIconViewItem/FileIconItem → VLInstructor.
