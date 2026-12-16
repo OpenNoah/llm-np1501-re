@@ -3092,3 +3092,54 @@ bulk; the semantic core extracted):
   the null image (0x45d240).
 - Structure: disabled → gray; else isDown → clicked-if-loaded else
   base; else normal-if-loaded else base.
+
+### 38o. reNew FULLY DECODED + IMPLEMENTED (8an; opie-vendor 2c2392268)
+- **The structure** (the inlined QMap detach/copy churn @0x45b450-
+  0x45b94c = the copy-on-write guards, invisible at ref 1):
+  1. The edge buttons: vtable **slot 15 = QWidget::setEnabled**
+     (runtime-probed) — cur==0 → left disabled; cur>=count-1 → right
+     disabled (the else arms enable).
+  2. **PHASE 1** (L2, 0x45b5b0-0x45b7ec): s4 = the MINIMUM
+     (header->left — the Qt2 QMap sentinel: header->parent = root,
+     header->left = minimum, header->right = maximum — qmap.h:340);
+     per node: m_x212 = item; **disconnect(item, SIGNAL(clicked(int)),
+     bar, SLOT(selectionChanged(int)))** (Block A — the 0x6470ec slot
+     = QObject::disconnect, the strings @0x5cd03c/4c); the plain
+     in-order successor; s4 == header → Phase 3. **EVERY node loses
+     its clicked connection.**
+  3. **PHASE 3** (L1, 0x45b950-0x45b9a4): edge192 <= 0 → the window
+     starts AT the minimum (the blez @0x45b960 **SKIPS the s7=0** at
+     0x45b964 — the vendor runs Block B on the CALLER's s7 register
+     there — register-garbage path; the source intent = x = 0 —
+     documented deviation); else s4 = succ^edge192(minimum), s7 = 0.
+  4. **PHASE 4** (L3, 0x45b9a8-0x45bbf8): per node: **connect**(item,
+     clicked(int), bar, selectionChanged(int)) (Block B — the
+     0x64706c slot); m_x212 = item; **m_scroll204->addChild(item,
+     s7*(btnW184+x164) = s7*64, 0)** (vtable slot 111 =
+     **QScrollView::addChild** — probe); s7++; successor; s4 == header
+     → tail. **Only the WINDOW items keep their connections** — the
+     scrolled-off-left ones stay disconnected (vendor quirk,
+     literal).
+  5. **THE TAIL** (0x45bc80): **m_right196->reparent(this, 0,
+     m_pt232, TRUE)** + TAIL update() — the carousel layout complete:
+     left@(-1,0) [C1], scroll@(31,0) [C1], right@m_pt232=(291,0)
+     compact — [◄][tabs][►].
+- **The traversal rebuild**: the keys = the DENSE insertion counters
+  (insertItem map[count++], no removals) → the in-order walk = the
+  key order 0..count-1. **Qt 2.3.10's QMapIterator has NO toFront/
+  isNull and NO QMap ctor** (qmap.h:102-104 — only (), (QMapNode*),
+  copy) — the vendor source reached the tree internals; the rebuild
+  walks the dense keys (identical order/effects). The per-iteration
+  detach checks not reproduced (content-identical). The vendor's
+  edge192-walk past the end WRAPS the tree (no header check in L1);
+  ours clamps (defensive, documented).
+- **m_x212 retyped NK2TabItem*** — the +212 slot = the item pointer
+  (Phase 1: the pre-disconnect store @0x45b73c; Phase 4: the
+  post-connect store @0x45bb30 — addChild reads it back @0x45bb4c).
+- **Branch-target arithmetic note**: this objdump computes targets
+  as PC+4+off*4 (the standard MIPS formula — the offset is relative
+  to the delay-slot PC); a mental PC+8 slip once produced a phantom
+  4-byte mismatch. Use objdump's targets; verify words in python.
+- **PENDING (NK2Tab family)**: the dtors (NK2TabButton D1 @0x45dbfc
+  408 B, NK2TabItem D1 @0x45e8e4 376 B, NK2TabBar D1 @0x45a2c0
+  1460 B / D0 @0x45a874 1436 B).
