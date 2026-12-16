@@ -920,3 +920,170 @@ call-flow-level. Build green; qemu gate intact (exit 2 + banner).
   derivation work documented in-file as pending the register pass.
   loadRecent's `new VLRecentListItem(...)` now builds genuine view
   items. 48-B object = QListViewItem base + 3×QString ✓.
+
+## 16. Round 4 (2026-12-16): the VLMainWnd suite completes — all bodies instruction-level (opie-vendor d5b3c9c21 / d611c67e7 / 0aac9097e / fc28128fe)
+
+### 16a. addRecentItemToList (0x4c4258, 5696 B) — the MRU writer
+
+Every repeated new(12)/link block = gcc inlining QValueList template
+code from qvaluelist.h: **detach() = `if (sh->count > 1) { sh->deref();
+sh = new QValueListPrivate<T>(*sh); }`** with the copy-ctor inlined
+(new private count=1, new sentinel Node with shared-null data + ref++,
+insert(i,*b++) per element); gcc dropped deref's dead delete branch
+(count >= 2 → post-decrement >= 1). Semantics:
+
+1. itemCount = sh->nodes/3 (0xaaaaaaab magic; 3 QStrings/item), <= 0 skips.
+2. Dedup scan: list[i*3]==p3 && list[i*3+1]==p2 && list[i*3+2]==p1
+   (operator[] = detach + at(j), "i <= nodes" ASSERT @284).
+3. Triple match → remove the item node-by-node: 3× list.remove(at(i*3))
+   with counter @sp+28 (each removal shifts the list so at(i*3) hits
+   the next field; "it.node != node" ASSERT @226; QStringData
+   deleteSelf when ref→0 and not the shared null).
+4. Append p3, p2, p1 (each append = detach() + end()'s own detach() —
+   the paired consecutive detach checks — + insert(end(),x)). Item
+   layout in the list: **[p3, p2, p1]**.
+5. Trim cap: while (nodes >= 16) remove(begin()) — **15 nodes = 5
+   items**, MRU at the end, oldest evicted from the front.
+
+The list global = vlfile.cpp's s_recentList (0x647e44, unnamed .bss
+between gs_flashHelp and g_nodeTagList; getRecentList @0x4c26a0 = 24 B
+return &s_recentList). Mangled _Z19addRecentItemToList7QStringS_S_
+(by-value; caller constructs+destroys the temporaries). The
+O(n²)-under-sharing detach-per-access quirk reproduces naturally.
+
+### 16b. VLRecentListItem ctor (0x4cac54, 2764 B) — display name + icon
+
+- QListViewItem(view) base; members default-init to the shared-null
+  QString (ref ×3 via lazy [0x6467d4]), then m_str1/2/3 = s1/s2/s3.
+- Display name: m_str3 when non-empty (operator!=(QString,"")
+  @0x5cf380), else derived from the path:
+  `name = m_str1.right(len - findRev('/',-1,1) - 1)` (dir stripped;
+  the leading `name = m_str1` is a vendor dead assignment), then
+  `name = name.left(name.findRev('.',-1,1))` (extension stripped —
+  the second findRev runs on the right()-result).
+- Elision to **101 px**: QFontMetrics(view's font — vendor copies the
+  QFont at QListView+104 = QWidget::fnt, qwidget.h:585); char-
+  accumulation loop while width("...")+width(res) < 101 (the
+  overflow-causing char STAYS in res), then res += "...".
+- **setText(1, name)** + **setPixmap(0, vleLoadPixmap("labsmall"))**
+  — column layout: col 0 = icon, col 1 = display name.
+- VENDOR QUIRK: those two calls are `lw t9,[got]; jalr t9` through
+  GOT slots 0x645274/0x644a24 that are ZERO in file with no reloc and
+  no writer anywhere — QListViewItem::setText/setPixmap are UND
+  imports (dynsym 362/1100, present in the vendor libqte) the modified
+  linker left WITHOUT indexed stubs (latent jump-to-zero or
+  loader-pre-filled; unreachable behind the dead gate either way).
+  FileIconItem's ctor @0x4dc728 uses the same slots (setText(0,
+  name)), confirming targets. We emit plain calls (deviation:
+  strictly correct).
+- The QListViewItem::~QListViewItem call inside the ctor range
+  (0x4cb524) = exception cleanup landing pad (exceptions ON, no
+  typeinfos — consistent with §11).
+
+### 16c. Item field roles RESOLVED + procRecentClicked (0x4c7c38, 4848 B)
+
+Cross-referencing the ctor, addRecentItemToList's re-append and
+VLPackage's construction source:
+
+| offset | member   | list field | role |
+|--------|----------|------------|------|
+| +36    | m_str1   | [i*3+2]    | 试验文件 lab-file path (the QFile filter target) |
+| +40    | m_str2   | [i*3+1]    | 数据包 package path (VLPackage's source) |
+| +44    | m_str3   | [i*3]      | caption (display name when non-empty) |
+
+→ **recent.cfg item layout [caption, pkg, labfile]**; the re-append
+(p1,p2,p3)→[p3,p2,p1] is field-IDENTITY with the vendor's
+(m_str1, m_str2, m_str3) call. **Corrects §15b**: the QFile'd string
+is list[3k+2], not [3k+1]; loadRecent updated accordingly (ctor args
+(labfile, pkg, caption)).
+
+procRecentClicked flow: qDebug trace; !item → return; three member
+copies; sd = isExistsSDCard(). pkg != "" branch: !sd &&
+contains("/mnt/mmc",true) → message(tr(数据包文件不存在)) + loadRecent;
+!QFile(pkg).exists() → same; pkg = new VLPackage(pkg) (76 B);
+isValidPkg() != 0 → message(tr(VLPKG_ERROR_MSG[err])) + delete —
+**NO loadRecent** (0x4c8380 → 0x4c7e94 skips it — corrects §12g);
+success → labfile = pkg->m_strMountDir (vendor +52) + "/" + labfile,
+QFile(pkg) dtor, **rejoin** the shared labfile check @0x4c7d34
+(delay-slot s8 = sp+120). pkg == "" branch: !sd &&
+contains("/mnt/mmc") → message(tr(试验文件不存在)) + loadRecent.
+Shared !QFile(labfile).exists() → delete pkg first (@0x4c7d70
+beqz s2) + message + loadRecent. Success @0x4c8468:
+addRecentItemToList(original members) → codecForName("GBK") →
+showMainWindow(fromUnicode(labfile).data()) (modal — the joined path
+for pkg items) → loadRecent → if (pkg) delete (@0x4c8630) →
+losetuploop() (@0x4c26b8, 140 B). VLPKG_ERROR_MSG[err] indexed
+WITHOUT bounds check (sll err*4). Table @0x6444a0 (dynsym OBJECT,
+size 20): {正常, 数据包文件不存在, 数据包格式错误, 未知错误} + NULL.
+
+### 16d. initUI (0x4c8f28, 3572 B) — vtable-slot forensics + the macro codes
+
+Slot identifications via the vendor libqte _ZTV* + .rel.dyn method
+(same technique as §15a — reusable): QWidget[21] =
+setBackgroundPixmap, [30] = setCaption, [37] = setFocusPolicy,
+[49] = setGeometry — **all VIRTUAL in this Qt build**; QHeader[40] =
+QWidget::hide; QListView[100] = QFrame::setFrameStyle, [113] =
+setVScrollBarMode, [114] = setHScrollBarMode, [140] = addColumn,
+[144] = setColumnWidth, [152] = setAllColumnsShowFocus, [153] =
+setItemMargin, [155] = setSorting.
+
+- m_pkgBrowser = 0 (+252 @0x4c8f70 — the CTORS do not zero it);
+  setCaption(gs_Caption); window background
+  setBackgroundPixmap(vleLoadPixmap("mainwndbackground")).
+- Button loop (s7 = 40/95/150, stride 55, exit 205): names table
+  {createnew, openall, flashhelp} @0x63c5b4 (.data.rel.ro), texts
+  {创建新实验, 打开实验范例, 学习指引} @0x63c5c0; base/clk/gry
+  function-scope null QStrings (ref ×3); clk += "_clk" (@0x5ccf34),
+  gry += "_gry" (@0x5ccf40) behind a defensive isEmpty() guard;
+  vleLoadPixmap(base/clk/gry) — **no ".png"** (vleLoadPixmap
+  appends it); new(280) NK2SkinLabel(this, pm_norm, pm_clk, pm_gry,
+  tr(text), 0) → +236/+240/+244 (new m_btn[3] members);
+  setGeometry(15, 40+55i, 123, 35).
+- **The "1"/"2" string prefixes are Qt 2.3's SIGNAL/SLOT macro
+  codes** (qobjectdefs.h:102-107: SIGNAL(a)="2"a, SLOT(a)="1"a;
+  qobject.cpp: `signal++ // skip member type code`,
+  `membcode = member[0] - '0'`) — the moc-table strings (0x5d3c00+)
+  are clean. Reconstruction uses the macros → byte-identical.
+  (The earlier "numbered connect strings" mystery: resolved.)
+- QListView(this, **0**) — 196 B, name = 0 ("mainwndbackground" is
+  the background pixmap, not the object name — corrects §12g);
+  setGeometry(160,72,130,100); header()->hide(); addColumn
+  ("icon",-1)/("name",-1); setAllColumnsShowFocus(1);
+  setH/VScrollBarMode(**AlwaysOff**=1 — {Auto=0,AlwaysOff=1,
+  AlwaysOn=2}); setColumnWidth(0,10)/(1,100) — icon 10 px, name
+  100 px; setSelectionMode(Single) (direct, non-virtual);
+  setSorting(-1,1); setItemMargin(1); setFrameStyle(0); view's own
+  setBackgroundPixmap("mainwndbackground").
+- VENDOR QUIRK @0x4c974c: setFocusPolicy called with the VIEW
+  POINTER ([this+248]) as the FocusPolicy argument — reproduced with
+  the cast (runtime value = heap address, bit-masked; dead-gated).
+- **Both** clicked(QListViewItem *) AND returnPressed
+  (QListViewItem *) connect → procRecentClicked (@0x4c9764/0x4c9784,
+  same a3 string @0x5cf6a8) — corrects §12g. The signal strings
+  carry the source's spaces ("clicked(QListViewItem *)").
+- loadRecent() closes initUI.
+
+### 16e. ctor2's deferred direct-load — the procDirectLoadFile connection
+
+procDirectLoadFile had NO connect anywhere: it fires via
+**QTimer::singleShot(0, this, SLOT(procDirectLoadFile()))** in
+ctor2 (path ctor) @0x4c9e9c — `if (m_path != "")`, a0 = 0 from the
+branch delay slot; "1procDirectLoadFile()" @0x5cf6ec is referenced
+only there + the C2 mirror @0x4ca164 (the vendor's C2 = 704-B local
+duplicate of C1, link-dropped from dynsym). ctor1 = base +
+m_path = "" + initUI (no singleShot — constant-folded; the check's
+absence is indistinguishable from folding). ctor2 = base +
+m_path = gbk->toUnicode(path) + initUI + the singleShot. NK2DialogC2
+= _ZN9NK2DialogC2EP7QWidgetPKcjbj @0x43b1ec ✓ (round-3a signature
+re-confirmed).
+
+### 16f. Code state
+
+VLMainWnd: **every body instruction-level**. New members m_btn[3]
+(+236/240/244). VLPackage partial gains m_strMountDir (+52).
+vldeps: VLRecentListItem ctor implemented; addRecentItemToList
+implemented (vlfree.cpp). Build green; qemu gate intact (exit 2 +
+19 side-effect lines + banner) on every commit. Next: the
+dependency-class rounds — VLPackage (ctor 728 B / isValidPkg 136 B /
+D1 696 B + mountISO/umountISO + the node-list methods), then
+NK2MessageBox, VLFileBrowser, VLPkgBrowser.
