@@ -386,3 +386,139 @@ VLMainWnd (13 fn/17.8 KB incl. loadRecent 5692 B + procRecentClicked
 the VLE* app classes. The VL*/CRichText/NK2 layers are shared by all four
 suite binaries — promotion to a shared source location is a round-3
 decision (per-app for now, matching the vendor's monolithic binaries).
+
+## 11. Round 3a (2026-12-16): NK2Dialog + the vendor's linkage scheme decoded (opie-vendor 898dad97e)
+
+`noah-apps/VLE/nk2dialog.{h,cpp}` — the NK2 framework dialog base, the
+suite-wide window class family's dialog branch. Plus partial
+`mytoolbar.{h,cpp}` / `nk2skinbutton.{h,cpp}` (surface-only declarations +
+documented stub bodies — full classes = later rounds) and Makefile moc
+support. Build green; qemu gate path intact (exit 2, 19 side-effect lines).
+
+### 11a. The vendor's linkage scheme (corrects the round-1 note)
+
+The earlier "zero .got relocations" claim was a parsing artefact: the
+binary HAS 6040 R_MIPS_REL32 relocations — **all targeting .data.rel.ro/
+.data (vtables + imported virtuals), NONE targeting .got**. The .got
+function slots instead hold **baked-in stub addresses**, and every
+imported call goes through the toolchain's indexed-stub mechanism:
+
+- `.MIPS.stubs` (0x5c8730, 697 stubs): `lw t9,-32752(gp)` → **[0x6446f0]
+  = DT_PLTGOT slot**, `move t7,ra`, `jalr t9`, `li t8,<idx>` — t8 = the
+  **dynsym index** of the function (max observed 3177 ≈ MIPS_SYMTABNO
+  3179; verified: exit stub t8=675 → dynsym[675]="exit", syscall stub
+  t8=1944 → "syscall", NK2Dialog's base ctor → dynsym[2014] =
+  NMQDialog::NMQDialog). The resolver at PLTGOT is filled at load time
+  (the slot is 0 in the file; our qemu runs of the vendor binary prove
+  the mechanism works under the device loader).
+- Our toolchain (mipseltools-gcc412) emits the SAME stub pattern for our
+  builds — but our link also emits standard .got relocations (215 in
+  round 2), so ours resolve via ld.so directly. Behaviourally equivalent;
+  structurally different (.got contents + relocation count). Documented
+  deviation class.
+- GOT head layout: [0]=PLTGOT/resolver (0 in file), [1]=0x80000000
+  (MIPS magic), then **page anchors** (0x430000, 0x640000, 0x5d0000,
+  0x440000…) for %hi/%lo distant-data access (`lw v0,[anchor]; addiu
+  a0,v0,lo` — e.g. the rodata string base 0x5d0000 and the .text-adjacent
+  anchor 0x440000 used by the Thn thunks).
+- gp scheme: every function's prologue `lui/addiu/addu gp,gp,t9` computes
+  gp = 0x64c6e0 because callers `jalr t9` with t9 = target address and
+  each function's K = 0x64c6e0 − own address (self-compensating PIC).
+- MIPS_LOCAL_GOTNO=101, MIPS_GOTSYM=13; .rld_map @0x6446e0 (standard
+  DT_MIPS_RLD_MAP, zero for non-PIE).
+
+### 11b. The "NULL slot" family — identities resolved
+
+- **[0x645710] = &qApp** (the libqte global `QApplication *qApp`,
+  qapplication.h:57 `extern Q_EXPORT`). The round-1/2 note "147 readers
+  incl. NK2Window::hide" = every NK2 widget's close/hide path touching
+  qApp: NK2Dialog::initUI `connect(qApp,"aboutToQuit()",this,"close()")`,
+  closeEvent's mirror disconnect, keyPress's `qApp->quit()`, exec's
+  `qApp->enter_loop()`, hide()'s second call. Imported DATA slot — zero
+  in the file, loader-filled (no relocation).
+- **[0x6451bc] = the shared-null QStringData** (Qt2 QString null
+  sharing): GetButtonTip's null fallback copies it; the round-1 "tr.load
+  nulls" note refines to this.
+- **[0x6467d4] = &the lazily-created shared-null QStringData**: ctors do
+  `a1 = [[0x6467d4]]; if (!a1) a1 = QString::makeSharedNull(); ref++;
+  member = a1`; dtors do the Qt2 inlined null-release (ref--; if data ==
+  the global → reset it; deleteSelf). Our QString default-ctor/member-dtor
+  generate the same pattern via the library.
+- **Zero function slots in dead paths**: [0x646e10] (hide's double call),
+  [0x647794] (closeEvent tail), [0x645e50] (resizeEvent tail), [0x64509c]
+  (resetCaption's final base-setCaption call) — zero in the file, no
+  relocations, no stores anywhere in .text; the vendor's loader either
+  fills them or those paths are dead-broken (they never run on the device
+  — gate). Reconstructed as named base chains (intent-level fidelity),
+  documented in nk2dialog.cpp.
+
+### 11c. The NK2 inheritance chain + library verification
+
+Vtable forensics (320 vtables scanned; _ZTV9NK2Dialog @0x63d048 528 B,
+_ZTV9NK2Window @0x63ce20 524 B, _ZTV9NK2Widget @0x63e460 524 B):
+
+- QPaintDevice sits at **+36** (QObject subobject = 36 B; Thn36 dtor
+  thunks everywhere) — matches the tree's `QWidget : QObject, QPaintDevice`.
+- **NK2Dialog : NMQDialog** (slot 2 = NMQDialog::event import; done/
+  accept/reject/setDefault = QDialog's) with **NMTitleButtonsInterface as
+  secondary base @+168** (Thn168 vtable: D1/D0 thunks + GetButtonImageSrc
+  unoverridden + 5 override thunks). NK2Window/NK2Widget : NMQWidget with
+  the interface @+156 (Thn156) + their own done/accept/reject overrides.
+- **Our opie-vendor/library headers verify exactly against the vendor
+  libqpe**: NMQDialog/NMQWidget ctor signatures (PKc b j b / PKc j b),
+  event(), _ZTV sizes, Thn36/156/168 thunk offsets, NMTitleButtonsInterface
+  (40 B vtable = D1/D0 + 6 virtuals; full method surface incl. drawButton
+  1912 B). The library reconstruction is sound.
+- **sret ABI**: GetButtonImage (QImage) and GetButtonTip (QString) return
+  non-trivial classes → hidden return pointer in a0, **this in a1** —
+  which is exactly why their Thn168 thunks adjust a1 while the
+  int/void-returning ones adjust a0. (Explains the otherwise bizarre
+  register convention in those two methods.)
+- **The 5 redundant primary vtable slots** (NK2Dialog primary = 109 =
+  NMQDialog's 104 + 5 duplicating the interface overrides; NK2Window/
+  Widget primary = 108 = NMQWidget's 100 + 8): not reproducible by
+  conforming C++ (overrides live only in the secondary vtable). Root
+  cause: the app-side compile evidently saw the interface virtuals
+  differently than libqpe's header (build artefact). Our conforming build
+  emits 508 B (vs vendor 528 B); dispatch behaviour identical (the vendor's
+  extra slots are inert). Documented deviation.
+
+### 11d. NK2Dialog decoded (opie-vendor 898dad97e)
+
+Members (vendor offsets): +156 exec-result (base region, unmapped →
+m_execResult), +212 flags (bit0 = !taskbar-visible, bit2/3 = WType_
+Popup/Desktop-ish style selectors, bit6 = quit-app-on-Esc-close), +216
+btnBase (0 in initUI; buttonNo index base), +220 MyToolBar* customBar,
++224 central QBoxLayout* (lazy `new QHBoxLayout(this,0,-1,0)`), +228 state
+(bit0 = inside exec loop; bit1 cleared by ctor/hide), +232 QString
+caption. All 21 methods + moc reconstructed; WFlags constants confirmed
+against the tree: 512 = WStyle_Minimize, 16384 = WStyle_ContextHelp,
+2 = WType_Modal (exec's modeless warning), 4/8 = WType_Popup/Desktop.
+keyPressEvent's 4096/4100 = NP1000-specific key codes (outside the
+standard Qt Key_ range). resetCaption's elision: budget = width() + 1 −
+22·GetCustomButtons() − 44 (the 22 folded from the ×16−×4 ≪1 sequence),
+"..." suffix (rodata 0x5ce8f4 — bytes shared with the '......' string),
+16pt metrics. Static-init layer: two global QStrings (0x647a30 =
+getenv("OPIEDIR")+"/pics/np1000/nk2pub/", 0x647a34 = "  ") + helper
+@0x43b358 + thunks 0x43b6c0/0x43b6e0 — reproduced, NOT wired (NK2
+static-init round pending; no observable effect).
+
+Verification: build green; qemu exit 2 + full side-effect sequence;
+**every vendor NK2Dialog export present in ours** (missing: none — incl.
+all 9 Thn36/Thn168 thunks + moc). Ours-only deltas (documented):
+NK2Dialog tr×2 (our tree's moc emits tr; the vendor's NK2 classes export
+none), C1 (vendor's link dropped the unused complete ctor; C2 matches),
+MyToolBar C2/D2 (same), _ZNK7QWidget10metaObjectEv + QWidget::
+initMetaObject import (round-1 stub-class artefacts). Imports 235/1195
+(+64 this round: strcmp, getenv, qWarning, QFont/QFontMetrics/QHBoxLayout/
+QPaintEvent/QTimer/QApplication postEvent/enter_loop/quit, testWState,
+className…). Exports 139/1984.
+
+### 11e. Round 3b next
+
+VLMainWnd (13 fn/18.5 KB: initUI 3572, loadRecent 5692, procRecentClicked
+4848, procFlashHelpClick 1404, procDirectLoadFile 924, ctors/dtors, the
+small proc* slots; ctor calls NK2DialogC2(this,parent,name,1,1,0) →
+flags=1 (taskbar hidden), modal=1, f=0; members +256 QString caption
+(same shared-null init), +232 inherited) → then NK2Window/NK2Widget +
+MyToolBar/NK2SkinButton full rounds → VLEMainWindow → VLECanvasView.
