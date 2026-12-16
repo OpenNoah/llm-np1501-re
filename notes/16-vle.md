@@ -4848,3 +4848,47 @@ The engine-touching small methods (readelf sizes in B):
   gotoParagraph / update 256 / the +96/+84 field semantics), the
   parse family bodies, the CTextEdit selection/draw cluster, the two
   ~CTextEdit teardowns.
+
+### 38aw. CTextRichString ctor CORRECTED (the collection is at +12, NOT +0 — 8bn was WRONG) + the length field + the three formatter predicates (8bw; opie-vendor d46e7af34)
+- **CTextRichString::CTextRichString(CTextFormatCollection*) @0x4efc64
+  (20 B) — FULLY DECODED, CORRECTS 8bn**: the 8bn "trivial coll store
+  @+0" model was **WRONG**. The real ctor:
+  - `sw a1,12(a0)` @0x4efc64 — stores the collection at **+12** (NOT
+    +0);
+  - `sw zero,4/0/8(a0)` @0x4efc68-74 — zeroes +0/+4/+8.
+  - The caller (the CTextParagraph 4-arg ctor @0x50a978) passes
+    a1 = [this+4] = the m_dict4 collection. The symbol is confirmed
+    `_ZN15CTextRichStringC1EP21CTextFormatCollection`.
+  - The skeleton's CTextRichString is now {m_x0@0, m_x4@4, m_len8@8,
+    m_coll@12} with the ctor zeroing +0/+4/+8 + storing coll@+12.
+    sizeof stays 16 (the CTextParagraph layout is preserved).
+- **the LENGTH field @+8**: CTextRichString::setLength @0x4f7674 does
+  `sw a1,8(a0)` @0x4f76c4 (the length arg → +8) + reads +4
+  (`lw v0,4(a0)` + `slt v0,v0,len` @0x4f76b0-6b8 — the current
+  capacity/length? pending).
+- **the three formatter predicates** (all const `_ZNK` — FULLY DECODED
+  + implemented):
+  - **pastEndOfLine @0x4efdf0 (16 B)**: `return [this+12] < [this+16]`
+    (m_x12 vs the m_x16 end-of-line threshold).
+  - **atEnd @0x4efdb8 (28 B)**: `return [rt+68]-2 < [this+16]` =
+    `(m_rt0->m_rich60.m_len8 - 2 < m_x16)` — **[rt+68] = the
+    rich-string LENGTH** (rt = m_rt0 = CRichText; m_rich60 spans
+    CRichText +60..75, so +68 = m_rich60+8 = m_len8; public).
+  - **pastEnd @0x4efdd4 (28 B)**: `return [rt+68]-1 < [this+16]`.
+  - The formatter's +16 field is named **m_x16** (gotoLineStart sets it
+    from +8; the predicates compare against it).
+- **CTextRichString::clear @0x4f7bb0 (296 B)** (investigated): iterates
+  the element array — per element `CTextFormatCollection::
+  unregisterFormat([s1+12])` + QStringData::deleteSelf + `operator
+  delete[]` (_ZdaPv) — then zeroes +0/+4/+8. So CTextRichString holds
+  an ARRAY of formatted elements (not a plain string) — the full
+  structure (+0 array ptr? +4 count?) pending the setLength/insert
+  decode.
+- **The key correction**: the 8bn model had the collection at the wrong
+  offset (+0 vs +12). Latent in the skeleton (the CTextRichString
+  methods are stubs — the gate can't catch it), but it matters for the
+  formatter/rich-string rounds.
+- **Future**: the CTextRichString element-array structure (clear/
+  setLength/insert/operator=), the formatter field model via
+  makeLineLayout (2912), the parse family bodies, the CTextEdit
+  selection/draw cluster, the two ~CTextEdit teardowns.
