@@ -5500,6 +5500,42 @@ The engine-touching small methods (readelf sizes in B):
   (gotoParagraph/makeLineLayout), the parse family, the CTextEdit
   selection/draw cluster.
 
+### 38bo. CTextCustomItem INVESTIGATED — an ABSTRACT polymorphic base (the 12-slot vtable + a PURE virtual at slot 2); the CTextTable/CTextImage derived family (8cp; opie-vendor 83453c202)
+- **CTextCustomItem — investigated** (comment-only; the skeleton class
+  stays opaque):
+  - **an ABSTRACT POLYMORPHIC BASE** — the vtable (_ZTV15CTextCustomItem
+    @0x63cd78, 56 B = 2 header words + 12 slots; the vptr = 0x63cd80):
+    +0 D1 (~complete dtor @0x5181f4), +4 D0 (deleting dtor @0x5181d4),
+    +8 **__cxa_pure_virtual** (slot 2 — the PURE virtual), +12
+    realize(QPainter*), +16 placement(), +20 breakLine(), +24
+    clearBehind(), +28 noErase(), +32 expandsHorizontally(), +36
+    ownLine() (DELEGATES to vtable+32 = expandsHorizontally(),
+    @0x5180a4 `lw t9,32(v0)`), +40 resize(QPainter*,int) (`jr ra`,
+    EMPTY), +44 isTable(). Most accessors are 8-B empties (the derived
+    classes override them).
+  - **the derived family** (each stores its OWN vtable @+0 — the
+    CTextTable ctor @0x4fcf7c `sw v0,0(a0)` = _ZTV10CTextTable):
+    CTextTable (_ZTV10CTextTable @0x63cc58, 56 B; ctor @0x4fcf38,
+    4848 B), CTextImage (_ZTV10CTextImage @0x63cd00, 56 B). CTextTableCell
+    is SEPARATE (_ZTV14CTextTableCell @0x63cc08, 76 B — its own
+    QList<CTextTableCell> @0x63cd48).
+  - **the DATA fields (PENDING)**: CTextFlow::adjustLMargin @0x4f0448
+    reads [item+8]/[item+12]/[item+16]/[item+20] (a geometry quad — it
+    walks m_items16, tests `arg1 < [item+12]` and `arg1 < [item+12]+
+    [item+20]` (the item spans arg1 horizontally), then accumulates
+    `[item+8]+[item+16]+arg3` — the required left margin). But the
+    vptr@+0 means +8..+20 are the DERIVED items' geometry. The full
+    CTextCustomItem model (the geometry fields + the CTextTable/CTextImage
+    layouts) is the prerequisite for adjustLMargin/adjustRMargin/
+    registerFloatingItem — PENDING.
+- **Future**: the CTextCustomItem geometry fields + the CTextTable/
+  CTextImage layouts (the CTextFlow margin family prerequisite), the
+  [format+32] gate meaning, the QDict/QGDict +28 layout
+  (registerFormat/unregisterFormat bodies), the remaining
+  CTextParagraph margins, the formatter bodies (gotoParagraph/
+  makeLineLayout), the parse family, the CTextEdit selection/draw
+  cluster.
+
 ### 38bf. createKey DECODED — the key format "pointSize_weight_underlineitalic[+32]_[+36]_color_family_[+44]" (the +32/+36/+44 fields are PART OF THE KEY) (8cg; opie-vendor d556e6977)
 - **CTextCharFormat::createKey() @0x4f938c (892 B, 186 inst) —
   investigated** (STUB — the skeleton's CTextCharFormat is opaque; the
