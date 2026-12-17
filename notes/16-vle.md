@@ -14066,3 +14066,87 @@ documentation, then implement + build + gate + commit.
   the 2 blocked create*, vleNoteEdit (the createZhuShi blocker —
   its data format now KNOWN via the L2 analysis).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gn. initUI REAL (8fz — the construction tail COMPLETE — m_ptr204 NAMED = QTimer* — **THE '1'/'2' CONNECT-STRING CONVENTION DISCOVERED** — the constructor runs new_all_data TWICE) (opie-vendor d1387f19e)
+- **8fz (opie-vendor d1387f19e)**: vlecanvasview.cpp/.h, vledraw.h/.cpp.
+  Gate green. **C1's chain is now COMPLETE** (C1 REAL → initUI REAL).
+- **initUI (@0x559208, 1136 B)** — THE MACHINE:
+  1. setFixedSize(320, 214).
+  2. new_all_data() (the 8fy full reset).
+  3. **objdir = objdir_base + "obj/"** — the two .bss QString globals:
+     **objdir_base @0x648498** (EMPTY at startup — NO writer found;
+     read by vleXiangLabel::vlDrawBianZuXiang + vleYiBiao::C1 +
+     vleYiBiaoPan::choiceType — the dialog classes) and **objdir
+     @0x6483B0** (loadOriginalImage's object-dir prefix — the
+     0x5549EC+ region reads it). 'obj/' @0x5CE1A8.
+  4. **show_sign = 0** — the 0x559368 DELAY-SLOT HOIST (the compiler
+     put the [gp-21516]→0x7656E4 store in the QFont copy-ctor's delay
+     slot; the source had it here — AFTER new_all_data: **the reset
+     reads the OLD show_sign** for the hdbzq three-way (8fy step 7),
+     THEN it's zeroed).
+  5. QFont f = font() (the fnt@+104 copy — the initPopupMenu pattern);
+     setPointSize(12); setFont(f) (the virtual [vptr+92]).
+  6. **m_ptr204 = new QTimer(this, 0)** — the operator new(44) —
+     **m_ptr204 NAMED: the QTimer*** (the procTiming source);
+     connect(m_ptr204, '2timeout()' @0x5CCF48, this,
+     '1procLongPress()' @0x5D1AEC).
+  7. **m_timer = new QTimer(this, 0)**; connect(m_timer, '2timeout()',
+     this, **'1procTiming()' @0x5D1B00**) — **procTiming @0x558648
+     (3008 B) — NEW STUB** (the moc table entry the connect needs;
+     VLEVarbCurve has its OWN 28-B procTiming @0x4B8F98 — different
+     class).
+  8. connect(&m_draw (+216), **'2doing()' @0x5D1B10**, this,
+     '1doing()' @0x5D1B1C) — **VLEDraw's doing() signal** (the
+     vendor's VLEDraw::doing @0x5C3C88, 32 B — the moc emitter
+     trampoline tail-calling the activate with '2doing()').
+  9. **setBackgroundMode(NoBackground)** — the [vptr+76] slot-19
+     virtual call (a1 = 2 — the qwidget.h:213 enum: FixedColor=0,
+     FixedPixmap=1, **NoBackground=2**).
+  10. newProject() (the 8fC/8fk REAL — **which itself calls
+      new_all_data → THE RESET RUNS TWICE AT CONSTRUCTION**).
+  11. QTimer::singleShot(50, this, '1loadOriginalImage()' @0x5D1B28)
+      (a0 = 50 via the delay slot).
+- **THE CONNECT-STRING CONVENTION (THE DISCOVERY)**: the vendor's
+  libqte uses **'1slot()'/'2signal()' PREFIXED strings in EVERY
+  connect** — VLE ('1procLongPress()', '2timeout()', '1procTiming()',
+  '2doing()', '1doing()', '1loadOriginalImage()', '1doResize()'
+  @0x5CFEC9, '1doAutoScroll()' @0x5CFED5, '2aboutToQuit()' @0x5CB359,
+  '1close()' @0x5CB369), cas (45 prefixed), alarmsetting (14) all
+  confirm. The vendor's **moc table is PLAIN** ('procLongPress()'
+  @0x5D3F7C — same format as the skeleton's moc) — so the RUNTIME
+  lookup handles the prefix. **QObject::normalizeSignalSlot @0x29D9D4
+  in libqte is a NO-OP WRAPPER** (verified: `move v0,s0` overwrites
+  the internal call's result — returns its input) — the prefix
+  handling lives in the connect/lookup internals. The skeleton's
+  **older plain-string connects** (nk2dialog "aboutToQuit()"/
+  "close()"/"repaintTitleBar()", ctextedit SIGNAL(timeout())/SLOT(…)/
+  nk2spinbox/nk2tabbar/nk2messagebox…) predate this discovery —
+  **documented, NOT churned** (they match the table format; the
+  prefix is likely a table-selector — plain = unmarked). OPEN
+  QUESTION for a later round: do the plain strings connect? (A
+  runtime probe would settle it.) initUI + all NEW code uses the
+  vendor-exact strings.
+- **VLEDraw gained Q_OBJECT + the doing() signal** + the .moc include
+  (Qt2's Q_OBJECT adds NO instance data — the 304-B lock holds; the
+  moc emitter body shape matches the vendor's 32-B trampoline).
+- **THE MANGLED-NAME/REGISTER RULES (this round's adds)**: the
+  0x0320F809 = **jalr t9** (rs = bits 25-21 = 25) — the 8fx misread
+  corrected (the initPopupMenu "jalr s1" was wrong); ALWAYS decode
+  the rs field before naming the register.
+- **THE SLOT MAP (this round)**: [gp-19796]→setFixedSize; [gp-31716]→
+  new_all_data; [gp-26772]→0x648498 objdir_base; [gp-25956]→0x6483B0
+  objdir; [gp-21516]→show_sign; [gp-25208]→QTimer::QTimer; [gp-22132]→
+  QObject::connect; [gp-25780]→QTimer::singleShot; [gp-20232]→
+  VLECanvasView::newProject. The de-anchors: '2timeout()' = de−12472;
+  'obj/' = de−7768; the slots = de+6892/6912/6928/6940/6952.
+- **REMAINING (VLECanvasView)**: the mouse virtuals (624/696/1764),
+  do_creat_dianxian 5936, deleteObject 9264, update_v 12604,
+  loadOriginalImage 15512 (the objdir reader), readDataList 19644,
+  saveDataList 48964, procTiming 3008, procObjectAttribute,
+  initPopupMenu's caller-side ID handling (done), the find/move +
+  HLS cluster. Plus the new_all_data REAL (allbl/allcx placeholders +
+  the L2 dance), the image family, dingyibl, the VLEDraw class (53
+  symbols — the +40 VLPainter + the 13 Draw_*), the dialog classes,
+  update_t (myallbl = allbl NAMED), the 2 blocked create*,
+  vleNoteEdit (the data format now KNOWN).
+- **the gate**: exit 2, "decode bad" x1, output identical.
