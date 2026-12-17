@@ -8367,3 +8367,38 @@ The engine-touching small methods (readelf sizes in B):
   source: qrichtext.cpp ~2600+?), the CTextEdit selection/draw
   cluster, the image-cache store leg (the ctor's miss path ' '
   fidelity-only).
+
+
+### 38cs. gotoParagraph DPI block IMPLEMENTED (8dH) @AR+ **THE DPI RETROFIT COMPLETE** @AR+ the DPI family map FINAL: **== 3 family (gotoParagraph + image realize/draw + hline realize/draw) vs != 3 family (table realize)** @AR+ the comment hygiene (47 stray note-tokens fixed @AR+ 27 corrupted arrows + 20 standalone)
+- **gotoParagraph's DPI block** (the 8dh "NOT REPRODUCED" placeholder) —
+  IMPLEMENTED (commit f5bebb6e7): **THE SOURCE = qrichtext.cpp:1884-
+  1890**: `if (!formatinuse) { // ### a bit hacky` → `if (p &&
+  devType == QInternal::Printer)` → the QPaintDeviceMetrics +
+  scale_factor(logicalDpiX/logicalDpiY) → xscale/yscale. The member
+  map: **formatinuse = m_format88** (the +88 member @AR+ 8dD's map),
+  **xscale/yscale = m_scale96/m_x104** (the +96/+104 doubles @AR+ the
+  8db "double 1.0" ctor values @AR+ the default), scale_factor = v/96
+  (qrichtext.cpp:119-122 → the 0x5CFF68 div.d const, 8dp), the
+  devType == Printer (3): the 8dp devFlags byte-cast idiom.
+- **THE PRINTER-ONLY DIRECTION** @AR+ on screen the scales stay 1.0
+  (every *xscale product a no-op) @AR+ **THE DPI FAMILY MAP FINAL**:
+  **== 3 family: gotoParagraph + image realize/draw + hline realize/
+  draw; != 3 family: table realize** @AR+ the 8dB/8dF source-confirmed
+  asymmetry (the table scales for NON-printer; the others for printer
+  only).
+- **THE COMMENT HYGIENE**: 47 stray note-append tokens in crichtext.cpp
+  fixed @AR+ **27 corrupted arrows** (`par→>flow()` → `par->flow()`
+  @AR+ the note-paste corruption) + 20 standalone (→ → → the
+  arrow). Zero remain. The two stale "NOT REPRODUCED" comments updated
+  (the table realize's @AR+ 8dB did it @AR+ gotoParagraph's @AR+ 8dH).
+- **THE DPI RETROFIT COMPLETE** (table 8dB + gotoParagraph 8dH + the
+  image/hline 8dp/8dq).
+- **the gate**: exit 2, "decode bad" x1, output identical.
+- **Future**: **the CRichTextIterator cluster** (UNDECLARED @AR+ only
+  comment mentions @AR+ the source: qrichtext.cpp QRichTextIterator @AR+
+  goTo @0x501e1c (300 B) / lineGeometry @0x5017e4+0x501840 / position
+  @0x4efea8/0x4efed0 / format @AR+ the CQtTriple family mapped 8de),
+  **the CTextEdit 3 stubs** (doResize/doAutoScroll/showEvent
+  @0x4ea420 828 B @AR+ the app-specific source availability TBD
+  @AR+ vendor-src = Qt only), the image-cache store leg (the ctor
+  miss path @AR+ fidelity-only).
