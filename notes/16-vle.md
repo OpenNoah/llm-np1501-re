@@ -5229,3 +5229,35 @@ The engine-touching small methods (readelf sizes in B):
   createKey @0x4fa050, insert (436 — needs registerFormat), the tree
   links, CTextFlow::adjustFlow, the formatter bodies, the parse family,
   the CTextEdit selection/draw cluster.
+
+### 38bf. createKey DECODED — the key format "pointSize_weight_underlineitalic[+32]_[+36]_color_family_[+44]" (the +32/+36/+44 fields are PART OF THE KEY) (8cg; opie-vendor d556e6977)
+- **CTextCharFormat::createKey() @0x4f938c (892 B, 186 inst) —
+  investigated** (STUB — the skeleton's CTextCharFormat is opaque; the
+  **key format DECODED**):
+  - opens an IN-PLACE **QTextStream over the key member @+20**
+    (`addiu a1,s3,20` @0x4f93d4; the QTextStream ctor @0x4f93c4 with
+    filemode = **2** — the write direction; the stream object at sp+28
+    with the **_ZTV12QTextOStream+8** vptr @0x4f93e4-0x4f93ec;
+    setEncoding(RawUnicode) — qtextstream.cpp:500-512).
+  - serializes: **font.pointSize()** (QFont @+8) << '_' <<
+    **font.weight()** << '_' << **font.underline()** << **font.italic()**
+    (NO '_' between underline and italic) << **[this+32]** (the 2nd
+    QString @0x4f94e4-4f0) << '_' << **[this+36]** (the 3rd QString
+    @0x4f9514-520) << '_' << **color** << **font.family()** << '_' <<
+    **[this+44]** (as unsigned long @0x4f95c0-5cc); then ~QTextStream
+    (D2 @0x4f9620).
+  - **the color part**: if (color.rgbVal@+4 >= 0) << color.pix@+0
+    (uint) ELSE **QColor::alloc()** first (@0x4f9664-66c — the colormap
+    allocation) then << the pixel (the QColor @+12 — {pix@0, rgbVal@4},
+    qcolor.h:146-147).
+  - the family() QString temp @sp+24 (released inline @0x4f95d0-4f9618
+    — the inlined ~QString idiom).
+- **the key format**: `"pointSize_weight_underlineitalic[+32]_[+36]_
+  color_family_[+44]"`. **The +32/+36 QStrings + the +44 word are PART
+  OF THE KEY** — format-identity fields. This REFRAMES the
+  unregisterFormat [[format+32]+12] gate (8cf): +32 is a key component,
+  not an incidental member (the gate's exact meaning still pending).
+- **Future**: the [format+32] gate meaning, the QDict/QGDict +28 layout,
+  insert (436 — needs registerFormat), the tree links,
+  CTextFlow::adjustFlow, the formatter bodies, the parse family, the
+  CTextEdit selection/draw cluster.
