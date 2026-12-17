@@ -13402,3 +13402,43 @@ documentation, then implement + build + gate + commit.
   run-family. Plus the free functions + the two dialog classes + the
   2 blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gb. update_t DECODED — COMMENT-ONLY (8fn — the clock/elapsed FP — the myallbl DEP) + the §38eo blueprint correction (opie-vendor 060149bf8)
+- **8fn (opie-vendor 060149bf8)**: vlecanvasview.cpp, COMMENT-ONLY.
+  Gate green.
+- **update_t (@0x52f464, 508 B)** — THE MACHINE (documented in the
+  stub; the timing-family round is a pure transcription):
+  - f22 = (float)clock(); f20 = f22 - [this+612] (THE ELAPSED —
+    m_reserved612 = the FLOAT clock base); normalizer = [de+7132]
+    @0x5D1BD8 = **2.0f** — **THE §38eo BLUEPRINT'S 0x5D1BD4 WAS OFF
+    BY 4** (the value read is the clean 2.0f; the 8fC-era notes'
+    address was wrong, the value right).
+  - THE QString PATH: **myallbl**+64 (the QString member of the
+    myallbl global @0x6498F0 — the dynsym OBJECT, size 0xa6044
+    misreported; THE CLASS UNKNOWN — the blocker) → toDouble(0) →
+    double; += (double)normalized; QString::number(..., 'g', 6) →
+    operator= back.
+  - THE ACCUMULATOR: fun_graph+68 (entry 0's FLAG — [gp-25260] = slot
+    0x646434 → 0x7FBBA8 = fun_graph); if != 0: the DOUBLE at
+    fun_graph+376 += (double)normalized (f20 STILL live — the
+    accumulator uses it AFTER the QString path); +380 stored unchanged.
+  - THE DEAD SETUP: a0 = fun_graph+3908 (@0x52f57c — never used; the
+    vendor's dead-setup pattern, the setKey sibling).
+  - THE TAIL: [this+612] = f22 (THE BASE UPDATE — after the
+    accumulator); stepRepaint() (the signal).
+- **THE myallbl QUESTION (the timing round's first task)**: the
+  680-KB global with a QString@+64 — the move-family/program-wnd
+  rounds may name it (the skeleton does not declare it; the vendor's
+  dynsym gives only the name+misreported size).
+- **THE SLOT RESOLUTIONS (new)**: [gp-27840] → myallbl @0x6498F0;
+  [gp-25260] → fun_graph @0x7FBBA8; [gp-22256] → clock@GLIBC stub;
+  [gp-22260] → QString::number stub.
+- **REMAINING (VLECanvasView)**: the small stubs (setKey 252,
+  openHeiHeZi 304 (vleInputPassword dep), procLongPress 884,
+  toCreateHeiHeZi 1120), then the big ones (initPopupMenu 2824,
+  do_creat_dianxian 5936, deleteObject 9264, update_v 12604,
+  loadOriginalImage 15512, readDataList 19644, saveDataList 48964),
+  the find/move + HLS cluster, the mouse virtuals, initUI, the
+  run-family. Plus the free functions + the two dialog classes +
+  update_t (myallbl) + the 2 blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
