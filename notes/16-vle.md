@@ -5263,10 +5263,46 @@ The engine-touching small methods (readelf sizes in B):
   array {m_x0, m_ref4 flags, m_format8, m_text12} + the capacity-header
   alloc model are now exercised by real code.
 - **Future**: the [format+32] gate meaning, the QDict/QGDict +28 layout
-  (registerFormat/unregisterFormat bodies), the tree links
-  (+84/+88/+92), CTextFlow::adjustFlow, the formatter bodies
-  (gotoParagraph/makeLineLayout), the parse family, the CTextEdit
-  selection/draw cluster.
+  (registerFormat/unregisterFormat bodies), CTextFlow::adjustFlow, the
+  formatter bodies (gotoParagraph/makeLineLayout), the parse family,
+  the CTextEdit selection/draw cluster.
+
+### 38bh. the tree links RESOLVED — +0 = parent, +84 = firstChild, +88 = prevSibling, +92 = nextSibling (the first-child/next-sibling paragraph tree) (8ci; opie-vendor 6d7764404)
+- **the model**: the paragraph tree = a FIRST-CHILD / NEXT-SIBLING
+  representation with a parent back-pointer: **+0 = parent, +84 =
+  firstChild, +88 = prevSibling, +92 = nextSibling**.
+- **the proof (readers)**:
+  - **nextInDocument @0x4ef9bc = the inorder SUCCESSOR**: v0 = [this+92]
+    (nextSibling); if present → walk [v0+84] (firstChild) to the
+    leftmost descendant (@0x4ef9e4); else climb the [this+0] parent
+    (the tail recursion @0x4efa0c).
+  - **prevInDocument @0x4efa1c = the inorder PREDECESSOR**: v0 =
+    [this+88] (prevSibling); if present → its rightmost descendant (the
+    +92/+84 descent loop @0x4efa48-64); else the parent path
+    (@0x4efa74).
+  - **lastChild @0x4efbf0 = the deepest last descendant** (the +92
+    chain walk + the tail recursion @0x4efc2c).
+  - **~CTextParagraph D1 @0x502ac0-0x502b04**: s0 = [this+84] (the
+    FIRST CHILD); loop { v0 = [s0+92] (the NEXT sibling); [this+84] = v0
+    (unlink); D1(s0) (the recursive child dtor) + operator delete(s0)
+    (@0x502aec — the D0 equivalent inlined); s0 = [this+84] } — walks
+    the firstChild's sibling chain = **ALL direct children**.
+- **the writer**: **CRichText::parse @0x511110-0x511138** — the
+  append-to-sibling-chain idiom: v1 = [a0+84]; while ([v1+92]) v1 =
+  [v1+92] (walk to the last); **[s6+88] = v1** (@0x511130 — the new
+  paragraph's prevSibling); **[v1+92] = s6** (@0x511138 — the last's
+  nextSibling). (The `bnez s0` path @0x511134 → 0x510da4 pending — the
+  parse-internal context; the parse writer at 0x511138 is the
+  first-child-chain append.)
+- **the skeleton**: m_opaque84[16] → the named fields
+  **m_firstChild84/m_prevSibling88/m_nextSibling92 + m_opaque96[4]**
+  (sizeof 16 preserved; init() zeroes them — the same behavior); the
+  navigation-method + dtor comments updated with the resolved
+  semantics. The navigation stubs stay (parse is a stub).
+- **Future**: the [format+32] gate meaning, the QDict/QGDict +28 layout
+  (registerFormat/unregisterFormat bodies), CTextFlow::adjustFlow, the
+  formatter bodies (gotoParagraph/makeLineLayout), the parse family,
+  the CTextEdit selection/draw cluster.
 
 ### 38bf. createKey DECODED — the key format "pointSize_weight_underlineitalic[+32]_[+36]_color_family_[+44]" (the +32/+36/+44 fields are PART OF THE KEY) (8cg; opie-vendor d556e6977)
 - **CTextCharFormat::createKey() @0x4f938c (892 B, 186 inst) —
