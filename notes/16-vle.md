@@ -12240,3 +12240,37 @@ documentation, then implement + build + gate + commit.
   ...), find/move + HLS (the FP cluster), deleteObject 9264,
   initPopupMenu 2824, do_creat_dianxian 5936.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fd. createDianLing SCOUTED (电铃 electric bell — the NAME-UNIQUENESS loop + the judge_name dependency) — a dedicated round next (no code; tree clean at 8fQ)
+- **SCOUTED ONLY** (this round — no code change; both trees clean at
+  opie-vendor 2cb57432e / np1501 6ac7efb). The 8fR-start queue.
+- **createDianLing (@0x552404, 2160 B)**: the fact_two_obj template (the
+  200-scan, stride 312, flag @+8 == 0, i < 198 — the slti @0x552474),
+  **type 62** ([4]=62 @0x552498), name 电铃 @0x5D1630.
+- **THE NAME-UNIQUENESS LOOP (the key finding — NOT the one-name
+  template)**: the claim path builds
+  `name = tr("电铃") + QString::number(s1, 10)` (s1 starts at 1 — the
+  `li s1,1` @0x55252c), calls **judge_name(name)** (@0x55259c). If
+  judge_name returns non-zero (the name is TAKEN), `s1++` (the
+  `addiu s1,s1,1` delay slot @0x552690) and the loop REBUILDS from the
+  tr() @0x552538; it repeats until judge_name ACCEPTS (returns 0 — the
+  `beqz s0` @0x552684 jumps to the accept path @0x5526ac). The first
+  accepted s1 gives the name "电铃<s1>", stored into the entry via
+  QString::operator= @0x552724. The loop-back is the
+  `beqz s0 / b 552538 / addiu s1,s1,1` triple @0x552684-552690.
+- **THE DEPENDENCY**: **judge_name (@0x5900d0, 588 B)** is a vendor
+  function NOT in the skeleton (grep: zero hits) — it must be DECODED or
+  STUBBED before createDianLing can be transcribed. (judge_name is the
+  name-availability check the loop polls.)
+- **THE FAIL MESSAGE**: "实验室中的电铃已经用完了。" @0x5D1614 (the 用完了
+  variant — no 使; the 8fP string-faithfulness rule applies).
+- **THE ATTRIBUTE CONSTANTS (so far — the block is ~70 stores, NOT fully
+  traced)**: [40] = -14, [104] = 15, [224] = 22, [228] = 21; the register
+  constants 21/15/-14/22/-19/-9/8 load around @0x5524a0-5524cc. The
+  alternating block [168..220] uses them.
+- **PENDING (the 8fR-start dedicated round)**: (1) resolve judge_name
+  (decode @0x5900d0 or stub); (2) trace the rest — the full attribute
+  block, the name storage @0x552724, the tail (the floats [232]/[236],
+  [256]/[260] swc1 @0x552818-55284c; the QImage/+580 status; the fail
+  path return).
+- **the gate**: (no code change — notes only).
