@@ -6266,3 +6266,42 @@ The engine-touching small methods (readelf sizes in B):
   completion — gotoNextLine now calls them), the table ctor's
   attribute mapping, the image-cache entry type, the [format+32]
   MEANING, the parse family, the CTextEdit selection/draw cluster.
+
+### 38bv. bottomMargin + topMargin IMPLEMENTED — the full 1100-B traces complete the 8cn stubs; the HYPOTHESIS REFINED (the walk STOPS at the first ancestor WITH a nextSibling, adding its margin; last-child ancestors contribute NOTHING) — gotoNextLine's collapse FULLY real (8dd; opie-vendor c3ff7446e)
+- **bottomMargin() const @0x4edfbc (1100 B) — IMPLEMENTED**: the
+  source-level semantics (the vendor's 18-level UNROLLED parent-chain
+  walk + the TAIL-self-recursion bottomMargin([s0+0]) @0x4ee3ec = the
+  compiler's unroll of the loop — the register shuffling (s1/s5/s4 +
+  cross-adds) verified equivalent level-by-level; the recursion at the
+  unroll exhaustion re-enters the SAME semantics at the next ancestor):
+    s1 = own margin(MarginBottom=3), −1 (UNSET) %AR@ 0;
+    if (own has a nextSibling) return s1;   (@0x4ee030-0x4ee070)
+    for each ancestor up the +0 parent chain:
+        s2 = the ancestor's margin(MarginBottom=3), −1 %AR@ 0;
+        if (the ancestor has a nextSibling):
+            s1 += s2; return s1;            (the accumulate-and-stop
+                @0x4ee0dc-0x4ee0e0 %EM@ the addu in the return
+                branch's delay slot)
+        else: skip it, climb (the LAST-child skip @0x4ee0e4-0x4ee0ec)
+    return s1.
+- **the 8cn HYPOTHESIS REFINED**: "a last child's bottom margin escapes
+  to the parent; a non-last child's stays" %AR@ the walk STOPS at the
+  first ancestor WITH a nextSibling (adding its margin); last-child
+  ancestors contribute NOTHING (skip + climb).
+- **the twice-call margin() idiom** per level (the −1 check + the
+  value call @0x4ee01c/0x4ee094) = the compiler's lack of CSE on the
+  opaque external call; margin() is const/pure %AR@ the single call is
+  equivalent.
+- **topMargin @0x518778 (1100 B) — the MIRROR CONFIRMED**: the same
+  18 margin() call sites, ALL `li a1,2` (MarginTop=2), the same
+  branching/accumulate/skip pattern, the TAIL-self-recursion
+  topMargin([s0+0]) @0x518ba8.
+- **the callers**: gotoNextLine @0x4f2814 (the own-paragraph leg) +
+  @0x4f27d8 (the next->parent leg — 8dc) %AR@ gotoNextLine's
+  margin-collapse arithmetic is now **FULLY real** (the 8dc comment
+  updated).
+- **Future**: updateCharFormat @0x4f1f80 (828 B), makeLineLayout
+  @0x4ff8f4 (2912 B), gotoParagraph @0x4faadc (1632 B), the +104
+  double reader, the table ctor's attribute mapping, the image-cache
+  entry type, the [format+32] MEANING (makeTextFormat @0x4fb578), the
+  parse family, the CTextEdit selection/draw cluster.
