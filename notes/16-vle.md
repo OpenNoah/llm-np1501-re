@@ -13600,3 +13600,64 @@ documentation, then implement + build + gate + commit.
   VLEDraw::redraw 688, dingyibl 91592) + the dialog classes +
   update_t (myallbl) + the 2 blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gf. make_fact_two_obj_pic REAL (8fr — THE MANGLED-NAME CORRECTION — the 8fe rule applies AGAIN) + makeFactImageTurn REAL + 3 new stubs + the 9 call-site fixes (opie-vendor cd6ba5e59)
+- **8fr (opie-vendor cd6ba5e59)**: vlecanvasview.cpp. Gate green.
+  _Z21make_fact_two_obj_pici (= make_fact_two_obj_pic(int)) + the 4
+  image functions present — ALL exact vendor matches (c++filt-verified).
+- **THE MANGLED-NAME CORRECTION**: **_Z21make_fact_two_obj_pici = the
+  21-char name "make_fact_two_obj_pic" + the int param "i"** — the
+  8fE/8fS-era "VOID(void) / dead-setup" reading was the SAME misparse
+  as 8fe's first attempt (the trailing "i" is the PARAMETER, not the
+  name). The create*-family's delay-slot `move a0,s4` and
+  changePictureOrSymbol's `move a0,s0` are **LIVE** — the function
+  uses the index (bmp[i], fact_two_obj[i], the table dispatch on
+  fact_two_obj[i]+4). THE RULE (now twice-confirmed): **for _ZNN<name>
+  <params>, count NN for the name — a trailing i/b/s is usually a
+  PARAM**; c++filt the vendor's mangled name BEFORE naming the C++
+  function.
+- **make_fact_two_obj_pic(int) REAL (@0x590AF4, 360 B)**: if (!bmp[i])
+  bmp[i] = new QImage; loadFactImage(i) [STUB]; type =
+  fact_two_obj[i]+4; if (type < 83) → the gp-relative JUMP TABLE at
+  de+12004 @0x5D2EF4 (read programmatically): the 11 types {2,9,10,
+  17,18,19,20,21,57,58,78} → if (show_sign == 1)
+  makeFactImageSymbol(i) [STUB]; the other 68 → the tail
+  makeFactImageTurn(i); **types 79/80/81/82 → 0x5932D8/0x592848/
+  0x59E5D0 — ALL INSIDE dingyibl** (its default path @+0xAEC, its
+  case-0 block @+0x5C, an internal block @+0xBDE4 — the vendor's table
+  REUSES dingyibl's dispatch blocks for these types; NOT reproduced —
+  dingyibl stubbed + no current create* writes 79-82 + gate-inert);
+  type >= 83 → the tail makeFactImageTurn(i).
+- **makeFactImageTurn(int) REAL (@0x590A2C, 200 B)**: e =
+  &fact_two_obj[i]; type = e[1]; **state = e[2] (+8 — THE ROTATION
+  STATE, the turnObject 1→3→5→7 cycle field)**; type 22/24 → if
+  (state == 3): turn_90 + turn_180 + turn_90 (THE TRIPLE — the
+  turnObject PATH A default's shape); else return. Other types → the
+  TAIL makeFactImageTurn2(i, false).
+- **3 NEW STUBS**: loadFactImage(int) @0x58DC40 (2044 B — the image
+  loader), makeFactImageSymbol(int) @0x58E43C (6880 B), makeFactImageTurn2(int,bool)
+  @0x590830 (508 B) — name-matched (the 8fl precedent). The IMAGE
+  FAMILY now stubbed: loadFactImage, makeFactImageSymbol,
+  makeFactImageTurn, makeFactImageTurn2, makeFactImageTurn_90/180
+  (the 8fj stubs), makeFunGraphBitmap, VLEDraw::redraw — the image/
+  resource round's target list.
+- **THE 9 CALL-SITE FIXES**: the 7 create*-family sites +
+  changePictureOrSymbol + the 1 multi-line-comment site — all now
+  `make_fact_two_obj_pic(i)` with the CORRECTION comments.
+- **THE SLOT**: [gp-21516] = slot 0x6472D4 → 0x7656E4 = show_sign ✓.
+- **THE DINGYIBL STRUCTURE (for the dingyibl round)**: dingyibl itself
+  is a **63-entry gp-relative jump-table dispatcher** (the table @
+  de+12336 = 0x5D3030; a1 < 63 → the table, else the default path @
+  0x5932D8; a3 = a0 saved) — and pici's types 79-82 tail-call INTO
+  its blocks. The 91 KB "monster" is a switch-machine + a huge
+  per-case body; the dingyibl round should decode the table first.
+- **REMAINING (VLECanvasView)**: doing 932 (§38eg HLS caller),
+  initUI 1136 (partial), the mouse virtuals (624/696/1764),
+  initPopupMenu 2824 [stub], do_creat_dianxian 5936, deleteObject
+  9264 [stub], update_v 12604 [THE negative-ID + pici-79-82 target],
+  loadOriginalImage 15512, readDataList 19644, saveDataList 48964,
+  the find/move + HLS cluster. Plus the free functions (auto_make_
+  dotxy 348, free_all_data 284, new_all_data 2976, deal_heihezi_data
+  232, VLEDraw::redraw 688, dingyibl 91592) + the image family +
+  the dialog classes + update_t (myallbl) + the 2 blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
