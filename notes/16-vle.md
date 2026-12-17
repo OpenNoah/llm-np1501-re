@@ -5468,6 +5468,38 @@ The engine-touching small methods (readelf sizes in B):
   the formatter bodies (gotoParagraph/makeLineLayout), the parse family,
   the CTextEdit selection/draw cluster.
 
+### 38bn. CTextParagraph::totalMargin(Margin) IMPLEMENTED — the sum of item->margin(m) over this + the whole parent chain (the Margin-parameterized totalLabelMargin) (8co; opie-vendor 161b01403)
+- **totalMargin(QStyleSheetItem::Margin m) const @0x518bc4 (940 B, 209
+  inst) — IMPLEMENTED** (the fourth margin-cluster method):
+  - **the semantics**: totalMargin(m) = Σ item->margin(m) (if != -1)
+    over **this + all ancestors** — the Margin-parameterized
+    totalLabelMargin (labelMargin uses the "123. " width; totalMargin
+    uses the style margin(M)).
+  - **the vendor's structure**: UNROLLS 8 parent levels
+    (@0x518c04-0x518c84: s3 = P1 ... s1 = P8) + TAIL-recurses
+    totalMargin([P8+0] = P9, m) for deeper chains (@0x518c94-0x518ca8
+    — the result seeds the 24(sp) accumulator). The per-level
+    accumulation (@0x518cac-0x518ea8): margin = p->m_item76->margin(m);
+    if (margin != -1) accumulator += margin — the **-1 (UNSET) margins
+    are SKIPPED** (the `li v1,-1` + `beq v0,v1` skip; NO null check on
+    m_item76 — the vendor derefs [p+76] verbatim; reproduced). The
+    accumulation order P8→...→P1, then **this LAST** (@0x518eac — the
+    72(sp) reload); the null exits @0x518f28-0x518f6c jump into the
+    next shallower level with the accumulator = 0 (`sw zero,24(sp)`);
+    return the accumulator (@0x518ef4).
+  - **the skeleton**: the equivalent while-loop (the sum is
+    commutative; the unrolling + the recursion are codegen).
+- The CTextParagraph margin cluster: alignment + labelMargin +
+  totalLabelMargin + totalMargin IMPLEMENTED; bottomMargin/topMargin
+  investigated (stub); numberOfSubParagraph (756) / listStyle (1852)
+  remain.
+- **Future**: the [format+32] gate meaning, the QDict/QGDict +28 layout
+  (registerFormat/unregisterFormat bodies), the remaining
+  CTextParagraph margins (bottomMargin/topMargin full trace, listStyle,
+  numberOfSubParagraph), CTextFlow::adjustFlow, the formatter bodies
+  (gotoParagraph/makeLineLayout), the parse family, the CTextEdit
+  selection/draw cluster.
+
 ### 38bf. createKey DECODED — the key format "pointSize_weight_underlineitalic[+32]_[+36]_color_family_[+44]" (the +32/+36/+44 fields are PART OF THE KEY) (8cg; opie-vendor d556e6977)
 - **CTextCharFormat::createKey() @0x4f938c (892 B, 186 inst) —
   investigated** (STUB — the skeleton's CTextCharFormat is opaque; the
