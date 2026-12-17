@@ -8975,3 +8975,35 @@ The engine-touching small methods (readelf sizes in B):
 - **Future**: the full-project stub audit (the other app classes —
   the notes' remaining clusters), the image-cache store leg —
   **MOOT** (the 38cu type-boundary).
+
+
+### 38dg. THE PROJECT-WIDE SYMBOL AUDIT (post-8dV) — **the rich-text cluster + CTextEdit: COMPLETE** — the remaining ~1000 vendor symbols mapped by class
+- **THE AUDIT (the full binary diff: the vendor dynsym T/W vs ALL
+  skeleton .o T/W)**: vendor **1666** ' ' skeleton **665** ' '
+  **~1000 vendor-only symbols remain** — the rich-text cluster +
+  CTextEdit are DONE (the CTextEdit class: vendor 42 = skeleton 42 —
+  the vendor-only list EMPTY — 38df) — the remaining work maps
+  by class (the top counts):
+  - **NK2*** (155) — the NK2 dialog/tab cluster (nk2dialog/nk2messagebox
+    /nk2searchfiledialog/nk2tabbar — the Thn thunks (140) largely
+    follow these + the multi-inheritance classes).
+  - **VLECanvasView (88)** — the canvas view class.
+  - **VLEDraw (48)** — the draw class (Draw_wenduji etc. — the
+    @0x45xxxx region seen in the 8dM slot scans).
+  - **VLEVarbCurve (34)**, **VLEMainWindow (30)**, **VLEProgramWnd
+    (19)**, **vleDianZu (16)**, **VLEVariantWnd (15)**, **VLEToolBox
+    (15)**, **vleYiBiao (13)** + the K-suffixed const methods (109 —
+    spread across the classes).
+- **THE STALE-COMMENT NOTE**: the cluster files' remaining "STUB"
+  mentions are STALE (historical round comments — right()/left()
+  implemented @0x6549/6701, copy 8dR, doSelection 8dS, the table/
+  cell ctors 8dB/8dz, drawLine 8dD) — no real stub bodies remain
+  in crichtext.cpp/ctextedit.cpp (the empty-function check: clean).
+- **Session state (8dS-8dV — 4 rounds)**: doSelection (8dS — the
+  s1-clobber literal), selectAll (8dT — trivial), selectedText +
+  copy (8dR — the QChar by-ref + the QStringData unicode@4),
+  keyPressEvent (8dQ), drawContentsOffset (8dU blueprint + 8dV
+  implementation — the paper = m_color48.pix artifact resolved).
+- **Future**: the remaining ~1000 symbols — the class map above —
+  the VLECanvasView/VLEDraw/NK2 clusters are the next frontiers
+  (disassembly-driven — no vendor sources for the app classes).
