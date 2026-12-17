@@ -6680,3 +6680,113 @@ The engine-touching small methods (readelf sizes in B):
   image-cache entry type, the [format+32] MEANING + m_item44's writer
   (makeTextFormat @0x4fb578), the parse family (the m_clear112
   writer!), the CTextEdit selection/draw cluster.
+
+### 38bs. makeLineLayout DEEP TRACE — the main loop + the floating-item walk + the exit region ~95% mapped; the [sp+120] = clearBehind() = Clear discovery; the register-level uncertainties PRECISELY FLAGGED for the implementation round (8dm-investigative)
+- **the ENTRY (PROVEN)**: pastEnd ' ' return; **[f+12] = x16** (the
+  m_x12 WRITER); elem[x16].m_format8→>m_font8 ' ' local QFont +
+  QFontMetrics + ~QFont; if (p): font2 ' ' setFont ' ' ~font2 ' '
+  metrics = p→>fontMetrics() (the overwrite family);
+  **leading1 = metrics→>leading() ' ' [sp+128]**; **[f+44] = 0**;
+  the LOCAL QList<CTextCustomItem> @sp+88..119 (QGList() + the
+  _ZTV5QListI15CTextCustomItemE+8 vptr stored manually @0x4ffab4-
+  0x4ffafc); s4/s5/s6 = 0 (the ascent/descent/asc+desc accumulators);
+  the locals: [sp+120] (the Clear slot), [sp+124] (the table flag),
+  [sp+132] (the break-flag), [sp+136/140/144] (the saved s4/s5/s6),
+  [sp+148] (the x16'1), [sp+152] (the metrics ptr), [sp+156] (the
+  list ptr), [sp+32/33] (the QChar local).
+- **THE MAIN LOOP (PROVEN @0x4ffb00)**:
+  - if (pastEnd()) ' ' the EXIT region (@0x4ffdb0).
+  - fmtCur = elem[x16].m_format8; fmtPrev = elem[s3].m_format8 (s3 =
+    the x16 at the PREVIOUS iteration's item-point @0x4ffbc0 ' ' the
+    per-iteration format-change detection); if (fmtCur != fmtPrev):
+    p ' ' setFont(fmtCur→>font) (@0x4ffb40-0x4f0090) / p == 0 ' '
+    the local metrics rebuild from fmtCur's font (@0x500158-0x5001d0).
+  - leading2 = metrics→>leading(); if (leading2 > leading1):
+    **leading1 = leading2** (@0x50013c ' ' the update).
+  - item = elem[x16].m_format8→>m_item44:
+    - **item != 0 && item→>placement() != 0**: **list.append(item)**
+      (@0x500124 ' ' the FLOATING collection) ' ' the ownLine check.
+    - **item != 0 && x16 == x8 && item→>isTable()**:
+      **verticalBreak(yQuery, flow)** (@0x500208); **[f+24] =
+      item→>m_h20** (the ascent = the table height @0x50021c-
+      0x4f002c); **[sp+124] = 1** (the table flag).
+    - **item→>ownLine()** (@0x4ffc38/0x50000c): placement() != 0 ' '
+      the accumulate; placement() == 0: x8 < x16 ' ' **QChar = '\n' +
+      [sp+132] = 1 + the line-full check** (@0x50023c); x8 >= x16 ' '
+      a3 = 1 ' ' the accumulate with s0 = x16 ' ' gotoNextItem ' '
+      the BREAK path (s0 != 0).
+    - **!ownLine()**: s0 = 0; **the accumulate: s6 = max(s6,
+      ascent24+descent28); s5 = max(s5, ascent24); s4 = max(s4,
+      descent28)** (@0x4ffc58-0x4f008c); gotoNextItem(p) (@0x4ffc90);
+      then s0 == 0 ' ' **item→>breakLine()?** (@0x4ffcbc): true ' '
+      the BREAK; false ' ' the line-full check.
+    - **item == 0 (PLAIN TEXT @0x5000c8)**: text = elem[x16].
+      m_text12; len == 0 ' ' the accumulate; len != 0 ' ' s0 = 0 +
+      **QChar = the text's LAST char** (@0x5001d8: unicode + (len'1)*2
+      ' ' the 2 byte loads; the 0x5000ec sltu-guarded block = DEAD
+      defensive code ' ' (len'1 <u len) always true for len >= 1) ' '
+      the accumulate ' ' gotoNextItem ' ' the line-full check (no
+      breakLine ' ' s1 == 0 @0x4ffcac).
+  - **THE BREAK path (@0x4ffcd8)**: **QChar = '\n'** ([sp+33] = 10,
+    [sp+32] = 0); **x16++**; **clearBehind(item) ' ' [sp+120]**
+    (@0x4ffcf4: the vtable +24 slot = clearBehind — NOT realize
+    (the slot-6 confusion resolved: the 8cx map holds) ' ' **the
+    adjustHorizontalMargins argument = the item's Clear level**).
+- **the line-full check (@0x4ffd0c)**: if (x20 < x40 ' ' x64): the
+  line NOT full ' ' [sp+132] flag != 0 ' ' the x16'1 save ([sp+148]) +
+  s8 = x20 + isBreakable(QChar, 0) (the save-family: s6/s5/s4 ' '
+  [sp+144]/[sp+140]/[sp+136]; the breakable path clears [sp+132]) ' '
+  the loop-continue check; flag == 0 ' ' the QChar == '\n' byte check
+  ' ' isBreakable ' ' the 0x500114/0x50006c re-entry; else the EXIT.
+  The line FULL (x20 >= x40' x64) ' ' @0x500050: the flag ' ' the
+  isBreakable ' ' the QChar '\n' check ' ' the loop/exit.
+- **THE EXIT REGION (@0x4ffdb8 ' ' PROVEN with 2 flagged points)**:
+  - **the line height**: a0 = halved(leading1) = (leading1 +
+    (leading1>>31))>>1; a2 = maxAsc([sp+140]) + a0; v1 = a2 + 1;
+    a0 = maxDesc([sp+136]) + a0 + v1 = **maxAsc+maxDesc+leading+1**;
+    if (maxAscDesc([sp+144]) < a0): **x12 = x16'1 ([sp+148])**;
+    x48 = a0 (the line height); else x48 = maxAscDesc.
+  - **x48/x52 stores**: [f+48] = x48; [f+52] = maxAsc + lead/2.
+  - **the align branches (@0x4ffdf8)**: align92 == 2 ' ' **x56 =
+    x40 ' ' x64 ' ' s8** (@0x5002c8); align92 == 36 ' ' **x56 =
+    halved(...)** (@0x5002d8 — **FLAGGED: the v1 operand @ 0x5002d8
+    = the x48 value per the register trace ' ' the formula's horizontal
+    semantics UNCLEAR ' ' the s8-state cross-check pending**); else
+    x56 = 0.
+  - **the x44/x16 rewind (@0x4ffe1c)**: if (x44 < s8 + x64): **x16 =
+    x16'1 ([sp+148])**; x44 = s8 + x64; if (x40 < x44): x56 = 0.
+    (**FLAGGED: s8 = x20 — entry (0x4ff9b0) or the 0x500070
+    reload ' ' the exact state on each exit path pending**).
+  - **the adjustHorizontalMargins block (@0x4ffe4c)**: if
+    ([sp+120] = clear != 0): res = adjustHorizontalMargins(clear);
+    if (x48 < res): the IDENTITY store group (x48 = x48; x60 = s3;
+    x64 = s0 — dead stores ' ' a source quirk); else: **adjust
+    HorizontalMargins(clear) AGAIN** (@0x5002a8 ' ' the second call ' '
+    the result discarded ' ' the source quirk documented).
+  - **the final adjustFlow (@0x4ffe94)**: adjustFlow(&yQuery84, x44,
+    x48, **[sp+124] ^ 1** — b = !the table flag!).
+- **THE FLOATING-ITEM WALK (@0x4ffec0 ' ' PROVEN)**: s6 = x60 (the
+  running LEFT x); s7 = x40 ' ' x64 (the running RIGHT x); for (item =
+  list.first(); item; item = list.next()): **item→>m_y12 = yQuery +
+  1 + x48** (@0x4fff44-0x4f0058); if (item→>isTable()):
+  **verticalBreak(item→>m_y12, flow)** (@0x4fff78); **adjustFlow
+  (&item→>m_y12, item→>m_w16, item→>m_h20, !isTable())**
+  (@0x4fff8c-0x4fffd0 ' ' the 4-arg form on the ITEM); placement():
+  **== 2 (RIGHT): s7 −= item→>m_w16; item→>m_x8 = s7**
+  (@0x4ffff8-0x500008); **else (LEFT): item→>m_x8 = s6; s6 +=
+  item→>m_w16** (@0x4ffedc-0x4ffee4); **registerFloatingItem(flow,
+  item, placement() == 2)** (@0x4ffef8-0x50001c ' ' the 8cx bool).
+  The walk exit ' ' the list teardown (the vptr + the gp-slot[644d9c]
+  mystery + QGList D2) ' ' ~QFontMetrics ' ' return.
+- **the verdict**: ~95% mapped; the implementation round's 3 flagged
+  points: (1) the align==36 x56 formula's operand; (2) the s8 (x20)
+  state on each exit path; (3) the [sp+132] flag's full lifecycle.
+  Everything else PROVEN. The skeleton's makeLineLayout STUB stands
+  (the layout path is statically dead in the gate).
+- **Future**: makeLineLayout @0x4ff8f4 (2912 B — the implementation
+  round ' ' the 3 flagged points above), drawLabel @0x50c020 (2332 B),
+  drawLine @0x50c93c (6548 B), the DPI-scale path, the
+  CRichTextIterator cluster, the table ctor's attribute mapping, the
+  image-cache entry type, the [format+32] MEANING + m_item44's writer
+  (makeTextFormat @0x4fb578), the parse family (the m_clear112
+  writer!), the CTextEdit selection/draw cluster.
