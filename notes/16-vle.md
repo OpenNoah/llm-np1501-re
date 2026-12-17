@@ -5336,6 +5336,38 @@ The engine-touching small methods (readelf sizes in B):
   makeLineLayout), the parse family, the CTextEdit selection/draw
   cluster.
 
+### 38bj. CTextParagraph::alignment IMPLEMENTED — the effective-alignment resolution (m_align116 → item->alignment() → the parent chain) (8ck; opie-vendor 76be7b41e)
+- **alignment() const @0x5184fc (636 B, 123 inst) — IMPLEMENTED** (the
+  first margin-cluster method):
+  - **m_align116 != -1 → return it** (@0x51851c-24 — the != -1 path
+    returns v0 = s1 @0x51852c).
+  - **else a = m_item76->alignment()** (@0x518544-4c — [this+76] the
+    QStyleSheetItem; **NO null check** — the vendor calls it verbatim;
+    reproduced); if (a != -1) return a (@0x518558 beq → the
+    fall-through @0x518560-78 tail-calls item->alignment() again — the
+    SAME value).
+  - **else climb the +0 parent chain** (@0x51857c): per ancestor — if
+    (p->m_align116 != -1) return it (@0x51858c-94); a =
+    p->m_item76->alignment(); if (a != -1) return a (@0x51859c-7b0 →
+    0x518560 tail); else p = p->parent. The vendor **UNROLLS 10 levels**
+    (the 10 QStyleSheetItem::alignment() call sites @0x518544-0x518740,
+    60 B apart) + **TAIL-self-recurses** alignment(parent)
+    (@0x51875c-70 — the -29348(gp) slot = alignment itself) for deeper
+    chains; the null-parent exits return -1 (@0x518584/0x518764 →
+    0x51852c, v0 = s1 = -1).
+  - The skeleton: the while-loop equivalent (the unrolling + the tail
+    recursion are codegen, not semantics). QStyleSheetItem::alignment()
+    returns int (qstylesheet.h:78).
+- The CTextParagraph margin cluster: alignment DONE; labelMargin (508)
+  / totalLabelMargin (528) / numberOfSubParagraph (756) / totalMargin
+  (940) / bottomMargin (1100) / topMargin (1100) / listStyle (1852)
+  remain.
+- **Future**: the [format+32] gate meaning, the QDict/QGDict +28 layout
+  (registerFormat/unregisterFormat bodies), the remaining
+  CTextParagraph margins, CTextFlow::adjustFlow, the formatter bodies
+  (gotoParagraph/makeLineLayout), the parse family, the CTextEdit
+  selection/draw cluster.
+
 ### 38bf. createKey DECODED — the key format "pointSize_weight_underlineitalic[+32]_[+36]_color_family_[+44]" (the +32/+36/+44 fields are PART OF THE KEY) (8cg; opie-vendor d556e6977)
 - **CTextCharFormat::createKey() @0x4f938c (892 B, 186 inst) —
   investigated** (STUB — the skeleton's CTextCharFormat is opaque; the
