@@ -13817,3 +13817,58 @@ documentation, then implement + build + gate + commit.
   dingyibl 91592, the VLEDraw class (53 symbols), the dialog classes,
   update_t (myallbl), the 2 blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gk. doing DECODED — COMMENT-ONLY (8fw — the timer-tick save/run hub — the full machine documented; the HLS cluster + VLEProgramWnd deps) + make_fun_graph_bitmap VERIFIED NO-OP (8fv) (opie-vendor c0b5bf86d / 762c1e2af)
+- **8fw (opie-vendor c0b5bf86d)**: vlecanvasview.cpp, COMMENT-ONLY.
+  Gate green. **8fv (opie-vendor 762c1e2af)**: make_fun_graph_bitmap
+  VERIFIED — the vendor's function IS A NO-OP (`jr ra` + nop, the param
+  unused; the skeleton's empty body already matches exactly).
+- **doing (@0x527DE4, 932 B)** — THE MACHINE (documented in the stub;
+  the HLS round is a pure transcription). NOTE: the old "@0x526038?"
+  ADDRESS GUESS WAS WRONG — the real address is 0x527DE4.
+  - PRELUDE: need_redo = 0; fact_to_obj() (@0x5C5DA4, void — the a0 =
+    this setup DEAD); make_dlk_link() (@0x5C80B0, 504 B);
+    NK2_Write_hls() (@0x58C024, 28 B); **v1 = I (@0x7FDA50 — read
+    BEFORE the call)**; NK2_HLS_fun() (@0x58C040, 1168 B); **J = v1
+    (@0x7FDA54 — written AFTER)**; write_answer() (@0x5C515C, 2108 B);
+    make_dlk_apart() (@0x5C7228, 176 B); redraw() (8fl REAL).
+  - **THE I/J PAIR @0x7FDA50/54 sits immediately before the big a[]
+    model array @0x7FDA58 — the §38eg HLS region.**
+  - THE POLL LOOP: r = runcx(0) (@0x5ACE28, 3672 B — _Z5runcxi = the
+    5-char name "runcx" + int; a0 = 0 via the delay slot EVERY call);
+    if (r != 0) return; qDebug("runcx error" @0x5D0FF0 — COMPLETE
+    string, no mid-string quirk); if (**errortype** (@0x725BA0) == 100):
+    warning(this, "", tr('请先保存,当前的实验。' @0x5D0FFC — "please
+    save the current experiment first"), the NULL-global quirk, 0, -1);
+    return. ELSE: m_timer->stop(); e = **VLEProgramWnd::error(errorbh
+    (@0x725BA4), errorhs (@0x725BA8), this)** (@0x4B1610, 200 B — the
+    STATIC member of the MISSING VLEProgramWnd class); m_timer->start
+    (50, false); **if (e == 0) return; else LOOP (the 0x527f48 nop
+    fallthrough re-enters runcx)**.
+  - **THE ERROR TRIPLE**: errortype/errorbh/errorhs — consecutive .bss
+    globals @0x725BA0/A4/A8.
+  - **THE GATE SAFETY**: main.cpp's gate path exits BEFORE app.exec()
+    — the timer never fires behind the gate (doing is gate-inert even
+    when REAL).
+  - WHY STUBBED: the SEVEN free functions (the HLS cluster — §38eg) +
+    VLEProgramWnd::error (the missing window class — initMetaObject/
+    loadData/procAddClicked/procCancelClicked et al.) + the FIVE
+    globals (I/J/errortype/errorbh/errorhs). The HLS round
+    reconstructs them together.
+- **THE FREE-FUNCTION SCOREBOARD (updated)**: REAL now —
+  make_fact_two_obj_pic, auto_make_dotxy, free_all_data,
+  deal_heihezi_data, initWeiAnBiaoJieXianZhu,
+  initPuTongFuTeBiaoJieXianZhu, make_fun_graph_bitmap (NO-OP — trivially
+  exact). STUBBED — new_all_data (2976), VLEDraw::redraw (688,
+  documented 8fu), makeFactImageTurn_90/180, makeFactImageTurn2 (508),
+  loadFactImage (2044), makeFactImageSymbol (6880), dingyibl (91592).
+  NOT YET DECLARED — fact_to_obj (176? @0x5C5DA4), make_dlk_link (504),
+  NK2_Write_hls (28), NK2_HLS_fun (1168), write_answer (2108),
+  make_dlk_apart (176), runcx (3672) — the HLS cluster (doing's deps).
+- **REMAINING (VLECanvasView)**: initUI 1136 (partial), the mouse
+  virtuals (624/696/1764), initPopupMenu 2824 [stub], do_creat_dianxian
+  5936, deleteObject 9264 [stub], update_v 12604, loadOriginalImage
+  15512, readDataList 19644, saveDataList 48964, the find/move + HLS
+  cluster. Plus new_all_data + the image family + the VLEDraw class +
+  the dialog classes + update_t (myallbl) + the 2 blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
