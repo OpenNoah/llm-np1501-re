@@ -6557,3 +6557,46 @@ The engine-touching small methods (readelf sizes in B):
   image-cache entry type, the [format+32] MEANING + m_item44's writer
   (makeTextFormat @0x4fb578), the parse family (the m_clear112
   writer!), the CTextEdit selection/draw cluster.
+
+### 38bu. right() + gotoNextItem() IMPLEMENTED — the mover family's last two stubs; the element m_ref4 MECHANISM RESOLVED (top-2-bit FLAGS + bottom-30-bit PIXEL-WIDTH CACHE); the 8df update() spin HAZARD RESOLVED (8dj; opie-vendor 659978036)
+- **right(QPainter*) @0x501238 (952 B) — IMPLEMENTED**: !pastEnd()
+  − rightOneItem(p); pastEndOfLine − rightOneItem(p); else the
+  LAST-ELEMENT case: text = elem[m_x16].m_text12 (the copy); if
+  (m_x32 < (int)len − 1): font/metrics from the ELEMENT's format
+  (@+8 m_font8) + the painter's fontMetrics() OVERWRITE; **m_x32++;
+  m_x36 = metrics.width(text, m_x32)** (the width(QString, int len =
+  −1) overload qfontmetrics.h:71 — **the CONSUMED-PREFIX width**:
+  m_x32 = the chars consumed in this element this line); else
+  rightOneItem(p). **the 8df update() spin HAZARD RESOLVED**.
+- **gotoNextItem(QPainter*) @0x4ff518 (988 B) — IMPLEMENTED**:
+  pastEnd − return; format = elem[m_x16].m_format8; if (format !=
+  m_format88) updateCharFormat(p); the THREE paths on format→>
+  m_item44: FLOATING (placement() != 0: m_x16++; m_x36 = m_x32 = 0
+  — NO x20 change) / NON-FLOATING (**m_x20 += item→>m_w16**;
+  x16++; x36 = x32 = 0) / PLAIN (item == 0: text = elem→>
+  m_text12; font = **m_format88**'s font (@+88+8 — the CACHED
+  format, NOT the elem's!); metrics + the painter overwrite; flags =
+  elem→>m_ref4; if ((flags << 2) < 0): **w =
+  metrics.width(text, −1); elem→>m_ref4 = (flags &
+  0xc0000000) | (w & 0x3fffffff)**; m_x20 += ((flags << 2) >> 2)
+  (the sll+sra sign-extension); x16++; x36 = x32 = 0); **the shared
+  formatCheck** (@0x4f00e4: if (m_x16 < rich.m_len8): elem[new]'s
+  format vs elem[old]'s − updateCharFormat — the format-change
+  detection across the advance).
+- **the element m_ref4 MECHANISM RESOLVED**: the CTextRichString
+  element +4 field = the **top-2-bit FLAGS + the bottom-30-bit
+  PIXEL-WIDTH CACHE** — the 8ch insert `|= 0x3fffffff` + the 8cd
+  setLength `(garbage|0x3fffffff) & 0xbfffffff` = the width-cache
+  invalidation family; gotoNextItem fills the cache with the full
+  text width when invalid and adds the sign-extended value to m_x20.
+- **the mover family COMPLETE**: rightOneItem/lazyRightOneItem (8df)
+  + gotoNextItem/right (8dj) + gotoLineStart/goTo (8de/8di) +
+  gotoNextLine (8dc) — only left() (1556 B) + makeLineLayout
+  (2912 B) remain as formatter stubs (+ the draw cluster).
+- **Future**: makeLineLayout @0x4ff8f4 (2912 B), left @0x500c24
+  (1556 B), drawLabel @0x50c020 (2332 B), drawLine @0x50c93c (6548
+  B), the m_x36 reader (makeLineLayout), the DPI-scale path, the
+  CRichTextIterator cluster, the table ctor's attribute mapping, the
+  image-cache entry type, the [format+32] MEANING + m_item44's writer
+  (makeTextFormat @0x4fb578), the parse family (the m_clear112
+  writer!), the CTextEdit selection/draw cluster.
