@@ -12712,3 +12712,72 @@ documentation, then implement + build + gate + commit.
   5936. Plus the dingyibl decode (91 KB) + the resource-round slot
   writers, if ever required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fo. THE §38fn RETRACTION (the slot-address arithmetic slip) + the verified slot table + createBianZhuQi IMPLEMENTED (8fa — the slide rheostat 滑动变阻器/可变电阻 — the fact_hdbzq array + the dianxian triple-claim) (opie-vendor b746e92ef)
+- **THE RETRACTION — §38fn's "SOURCE-SLOT MYSTERY" AND "§38fb CORRECTION"
+  ARE WRONG**: they came from MY mental hex-conversion errors on the gp
+  offsets (-27388 ≠ 0x6AC4 but 0x6AF4; -31480 ≠ 0x7B38 but 0x7AF8;
+  -32032 ≠ 0x7D30 but 0x7D20; -23524 ≠ 0x5BEC but 0x5BE4; etc.). With
+  the CORRECT slot addresses (script-computed), there is NO anomaly:
+  every .got slot holds the correct static address of its named global
+  (the binary is -rdynamic-linked, so all globals have dynsym entries
+  and their .got slots are link-time-resolved; NO relocations needed).
+  LESSON: never convert a decimal gp offset to hex mentally — script it.
+- **THE VERIFIED SLOT TABLE** (offset → slot → value → symbol):
+  - -21532 → 0x6472C4 → 0x77C628 → dianxian (the skeleton's decl matches!)
+  - -23524 → 0x646AFC → 0x6485C0 → bmp_fact_two_obj (§38ev was right)
+  - -26912 → 0x645DC0 → 0x7656F4 → just_obj_no
+  - -27388 → 0x645BE4 → 0x648528 → **bmp_oumubiao** (SZOMB's copy source —
+    the ohmmeter bitmap, a 4-B-reported OBJECT; null until the resource
+    load; copy() on it is harmless)
+  - -28396 → 0x6457F4 → 0x7656E8 → creat_key
+  - -29872 → 0x645230 → 0x7677C8 → fact_two_obj
+  - -29988 → 0x6451BC → 0x0 → (the warning quirk slot — NULL, no reloc;
+    the vendor passes it as the three QString params — stands)
+  - -31480 → 0x644BE8 → 0x779A68 → **fact_hdbzq** (BZQ's array, 11200 B)
+  - -31772 → 0x644AC4 → 0x7656F0 → jie_dot_no
+  - -32032 → 0x6449C0 → 0x64852C → **bmp_wanyongbiao** (§38fb was RIGHT;
+    the 8fZ/§38fn "correction" RETRACTED)
+- **createBianZhuQi IMPLEMENTED (8fa, opie-vendor b746e92ef)**: vlecanvasview.cpp
+  only. Gate green. _ZN13VLECanvasView15createBianZhuQiEv present.
+- **createBianZhuQi (@0x548268, 2300 B)**: NOT the fact_two_obj family —
+  the **fact_hdbzq** array (50 × 224 B entries, flag @+12, i < 49; the
+  vendor's named global @0x779A68, 11200 B; deleteObject/saveDataList
+  read the same layout: 224*just_obj_no indexing, +96/+124/+128/+156,
+  the +12 flag clear). The claim: +4/+8 = raw584/588 (NO type field —
+  the different object model); name = the name-uniqueness loop (可变电阻
+  @0x5D13DC).
+- **THE ENTRY FIELDS**: twelve jd refs (+80=jd+3, +84=jd+6, +88=jd+9,
+  +92=jd+12, +96=jd+1, +108=jd+2, +112=jd+4, +124=jd+5, +128=jd+7,
+  +140=jd+8, +144=jd+10, +156=jd+11); floats +24/+28 = 0.0f/3.140625f
+  (the words of double **50.0** @0x5D0F98 — §38fk; the count itself!)
+  and +40/+44 = 0.0f/1.75f (the double-0.5 words — DianLing's pair).
+- **THE TAIL**: jie_dot_no = jd+12 (the machine's delay-slot store),
+  the **DIANXIAN SCAN** (first free wire — flag @+820 == 0, limit 500;
+  EXHAUSTED → k=500 → the writes run past dianxian[502] — the vendor
+  bug, reproduced literally), then THREE wire slots claimed:
+  w0=dianxian[k]: +824=jd+13, +8=jd+2, +820=2, +12=jd+10;
+  w1=dianxian[k+1]: +824=jd+14, +8=jd+4, +820=2, +12=jd+10;
+  w2=dianxian[k+2]: +824=jd+15, +8=jd+8, +820=2, +12=jd+10 (the +8/+12
+  values READ BACK from the entry's own fields); the entry flag +12=1;
+  jie_dot_no = jd+15 (final); just_obj_no=i; NO pici, NO QImage, NO
+  +580; dingyibl [STUB]; creat_key=0; return 1.
+- **THE FAIL PATH**: caption "", text 实验室中的滑动变阻器已经用完了。
+  @0x5D13B8 — the WORDING SPLIT: the display name is 可变电阻 but the
+  message says 滑动变阻器 (the array's name) — transcribed literally.
+  The NULL-global quirk, return 0.
+- **THE dianxian FIELD MAP (from the BZQ tail + deleteObject + 8fD)**:
+  +8 = the wire's endpoint-1 ref; +12 = the endpoint-2 ref; +820 (e[205])
+  = the wire flag (2 = claimed; 0 = free); +824 (e[206]) = the jie_dot
+  counter (do_found_lian2's, §8fD). The stride = 848 B = 212 ints; the
+  skeleton's dianxian[106016] = 424064 B = 500 × 848 + 64.
+- **HOUSEKEEPING**: fact_hdbzq's decl MOVED from the judge_name block
+  (8fR) up to the globals area (the create-family needs it above); the
+  judge_name block's comment adjusted ("these three complete the set").
+- **REMAINING (VLECanvasView)**: ~8 create* stubs (createDengPao 2632,
+  createDianLiuJi 2492, createWeiAnBiao 2584, createShuiWeiJi 2328,
+  createWenDuJi 2324, createDanDanKaiGuan, createShuZiFuTeBiao,
+  createPuTongFuTeBiao) + the 2 blocked (TuPian/ZhuShi), find/move +
+  HLS (the FP cluster), deleteObject 9264, initPopupMenu 2824,
+  do_creat_dianxian 5936. Plus the dingyibl decode (91 KB) if required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
