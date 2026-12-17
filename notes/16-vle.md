@@ -5702,3 +5702,49 @@ The engine-touching small methods (readelf sizes in B):
   unregisterFormat), the CTextCustomItem DERIVED layouts, the remaining
   CTextParagraph margins (bottomMargin/topMargin), the formatter bodies,
   the parse family, the CTextEdit selection/draw cluster.
+
+### 38bt. the +28 "current format" cache member (m_current28) — COMPLETES the 8ct QDict base; the vendor CTextFormatCollection is 32 B = the QGDict's 28 + this ptr; sizeof==32 + offsetof==28 verified (8cu; opie-vendor 998265a0f)
+- **the finding**: QGDict = 28 B (vptr + del_item + vec/vlen/numItems/
+  bitfields/iterators — qgdict.h:148-155). The vendor CTextFormatCollection
+  is new(32) — the EXTRA 4 B at **+28 is the "current format" cache** (a
+  CTextCharFormat*), read/written by registerFormat @0x4fa730/0x4fa7a4/
+  0x4fa858 + unregisterFormat @0x4f187c/0x4f18f0. It is BEYOND the QGDict
+  → a CTextFormatCollection-SPECIFIC member (the 8cr "QGDict's 28 +
+  padding" reading was WRONG — it's a real member). The class has the
+  QDict's vtable but its OWN data member.
+- **the ctor inits it 0** — `sw zero,28(s0)` @0x4f19a8 (after the QGDict
+  (199, StringKey, TRUE, FALSE) @0x4f1988 + the vptr @0x4f19b8). The
+  skeleton ctor: `: QDict<CTextCharFormat>(199, TRUE) { m_current28 = 0; }`.
+- **the member**: `CTextCharFormat* m_current28;` (+28). sizeof == 32
+  (QGDict's 28 + the ptr) == the vendor's new(32). The C++98
+  negative-array checks **sizeof==32 + offsetof(m_current28)==28** PASS.
+- **registerFormat @0x4fa6f8 (560 B) FULLY DECODED** (round 8cu) — the
+  5 paths:
+  1. **backptr early** (@0x4fa720-28): if (format.m_backptr40 == this) →
+     @0x4fa854: m_current28 = format; format.refcount++; return format.
+  2. **cache key match** (@0x4fa730-54): if (m_current28 != 0 AND
+     m_current28.key@+20 == format.key@+20, operator== @0x4fa740) →
+     @0x4fa81c: m_current28.refcount++; return m_current28.
+  3. **+32 NON-EMPTY** (@0x4fa75c-76: [[format+32]+12] = the +32
+     QString's len != 0) → @0x4fa770: new(52) CTextCharFormat(format)
+     (copy); m_current28 = new; return new. **NOT dict-managed** (no
+     look_string/insert).
+  4. **+32 EMPTY, dict HIT** (@0x4fa7c8: look_string(format.key, 0, 0)
+     mode 0) → if found: m_current28 = entry; entry.refcount++; return
+     entry.
+  5. **+32 EMPTY, dict MISS** (@0x4fa888) → new(52) CTextCharFormat
+     (format); **[new+40] = this** (set the backptr); look_string(new.key,
+     new, **1** = insert); m_current28 = new; return new.
+- **the [[format+32]+12] GATE is the SAME in registerFormat (@0x4fa75c)
+  as in unregisterFormat (@0x4f1850)** — +32 non-empty → NOT dict-managed
+  (cached in m_current28, copy-on-register, direct-D0-on-unregister);
+  +32 empty → dict-managed (look_string/insert). The gate's MEANING
+  (what makes +32 non-empty) still pending.
+- **the QDict API** (qdict.h:48-68): `find(k)` → look_string(k,0,0)
+  (mode 0); `insert(k,d)` → look_string(k,d,1) (mode 1); `remove(k)` →
+  remove_string(k). The skeleton registerFormat can use these.
+- **Future**: the real registerFormat body (DECODED — implement with the
+  QDict find/insert + m_current28 + the real CTextCharFormat fields), the
+  [format+32] gate meaning (→ unregisterFormat), the CTextCustomItem
+  DERIVED layouts, the remaining CTextParagraph margins, the formatter
+  bodies, the parse family, the CTextEdit selection/draw cluster.
