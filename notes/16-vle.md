@@ -14150,3 +14150,68 @@ documentation, then implement + build + gate + commit.
   update_t (myallbl = allbl NAMED), the 2 blocked create*,
   vleNoteEdit (the data format now KNOWN).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38go. mousePressEvent REAL (8gA — the press hub) + **THE TOOLCHAIN QUIRK: gcc 4.1.2 -MMD/-MP SILENTLY SKIPS MISSING INCLUDES** (the phantom qmouseevent.h/qpaintevent.h) (opie-vendor 1044d19fe)
+- **8gA (opie-vendor 1044d19fe)**: vlecanvasview.cpp/.h. Gate green.
+  The header's "@0x525?" address guess for mousePressEvent was WRONG —
+  the real address is **0x554740** (624 B, right before loadOriginalImage).
+- **THE MACHINE (@0x554740)**: QWidget::mousePressEvent(e) FIRST (even
+  when e == 0 — then return); x = e->x() ([e+12] — **QMouseEvent p.x()
+  — the class lives in qevent.h:154**), y = e->y() ([e+16]); raw584/
+  raw588 = x/y (+584/+588 = m_coords576[2]/[3] int view); **THE
+  ZERO-SET**: moving (0x64837C), move_prep_4c8 (0x6484C8), move_prep_4c4
+  (0x6484C4), move_flag_38c (0x64838C), move_flag_39c (0x64839C),
+  move_flag_394 (0x648394) = 0; **the +600 BYTE = 1**
+  (m_coords576[24]); adjust_key = 0 (the 0x5547e0 **DELAY SLOT** —
+  pre-call); hh = findHeiHeZi(x, y).
+- **hh >= 0** (on a heihezi): creat_key == 0 → **adjust_key = 2000**
+  (the li v0,2000 @0x554804 **IS THE BEQZ'S DELAY SLOT** — executes on
+  BOTH paths, feeding the 0x554840 store — the delay-slot-value
+  pattern again); just_obj_no = hh (the bltz delay slot's move a3,v0);
+  raw592/raw596 = x/y (+592/+596); **tail → ((QTimer*)m_ptr204)->
+  start(300, true)** (the procTiming timer). creat_key != 0 → plain
+  return (the li dead there).
+- **hh < 0**: creat_key == 2000 → **TAIL toCreateObject()** (@0x5548c4);
+  creat_key == 0 → the findObject path; else return.
+- **THE findObject PATH**: miss (== 0) → return. HIT: dianxian_lian1
+  != 1 → (adjust_key == -1 → auto_make_dotxy() + redraw(); else
+  redraw()); then the TIMER GATE: move_flag_38c || move_flag_394 ||
+  move_flag_39c → return; adjust_key == 0 && dianxian_lian1 != 1 →
+  return; else raw592/raw596 = x/y + m_ptr204->start(300, true).
+- **THE TOOLCHAIN QUIRK (THE DISCOVERY)**: vlecanvasview.cpp's `#include
+  <qmouseevent.h>` / `<qpaintevent.h>` (lines 14-15) reference headers
+  that **DO NOT EXIST ANYWHERE** — and gcc 4.1.2's **-MMD/-MP
+  dependency mode (the Makefile's DEPFLAGS) SILENTLY SKIPS missing
+  includes**: verified — `-E -MMD` shows NO trace of them (the
+  preprocessor output just continues), `-MD` alone FAILS, the minimal
+  `#include <qmouseevent.h>` test compiles ONLY with -MMD -MP (and the
+  .d lists ONLY the .cpp — no headers at all). The types resolve via
+  **qevent.h** (through the qwidget.h chain — the -H run confirms).
+  **Do NOT "fix" those includes — the build depends on the quirk.**
+  (A round that compiles without DEPFLAGS would fail — keep the
+  Makefile as-is.)
+- **findObject(int,int) stub** (@0x530D90, 1944 B — the find/move round;
+  the move-flag SETTERS live in it + mouseMoveEvent + find_obj_to_move
+  @0x5244E4 per the slot-ref analysis — the stub returns 0 = "miss",
+  the safe default). **The 5 move-flag globals declared**:
+  move_flag_38c (@0x64838C — mouseMove/findObject/mouseRelease users +
+  the mousePress timer gate), move_flag_394 (@0x648394 — same trio +
+  mouseRelease), move_flag_39c (@0x64839C — same), move_prep_4c4
+  (@0x6484C4 — mousePress + find_obj_to_move), move_prep_4c8
+  (@0x6484C8 — same pair; the need_redo neighborhood).
+- **THE SLOT MAP (this round)**: [gp-25124]→moving; [gp-21924]→
+  0x6484C8; [gp-27628]→0x6484C4; [gp-24820]→0x64838C; [gp-25772]→
+  0x64839C; [gp-28580]→0x648394; [gp-29680]→adjust_key; [gp-26912]→
+  just_obj_no; [gp-28396]→creat_key; [gp-32036]→dianxian_lian1;
+  [gp-20844]→QWidget::mousePressEvent; [gp-21268]→findHeiHeZi;
+  [gp-24016]→findObject; [gp-28364]→toCreateObject; [gp-27176]→
+  auto_make_dotxy; [gp-30240]→redraw; [gp-24288]→QTimer::start.
+- **REMAINING (VLECanvasView)**: mouseReleaseEvent 696 + mouseMoveEvent
+  1764 (the next pair — the move_flag setters + the drag), findObject
+  1944 + find_obj_to_move (the find/move round), do_creat_dianxian
+  5936, deleteObject 9264, update_v 12604, loadOriginalImage 15512,
+  readDataList 19644, saveDataList 48964, procTiming 3008,
+  procObjectAttribute, the HLS cluster. Plus the new_all_data REAL,
+  the image family, dingyibl, the VLEDraw class, the dialog classes,
+  update_t, the 2 blocked create*, vleNoteEdit.
+- **the gate**: exit 2, "decode bad" x1, output identical.
