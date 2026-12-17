@@ -1,24 +1,26 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eB (§38dl)** — **THE +36 SECONDARY-VPTR MYSTERY
-SOLVED** (Qt 2.3.10's `QWidget : QObject, QPaintDevice` — qwidget.h:61; the
-[+36] vptr = the QPaintDevice sub-object, offset-to-top = -36 = 0xffffffdc,
-the old "-4 / vendor contradiction" was a MISREAD — standard MI, our build
-emits the identical structure; **MyToolBar UNBLOCKED**) + **NK2SkinButton
-structure DECODED** (base chain QPushButton : QButton : QWidget; the 117-slot
-primary vtable; the +176..+254 member map; 11 methods implemented, drawButton/
-setIconSet/pixmap stubbed) + **THE {func,0} PAIR TABLE RESOLVED** (the static
-member-function-pointer constants {code,adj=0} for the signals/slots — 8 B
-because the MI member-fn-ptr type — loaded by staticMetaObject; standard gcc/
-Qt 2.3, our build reproduces it EXACTLY — NOT a vendor artifact). Prior round
-8dZ (§38dk): the rich-text cluster + CTextEdit COMPLETE, the moc Q_OBJECT
-wiring. The project-wide symbol audit (§38dg) maps the remaining ~1000 vendor
-symbols: VLECanvasView (96), VLEDraw (53), NK2Widget/Window (71), the MyToolBar
-class (now unblocked), VLEMainWindow (32), the vle* family. The integrity gate
-(exit 2 + "decode bad" ×1 + identical output) green every round. Round log: §9
-onward + the §38aa-§38dl lettered sections. Everything in §1-§8 is from the
-vendor binary, the firmware resources and the help HTML (verification level:
-read-only inspection unless marked otherwise).
+Status 2026-12-17: **round 8eC (§38dm)** — **MyToolBar RECONSTRUCTED** (ctor/
+init/dtor/setCanAddCustom/childEvent/childButton/buttonChildNum implemented —
+the +36 unblock realized; setChildNo stubbed with the blueprint) — after
+**round 8eB (§38dl)**: **THE +36 SECONDARY-VPTR MYSTERY SOLVED** (Qt 2.3.10's
+`QWidget : QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the
+QPaintDevice sub-object, offset-to-top = -36 = 0xffffffdc, the old "-4 /
+vendor contradiction" was a MISREAD — standard MI, our build emits the
+identical structure) + **NK2SkinButton structure DECODED** (base chain
+QPushButton : QButton : QWidget; the 117-slot primary vtable; the +176..+254
+member map; 11 methods implemented) + **THE {func,0} PAIR TABLE RESOLVED**
+(the static member-function-pointer constants {code,adj=0} for the
+signals/slots — 8 B because the MI member-fn-ptr type — loaded by
+staticMetaObject; standard gcc/Qt 2.3, reproduced EXACTLY — NOT a vendor
+artifact). Prior: the rich-text cluster + CTextEdit COMPLETE (8dZ). The
+project-wide symbol audit (§38dg) maps the remaining ~1086 vendor symbols:
+VLECanvasView (94), VLEDraw (53), NK2Widget/Window (53), VLEMainWindow (32),
+the 243 free functions (dingyiblii 91 KB), the vle* family. The integrity
+gate (exit 2 + "decode bad" ×1 + identical output) green every round. Round
+log: §9 onward + the §38aa-§38dm lettered sections. Everything in §1-§8 is
+from the vendor binary, the firmware resources and the help HTML
+(verification level: read-only inspection unless marked otherwise).
 
 ## 1. Identity and suite context
 
@@ -9226,3 +9228,62 @@ The engine-touching small methods (readelf sizes in B):
   setChildNo + the +153/+156/+160 members — now UNBLOCKED), NK2SkinButton
   drawButton/setIconSet/pixmap (the state-bit member identity), then the §38dg
   frontiers (VLECanvasView/VLEDraw/NK2Widget-Window/VLEMainWindow/vle*).
+
+
+### 38dm. MyToolBar RECONSTRUCTED (8eC) — childEvent/childButton/buttonChildNum/init implemented; the +36 unblock realized
+- **8eC (opie-vendor)**: the MyToolBar class reconstruction that §38dl
+  unblocked. The vendor class = bin/VLE @0x45f080-0x45ff38 + the moc bodies
+  @0x5b3xxx. Implemented (mytoolbar.cpp):
+  - **ctor @0x45f3c4**: `QWidget(parent, name, 0)` (the machine calls the
+    3-arg ctor, wFlags=0) + the two vptrs + `init()`.
+  - **init @0x45f088**: `m_flag153=0` (byte) + `m_canAddCustom=0` (int) +
+    `m_childList = new QObjectList` (the vendor: new(32) + QGList::QGList() +
+    the _ZTV11QObjectList vptr @0x63c890 — QObjectList : QList<QObject>,
+    qobjectlist.h:53).
+  - **dtor @0x45f134**: `delete m_childList` (+ the [this+160]=0 store) +
+    ~QWidget (the machine: the two QObjectList vtable calls + the [160]=0 +
+    ~QWidget + operator delete).
+  - **setCanAddCustom @0x45f080** (8 B): `m_canAddCustom = i` (tail-store).
+  - **childEvent @0x45f4fc** (380 B): the vendor's FIRST action is a call
+    through a PERMANENTLY-ZERO GOT slot (the §9c artifact — (this,
+    QChildEvent*) signature = the inferred base QObject::childEvent, a
+    confirmed NO-OP in Qt 2.3 — reproduced). Then for ChildInserted(70)/
+    ChildRemoved(71) (qevent.h:108-109): if `child->isWidgetType() &&
+    child->parent()==this && strcmp(child->className(),"NK2SkinButton")==0`
+    → emit widgetChildInserted / widgetChildRemoved. The vendor reads the raw
+    [child+4]&2 (isWidget — the QObject bitfield, qobject.h:167-173) /
+    [child+12] (parentObj) / vtable[5] (className); the skeleton uses the
+    public isWidgetType()/parent()/className() — equivalent.
+  - **childButton(int) @0x45f92c** (404 B) / **buttonChildNum() @0x45fac0**
+    (380 B): walk QObject::childObjects ([this+16] = children(), the PUBLIC
+    accessor qobject.h:93) with the iterator; keep the entries that are
+    `isWidgetType() && !isHidden() && className=="NK2SkinButton"` ([item+56]&8
+    = WState_ForceHide = 0x8 = isHidden(), qnamespace.h:117 / qwidget.h:778).
+    childButton returns the nth match (0-based; no<0 → 0), buttonChildNum the
+    count. The skeleton uses QObjectListIt (qobject.cpp:414's pattern) + the
+    public accessors. The vendor's childButton does NOT null-check children()
+    (a latent crash — childObjects=0 when childless, qobject.cpp:324); the
+    skeleton guards (the intended behaviour, §9c precedent) — buttonChildNum
+    DOES null-check in the vendor (beqz → return 0).
+  - **setChildNo @0x45fc3c** (764 B) — **STUB** (the decoded blueprint is in
+    the cpp): validate (child==0 → -1; no<0 → no=0) + rebuild a QObjectList
+    with `child` inserted at position `no` + a removeChild(vtable[8])/
+    insertChild(vtable[7]) round-trip over the children + a qDebug error path
+    (@0x45fe80, the [children+4] condition) + return the count (s7). The
+    QGList node internals + the double-child-append corner + the error
+    condition are PENDING a full QGList-internals pass — implementation
+    deferred (dead gate; the identification is the durable value).
+  - The **return type FIX**: setChildNo returns **int** (the vendor: s7 = -1
+    err / count) — the skeleton had it void; no callers, fixed.
+- **THE SYMBOL SURFACE**: MyToolBar now COMPLETE — every vendor T/W symbol
+  present (buttonChildNum/childButton/childEvent/className/init/
+  initMetaObject/metaObject/ctor/D0/D1/setCanAddCustom/setChildNo/
+  staticMetaObject/widgetChild{Hide,Show,Inserted,Removed} + the Thn36 dtor
+  thunks + metaObj(B) + _ZTV(V)). The skeleton-only extras = the known
+  C1/C2 + D1/D2/D0 + tr() link-drop pattern (the vendor link drops them).
+- **the gate**: exit 2, "decode bad" x1, output identical to the vendor.
+  Skeleton 672→681 T/W; vendor-only 1095→1086.
+- **Future**: setChildNo (the QGList-internals pass), then NK2SkinButton
+  drawButton/setIconSet/pixmap, then the new-class front (NK2Widget 27 /
+  NK2Window 26 / VLEToolBox 20 / the vle* family / VLECanvasView 94 /
+  VLEDraw 53 / the 243 free functions incl. dingyiblii 91 KB).
