@@ -6107,3 +6107,54 @@ The engine-touching small methods (readelf sizes in B):
   bottomMargin/topMargin, the parse family (parseTable + the image
   alloc site + the CTextImage ctor signature), the CTextEdit
   selection/draw cluster.
+
+### 38bt. the CTextCustomItem family COMPLETE — CTextLineBreak (m_clear24 + the 'clear' mapping) + CTextHorizontalLine (h = 8, no fields beyond the base); the Clear enum DOUBLE-PROVEN (8da; opie-vendor 3d919a370)
+- **CTextLineBreak** — the exported ctor
+  _ZN14CTextLineBreakC1ERK4QMapI7QStringS1_E @0x4f6dbc (1116 B):
+  +0 vptr (_ZTV14CTextLineBreak+8 @0x63cc90), **+4 = 1 FIRST**
+  (@0x4f6df0-f4 — the table/image pattern), quad 0/0/**-1**/0
+  (@0x4f6e00-18), **+24 m_clear24 = 0** (@0x4f6e1c). sizeof == 28
+  INFERRED. **the 'clear' attribute mapping** (str@5d06fc x2 — the
+  TWO map walks = the inlined QMap find + value-node idiom): the
+  value's **lower()** (@0x4f6ff8) then QString::operator==(char const*)
+  chain: **'left' → +24 = 1** (@0x4f7070-74), **'right' → 2**
+  (@0x4f70f4-7118), **'both' → 3** (@0x4f712c-50), **'all' → 3**
+  (@0x4f7154-7c); no match → 0.
+- **THE CLEAR ENUM DOUBLE-PROVEN**: the mapping CONFIRMS the 8cx
+  adjustHorizontalMargins tests (clear == 1/3 → the L fixpoint; ==
+  2/3 → the R fixpoint) — the HTML <br clear=...> flow-around
+  semantics. The skeleton enum renamed: ClearNone/ClearLeft/ClearRight/
+  ClearBoth (the vendor enumerator names remain unknowable).
+- **the overrides**: draw @0x5180f4 (EMPTY — `jr ra; nop` — the
+  <br> draws NOTHING — it only affects the flow), breakLine
+  @0x5180e0 (→ 1 — the base delegates to ownLine() =
+  expandsHorizontally() = 0; the override makes <br> a REAL break),
+  clearBehind @0x5180e8 (→ [this+24] — the formatter's
+  adjustHorizontalMargins input); D1 @0x4f23a4 / D0 @0x4f2444 = the
+  base pattern.
+- **CTextHorizontalLine** — NO exported ctor; TWO IDENTICAL local
+  variants @0x4f10d0/0x4f110c (~60 B — the vendor artifact family):
+  **+20 h = 8** (`li v0,8` — the LINE THICKNESS default — the
+  ONLY class-specific data), +4 = 1, +16 = -1, vptr
+  (_ZTV19CTextHorizontalLine+8 @0x63ccc8), +8/+12 = 0 — **NO fields
+  beyond the base quad** — sizeof == 24 INFERRED (== the base).
+  D1 @0x4f2404 / D0 @0x4f23e4 = the base pattern. The overrides:
+  realize @0x4f19cc (244 B — STUB — the SAME QPaintDeviceMetrics
+  family as CTextImage::realize; reads **[this+20] (the h thickness)**
+  @0x4f1a3c into the double math with the vtable+24 a1 = 8 call
+  @0x4f1a44), draw @0x4f125c (632 B — STUB), expandsHorizontally
+  @0x5180d8 (→ 1 — the <hr> spans the full width); the rest =
+  the BASE slots.
+- **the layout checks PASS (3 typedefs)**: LB 28 (inferred) + clear24@24;
+  HL 24 (inferred == the base).
+- **MILESTONE — THE CTextCustomItem FAMILY IS COMPLETE**: the base
+  (8cx) + CTextTable (8cy) + CTextImage (8cz) + CTextLineBreak/
+  CTextHorizontalLine (8da) — all five classes REAL, the vtables
+  slot-for-slot vs the vendor _ZTVs, the layouts compile-verified.
+- **Future**: the table ctor's full attribute mapping, the image-cache
+  entry type (the +24), the [format+32] MEANING (makeTextFormat
+  @0x4fb578), the formatter bodies (adjustHorizontalMargins fixpoint
+  implementation — makeLineLayout/gotoParagraph — the +96 DOUBLE
+  correction), bottomMargin/topMargin, the parse family (parseTable +
+  the image alloc site + the CTextImage ctor signature + the LB/HR
+  ctor callers), the CTextEdit selection/draw cluster.
