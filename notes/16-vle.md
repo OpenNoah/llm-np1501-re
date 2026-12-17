@@ -14716,3 +14716,80 @@ documentation, then implement + build + gate + commit.
   classes (12+), allbl/allcx, new_all_data REAL, update_t, the image
   family, the 2 blocked create*, vleNoteEdit.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gx. do_creat_dianxian REAL (8gJ — the 5936-B wire creation — the dianxian_lian1 two-phase machine + the six terminated-list terminal scans + the slti-498/slti-99 quirks) (opie-vendor 58c0b19b3)
+- **8gJ (opie-vendor 58c0b19b3)**: vlecanvasview.cpp/.h. Gate green.
+  The biggest function decoded so far (1297 disasm lines) — REAL.
+- **THE TWO PHASES** (the dianxian_lian1 gate @0x52F68C — the
+  [gp-32036] slot → 0x648378 = **dianxian_lian1**):
+- **PHASE B (lian1 == 0 — FIRST ENDPOINT)**: the 500-wire mode-field
+  scan (+820: do_found_lian2's 0xff9696fa marker vs 0 = free);
+  **THE slti-498 QUIRK**: the 0x52F6BC beqz's DELAY SLOT
+  (0x52F6C0 slti v0,t7,498) OVERWRITES the zero v0 before the branch —
+  the merge @0x5300E8 accepts the found slot only if **index < 498**
+  (slots 498/499 → the message path!); exhaustion → the message path:
+  caption **""** (@0x5CF380 — the de−3200 QString ctor) +
+  tr('实验室中的导线已经用完了!' @0x5D111C — 25 B — **the ASCII '!'
+  \x21 tail, NOT the fullwidth ！**) + warning(this, caption, msg,
+  QString(), QString(), QString(), 0, −1) — the machine's **THREE
+  identical [slot 0x6451BC] loads** = the CSE'd empty-QString + the
+  INLINED defaults (sel1 = 0, sel2 = −1; the 28(sp) −1 = the 8th arg,
+  not a spill) → **return 0**. Else **just_obj_no = idx** (the
+  [gp-26912] slot → 0x7656F4 — **the wire-index global**; the store @
+  0x53010C in the b's delay slot); the scan chain; terminal hit →
+  **[wire+8] = id** + do_found_lian1(x,y) (the adoption — lian1 = 1)
+  → **return 1**; miss → **return 0** (the click ignored).
+- **PHASE A (lian1 != 0 — SECOND ENDPOINT/BENDS)**: the scan chain;
+  hit → THE COMMON TAIL (@0x5308B4): **[wire+12] = id ALWAYS** (the
+  0x5308E0 delay-slot store — both paths); [wire+8] != id →
+  do_found_lian2() (the connection COMPLETE — lian1 = 0 + the +820
+  marker + the +824 jie_dot_no counter) → **return 2**; else →
+  **return 1** (the self-click). Miss → THE BEND PATH (@0x52FFB4):
+  cnt = [wire+816]; **cnt >= 99 → THE RESET** (the slti-99 @0x52FFEC
+  — the 100-point cap: +820 = 0, dianxian_lian1 = 0, +816 = 0,
+  **m_original.resize(0,0)** — the this+188 QPixmap @0x530914) →
+  **return −1** (findObject's tail → the 已超过最大节点数 message);
+  else **the count store FIRST** (+816 = cnt+1 @0x53001C), the point
+  (x,y) @ +16+8cnt, do_found_lian1(x,y) → return 1.
+- **THE SCAN CHAIN** (dcd_find_terminal + dcd_scan_terminals — the
+  vendor's six INLINED terminated lists; **the break-on-zero-guard
+  ends the WHOLE array loop** (the beqz → the NEXT scan stage), not
+  just the record — the create* family fills contiguously from 0):
+  1. **fact_two_obj** (200×312 — SPECIAL): the count@+8 = the
+    terminator; **k = count−1+(show_sign != 0)** (the t6 = sltu shift
+    @0x52F6A0 — the [gp-21516] slot → 0x7656E4 = show_sign); **the
+    A/B DUAL point sets share k**: A @+40+8k (id @+28), B @+104+8k
+    (id @+32); the origins +12/+16; the A-hit y-upper recheck
+    @0x530054 + the B-hit's @0x530070 = the compiler's split of the
+    same 4-way box. 2. **fact_ddszkg** (50×104, guard +12; triples
+    (id,dx,dy) = (24,28,32),(36,40,44),(56,60,64)). 3.
+    **fact_dcjdq** (50×136, guard +12; (40,44,48),(52,56,60),
+    (68,72,76),(80,84,88)). 4. **fact_hdbzq** (50×224, guard +12;
+    (96,100,104),(124,116,120),(128,132,136),(156,148,152) — **the
+    id2/id4 AFTER the pair** — the packed-struct quirk). 5/6. **the
+    meters** (200×144, guard +32; (40,44,48),(64,68,72),(76,80,84) —
+    the SAME handler targets, the cursor offsets differ).
+  - **THE STRICT ±6 BOX** (the slt −6/+6 pairs: x > p−6 && x < p+6 —
+    NOT ≤).
+  - **THE TABLE MATCHES judge_name's 8fR six-array table** (the same
+    arrays, the same guard offsets — independent confirmation).
+- **THE HANDLER CLUSTER** @0x530888-0x530CA4: the per-array
+  **a1 = [cursor−off]** id loads (the cursors: two_obj P+32+312i,
+  ddszkg +56+104i, dcjdq +80+136i, hdbzq +156+224i, meters +76+144i
+  — each handler's −off recovers its id); the Phase B **sw ...,8(v1)**
+  delay-slot stores; the **848·idx shift chains** ((a<<7 − a<<3 +
+  a)<<3 − ... + a = ×848 — the dianxian stride).
+- **THE SLOT RESOLUTIONS (this round)**: [gp-32036] → &dianxian_lian1
+  (0x648378); [gp-21516] → &show_sign (0x7656E4); [gp-21532] →
+  dianxian (0x77C628); [gp-29872] → fact_two_obj (0x7677C8);
+  [gp-26912] → **&just_obj_no (0x7656F4)**; [gp-27692] → fact_ddszkg;
+  [gp-27356] → fact_dcjdq; [gp-31480] → fact_hdbzq; [gp-28992] →
+  fact_3_15vbiao; [gp-22064] → fact_06_3abiao; [gp-29988]/[gp-24332]
+  → the runtime-init empty-QString slots (0).
+- **REMAINING (the big ones)**: update_v 12604, saveDataList 48964,
+  dingyibl 91592, readDataList 19644, loadOriginalImage 15512,
+  deleteObject 9264, **find_dianxian_xy 3216** (the next — the
+  find_obj_to_move wire phase), the HLS cluster REAL, the VLEDraw
+  class, the dialog classes, allbl/allcx, new_all_data REAL, update_t,
+  the image family, the 2 blocked create*, vleNoteEdit.
+- **the gate**: exit 2, "decode bad" x1, output identical.
