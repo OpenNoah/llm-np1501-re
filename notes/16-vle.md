@@ -12317,3 +12317,38 @@ documentation, then implement + build + gate + commit.
   name-uniqueness loop (§38fd) + the ~70-store attribute block + the
   tail. judge_name was the blocker; it is now unblocked.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38ff. createDianLing FULLY DECODED (8fS-start) — but BLOCKED by dingyib (@0x5927ec, **91592 B**) — the name-uniqueness loop + the attribute block + the tail are all mapped; the implementation waits on the 91 KB dingyib
+- **SCOUTED (no code — the tree is clean at 8fR)**: createDianLing
+  (@0x552404, 2160 B) is FULLY DECODED. The structure:
+  1. **the scan**: fact_two_obj 200 entries, flag @+8, i < 198.
+  2. **the attribute block** (~28 stores): [4]=62 (the type); [20]/[24] =
+     raw584/588; [40]=-14, [48]=-9; [44]=-19, [52]=0; [104]=15, [108]=-19,
+     [112]=8, [116]=0; [224]=22, [228]=21; the [168..220] block
+     21,22,21,22,22,21,22,21,21,22,21,22,22,21.
+  3. **the name-uniqueness loop** (§38fd): s1 from 1, name =
+     tr("电铃" @0x5D1630) + QString::number(s1,10), judge_name(name); on a
+     "taken" result s1++ and rebuild; on "available" (0) the accept path.
+  4. **the accept path**: rebuild the final name and store it into the
+     entry via QString::operator= (@+0).
+  5. **the tail**: jd tail [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1;
+     [256]/[260] = 0.0f/1.75f (the 'de'-11696 pair); [232]/[236] =
+     0.0f/2.8125f (the 'de'-3520 pair); [16]=0; just_obj_no=i;
+     make_fact_two_obj_pici(); **dingyib(i, [creat_key])**; creat_key=0;
+     return 1. **NO QImage, NO +580** (unlike the JiuLiu family).
+  6. **the fail path**: NK2MessageBox::warning(this, "",
+     tr("实验室中的电铃已经用完了。" @0x5D1614), ...).
+- **THE BLOCKER — dingyib (@0x5927ec, 91592 B)**: createDianLing calls
+  **dingyib(int, int)** (`_Z8dingyiblii`) — a GLOBAL function that is
+  **91,592 bytes** (a monster — likely the main "定议"/object-finalize
+  logic). It is NOT in the skeleton. Decoding + implementing a 91 KB
+  function is not feasible in one round. **createDianLing is DEFERRED
+  until dingyib is addressed** (decode it, or stub it — a decision for
+  the user / a future round).
+- **make_fact_two_obj_pici** (@0x590af4, 360 B) IS in the skeleton
+  (void(void), line ~58) — not a blocker.
+- **judge_name** (8fR) IS implemented — not a blocker.
+- **THE FLOATS (verified by read)**: 'de'-11696 = 0.0, 'de'-11692 = 1.75;
+  'de'-3520 = 0.0, 'de'-3516 = 2.8125. The name 电铃 @0x5D1630 (bytes
+  b5 e7 c1 e5); the fail message @0x5D1614.
+- **the gate**: (no code change — notes only).
