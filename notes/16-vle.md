@@ -7426,3 +7426,100 @@ The engine-touching small methods (readelf sizes in B):
   retype), the table ctor→s attribute mapping, the image-cache
   entry type, the CRichTextIterator cluster, the CTextEdit
   selection/draw cluster.
+
+
+### 38cf. parseWord + parsePlainText IMPLEMENTED (8du) @AR+ **space_ @0x647EC0 = the __cxa_guard of parseWord's function-local static QString("/>")** (the 8bh identification corrected) @AR+ the init() guard-zeroing quirk @AR+ the &QChar::null slot FINAL resolution (the undefined-weak link artifact) @AR+ the b-gate asymmetry
+- **parseWord @0x4f87dc (1632 B, 408 inst) — IMPLEMENTED (commit
+  9bb9e87ce)**: the mangled name matches the vendor byte-for-byte
+  (_ZN9CRichText9parseWordERK7QStringRibb). **The quote path**:
+  source[pos]=='"' (the vendor's raw UNGUARDED read @0x4f8854-74 @EM+
+  the skeleton's at() ' ' the QChar::null-on-OOB documented
+  deviation) ' ' pos++ ' ' scan to the closing '"' appending ' '
+  **eat(source, pos, '"')** (the real eat @0x4f8bd4 @AR+ the sticky
+  semantics) ' ' **the tail DIRECTLY @0x4f8bfc (the b2 lower is
+  SKIPPED on the quote path!)**. **The normal loop**: b1 gates the
+  '>' + **hasPrefix(source, pos, "/>")** breaks (the XHTML
+  empty-element gate @AR+ the strict-< quirk version @AR+ a "/>"
+  ending exactly at the end is REJECTED); then '<'/'='/isSpace
+  breaks; ** '&' ' ' ret += parseHTMLSpecialChar(source, pos) with
+  NO pos++** (the callee advances @0x4f8b04); else append + pos++.
+  **The b2 tail**: ret = ret.lower() (the SRET temp @sp+32 + the
+  operator= @0x4f8c30). **The tail @0x4f8a18**: m_flag124 =
+  m_flag124 && (pos <= len) @AR+ the **BYTE ops** (the lbu/sb @EM+
+  the int only ever holds 0/1 ' ' equivalent).
+- **SPACE_ = THE __cxa GUARD (the 8bh correction)**: the 0x4f8884
+  `lb v0,32480(0x640000)` reads the byte @0x647EC0 ' ' **the
+  skeleton's "space_" IS the guard object** of a FUNCTION-LOCAL
+  `static QString = QString::fromLatin1("/>")` **@0x647EC8** (str@
+  5d0714). The init path @0x4f8c04-0x4f8d20 = __cxa_guard_acquire +
+  fromLatin1 + __cxa_guard_release + **the atexit destructor
+  registration** (the 0x4f9354 thunk via the [gp-32684] slot).
+  **CRichText::init @0x5149cc ZEROES the guard** (`sb zero,0(v1)` '
+  v1 = [gp-30544] = **got[0x644F90] = 0x647EC0** @AR+ statically
+  resolved, no reloc) ' ' the static RE-initializes per init() (the
+  old QString leaks + another atexit entry @AR+ the vendor quirk '
+  UNOBSERVABLE @AR+ the value stays "/>"). The skeleton uses a
+  function-local static (its own compiler guard @AR+ the nm shows
+  _ZGVZN9CRichText9parseWordE...stopMarker) ' ' the space_ reset
+  cannot reach it (documented deviation; the skeleton's init still
+  zeroes space_ = the memory-op mirror). The guard check hoists
+  BEFORE the loop in the vendor (even an empty word initializes) '
+  the skeleton's use-site guard skips that (unobservable).
+- **parsePlainText @0x4f82a4 (1336 B, 334 inst) — IMPLEMENTED**
+  (the mangled name byte-for-byte too). The '<' stop (the PURE '<'
+  @AR+ cl==60&&rw==0 ' ' the sticky update + RETURN @0x4f85e4-0x4f86
+  00; the non-pure '<' (rw!=0) falls into the isBreakable path).
+  The **isBreakable(&c, pos<len-1)** dispatch (the global @0x4f835c
+  @AR+ the brk arg = the signed slt): FALSE ' ' **the '&' path**
+  (the pure '&' ' ' parseHTMLSpecialChar ' ' loop; else append +
+  pos++ ' ' loop @AR+ **NEITHER checks b**). TRUE:
+  - **the pure NBSP** (cl==160&&rw==0 @0x4f8390-3a4 ' ' 0x4f864c
+    beqz rw) ' ' **the '&' path** (the NBSP appends as a plain
+    char); the rw!=0 leg ' ' the wsm/isSpace path.
+  - **WhiteSpacePre (1)** @0x4f865c: **' ' ' ' append QChar(0,0xA0)**
+    (the NBSP temp @{sp+34/35} @AR+ **the `li v0,-96` = the cl byte
+    0xA0**! @0x4f86c4); else append c.
+  - **isSpace** ' ' **the whitespace-run collapse** (@0x4f83e0):
+    the NBSP-aware run scan (pos advances through consecutive
+    spaces, **STOPPING BEFORE a pure NBSP** @0x4f8444-47c or a
+    non-space or the end) ' ' the separator: **NoWrap (2) ' ' NBSP**
+    (@0x4f8718 @AR+ the NBSP prevents the line break); **else ' '**
+    (@0x4f8490 @AR+ the operator+=(char) a1=32).
+  - else ' ' append c (@0x4f8604).
+  - **The shared exit @0x4f84a0**: pos++ (the DELAY-SLOT store ' '
+    both b legs get it) ' ' **b != 0 ' ' RETURN; b == 0 ' ' loop**
+    @AR+ **b gates ONLY the isBreakable-true append paths** (the
+    '&' path + the !isBreakable append loop WITHOUT b @AR+ the
+    vendor's asymmetry, reproduced literally).
+  The tail (@0x4f857c @AR+ pos >= len): the same sticky update.
+  **WhiteSpaceMode = {Normal=0, Pre=1, NoWrap=2}** (qstylesheet.h:
+  113 @AR+ the vendor's raw s5 compares ' ' the enum names).
+- **THE &QChar::null SLOT @0x64743C @AR+ FINAL RESOLUTION**: the VLE
+  dynsym has **`U _ZN5QChar4nullE`** @AR+ **undefined WEAK** @AR+
+  libqte-mt.so does NOT export it ' ' the linker left the GOT slot
+  **0 with NO relocation** (verified: the raw .rel.dyn parse ' '
+  zero hits at 0x64743C) ' ' qstring.h:502 `unicode() { return d ?
+  d->unicode : &QChar::null; }` ' ' **every d==0 / empty fallback
+  leg (eat, parseWord, parsePlainText, makeTextFormat's len==0)
+  derefs NULL ' ' a LATENT VENDOR BUG (the link artifact; the paths
+  are dead while the inputs are valid)**. The skeleton's guarded
+  readings (at() ' ' QChar::null by value; the isEmpty guard ' '
+  PLAIN) = **the source-intent semantics** (@QChar::null ' ' no
+  match ' ' the default path) @AR+ documented per-site.
+- **THE parseHTMLSpecialChar STUB WARNING (recorded in the header +
+  the cpp)**: the stub does NOT advance pos ' ' the now-LIVE
+  parseWord/parsePlainText '&' paths would **LOOP FOREVER** on a '&'
+  input while it's a stub; the chain stays gate-dead only because
+  **parse() itself is still a stub** (no live caller reaches these).
+  **The 8dv round (parseHTMLSpecialChar) MUST land before parse().**
+- **the gate**: exit 2, "decode bad" x1, output identical (the build
+  verified fresh @AR+ the nm shows both symbols + the stopMarker
+  guard). **13 stubs remain**.
+- **Future**: **parseHTMLSpecialChar (8dv @AR+ the entity table
+  tangle @AR+ the QMap<QCString,QChar> + the &#NNN; numeric form)**,
+  then parseOpenTag @0x50757c (5168 B @AR+ the attrMap WRITER @AR+
+  the makeTextFormat leg-map tells us the keys: color/size/face/
+  href/name), parseTable @0x50f31c (5568 B), **parse @0x5108dc
+  (16040 B @AR+ the m_clear112 writer @AR+ the last)**, the draw
+  cluster, drawLabel/drawLine, the DPI retrofit, the CRichText-
+  Iterator cluster, the CTextEdit selection/draw cluster.
