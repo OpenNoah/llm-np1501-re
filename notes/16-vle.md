@@ -208,7 +208,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38el lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38em lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11659,3 +11659,90 @@ documentation, then implement + build + gate + commit.
   update_v **12604**, haveAdjustedObject 908, changePictureOrSymbol,
   toCreateHeiHeZi, initPopupMenu 2824, openHeiHeZi 304, the mouse×3
   virtuals (624/696/1764 — stubbed), newProject (stubbed), + free_all_data.
+
+
+### 38em. VLECanvasView ROUND 2 (8fC) — createObject THE DISPATCHER + THE E_CREATE_KEY MAP (the mini-emulator trace) + THE DATA MODEL GLOBALS NAMED (now_file/show_sign/creat_key/adjust_key/jie_dot_no/just_obj_no/heihezi[2800]/answer/over/b/a/dianxian/fact_*/I/J — the vendor's symtab names) + initGlobalVar REAL (128=128 EXACT) + backgroundColor REAL (72=72 EXACT — the by-value hider) + the setKey MANGLED-NAME FIX (the enum is GLOBAL — E12E_CREATE_KEY, not NS_)
+- **8fC (opie-vendor)**: vlecanvasview.{h,cpp} + the 26 create* stubs +
+  the globals. Gate green. Skeleton 1028→1058 T/W, vendor-only
+  793→**762** (−31: VLECanvasView 68→**38** + new_all_data), skeleton-only 155.
+- **THE MINI-EMULATOR (the 8fC tool)**: createObject (@0x553f2c 1108 B) =
+  GCC's binary-search switch over creat_key (@0x7656E8) — hand-tracing the
+  register reuse (the slti-result beq's at the subtree entries + the dead
+  li pairs) FAILED, so a ~60-line MIPS emulator (li/slti/beq/bne/jr/lw-
+  slot) traced every key 0..5000 → the 26-case map EXACTLY. (The emulator
+  bugs fixed en route: li = addiu-zero (op 9) not ori; slti/sltiu are
+  I-TYPE ops 0xA/0xB; BEQ=4/BNE=5 — the opcode table matters!)
+- **THE 26-CASE MAP (machine-verified)**: 1→createDianZhuShi,
+  4→createShuZiFuTeBiao, 6→createDengPao, 7→createDanDanKaiGuan,
+  8→createBaoXianShi, 12→createBianZhuQi, 14→createBianZhuXiang,
+  23→createGanDianChiZhu, 24→createXuDianChiZhu, 25→createDianChi9V,
+  41→createPuTongFuTeBiao, 52→createDianLiuJi, 53→createShuZiOuMuBiao,
+  54→createWanYongBiao, 55→createWeiAnBiao, 61→createXinHaoDeng,
+  62→createDianLing, 81→createJiDianQi, 84→createShuiWeiJi,
+  85→createWenDuJi, 91→createXianQuanChiTie, 94→createZhiLiuDianDongJi,
+  95→createZhiLiuFaDianJi, 1000→createZhuShi, 2000→createHeiHeZi,
+  4000→createTuPian. The DEAD li artifacts (2,3,5,13,21,22,51,82,83,86,
+  96,2001,3000) trace to the default (return) — NOT cases. The 12
+  non-dispatched create* (createDianZhu/createDianYuan/createQuXian/
+  createDaoXian/createChiLiXian/createErJiGuan/createGanDianChi/
+  createXuDianChi/createDanShuangKaiGuan/createShuZiAnPeiBiao/
+  createPuTongAnPeiBiao/createJiuLiuFaDianJi) = the other creation paths
+  (do_creat_dianxian/toCreateObject/the wire family — the rounds).
+- **THE DATA MODEL GLOBALS NAMED** (the vendor's symtab GLOBAL OBJECTs —
+  the skeleton declarations name-match): the control block @0x7656E0..:
+  **now_file, show_sign, creat_key (the vendor's typo — KEPT), adjust_key,
+  jie_dot_no, just_obj_no, heihezi[2800]** (= 100 × 28 B {flag@0, x@4,
+  y@8, w@12, h@16, ?@20..27} — findHeiHeZi's array). The model arrays:
+  **dianxian** @0x77C628 (424064 B — the stride-848 wire array — the §38eg
+  HLS blueprint's + the do_found_lian2/setKey target), **a** @0x7FDA58
+  (2000008 B — the big array + **I**/@0x7FDA50 + **J**/@0x7FDA54 — the
+  §38eg HLS globals!), **b** @0x9E7E20 (4008 — the HLS "FP global"),
+  **answer** @0x9E95A0 (4008), **over** @0x9E8DC8 (2004), dianzu @0x7E3E68
+  (40000), bianliang_no @0x7FCAA8 (4008), fun_graph @0x7FBBA8 (3840),
+  zhu_shi_s @0x7661E8 (5600), fact_two_obj @0x7677C8 (**62400**),
+  fact_hdbzq @0x779A68 (11200), fact_dcjdq @0x777FD8 (6800),
+  fact_ddszkg @0x776B88 (5200), fact_3_15vbiao @0x7EDAA8 (28800),
+  fact_06_3abiao @0x7F4B28 (28800). + the metaObjE cluster @0x765600..D0
+  (ALL classes' moc object pointers — VLEVarbCurve/VLEMainWindow/
+  VLLineEdit/VLMainWnd/VLKeyboardPanel/VLECurveWnd/VLInstructor/VLEToolBox/
+  VLECanvasView/VLPkgBrowser/VLEDraw/VLFileBrowser/NK2Mp3).
+- **initGlobalVar REAL (128/128 EXACT)**: memset(answer, 4008);
+  memset(over, 2004); memset(b, 4008); memset(a, 2000008) — the §38el
+  blueprint's four memsets, now named.
+- **findHeiHeZi REAL (156/152)**: the heihezi[] hit test — 100 × 28 B,
+  point-in-rect (obj.x < x < obj.x+w && obj.y < y < obj.y+h) → the index
+  or -1.
+- **newProject REAL-partial (436/188)**: stop() → m_screen.resize (the
+  rect at +76..+88 {left, top, right, bottom} — w/h = +1 — the offset cast
+  — the member is inside the QWidget base region) → m_bgColor =
+  0xff7d7d7d (the light-gray default) → m_back/m_original resize(0,0) →
+  the +576/+580/+612 zeros → free_all_data() → the +601 BYTE = 0 →
+  new_all_data() (@0x5912d4 2976 B — the model allocator — stub) → THE
+  TAIL SKIPPED (documented): the dianxian[just_obj_no*848+816] = 0 +
+  [[0x648378]] = 0 + the 0x5C5998 call + the resize tail (the model
+  round).
+- **backgroundColor REAL (72/72 EXACT)**: the BY-VALUE hider of QWidget's
+  const QColor& backgroundColor() (qwidget.h:224 — non-virtual — the
+  Q_PROPERTY READ pair, qwidget.h:92): the sret convention (a0 = &ret,
+  a1 = this) → QColor(m_bgColor, (uint)-1) — the QColor(QRgb, uint
+  pixel=0xffffffff) ctor (qcolor.h:84) with the default passed
+  EXPLICITLY (@0x5255fc li a2,-1) — literal kept.
+- **THE setKey MANGLED-NAME FIX**: the vendor's _ZN6setKeyE12E_CREATE_KEY
+  = the length-prefixed UNQUALIFIED enum — the enum is GLOBAL scope, not
+  nested (the skeleton's nested version mangled NS_ — a near-miss caught
+  by the symbol diff). The enum moved to global; setKey matches now.
+- **createObject = 8 B in OURS**: GCC collapses the all-empty-case switch
+  (the 26 stubs are empty — the dispatch is source-level-correct; it
+  materializes as the create* bodies land). The vendor's 1108 B = the
+  binary-search tree.
+- **THE REMAINING 38**: find/move (findObject 1944, find_dianxian_xy
+  3216, find_obj_to_move 3836, do_found_lian1 780, do_found_lian2 124,
+  moveCiTie 516, moveOther, moveHuaPian 456, moveWenDuJiYeMian 448,
+  moveShuiWeiJiYeMian — the §38eg HLS callers, turnObject 492), the 12
+  non-dispatched create*, deleteObject 9264, repairObject 164, openHeiHeZi
+  304, toCreateHeiHeZi 1120, the save/load monsters (saveDataList 48964,
+  readDataList 19644, saveToFile 1668, openFromFile 1572), procTiming
+  3008, update_t 508, update_v 12604, haveAdjustedObject 908,
+  changePictureOrSymbol, initPopupMenu 2824, do_creat_dianxian 5936.
+  (+ the free functions: new_all_data/free_all_data/deal_heihezi_data/
+  the 0x5C5998 helper.)
