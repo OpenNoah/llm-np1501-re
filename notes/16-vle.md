@@ -1,8 +1,9 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eG (§38dq)** — this session reconstructed SIX
-classes + solved the long-standing +36 blocker + **the vendor vtable-encoding
-mystery** + completed the NK2 framework bases:
+Status 2026-12-17: **round 8eH (§38dr)** — this session reconstructed SEVEN
+classes/method-groups + solved the long-standing +36 blocker + **the vendor
+vtable-encoding mystery** + **the cfc1-dance mystery** + completed the NK2
+framework bases + **completed VLPainter**:
 **8eB (§38dl)** THE +36 SECONDARY-VPTR MYSTERY SOLVED (Qt 2.3.10's `QWidget :
 QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the QPaintDevice
 sub-object, offset-to-top = -36 = 0xffffffdc — the old "-4 / vendor
@@ -14,8 +15,8 @@ QButton : QWidget; the 117-slot vtable; the +176..+254 members; 11 methods)
 **8eC (§38dm)** MyToolBar RECONSTRUCTED (childEvent/childButton/
 buttonChildNum/init/ctor/dtor; setChildNo stubbed). **8eD (§38dn)**
 NK2LineEdit RECONSTRUCTED (symbol-complete). **8eE (§38do)** VLPainter
-RECONSTRUCTED (the QPainter helper; the FP arc trio stubbed — needs vlatan).
-**8eF (§38dp)** NK2Widget RECONSTRUCTED (the QWidget-based window base :
+RECONSTRUCTED (the QPainter helper; the FP arc trio stubbed then). **8eF
+(§38dp)** NK2Widget RECONSTRUCTED (the QWidget-based window base :
 NMQWidget — the NK2Dialog titlebar machinery + the dialog protocol
 done/accept/reject re-implemented on a widget base; **THE VTABLE-ENCODING
 MYSTERY SOLVED — the vendor vtables are COMPLETE: locals baked as raw
@@ -26,17 +27,30 @@ never-instantiated SIBLING class). **8eG (§38dq)** NK2Window RECONSTRUCTED
 taskbarIsVisible; **NEVER INSTANTIATED in the vendor — no ctor symbol, the
 implicit inline ctor**; the ctor declared inline to match the symbol surface).
 **THE NK2 FRAMEWORK BASES COMPLETE** (NK2Dialog + NK2Widget + NK2Window).
+**8eH (§38dr)** THE VLPainter FP ARC TRIO + vlatan/vlatan2 RECONSTRUCTED —
+**VLPainter COMPLETE**; **all three DEAD CODE in the vendor** (no caller
+loads their GOT slots — exported GLOBAL symbols only; that is why the
+vendor's dimensional quirks — calArc's missing /π on the a1≥0 path, Pie's
+INVERTED center offset vs Arc's correct one, the span scale mismatch —
+survived untested; all reproduced literally) + **THE CFC1-DANCE MYSTERY
+SOLVED — the vendor's double→int sequence is THIS toolchain family's
+trunc.w.d macro expansion; a plain C (int)double cast compiles
+instruction-identically** (verified; 420 vendor occurrences) + vlatan/
+vlatan2 = the atan pair → libm atan at the intent level (the shared .bss
+sign flag resolved: dead state of the vendor's hand-written trig family —
+vlsqrt/vlasin/vltan2 included, future free-function rounds).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~983** vendor symbols (skeleton 672→801 T/W this session): VLECanvasView
+**~981** vendor symbols (skeleton 672→803 T/W this session): VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
-the 243 free functions (dingyiblii 91 KB), the vle* family, the colour-dialog
-family. **The remaining front is complex/messy** — the colour-dialog family
+the 243 free functions (dingyiblii 91 KB — the trig family included), the
+vle* family, the colour-dialog family. **The remaining front is
+complex/messy** — the colour-dialog family
 and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38dq lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38dr lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -9671,6 +9685,13 @@ findings, so a future round does not re-derive them:
 
 
 ### INVESTIGATION (deferred — not a completed round): the VLPainter FP arc trio + vlatan/vlatan2 (the 8eH candidate)
+
+> **RESOLVED — landed as round 8eH (§38dr) below.** The /π question was
+> resolved by the authoritative objdump (the literal form is real — a vendor
+> bug in dead code); Pie/Arc fully decoded (the Pie-vs-Arc center-offset
+> copy-paste bug found); the cfc1-dance identified as this toolchain's
+> trunc.w.d macro; the sign-flag resolved (dead state of the vendor's trig
+> family). Details in §38dr.
 Scoped for the next round (2026-12-17); DEFERRED as intricate (Pie/Arc are
 460 B each). The durable findings, so the next round does not re-derive them:
 - **vlatan(double) @0x4620b0 (216 B)** = an **atan wrapper**: sign handling
@@ -9720,3 +9741,88 @@ Scoped for the next round (2026-12-17); DEFERRED as intricate (Pie/Arc are
   (the literal form + the quirk documented) + Pie/Arc (full decode) as ONE
   cohesive round (the checkpoint: "the arc trio + vlatan form a cohesive
   round"). Resolve the calArc a1>=0 /π question first (it sets the formula).
+
+
+### 38dr. The VLPainter FP arc trio + vlatan/vlatan2 RECONSTRUCTED (8eH) — VLPainter COMPLETE; **all three DEAD CODE in the vendor** (no caller loads their GOT slots) + **the cfc1-dance mystery SOLVED** (it is THIS toolchain's trunc.w.d macro — a plain C (int)double cast compiles instruction-identically)
+- **8eH (opie-vendor)**: vlpainter.{h,cpp} — the arc trio (calArc @0x462ca0
+  236 B, Pie @0x462d8c 460 B, Arc @0x462f58 460 B) + the atan pair
+  (vlatan @0x4620b0 216 B, vlatan2 @0x461ab0 1536 B — GLOBAL _Z6vlatand/
+  _Z7vlatan2d) implemented. **VLPainter is now COMPLETE** (the 8eE loose
+  end closed). Build green first try (no `*/`-in-comment trap); gate green
+  (exit 2, "decode bad" x1, sorted-match, content == 8eG). Skeleton
+  801→803 T/W, vendor-only 983→981 (all five symbols matched; Pie/Arc 456 B
+  vs the vendor's 460 B; our calArc's `div zero,a2,a1` = the vendor's exact
+  encoding 0x00c5001a).
+- **THE DEAD-CODE FINDING (the round's keystone)**: whole-file scan — the
+  calArc/Pie/Arc GOT slots (0x645020/0x645904/0x64768c) have **NO .text
+  readers**, no baked .text references, no function-pointer tables (the
+  .bss/.pdr/.eh_frame/.dynsym hits are artifacts/automatic). Pie/Arc are
+  **never called by anything in the binary** — exported GLOBAL symbols only
+  (non-static member functions the linker keeps). **That is why the
+  vendor's dimensional quirks survived: the code was never tested.** All
+  quirks reproduced LITERALLY + documented inline:
+  - **calArc**: a1==0 → 90/0/270 (cardinal constants @0x5CDA40/38/48); else
+    q = a2/a1 (INTEGER div), ang = vlatan((double)q)*180.0 (@0x5CDA50);
+    **a1>=0 → return ang (THE QUIRK: missing the /π the a1<0 branch has —
+    degrees×π, not degrees; calArc(1,1)→141.37 not 45)**; a1<0 → ang/π+180
+    (@0x5CD1F0 — the correct atan2 quadrant fix in degrees). The /π question
+    from the investigation note RESOLVED by the authoritative objdump: the
+    literal form is real (mul.d 180 before the bgez; div.d π + add.d 180
+    only on the a1<0 fall-through) — a vendor bug, not a misread.
+  - **Pie vs Arc — the copy-paste bug**: Arc has the CORRECT geometry
+    (cx = minX + w/2 `addu s1,s1,s5`; angle = calArc(px − cx, py − cy)
+    `subu a1,a1,s1` — the standard center-to-point vector); **Pie's offset
+    is INVERTED** (ox = w/2 − minX `subu s1,s1,s5`; angle = calArc(px + ox)
+    `addu a1,s1,a2` — measures from (minX − w/2, minY − h/2) instead of the
+    center). Reproduced literally (both).
+  - **The span formula (both)**: span = (int)((end_deg − startAngle16) ×
+    16.0) — a scale mismatch (1/16° units subtracted from degrees; correct
+    only when startAngle == 0). The source shape was
+    `(int)((calArc(...) - startAngle) * 16.0)` — int→double promotion
+    (cvt.d.w) + sub.d + mul.d + the cast, matching the machine exactly.
+- **THE DANCE MYSTERY SOLVED (the round's second keystone)**: the vendor's
+  double→int conversions use a cfc1/cfc1/nop/ori at,v0,3/xori at,at,2/ctc1/
+  cvt.w.d/ctc1 sequence (420 occurrences vendor-wide). **It is THIS
+  toolchain family's `trunc.w.d` MACRO expansion** — gcc emits the 3-op
+  macro form (`.set macro / trunc.w.d $f0,$f12,$4 / .set nomacro`) and
+  binutils 2.17 expands it to exactly that sequence (redundant double cfc1
+  included). VERIFIED: compiling a plain `(int)double` with our
+  gcc 4.1.2 + as 2.17 produces an instruction-identical expansion — so the
+  C casts in Pie/Arc reproduce the vendor's codegen 1:1 (our Pie: 2 dances
+  + the same mul/cvt.w.d/cvt.d.w/sub.d/mul.d/jalr/jr structure; 456 B vs
+  460 B). The dance does NOT touch the RM field (FCR31[13:12]) — it forces
+  FCSR bits 1:0 = 01 around the conversion (a toolchain-generation artifact;
+  on real hardware the bits are ignored). QEMU micro-test: ambient FCSR=0
+  (RM=0) with cvt.w.d truncates (2.7→2, 1.5→1, 44.9375→44); the
+  dance-modified FCSR made cvt.w.d return garbage under qemu-mipsel 10.0.13
+  in a standalone test — unreachable dead code either way (the gate never
+  draws arcs), noted for the record. **Lesson: a plain C (int) cast is the
+  faithful reproduction — no inline asm needed.**
+- **vlatan/vlatan2 → libm atan at the intent level** (as scoped): vlatan =
+  the atan wrapper (odd-function sign handling + the |x|>1 range reduction
+  atan(x) = ±(π/2 − atan(1/x)); constants 1.0 @0x5CD3B0, π/2 @0x5CD1E8) →
+  vlatan2 = the 1536 B piecewise/binary-search atan core. **The sign-flag
+  mystery resolved**: the flag is a shared .bss int (0x647ae0) reached via
+  the pointer slot at GOT-0x646704 (baked 0x647ae0, no reloc) — referenced
+  by exactly 5 sites, ALL inside the vendor's trig family (vlasin @0x461798,
+  vlatan, vltan2 ×2, one more at 0x462bf4 in the symbol-less helper region
+  0x462188-0x462ca0) — dead state, an artifact of their hand-written
+  odd-function symmetry; no external readers. libm atan needs no equivalent;
+  calArc quantizes the quotient to an int first anyway (~1e-13° difference,
+  invisible + gate-dead). Both defined as GLOBAL free functions (the symbol
+  surface); our builds tail-jump to atan@plt (28 B each).
+- **The trig family context for future rounds**: the vendor carries a whole
+  hand-written math family — vlsqrt @0x461714, vlasin @0x461798, vlatan2
+  @0x461ab0, vlatan @0x4620b0, vltan2 (…0x46261c region) + ~2.8 KB of
+  symbol-less helpers (0x462188-0x462ca0) — all part of the 243 free
+  functions; the libm-intent approach applies family-wide.
+- **Toolchain notes for the record**: this binutils 2.17 rejects symbolic
+  register names (`jr ra` fails; numeric `$31` works — gcc has always emitted
+  numeric names, so the skeleton never hit it) and needs `.set macro` for
+  trunc.w.d/srli pseudo-forms when hand-writing asm (gcc's own output works
+  end-to-end). The vendor binary has NO .MIPS.abiflags (old toolchain).
+- **Future**: the colour-dialog family (ColorPanelButton/vlColorLabel/
+  vlColorDialog — 40 syms), NK2SkinButton pixmap/drawButton/setIconSet,
+  setChildNo, NK2MultiLineEdit, the NK2 derived family, the vle* component
+  family, VLECanvasView (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve
+  (42), the remaining free functions (the trig family included).

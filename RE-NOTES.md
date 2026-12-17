@@ -5,14 +5,17 @@
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
 status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15;
-**VLE reconstruction in progress — note 16, round 8eG 2026-12-17**: the +36
+**VLE reconstruction in progress — note 16, round 8eH 2026-12-17**: the +36
 secondary-vptr mystery SOLVED (Qt 2.3.10 `QWidget : QObject, QPaintDevice` —
 standard MI, MyToolBar unblocked) + NK2SkinButton decoded + MyToolBar /
-NK2LineEdit / VLPainter / NK2Widget / NK2Window reconstructed + the {func,0}
+NK2LineEdit / VLPainter (COMPLETE 8eH — the FP arc trio + vlatan) / NK2Widget /
+NK2Window reconstructed + the {func,0}
 pair table = the member-fn-ptr constants, reproduced + **the vendor
 vtable-encoding mystery SOLVED (vtables COMPLETE: locals baked raw, imports
 R_MIPS_REL32 loader-filled)** + **the NK2 framework bases COMPLETE**
-(NK2Dialog/Widget/Window); ~983 vendor symbols remain — a complex
+(NK2Dialog/Widget/Window) + **the arc-trio DEAD-CODE finding + the cfc1-dance
+= this toolchain's trunc.w.d macro (plain C casts compile
+instruction-identically)**; ~981 vendor symbols remain — a complex
 multi-session front),
 constraints, plan.
 
