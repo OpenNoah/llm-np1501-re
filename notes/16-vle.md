@@ -9080,3 +9080,39 @@ The engine-touching small methods (readelf sizes in B):
   completion (8dW-8dX) + the moc gap (8dY). **The rich-text cluster
   + CTextEdit: 100% (symbols + behavior). The moc machinery: fixed
   for the two Q_OBJECT classes.**
+
+
+### 38dk. MyToolBar THE FOUR SIGNALS (8dZ) — **the moc signal bodies 500 B each — EXACT size match vs the vendor** — the +36 secondary-vptr mystery documented (the reconstruction blocker)
+- **8dZ (commit 951e4607b)**: the four signals ADDED (mytoolbar.h
+  signals: — widgetChildHide/Show/Inserted/Removed(QWidget*)) ' '
+  **moc generates the signal-emission bodies — all four
+  0x1f4 = 500 B — EXACT size match vs the vendor** (@0x5b3530/
+  0x5b3724/0x5b3918/0x5b3b0c) — the T symbols ' '
+  widgetChildHide/Show/Inserted/RemovedEP7QWidget ' ' the moc pattern
+  verified (receivers(str@5d35fc) + the [this+4]&0x10 guard + the
+  connection walk). The declaration order vs the machine's address
+  order — the meta-object signal-table order UNVERIFIED (the
+  connect is string-based — the behavior identical).
+- **THE +36 SECONDARY-VPTR MYSTERY (the reconstruction blocker)**:
+  the machine's C1 @0x45f3c4 stores **[this+36] = _ZTV9MyToolBar
+  +416** (the secondary vtable — _ZTV = 452 B — the header
+  @+408: **offset-to-top = -4** (!), typeinfo = 0 (no-RTTI); the
+  function group @+416: 9 slots — the Thn36_QWidget thunks
+  (scanLine/bytesPerLine/graphicsContext) + QPaintDevice::cmd/
+  fontInf + the QObject virtuals) ' ' D1 resets it (@0x45f248-258).
+  **offset-to-top = -4 fits NO simple secondary base** — the
+  identity of the +36 sub-object UNRESOLVED (a libnm/libqpe
+  interface? virtual inheritance?) ' ' **the full MyToolBar class
+  reconstruction DEFERRED** (init/childEvent/childButton/
+  buttonChildNum/setChildNo/setCanAddCustom + the +153/+156/+160
+  members — the member offsets depend on the class layout).
+- **THE DECODED-FOR-LATER PIECES**: init() = [this+153] = 0 (byte) +
+  [this+156] = 0 + [this+160] = new(32) QObjectList (QGList ctor +
+  _ZTV11QObjectList+8) — C1 calls init() (@0x45f400-410);
+  setCanAddCustom(i) = [this+156] = i (the delay-slot store @
+  0x45f080-084); the machine C1 = QWidgetC2 + vptr + [this+36] +
+  init; NMQDialog : QDialog + NMTitleButtonsInterface (library/
+  nmqdialog.h:18) — WindowDecorationInterface = the libnm
+  interface (nk2dialog.h @59-63 overrides; DefaultWindowDecoration :
+  WDI @library/qpedecoration_qws.cpp:606).
+- **the gate**: exit 2, "decode bad" x1, output identical.
