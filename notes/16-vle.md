@@ -13554,3 +13554,49 @@ documentation, then implement + build + gate + commit.
   vleHeiHeZi/vleInputPassword) + update_t (myallbl) + the 2 blocked
   create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38ge. setKey IMPLEMENTED (8fq — the 252 B key setter — the qDebug mid-string quirk + the -1-path wire cleanup) + THE "DEAD LOAD" CORRECTION (opie-vendor baaeb322c)
+- **8fq (opie-vendor baaeb322c)**: vlecanvasview.cpp/.h. Gate green.
+- **setKey (@0x526a9c, 252 B — REAL)**:
+  - qDebug(**"ick: %d"**, key) — THE MID-STRING QUIRK: the format
+    pointer = de+4072 @0x5D0FE8 — a pointer INTO the "cAick: %d"
+    string @0x5D0FE6 (transcribed literally — the vendor prints
+    "ick: N").
+  - if (key == creat_key) return.
+  - **THE "DEAD LOAD" CORRECTION**: the QPixmap::resize(this+188, 0,
+    0) setup @0x526aec-afc is **NOT dead — it is the -1 PATH's
+    resize call** (the earlier partial-decode note was wrong: the
+    main path skips it, the -1 path CALLS it via the t9 loaded at
+    0x526aec, jalr @0x526b54). THE LESSON: a setup block with no
+    visible call nearby may serve a LATER branch — check the whole
+    function before declaring dead.
+  - **THE -1 PATH** (creat_key == -1 — the "no object claimed"
+    sentinel, from toCreateObject/repairObject's -1 stores): jon =
+    just_obj_no; dianxian_lian1 = 0; dianxian[jon*848+816] = 0 (the
+    +816 field — **THE SAME wire cleanup as newProject's tail and
+    procLongPress's ID 3 — the trio confirmed**: the cleanup appears
+    in 3 places now); m_original.resize(0,0); creat_key = 0 (the
+    machine's INTERMEDIATE store — the resize jalr's delay slot);
+    auto_make_dotxy() [STUB]; redraw(); creat_key = key (the FINAL
+    store — the b's delay slot); return.
+  - THE MAIN PATH: creat_key = key; return.
+  - qDebug's declaration: **qglobal.h:589** (Q_EXPORT void
+    qDebug(const char*, ...)) — no extra include needed (every Qt TU
+    has qglobal.h).
+- **THE WIRE-CLEANUP TRIO (the +816 field)**: setKey(-1) /
+  newProject-tail (8fk) / procLongPress-ID-3 (8fp) all do:
+  dianxian_lian1 = 0; auto_make_dotxy(); dianxian[jon*848+816] = 0
+  (+ m_original.resize(0,0) in two of three). The +816 (e[204]) is
+  the wire's THIRD marker field (+4/+820/+824 are do_found_lian2's;
+  +8/+12 are the endpoints).
+- **REMAINING (VLECanvasView)**: doing 932 (§38eg HLS caller),
+  initUI 1136 (partial), the mouse virtuals (624/696/1764),
+  initPopupMenu 2824 [stub], do_creat_dianxian 5936, deleteObject
+  9264 [stub], update_v 12604 [THE negative-ID target],
+  loadOriginalImage 15512, readDataList 19644, saveDataList 48964,
+  the find/move + HLS cluster. Plus the free functions (auto_make_
+  dotxy 348, make_fact_two_obj_pici 360, free_all_data 284,
+  new_all_data 2976, the turn pair, deal_heihezi_data 232,
+  VLEDraw::redraw 688, dingyibl 91592) + the dialog classes +
+  update_t (myallbl) + the 2 blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
