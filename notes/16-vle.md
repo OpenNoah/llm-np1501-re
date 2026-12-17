@@ -7602,3 +7602,83 @@ The engine-touching small methods (readelf sizes in B):
   the DPI retrofit (table + gotoParagraph @AR+ the +92 retype), the
   table ctor→s attribute mapping, the image-cache entry type, the
   CRichTextIterator cluster, the CTextEdit selection/draw cluster.
+
+
+### 38ch. parseOpenTag IMPLEMENTED (8dw) @AR+ THE SOURCE FOUND (vendor-src qrichtext.cpp:1218-1290) @AR+ **space_ = the STATIC bool member @0x647EC0 = parseWord's term-static guard @AR+ THE ALIASING explains the 8du re-init quirk** @AR+ valid = m_flag124 corroborated by the eatCloseTag source
+- **parseOpenTag @0x50757c (5168 B, 1288 inst) — IMPLEMENTED (commit
+  40afece2b)**: **THE SOURCE = vendor-src/qt-2.3.10/src/kernel/
+  qrichtext.cpp:1218-1290** (QRichText::parseOpenTag) @AR+ transcribed
+  VERBATIM (doc' 'source, attr' 'attrs, emptyTag' 'b, valid' '
+  m_flag124). The machine matches the source at every spot-checked
+  leg: the entry (*b = 0 @0x5075e8 + pos++ @0x5075e4 + the
+  hasPrefix(doc,pos+1,'!') @0x5075cc ' ' the QChar temp {0,33} @sp+
+  48/49); the "--" check (the QString temp @sp+56 + the hasPrefix#2
+  @0x50762c ' ' str@5d085c); the comment scan's "-->" fromLatin1
+  @0x508208 (the NON-static `QString pref` @AR+ the source's own);
+  the '=' branch (the pos++ @0x5078e4 + **eatSpace(doc,pos) with the
+  a3 = ZERO delay slot @0x5078fc ' ' the includeNbsp = FALSE default**
+  @AR+ the skeleton's eatSpace declaration gains the vendor's default
+  from qrichtext_p.h + value = parseWord(TRUE,FALSE) @0x507914 ' ' the
+  stack args [sp+16]=1/[sp+20]=0 @0x507904-0c); **the TWO
+  function-local statics: s_true @0x647ED8 = fromLatin1("true") (the
+  guard pair @0x508314 + the atexit thunk) + term @0x647EDC =
+  fromLatin1("/>") (the pair @0x508390 ' ' str@5d0714)** @AR+ the
+  source's mid-function `static QString term/s_true`; the attr.insert
+  **INLINED by the machine** (the QMapPrivateBase::rebalance @0x507f60
+  + the operator< x3 + the new(12) node blocks @0x5079bc/ec/a60 ' '
+  the skeleton's library attr.insert() = the same behavior); the
+  error-recovery lookAhead scan (NO valid check @0x5084a8 ' ' the
+  source's own); the terminators: the eat('/') @0x507d7c + eat('>')
+  @0x507da8 (emptyTag) / the eat('>') @0x5081d0 (normal). The
+  assignment-in-condition `!(emptyTag = hasPrefix(term))` transcribed
+  verbatim.
+- **THE MEMBER MAPPING (the source ' ' the skeleton)**: **valid =
+  m_flag124** @AR+ **corroborated by the eatCloseTag source**
+  (qrichtext.cpp:1305-1320: the warn1/warn2 "QText Warning: Document
+  not valid" messages + `valid = valid && tag == open` + sheet_
+  ' ' error() ' ' the 8bq implementation matches leg for leg) +
+  sheet_ = m_ss136. The qrichtext_p.h member list: valid, contxt,
+  base, sheet_, factory_, **static bool space_** @AR+ the parse-time
+  flag (`space_ = !eatSpace(doc, pos)` in parse @526/687 @AR+ "for
+  access during parsing only" @AR+ the init comment).
+- **SPACE_ = THE GUARD @AR+ THE ALIASING (the 8du quirk EXPLAINED)**:
+  the init's `space_ = FALSE` compiles to `sb zero,0(v1)` @0x5149cc '
+  v1 = got[0x644F90] = **0x647EC0** @AR+ **the SAME ADDRESS as
+  parseWord's term-static __cxa_guard** (the 8du discovery: the guard
+  check @0x4f8884 + the guard_acquire @0x4f8c0c + the term QString
+  @0x647EC8). **The vendor's space_ and the guard ARE the same
+  byte** @EM+ every `space_ = FALSE/0` write (init + parse's
+  `space_ = !eatSpace(...)` when the preceding eatSpace ate nothing)
+  **re-arms parseWord's term guard** ' ' the next parseWord call
+  re-initializes its term static (the old QString leaks + another
+  atexit entry @AR+ the 8du "re-init per init" quirk @AR+ now
+  EXPLAINED: not init-only @AR+ EVERY space_ = 0 write re-arms).
+  The skeleton's separate function-local statics (stopMarker/term/
+  s_true) do NOT alias @EM+ the documented deviation (the term VALUE
+  stays "/>" either way @AR+ the leak/atexit accumulation
+  unobservable). The skeleton's `static char space_` ' ' the vendor's
+  `static bool space_` (the byte ops ' ' char ~ 1 B).
+- **THE 8du CROSS-VALIDATION**: the parseWord/parsePlainText sources
+  (qrichtext.cpp:1124-1216) match the 8du disassembly implementations
+  EXACTLY (the 4-condition loop order, the term static, the '&' ' '
+  parseHTMLSpecialChar with NO pos++, the justOneWord gate on the
+  isBreakable-true paths ONLY, the run-collapse NBSP-aware scan, the
+  valid = valid && pos <= len tails, the hasPrefix strict->= quirk,
+  the eatSpace includeNbsp default) @AR+ **the disassembly decodes
+  and the sources agree @AR+ mutual verification**.
+- **THE STRATEGY (8cg) CONFIRMED**: the vendor-src tree = the
+  transcription source; the rounds = transcribe + machine spot-check
+  (the 8dv/8dw pattern). The remaining parse family: **parseTable
+  @0x50f31c (5568 B; source qrichtext.cpp:721+)** + **parse @0x5108dc
+  (16040 B; source qrichtext.cpp:522+)** @AR+ the m_clear112 writer +
+  the image alloc site + the cell-ctor 9-arg CRichText construction
+  live in parse/parseTable.
+- **the gate**: exit 2, "decode bad" x1, output identical. **11 stubs
+  remain**.
+- **Future**: parseTable + parse (the source-driven rounds), the draw
+  cluster (the source: QRichText::draw @qrichtext.cpp:1323+ @AR+ the
+  CTextOptions::erase + the QColorGroup vtable), drawLabel/drawLine,
+  the DPI retrofit (table + gotoParagraph @AR+ the +92 retype), the
+  table ctor→s attribute mapping, the image-cache entry type, the
+  CRichTextIterator cluster (the source: qrichtext_p.h:541+), the
+  CTextEdit selection/draw cluster.
