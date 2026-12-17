@@ -6407,3 +6407,53 @@ The engine-touching small methods (readelf sizes in B):
   CRichTextIterator cluster, the table ctor's attribute mapping, the
   image-cache entry type, the [format+32] MEANING, the parse family,
   the CTextEdit selection/draw cluster.
+
+### 38bt. CTextCharFormat field44 CORRECTED — it—s the CTextCustomItem* FLOATING-ITEM PTR (updateCharFormat—s 4 virtual calls = the 8cx vtable slots) + updateCharFormat + initParagraph IMPLEMENTED (8dg; opie-vendor dee47b064)
+- **the field44 CORRECTION**: the 8cr/8cs "int/unsigned" reading WRONG
+  — updateCharFormat @0x4f1f80 does FOUR virtual calls on
+  [format+44]: vtable +12 realize(painter) @0x4f2154/0x4f2210 (when
+  [item+16] = m_w16 < 0 — the "auto width" sentinel), +32
+  expandsHorizontally() @0x4f214c, +16 placement() @0x4f2170 (== 0
+  − the ascent override), +40 resize(painter, ([f+40]−  [f+60]−
+  [f+64]) − width(−)) @0x4f21bc — = the 8cx CTextCustomItem
+  vtable slots EXACTLY. The member: `int m_field44` −
+  `CTextCustomItem* m_item44` (+ fwd decl). The ctor ZEROES it
+  (@0x4fa048 — NULL); the copy ctor copies (@0x4fa5c8); createKey
+  prints it as unsigned long @0x4f95c0 (the ptr VALUE in the key —
+  the "family" component). BORROWED (the flow lists own the items).
+  The writer: makeTextFormat @0x4fb578 (pending — the [format+32]
+  gate meaning round).
+- **updateCharFormat(QPainter*) @0x4f1f80 (828 B) — IMPLEMENTED**:
+  pastEnd − return; format = elem[m_x16].m_format8; QFont
+  format→>m_font8 copy + QFontMetrics(font); if (p): font2 copy −
+  p→>setFont(font2) − metrics = p→>fontMetrics() (the
+  painter's metrics OVERWRITE); **m_ascent24 = metrics.ascent()**
+  ([f+24]); **m_descent28 = metrics.descent()** ([f+28]); item =
+  format→>m_item44: if (item): m_w16 < 0 − realize(p) (rejoins
+  the [f+40] check); m_leftResult40 >= 0 && expandsHorizontally() −
+  resize(p, ([f+40]−[f+60]−[f+64])−width(−)); placement()
+  == 0 − **m_ascent24 = item→>m_h20** (the ascent = the item's
+  HEIGHT); **m_format88 = format** ([f+88] @0x4f21a4 — the reader
+  pending). The EH region @0x4f2230-0x4f22b8 NOT reproduced. The
+  callers: gotoLineStart's tail @0x4f22e8 / gotoNextLine's plain path
+  @0x4f2790.
+- **initParagraph @0x4fb218 (76 B) — IMPLEMENTED** (the 8bv decode
+  completed — the gotoParagraph tail exists): par→>m_origin96 =
+  m_yQuery84 (@0x4fb224); if (par→>m_firstChild84):
+  par→>m_height100 = 0 + the FIRST-CHILD-chain propagation (each
+  node's origin = the previous node's — the firstChild links ONLY,
+  not the full tree) (@0x4fb238-0x4f024c); TAIL gotoParagraph(p, par).
+- **the member remodel**: m_op24[8] − **m_ascent24@+24 +
+  m_descent28@+28**; m_pad88[8] − **m_format88@+88 (CTextCharFormat*)
+  + m_pad92[4]**. sizeof 112 unchanged; qpainter.h included (the
+  setFont/fontMetrics complete type).
+- **the layout checks PASS**: offsetof 24/28/88 + sizeof 112 + the
+  CTextCharFormat 52 B (m_item44 ptr = 4 B) + all prior.
+- **Future**: gotoParagraph @0x4faadc (1632 B), makeLineLayout
+  @0x4ff8f4 (2912 B), left @0x500c24 (1556 B), right @0x501238 (952
+  B), gotoNextItem @0x4ff518 (988 B), goTo @0x50204c (560 B), drawLabel
+  @0x50c020 (2332 B), drawLine @0x50c93c (6548 B), the m_format88
+  reader, the CRichTextIterator cluster, the table ctor's attribute
+  mapping, the image-cache entry type, the [format+32] MEANING +
+  m_item44's writer (makeTextFormat @0x4fb578), the parse family, the
+  CTextEdit selection/draw cluster.
