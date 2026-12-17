@@ -1,12 +1,17 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eO (§38dy)** — this session reconstructed TEN
+Status 2026-12-17: **round 8eP (§38dz)** — this session reconstructed ELEVEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
-vtable-encoding mystery** + **the cfc1-dance mystery** + completed the NK2
+vtable-encoding mystery** + **the cfc1-dance mystery** + **THE §9c MYSTERY
+(the zero-slot calls = UND dynsym symbols without stubs — the GOT→dynsym
+mapping sym = got_idx − 88 + the PLTGOT[0]/t8-index import-dispatcher
+scheme decoded; all 6 NK2SkinLabel ctor calls + 7 of the 8 previously
+"unresolvable" §9c slots RESOLVED)** + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
 family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
 setChildNo** + **COMPLETED NK2SkinButton** + **NK2MultiLineEdit** (the
-dead-class finding resolved — the unnamed ctor bodies with no callers):
+dead-class finding resolved) + **NK2SkinLabel** (QLabel : QFrame
+discovered):
 **8eB (§38dl)** THE +36 SECONDARY-VPTR MYSTERY SOLVED (Qt 2.3.10's `QWidget :
 QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the QPaintDevice
 sub-object, offset-to-top = -36 = 0xffffffdc — the old "-4 / vendor
@@ -124,9 +129,27 @@ all size-identical); paintEvent = the type-confused QTableView::paintEvent
 tail (stubbed — QMultiLineEdit has no paintEvent override + QTableView's is
 protected — the vendor's copy-paste bug); **the vtable 680 B
 size-identical**; the setOverwriteMode weak inline copy matched).
+**8eP (§38dz)** NK2SkinLabel RECONSTRUCTED (**THE §9c MYSTERY SOLVED** —
+the vendor's import stubs = {lw t9,[PLTGOT[0]]; move t7,ra; jalr t9; li
+t8,IDX} (IDX = the .dynsym index — 938=setIndent ✓, 1856=QTableView::
+paintEvent ✓) + **the GOT→dynsym mapping sym = got_idx − 88** (verified
+3×) — the 571 zero GOT slots = UND dynsym symbols with no stub (the
+vendor-linker artifact); all 6 NK2SkinLabel ctor §9c calls RESOLVED +
+reproduced (QFrame::setLineWidth/setMidLineWidth/setMargin(0),
+QLabel::setAlignment(17), QLabel::setPixmap(&m_pmN),
+QWidget::setBackgroundMode(NoBackground)); **7 of the 8 previously
+"unresolvable" §9c slots retro-resolved** (QWidget::mouseReleaseEvent,
+QWidget::setBackgroundColor, QLabel::setAlignment, QWidget::setGeometry,
+QFrame::paintEvent, Qt::black, QFrame::setFrameStyle — the forward-fix
+round pending; the 0x647160 outlier flagged); **QLabel : QFrame
+discovered** (qlabel.h:50 — the QFrame setters are inherited, no type
+confusion); the vtable 524 B + C1 600 B + mousePress/D0/D1/thunks/moc all
+SIZE-IDENTICAL; m_iMargin = the never-written global (always 0); the text
+param dead + m_state vestigial (reproduced literally); the delay-slot
+semantics used twice (the shared a1 setup + the setRasterOp arg)).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~913** vendor symbols (skeleton 672→885 T/W this session): VLECanvasView
+**~905** vendor symbols (skeleton 672→896 T/W this session): VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
 vle* family. **The remaining front is
@@ -135,7 +158,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38dy lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38dz lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -10650,5 +10673,142 @@ documentation, then implement + build + gate + commit.
 - **Future**: the NK2 derived family (NK2Table/NK2Config/NK2InputDialog/
   NK2WaitDialog/NK2SpinBox/NK2SkinLabel/NK2TabBar/NK2TabItem/NK2TabButton/
   NK2Mp — the §38dg audit list), the vle* component family, VLECanvasView
+  (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve (42), the 243 free
+  functions (the trig family included).
+
+
+### 38dz. NK2SkinLabel RECONSTRUCTED (8eP) — THE §9c MYSTERY SOLVED (the GOT→dynsym mapping: sym = got_idx − 88; the vendor's import stubs = {lw t9,[PLTGOT[0]]; move t7,ra; jalr t9; li t8,IDX} — IDX = the .dynsym index; the 571 zero GOT slots = UND dynsym symbols with no stub); all 6 ctor §9c calls resolved + reproduced; 7 of the 8 previously-"unresolvable" §9c slots retro-resolved; QLabel : QFrame discovered (the QFrame setters are inherited — no type confusion); the vtable 524 B size-identical
+- **8eP (opie-vendor)**: NEW skeleton nk2skinlabel.{h,cpp} (replacing the
+  vldeps.h QWidget-base stub — the stub ctor removed, vlmainwnd.h now
+  includes the header) + Makefile GROUPS/MOCGROUPS (Q_OBJECT). Gate green
+  (exit 2, "decode bad" x1, sorted-match, content == 8eO). Skeleton
+  885→896 T/W, vendor-only 913→**905**, skeleton-only 136.
+- **THE CLASS**: NK2SkinLabel : QLabel : **QFrame** : QWidget — NOTE:
+  qlabel.h:50 `class Q_EXPORT QLabel : public QFrame` in THIS tree — the
+  ctor's setLineWidth/setMidLineWidth/setMargin calls are LEGAL INHERITED
+  QFrame methods (qframe.h:98/101), NOT type confusion. The ctor
+  @0x4585d8 (600 B — **OURS 600 — SIZE-IDENTICAL**) calls
+  QLabel::QLabel(parent, name, WFlags 0) → copy-ctors m_pmN@+228 /
+  m_pmC@+244 / m_pmG@+260 → the six §9c calls (below) → the null-pixmap
+  gate (data && data->w — **EXACT ≡ !isNull()** — the np1501-patched
+  qpixmap.h:234) → setFixedSize(pm.size()) (**EXACT** — the public inline
+  QSize(data->w, data->h)) → setBackgroundMode(NoBackground=2). The
+  **`text` param (param 5) is DEAD** — the machine never reads
+  [entry_sp+20] (the o32 layout: this=a0 hidden, params 1-3 = a1-a3,
+  params 4-6 = the stack at entry_sp+16/20/24 — the earlier "+16 shift"
+  suspicion was a misread; the QLabel-name reads param 6 @+24, the
+  third-pixmap copy reads param 4 @+16 — all standard). sizeof = 280
+  (the caller's new(280) @0x4c9274 — vlmainwnd initUI's 3 toolbar
+  buttons {创建新实验, 打开实验范例, 学习指引}).
+- **THE §9c RESOLUTION (the campaign-level finding)**: the vendor's
+  import stubs are **{lw t9,[PLTGOT[0]]; move t7,ra; jalr t9; li t8,IDX}**
+  — ALL 696 stubs load the SAME slot (PLTGOT[0] = 0x6446f0 = DT_PLTGOT —
+  file value 0, no reloc) and pass a per-symbol index in **t8** (verified:
+  IDX 938 = QLabel::setIndent ✓ — the stub at 0x5ca5a0 baked in the
+  caller's slot 0x6456f8; IDX 1856 = QTableView::paintEvent ✓ — the stub
+  at 0x5c9910) — and the **.dynsym entries' VALUES are the stub
+  addresses** (dynsym[938].value = 0x5ca5a0!) — the np1500_sdk custom
+  import dispatcher (the patched rootfs ld.so resolves at run time — the
+  vendor binary runs under qemu: the mkdir/LANG/recent.cfg/decode-bad/
+  copyright output proves the imports work). **THE GOT→dynsym MAPPING:
+  sym = got_idx − 88** (got_idx = (slot − 0x6446f0)/4; verified 3×:
+  setIndent 1026→938, m_iMargin 2510→2422, qApp 1032→944 — plus the 6
+  ctor slots all landing on plausible symbols, the adjacent
+  setMargin/setMidLineWidth pair 3009/3010 included). The **.got layout**:
+  3267 slots = PLTGOT[0..2] + the local entries (MIPS_LOCAL_GOTNO=101) +
+  the global-symbol entries; 2696 baked (696 stub addresses + 1682 local
+  TEXT addresses + 318 other) + **571 ZERO** = the §9c slots — UND dynsym
+  symbols (value 0) the vendor linker knew but emitted NO stub for (a
+  vendor-linker artifact — the calls crash if the slot stays zero... or
+  the patched loader fills them — either way OUR reconstruction calls the
+  resolved functions normally).
+- **THE SIX ctor §9c CALLS — ALL RESOLVED + REPRODUCED** (the "reproduce
+  intent when resolvable" policy — all legal C++ here): 0x645c6c →
+  QFrame::setLineWidth(0); 0x647758 → QFrame::setMidLineWidth(0);
+  0x647754 → QFrame::setMargin(0); 0x64631c → QLabel::setAlignment(17)
+  (virtual — 17 = AlignTop|AlignLeft — vestigial: the label draws no
+  text); 0x646100 → QLabel::setPixmap(&m_pmN) (virtual slot [116] — the
+  vendor's devirtualised direct call ≡ our in-ctor dispatch); 0x647190 →
+  QWidget::setBackgroundMode(2 = NoBackground — qwidget.h:213 — on ALL
+  exit paths).
+- **THE RETROACTIVE §9c MAP (7 of the 8 previously-"unresolvable" slots —
+  ALL UND ✓ pattern-consistent — the forward-fix candidates)**:
+  0x64651c (vlColorLabel mouseRelease) → **QWidget::mouseReleaseEvent**;
+  0x6453ec (vlColorLabel ctor) → **QWidget::setBackgroundColor(QColor
+  const&)**; 0x64631c (vlColorLabel ctor 2) → **QLabel::setAlignment**;
+  0x644b50 (CPB ctor setGeometry) → **QWidget::setGeometry(int,int,int,
+  int)** (the earlier context-guess CONFIRMED); 0x6448a4 (vlColorLabel/
+  CPB paintEvent base) → **QFrame::paintEvent** (protected — but a
+  qualified QFrame::paintEvent(e) call from the derived class COMPILES
+  (protected access via this) — forward-fixable!); 0x646f10 (setPen
+  data) → **Qt::black** (an OBJECT data reference — not a call!);
+  0x647230 (NK2MultiLineEdit ctor) → **QFrame::setFrameStyle(int)** (the
+  dead class's "zero(this,0)" — now named). **THE OUTLIER**: 0x647160
+  (NK2SkinButton disabled-setPen) → dynsym[2628] =
+  NK2MultiLineEdit::focusOutEvent — but that symbol is DEFINED
+  (value 0x457870 — a defined symbol's slot should be BAKED, not zero —
+  the mapping is suspect FOR THIS SLOT — re-verify at the call site in
+  the fix round; the vendor's copy-paste-bug history makes a bizarre
+  resolution possible but not provable).
+- **drawContents @0x458340 (664 B — ours 652)** — vtable slot [108]
+  (QFrame::drawContents — qframe.h:113 protected virtual — reached via
+  QFrame::paintEvent [75] — NOT dead): the null-painter guard →
+  geometry().width()/height() (the crect-corner reads ≡ the public
+  accessors — EXACT) → the **parent blend** (parentWidget() ≡ parentObj
+  EXACT; QPixmap bg(QSize(w,h), -1, DefaultOptim=0); bg.fill(parent,
+  fpos@68/72 — the PRIVATE offset reads, the 8eN pattern);
+  p->drawPixmap(QPoint(0,0), bg)) → the pixmap path (pixmap() — the
+  PUBLIC QLabel accessor ≡ [this+192] EXACT; lp && !lp->isNull() —
+  EXACT): QImage img = *lp; img = img.smoothScale(w − 2·m_iMargin,
+  h − 2·m_iMargin); **p->setRasterOp(Qt::OrROP)** — the arg 1 RIDES THE
+  jalr's DELAY SLOT (li a1,1 @0x458504 — the callee sees it — the
+  o32 delay-slot semantics); p->drawImage(m_iMargin, m_iMargin, img)
+  (the stack args 0,0,-1,-1 = the defaults ✓).
+- **m_iMargin — the vendor's GLOBAL int (.bss @0x647ad0 — dynsym[2422]
+  GLOBAL 4 B)**: its ONLY reader is drawContents (@0x458494 — the only
+  loader of the pointer slot 0x646e28 in the whole binary); NOTHING ever
+  writes it → **ALWAYS 0** → the margins are effectively zero. Reproduced
+  as a global (the symbol surface + the structure — the vendor's writer
+  never materialised; the NK2SpinBox::initUI "writer" was a mis-scan —
+  that site loads QLineEdit::setAlignment's slot, a different one).
+- **THE MOUSE HANDLERS — the delay-slot sharing**: mousePressEvent
+  @0x457c80 (100 B — **OURS 100 — SIZE-IDENTICAL**): if (m_state == 0)
+  setPixmap(m_pmC) [vtable[116]] → update(). mouseReleaseEvent
+  @0x457ce4 (188 B — ours 176): the a1 setup (this+260 = &m_pmG) @0x457d0c
+  RIDES THE bnez's DELAY SLOT → it executes on BOTH paths → the else
+  branch (dead — m_state is never non-zero) receives &m_pmG; the
+  fall-through path's jalr delay slot (@0x457d24: a1 = &m_pmN)
+  overwrites → setPixmap(m_pmN) → m_state = 0 (the redundant sb —
+  literal) → update() → **qApp->processEvents()** (the repaint flush
+  BEFORE the click — the qApp import slot 0x645710 → dynsym[944]; the
+  machine's double deref = &qApp → the pointer) → the TAIL-emitted
+  clicked() (jr @0x457d70 → 0x5b2424). **m_state is VESTIGIAL** — nothing
+  ever sets it non-zero (the ctor sets 0; mouseRelease re-sets 0) — the
+  guards always pass; the dead else branch reproduced literally.
+- **THE SURFACE**: the vtable _ZTV @0x63e958 = **524 B — OURS 524 —
+  SIZE-IDENTICAL** (the full dump: D1[2]/D0[3], metaObject[6]/
+  className[7], initMetaObject[11], the local base wrappers
+  setGeometry(QRect)[52]/setWState[95]/setWFlags[96], mousePress[64]/
+  mouseRelease[65], QFrame::paintEvent[75], drawContents[108], the
+  QLabel setters [112-119], the QPD block (offset-to-top -36 @120, the
+  thunks @122/123, the QPD methods @124-130)); D0 296 ✓ / D1 272 ✓ /
+  thunks 36 ✓; the moc: className 24 ✓, clicked 32 ✓, staticMetaObject
+  260 ✓, initMetaObject 176 ✓, metaObject 28 ✓, metaObjE 4 ✓ —
+  **all size-identical**; C1 600 ✓. The codegen deltas: drawContents
+  652 vs 664, mouseRelease 176 vs 188 (the behaviour identical).
+- **THE SKELETON-ONLY NOISE (documented, not chased)**: our toolchain's
+  moc emits **tr×2 per Q_OBJECT class** (the class-name-embedded
+  qApp->translate stubs — 92 B each) but the vendor's binary has tr
+  SPARSELY (only NK2WaitDialog/NK2InputDialog carry the 1-arg tr — a
+  moc-version difference); plus C2/D2 (the alias dtor/ctor copies —
+  gcc 4.1 emits them, the vendor's doesn't) + _GLOBAL__I/D_m_iMargin
+  (the TU guard artifacts — the same family as the NK2Widget/
+  NK2MultiLineEdit ones). All skeleton-only — no vendor-only impact.
+- **Future**: the **§9c forward-fix round** (the 7 retro-resolved calls
+  + the 0x647160 re-verification), then the NK2 derived family
+  (NK2Table/NK2Config/NK2InputDialog/NK2WaitDialog/NK2SpinBox/NK2TabBar/
+  NK2TabItem/NK2Mp3/NK2MessageBox statics — the §38dg audit list), the
+  NK2Widget ctor signature fix (the vendor's param 3 = unsigned long —
+  `...PKcmj` vs our `...PKcjj`), the vle* component family, VLECanvasView
   (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve (42), the 243 free
   functions (the trig family included).

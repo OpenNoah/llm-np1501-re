@@ -5,7 +5,7 @@
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
 status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15;
-**VLE reconstruction in progress — note 16, round 8eO 2026-12-17**: the +36
+**VLE reconstruction in progress — note 16, round 8eP 2026-12-17**: the +36
 secondary-vptr mystery SOLVED (Qt 2.3.10 `QWidget : QObject, QPaintDevice` —
 standard MI, MyToolBar unblocked) + NK2SkinButton decoded + MyToolBar /
 NK2LineEdit / VLPainter (COMPLETE 8eH — the FP arc trio + vlatan) / NK2Widget /
@@ -34,8 +34,13 @@ offset, the §9c disabled-setPen documented + skipped)** + **NK2MultiLineEdit
 (8eO — the dead-class finding: the two UNNAMED ctor bodies with NO callers —
 never instantiated; the ctor inline — no symbol; the five overrides = base +
 tail signal, all size-identical; paintEvent = the type-confused
-QTableView::paintEvent tail — stubbed; the vtable 680 B size-identical)**;
-~913 vendor symbols remain — a complex multi-session front),
+QTableView::paintEvent tail — stubbed; the vtable 680 B size-identical)** +
+**NK2SkinLabel (8eP — THE §9c MYSTERY SOLVED: the PLTGOT[0]/t8-dynsym-index
+import stubs + the GOT→dynsym mapping sym = got_idx − 88; the zero slots =
+UND symbols without stubs; all 6 NK2SkinLabel ctor calls + 7 of the 8
+previously-unresolvable §9c slots RESOLVED — the forward-fix round pending;
+QLabel : QFrame discovered; the vtable 524 B size-identical)**;
+~905 vendor symbols remain — a complex multi-session front),
 constraints, plan.
 
 Topic files:
