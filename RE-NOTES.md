@@ -5,7 +5,7 @@
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
 status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15;
-**VLE reconstruction in progress — note 16, round 8eJ 2026-12-17**: the +36
+**VLE reconstruction in progress — note 16, round 8eK 2026-12-17**: the +36
 secondary-vptr mystery SOLVED (Qt 2.3.10 `QWidget : QObject, QPaintDevice` —
 standard MI, MyToolBar unblocked) + NK2SkinButton decoded + MyToolBar /
 NK2LineEdit / VLPainter (COMPLETE 8eH — the FP arc trio + vlatan) / NK2Widget /
@@ -16,11 +16,13 @@ R_MIPS_REL32 loader-filled)** + **the NK2 framework bases COMPLETE**
 (NK2Dialog/Widget/Window) + **the cfc1-dance = this toolchain's trunc.w.d
 macro (plain C casts compile instruction-identically)** + **the arc-trio
 reachability CORRECTED post-8eH (the trio IS reachable — VLEDraw/makeFactImageSymbol;
-the original "dead code" claim was a scanner bug)** + **vlColorLabel : QLabel + ColorPanelButton : QFrame reconstructed
-(8eI/8eJ — the colour family's label + swatch button, LIVE; the +92 mystery
-= QWidget::bg_col; the family is crash-if-run §9c — stubbed + documented;
-the label's mouseReleaseEvent stubbed pending vlColorDialog 8eK)**; ~951
-vendor symbols remain — a complex multi-session front),
+the original "dead code" claim was a scanner bug)** + **vlColorLabel : QLabel + ColorPanelButton : QFrame + vlColorDialog :
+NK2Dialog reconstructed (8eI/8eJ/8eK — THE COLOUR-DIALOG FAMILY COMPLETE,
+LIVE; the +92 mystery = QWidget::bg_col; the family is crash-if-run §9c —
+stubbed + documented; the 1708 B dialog ctor fully decoded — the 30-colour
+grid + preview + OK/Cancel + QAccel; our vtable 528 B = the vendor's; the
+label's mouseReleaseEvent wired)**; ~933 vendor symbols remain — a complex
+multi-session front),
 constraints, plan.
 
 Topic files:

@@ -1,10 +1,11 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eJ (§38dt)** — this session reconstructed NINE
+Status 2026-12-17: **round 8eK (§38du)** — this session reconstructed TEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + completed the NK2
-framework bases + **completed VLPainter** + **the colour family (vlColorLabel
-+ ColorPanelButton)**:
+framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
+family** (vlColorLabel + ColorPanelButton + vlColorDialog + the label's
+mouseReleaseEvent wiring):
 **8eB (§38dl)** THE +36 SECONDARY-VPTR MYSTERY SOLVED (Qt 2.3.10's `QWidget :
 QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the QPaintDevice
 sub-object, offset-to-top = -36 = 0xffffffdc — the old "-4 / vendor
@@ -62,20 +63,33 @@ RECONSTRUCTED — the first unambiguous one; paintEvent = SolidPattern
 fillRect(2,2,18,18) + drawRect border, sharing vlColorLabel's broken
 import slots; mouseRelease = emit selected(m_color) → the dialog's
 showChoiceColor via addColor's connect; 16 symbols matched, the vtable +
-the moc family size-for-size).
+the moc family size-for-size). **8eK (§38du)** vlColorDialog
+RECONSTRUCTED — **THE COLOUR FAMILY COMPLETE** (vlColorDialog : NK2Dialog —
+sizeof 248 = 236 + m_preview@236 + m_okButton@240 + m_cancelButton@244;
+the 1708 B ctor fully decoded: setFixedSize(180,160) + the widget_flags
+mask + setCaption(tr("颜色设置")) + SetCustomButtons(0) + **the 30-colour
+grid** (the .data palette @0x644330 = 30 RGB triples — grayscale + 24 hues;
+6×5 at x=10+25·col, y=10+20·row) + the preview QLabel (its bg_col IS the
+current-colour state) + OK/Cancel buttons tr("确定")/tr("取消") + QAccel
+Key_Enter→clickOk; addColor/showChoiceColor/getColor/clickOk all
+size-identical; **our vtable 528 B = the vendor's + our _ZThn168_ thunks
+confirm the iface MI structure**; the colour flow complete: grid click →
+selected → preview → clickOk → emit selected + accept; **vlColorLabel::
+mouseReleaseEvent WIRED** (288 B vs 292 — bg_col → stack dlg → connect →
+exec); the two symbol-less dead artifacts @0x468860/0x468980 documented
+unreachable).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~951** vendor symbols (skeleton 672→841 T/W this session): VLECanvasView
+**~933** vendor symbols (skeleton 672→862 T/W this session): VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
-vle* family, the colour-dialog family (vlColorLabel + ColorPanelButton
-done; vlColorDialog remains). **The remaining front is
+vle* family. **The remaining front is
 complex/messy** — the colour-dialog family
 and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38dt lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38du lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -10180,3 +10194,108 @@ documentation, then implement + build + gate + commit.
   stub's blueprint), then the queue (NK2SkinButton pixmap/drawButton,
   setChildNo, NK2MultiLineEdit, the NK2 derived family, VLECanvasView,
   VLEDraw, ...).
+
+
+### 38du. vlColorDialog RECONSTRUCTED (8eK) — the colour family COMPLETE (label + button + dialog + the vlColorLabel::mouseReleaseEvent wiring); the 1708 B ctor fully decoded (30-colour grid + preview + OK/Cancel + QAccel); the iface secondary vtable ott=-168 confirmed by our own _ZThn168_ thunks; the vtable 528 B size-identical
+- **8eK (opie-vendor)**: NEW skeleton vlcolordialog.{h,cpp} + Makefile
+  GROUPS/MOCGROUPS (Q_OBJECT) + **vlcolorlabel.cpp's mouseReleaseEvent
+  WIRED** (the 8eI stub → the full decoded behaviour now that vlColorDialog
+  exists). **vlColorDialog : NK2Dialog** — the vtable @0x63f348 (528 B)
+  embeds NK2Dialog's titlebar surface (setCaption/hide/keyPressEvent/
+  resizeEvent/closeEvent/GetButton-* overrides + ButtonClicked + the 5
+  thunks — all §3a/8eF-reconstructed) + the NMTitleButtonsInterface
+  secondary vtable @word 120 (**ott = -168** — the iface subobject at +168
+  in NMQDialog : QDialog, public NMTitleButtonsInterface) + the
+  QWidget::setGeometry(QRect)/setWState/setWFlags LOCAL trio @0x45db40/
+  0x45db94/0x45dba8 (the vendor link artifact — behaviourally identical to
+  our libqt imports). **sizeof = 248** = NK2Dialog(236 — m_caption@+232,
+  QString = 4 B) + QLabel* m_preview@+236 + QPushButton* m_okButton@+240 +
+  QPushButton* m_cancelButton@+244. **OUR VTABLE = 528 B — SIZE-IDENTICAL
+  to the vendor's**, and our build emits the **_ZThn168_ dtor thunks** —
+  the compiler's own iface-adjusted thunks confirm the -168 MI structure ✓.
+- **THE CTOR @0x4681b0 (1708 B; ours 1704) — FULLY DECODED**:
+  NK2Dialog(parent, name, flags=1, modal=1, f=0) (the base @0x43b1ec — the
+  same 5-arg call) → the vptr trio ([+0]=vtable+8, [+36]=vtable+452 — QPD,
+  [+168]=vtable+496 — iface) → **setFixedSize(180, 160)** → **widget_flags
+  &= ~(WStyle_Minimize|WStyle_ContextHelp)** (the vendor's raw write to
+  the PRIVATE widget_flags@+60 — probed: widget_state@56/widget_flags@60;
+  the mask -16897 = ~0x4200 = 0x200|0x4000 ✓ qnamespace.h:158/163;
+  reproduced with the offset cast + documented) → **setCaption(tr("颜色设
+  置"))** (the GBK @0x5CDD54 — "colour settings") → **SetCustomButtons(0)**
+  (the NON-virtual iface member — nmtitlebuttonsinterface.h:35 — the direct
+  import call with a0 = this+168 ✓ the compiler's MI adjustment) → **THE
+  30-COLOUR GRID**: the .data palette @0x644330 (30 × 12 B = RGB triples —
+  dumped + verified: the grayscale ramp 255/200/150/100/50/0 + 24 hues at
+  two intensity levels) via the nested loops (rows s4=0,6,12,18,24 →
+  y=10+20·row; cols s0=10..135 step 25 → x=10+25·col; idx = row·6+col) →
+  **addColor(palette[idx], x, y)** ×30 → the preview **QLabel("", this, 0,
+  0)** (new(228) = sizeof(QLabel)) @m_preview → setGeometry(20, 120, 30,
+  40) (vtable[49]) → **setBackgroundColor(initial colour)** (vtable[20] —
+  the preview's bg_col IS the dialog's current-colour state) → the OK
+  **QPushButton(tr("确定"))** ("OK") @m_okButton → setGeometry(80, 125, 24,
+  40) → connect(released() → clickOk()) → the Cancel **QPushButton(tr("取
+  消"))** ("cancel") @m_cancelButton → setGeometry(125, 125, 24, 40) →
+  connect(released() → close()) (close() IS a QWidget public slot —
+  qwidget.h:345) → **QAccel(this)** (parented — no member) → insertItem
+  (**Key_Enter = 0x1005 = 4101** — qnamespace.h:247) → connectItem(id,
+  this, "clickOk()"). The GBK strings use the vlmainwnd.cpp hex-escape
+  convention.
+- **addColor @0x4676f8 (280 B — OUR SIZE IDENTICAL)**: QColor c(rgb[0],
+  rgb[1], rgb[2]) — the machine = the library QColor::setRgb call on the
+  raw stack slot = the inline 3-int ctor (qcolor.h) ✓ → new ColorPanelButton
+  (c, x, y, this, 0, false) (new(200) ✓ §38dt) → connect(button, "selected
+  (const QColor&)", this, "showChoiceColor(const QColor&)") (the vendor's
+  "2selected (const QColor &)" @0x5CDCD0 / "1showChoiceColor(const QColor
+  &)" @0x5CDD30 — the digit+space artefact, plain names per the precedent).
+- **showChoiceColor @0x46708c (32 B — IDENTICAL)**: the preview's
+  setBackgroundColor(color) (vtable[20] tail, a1 = the colour arg) — the
+  grid's selected → here → the preview IS the current-colour state.
+- **getColor @0x4670ac (72 B — IDENTICAL)**: the sret copy of the preview's
+  bg_col — the vendor's raw +92 read (the private base member — the §38ds
+  pattern) → reproduced via the public backgroundColor() accessor
+  (qwidget.h:224 — public, const QColor& = &bg_col).
+- **clickOk @0x4674d4 (80 B — IDENTICAL)**: emit selected(&preview-bg_col)
+  (the direct local call @0x5b4ca8 — the moc signal, 500 B) → the tail:
+  vtable[101] = **QDialog::accept()** — the OK button's released + the
+  QAccel's Key_Enter → here → the dialog closes with the current colour.
+- **mouseReleaseEvent @0x4670f4 (28 B; ours 8)** — the ENTIRE body = ONE
+  §9c permanently-zero slot call (**0x64651C — THE SAME slot as
+  vlColorLabel::mouseReleaseEvent's** — the family's shared broken import;
+  crash-if-run; the intent = the base pass-down) → STUBBED + documented.
+- **THE COLOUR FLOW (complete)**: grid click → ColorPanelButton's
+  mouseRelease → emit selected(m_color) → showChoiceColor → the preview's
+  setBackgroundColor → clickOk (OK/Enter) → emit selected(preview bg_col) +
+  accept() → the caller (vlColorLabel::mRE's connect → drawNewColor;
+  VLEMainWindow::procBackgroundColor's exec-result check → its own use).
+- **vlColorLabel::mouseReleaseEvent WIRED (288 B — vendor 292)**: the 8eI
+  blueprint implemented now that vlColorDialog exists: QColor tmp =
+  backgroundColor() → stack vlColorDialog dlg(tmp, this, 0) → connect(&dlg,
+  "selected(const QColor&)", this, "drawNewColor(const QColor&)") (the moc
+  signature strings match the vendor's: 'selected(const QColor&)' @0x5D36E4
+  / 'drawNewColor(const QColor&)' @0x5D3664) → dlg.exec() (NK2Dialog::exec
+  §3a — modal) — the §9c trailing base-call documented, not reproduced.
+- **THE TWO SYMBOL-LESS DEAD ARTIFACTS @0x468860/0x468980** (the NK2Dialog
+  base ctor + the vlColorDialog vtable + a QColor copy from a §9c NULL slot
+  + a stack-dialog ctor/dtor — frame 312 each): **UNREACHABLE** — no GOT
+  slot, no baked reference, no caller (whole-file scan) — crash-if-run
+  anyway (§9c). Documented, NOT reconstructed (no symbols → no audit
+  impact). (The vlColorLabel/ColorPanelButton symbol-less wrappers @0x4635dc
+  /0x463728 — §38dr — likewise caller-less.)
+- **THE SYMBOL SURFACE**: 18 vendor symbols matched (0 vlColorDialog
+  vendor-only). Sizes IDENTICAL: showChoiceColor 32, staticMetaObject 464,
+  initMetaObject 176, clickOk 80, addColor 280, getColor 72, **selected
+  500**, D0 96, D1 48, className 24, metaObject 28, the thunks 36×4
+  (**including our _ZThn168_ pair** — the iface adjustment), **the vtable
+  528**. Near-identical: ctor 1704 vs 1708. Different: mouseRelease 8 vs
+  28 (§9c stub). Skeleton-only extras: D2, _GLOBAL__I/D, tr (2-arg variant)
+  (the precedents).
+- **BUILD**: green after ONE `*/`-in-comment iteration — vlcolordialog.h's
+  "GetButton-*/ButtonClicked" terminated the comment early (the 8eF/8eG
+  pitfall — rephrased to "the GetButton-* overrides"). **Gate**: green
+  (exit 2, "decode bad" x1, sorted-match, content == 8eJ — also re-verified
+  after the vlColorLabel wiring). Skeleton 841→862 T/W, vendor-only
+  951→933. **THE COLOUR-DIALOG FAMILY IS COMPLETE.**
+- **Future**: the queue — NK2SkinButton pixmap/drawButton/setIconSet,
+  setChildNo, NK2MultiLineEdit, the NK2 derived family, the vle* component
+  family, VLECanvasView (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve
+  (42), the 243 free functions (the trig family included).
