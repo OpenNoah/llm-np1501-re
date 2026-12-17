@@ -7036,3 +7036,35 @@ The engine-touching small methods (readelf sizes in B):
   the image-cache entry type, the [format+32] MEANING + m_item44→s
   writer (makeTextFormat @0x4fb578), the parse family (the m_clear112
   writer!), the CTextEdit selection/draw cluster.
+
+
+### 38bz. CTextTableCell::realize IMPLEMENTED (8do) → the cell width realization — the TWO doLayout passes (32767 unconstrained ' ' m_w56 = flow→m_x4 + 6; 0 ' ' m_w60 = flow→m_x4) — the m_flag64 gate; the preferred-vs-minimum width pair CONFIRMED
+- **the decode (@0x500698, 216 B, 54 inst, NON-virtual → the
+  caller: CTextTable::realize @0x500908 — the 8dn chain)**:
+  **if (m_flag64 != 0) ' ' RETURN** (@0x5006b8 lbu + bnez → the
+  numeric 'width@39@ parsed → the computed widths must NOT
+  overwrite it). Else the owned m_rich28 (CRichText) gets the TWO
+  doLayout passes: **doLayout(painter(), 32767)** (@0x5006c8-e8 →
+  the UNCONSTRAINED pass — 32767 = the "no width" sentinel —
+  the m_w56 default); **m_w56 = m_rich28→>flow()→m_x4 + 6**
+  (@0x5006f0-0x500714 → the natural width from the flow→s width
+  tracker + the 6 constant (the cell margin/padding → the
+  source-level meaning PENDING)); **doLayout(painter(), 0)** (@0x500724-
+  34 → the SECOND pass — the minimal/natural-width query);
+  **m_w60 = m_rich28→>flow()→m_x4** (@0x50073c-0x500758 → the
+  flow() RE-called (the twice-call idiom) AFTER the second layout).
+  **The semantics: m_w56 = the PREFERRED width (sizeHint→s max
+  base), m_w60 = the MINIMUM width (minimumSize→s cap) — the
+  8cy member map CONFIRMED.** The painter() re-call @0x500710 (the
+  twice-call idiom → the skeleton re-calls per doLayout site).
+- **the gate**: exit 2, "decode bad" x1, output identical. Commit
+  db2b785af (opie-vendor noah-libs-work). **19 stubs remain**.
+- **Future**: the image cluster (realize @0x4f0f68 (360 B —
+  PARTIALLY DECODED 8cz) / resize @0x4f15cc (608 B) / draw @0x4f1ac0
+  (1216 B)), the table draw @0x4fcf38 (4848 B), drawLabel @0x50c020
+  (2332 B), drawLine @0x50c93c (6548 B), the DPI-scale path (the
+  family DECODED in three functions), the CRichTextIterator cluster,
+  the table ctor→s attribute mapping (the +92 field!), the
+  image-cache entry type, the [format+32] MEANING + m_item44→s
+  writer (makeTextFormat @0x4fb578), the parse family (the m_clear112
+  writer!), the CTextEdit selection/draw cluster.
