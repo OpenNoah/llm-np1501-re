@@ -7758,3 +7758,61 @@ The engine-touching small methods (readelf sizes in B):
   CTextOptions::erase + the QColorGroup), drawLabel/drawLine, the
   DPI retrofit, the CRichTextIterator cluster (qrichtext_p.h:541+),
   the CTextEdit selection/draw cluster.
+
+
+### 38cj. CRichText 9-arg ctor IMPLEMENTED (8dy) @AR+ **the new(4) QStyleSheetItem mystery SOLVED: QStyleSheetItem = the PIMPL handle {QStyleSheetItemData* d} — sizeof == 4** @AR+ the source-driven round #3 (vendor-src qrichtext.cpp:395-424) @AR+ keep_going = m_flag148 (the 6-arg TRUE / 9-arg FALSE)
+- **CRichText::CRichText(attr, doc, pos, basestyle, fmt, context,
+  margin, factory, sheet) @0x515188 (772 B, 193 inst) — IMPLEMENTED
+  (commit fda3c3da1)**: **THE SOURCE = vendor-src qrichtext.cpp:395-
+  424** @AR+ transcribed VERBATIM (contxt' 'm_context128, base' '
+  m_item132, sheet_' 'm_ss136, factory_' 'm_factory140, keep_going' '
+  m_flag148). **The mangled signature matches the vendor BYTE-FOR-
+  BYTE** (_ZN9CRichTextC1ERK4QMapI7QStringS1_ERKS1_RiPK15QStyleSheet
+  ItemRK15CTextCharFormatS6_iPK18QMimeSourceFactoryPK11QStyleSheet).
+  The machine matches the source leg for leg: the new(32) collection
+  + the CTextCharFormat(fmt) COPY TEMP @sp+32 (the D1 @0x51527c right
+  after the base-ctor call ' ' the C++ temp lifetime) + the 5-arg
+  base ctor @0x51525c (the skeleton's STUB ' ' the chain gate-dead) +
+  the m_context128 null-init (the shared_null ref++ dance @0x51529c ' '
+  the skeleton's QString member default = automatic) + **m_item132 =
+  m_item76 (base = (QStyleSheetItem*)style @0x5152b4 ' ' the source's
+  cast is for the const style member; the skeleton's m_item76 is
+  already non-const)** + contxt = context + the factory_/sheet_
+  ternaries (the null legs ' ' defaultFactory @0x5153a0 / defaultSheet
+  @0x515384 ' ' the const_cast bridges per the 6-arg pattern) +
+  setDisplayMode(DisplayBlock=0) + setMargin(MarginAll=4, margin) +
+  **m_flag148 = FALSE (keep_going) @0x515310 (the sb zero ' ' the BYTE
+  ' ' the char member; the 6-arg ctor sets TRUE @0x51782c ' ' the
+  init branches: FALSE ' ' the single parse, TRUE ' ' the recovery
+  loop)** + **init(source, pos) with the params flowing STRAIGHT in
+  @0x515314 (NOT a local ' ' unlike the 6-arg's local state)** + the
+  [this+136/140] zeroing tail. The EH region @0x5153c4+ NOT
+  reproduced. THE ONLY CALLER: the cell-ctor @0x51555c (the new(156)).
+- **THE new(4) QStyleSheetItem SOLVED**: **QStyleSheetItem = the
+  PIMPL handle** @AR+ qstylesheet.h: `class QStyleSheetItem : public
+  Qt { ... private: void init(); **QStyleSheetItemData* d**; }` @EM+
+  **sizeof == 4** @AR+ the machine's new(4) @0x515220-0x51522c IS
+  CORRECT (the accessors all delegate to d; the copy ctor is PUBLIC
+  @qstylesheet.h:58; the class is non-polymorphic). The same for the
+  6-arg ctor's new(4) (8bf). No layout hazard @AR+ the skeleton's
+  new QStyleSheetItem(*basestyle) allocates the same 4 bytes.
+- **THE MEMBER MAP CONFIRMED (the source ' ' the machine ' ' the
+  skeleton)**: valid@+124 (m_flag124 @AR+ set by init), contxt@+128
+  (m_context128), **base@+132 (m_item132 ' ' the skeleton already
+  had it: "the +76 copy")**, sheet_@+136 (m_ss136), factory_@+140
+  (m_factory140), **keep_going@+148 (m_flag148 ' ' the skeleton's
+  "byte flag (= 1 ' ' the 6-arg ctor; init branches on it)" ' '
+  IDENTIFIED: keep_going)** @AR+ the 9-arg FALSE / the 6-arg TRUE.
+  sizeof(CRichText) == 156 == the vendor's new(156) (the cell-ctor's
+  rich-text allocation) ' ' the skeleton's sizeof check ✓.
+- **the gate**: exit 2, "decode bad" x1, output identical. **11 stubs
+  remain**.
+- **Future**: **the cell-ctor @0x51548c (3756 B @AR+ the source:
+  QTextTableCell ctor @qrichtext.cpp:3005+ @AR+ the new(156) + the
+  9-arg CRichText ctor call @0x51555c + the attribute scan
+  (colspan/rowspan/width% @0x515580-94))**, then **parse @0x5108dc
+  (16040 B @AR+ the source qrichtext.cpp:522-720 @AR+ the m_clear112
+  writer @0x511110-38)**, then the draw cluster (QRichText::draw
+  @qrichtext.cpp:1323+), drawLabel/drawLine, the DPI retrofit, the
+  CRichTextIterator cluster (qrichtext_p.h:541+), the CTextEdit
+  selection/draw cluster.
