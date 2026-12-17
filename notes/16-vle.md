@@ -8626,3 +8626,34 @@ The engine-touching small methods (readelf sizes in B):
 - **Future**: the CTextEdit event/draw cluster (the 9 remaining
   functions — drawContentsOffset first — the draw entry), the
   doSelection implementation (the 38cv deferred round).
+
+
+### 38cx. the "EMPTY event overrides" VERIFICATION (8dM) — all four ARE empty (the 8?? comment CONFIRMED) — the 8dL "REAL calls" suspicion = a RANGE-DUMP BLEED — **the LOCAL helper @0x4e5344 = the flag120 bit-0 selection-active reader**
+- **8dM (commit 9b8eec9da)**: viewportResizeEvent @0x4e533c /
+  viewportMouseMoveEvent @0x4e5358 / clipboardChanged @0x4e5390 /
+  focusOutEvent @0x4e5404 — each `jr ra; nop` (8 B) — **the 8??
+  "EMPTY event overrides" comment CONFIRMED**; the skeleton's inline
+  {}s match (the W-vs-T diff cosmetic). The 8dL "REAL calls"
+  suspicion = **a RANGE-DUMP BLEED** (the 0x4e5358-0x4e5628 dump spanned
+  the LOCAL helpers in the symbol gaps — invisible to nm -D).
+- **THE LOCAL HELPER @0x4e5344**: `engine = [a0+192]; return
+  [engine+120] & 1` — **the flag120 bit-0 (selection-active)
+  reader — the doSelection companion** (doSelection sets flag120
+  |= 1 — the 8dK identification). The other local @0x4e5360+ (the
+  QColorGroup::= family). The exact boundaries: setTextFormat
+  0x4e5374 / focusInEvent 0x4e5398 / setMimeSourceFactory 0x4e540c
+  (140 B — real — the skeleton HAS it) / paletteChange
+  0x4e5494.
+- **the gate**: exit 2, "decode bad" x1, output identical.
+- **Session state (8dF-8dM — 8 rounds)**: the table cluster draw
+  side (8dF), the item draws (8dG), the DPI retrofit (8dH), the
+  ITERATOR cluster (8dI — all nine methods, mangled EXACT, layout
+  checked), the CTextEdit driver trio (8dJ — the type-boundary
+  discovery), the doSelection structural decode (8dK — the anchors
+  + the cache point + the crash-slot anomaly), the setTextFormat
+  signature fix (8dL), the empty-overrides verification (8dM).
+  **REMAINING**: the CTextEdit event/draw cluster (drawContentsOffset
+  THE DRAW ENTRY / clearSelection 852 B / selectAll 540 B /
+  keyPressEvent / viewportMousePress 0x4ec100 / viewportMouseRelease
+  0x4ea384 / copy / paper / clipboardChanged-impl) + the doSelection
+  implementation (the 38cv deferred round).
