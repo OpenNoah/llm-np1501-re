@@ -8312,3 +8312,58 @@ The engine-touching small methods (readelf sizes in B):
   parse), then the gotoParagraph DPI retrofit, the image-cache entry
   type, the CRichTextIterator cluster (goTo @0x501e1c), the CTextEdit
   selection/draw cluster.
+
+
+### 38cr. the item draws COMPLETE (8dG) → image draw + hline draw + LineBreak ctor → **the +24 image member IDENTIFIED: reg (QRegion* — ALWAYS 0 in the source — the dead leg transcribed literally)** → **the image Y' '2 scale quirk** (both axes scaled by logicalDpiY — the vendor's own bug) → **the "cache entry" = the pixmap_map NODE** (QPixmapInt {pm@0 16 B, ref@16} → the machine's ~QPixmap(entry+16) ' ' the node's data.pm) → the == 3 Printer directions CONFIRMED for the image/hline family
+- **CTextImage::draw @0x4f1ac0 (1216 B) — IMPLEMENTED (commit
+  fe317b071)**: **THE SOURCE = qrichtext.cpp:263-297** → the
+  null-pixmap placeholder (fillRect(x-ox, y-oy, width, height,
+  **cg.dark()**)), the **Printer-only (== 3 → confirming the 8dp
+  realize direction) world-matrix blit** (saveWorldMatrix + translate +
+  **scale(scale_factor(logicalDpiY()), scale_factor(logicalDpiY())) @
+    ' ' THE Y' '2 QUIRK** → the source scales BOTH axes by
+  logicalDpiY → NOT X for the width → the vendor's own bug ' '
+  transcribed literally) + drawPixmap(0,0,pm) + restoreWorldMatrix,
+  the screen blit (region subtract + **the reg leg** + drawPixmap
+  (x-ox, y-oy, pm)). **THE +24 MEMBER IDENTIFIED: reg** → the
+  vendor's `QRegion* reg` (qrichtext_p.h:402 → **ALWAYS 0 in the
+  source** → the ctor's `reg = 0` ' ' the only write → the
+  `if (reg)` leg DEAD ' ' transcribed literally → the skeleton's
+  m_entry24 char* reinterpretation). **The image-class map CONFIRMED**:
+  reg@24 / pm@28 (16 B) / place@44 / tmpwidth@48 / imgId@52
+  (qrichtext_p.h:401-406 → QPixmap = 16 B ' ' the skeleton's map
+  ' ' m_entry24=reg, m_pixmap28=pm, m_placement44=place, m_w48=
+  tmpwidth, m_src52=imgId). **THE "CACHE ENTRY" RESOLVED**: the 8cz
+  dtor's "entry" = **the pixmap_map NODE** (QPixmapInt = {QPixmap pm
+  @0 (16 B), int ref@16} → the machine's ~QPixmap(entry+16) = the
+  node's data.pm ' ' the source's pixmap_map->remove(imgId) teardown
+  ≡; the cache: pixmap_map = static QMap<QString,QPixmapInt>* @
+    qrichtext.cpp:151 → imgId = "name,w,h" (the ctor's QString
+  .arg chain) → the hit path: pm = pmi.pm + pmi.ref++ + width/
+  height = pm.width()/height(); the miss path: factory.data() ' '
+  QImageDrag::decode ' ' (the store leg pending-fidelity)).
+- **CTextHorizontalLine::draw @0x4f125c (632 B) — IMPLEMENTED**:
+  qrichtext.cpp:318-334 → to.erase (8dC) + the **Printer (== 3)/
+  screen dual path**: QPen(cg.text(), height/8) drawLine(left-1, midY,
+  right+1, midY) with the pen save/restore vs **qDrawShadeLine(p,
+  left-1, midY, right+1, midY, cg, TRUE, height/8)** (qdrawutil.h:53)
+  → **the == 3 direction CONFIRMING the 8dq realize** (the hline
+  family scales/draws thick ONLY for the printer → the source's
+  realize: `devType != Printer ' ' return`).
+- **CTextLineBreak ctor @0x4f6dbc (1116 B) — IMPLEMENTED**:
+  qrichtext.cpp:335-347 → **the 8da machine mapping CONFIRMED by
+  the source** (clr ' ' m_clear24; attr["clear"].lower(): 'left''
+  1 / 'right'' 2 / 'both'/'all'' 3 / no match ' ' 0 = ClearNone) +
+  the base inits kept (the machine's inlined CTextCustomItem ctor).
+  CTextLineBreak::draw stays the EMPTY inline `{ }` (≡ the machine's
+  `jr ra; nop` → the <br> draws NOTHING).
+- **THE ITEM DRAWS COMPLETE**: CRichText::draw (8dC) + drawLine/
+  drawLabel (8dD/8dE) + the cell/table draws (8dF) + the image/hline
+  draws + the LineBreak ctor (8dG) + LineBreak::draw (empty).
+- **the gate**: exit 2, "decode bad" x1, output identical.
+- **Future**: the gotoParagraph DPI retrofit (8dh → the source
+  pattern now known: the == 3 / != 3 families), the CRichTextIterator
+  cluster (goTo @0x501e1c ' ' the CQtTriple family mapped → the
+  source: qrichtext.cpp ~2600+?), the CTextEdit selection/draw
+  cluster, the image-cache store leg (the ctor's miss path ' '
+  fidelity-only).
