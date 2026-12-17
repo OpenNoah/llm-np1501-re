@@ -13,10 +13,11 @@ NK2Window reconstructed + the {func,0}
 pair table = the member-fn-ptr constants, reproduced + **the vendor
 vtable-encoding mystery SOLVED (vtables COMPLETE: locals baked raw, imports
 R_MIPS_REL32 loader-filled)** + **the NK2 framework bases COMPLETE**
-(NK2Dialog/Widget/Window) + **the arc-trio DEAD-CODE finding + the cfc1-dance
-= this toolchain's trunc.w.d macro (plain C casts compile
-instruction-identically)**; ~981 vendor symbols remain — a complex
-multi-session front),
+(NK2Dialog/Widget/Window) + **the cfc1-dance = this toolchain's trunc.w.d
+macro (plain C casts compile instruction-identically)** + **the arc-trio
+reachability CORRECTED post-8eH (the trio IS reachable — VLEDraw/makeFactImageSymbol;
+the original "dead code" claim was a scanner bug)**; ~981 vendor symbols
+remain — a complex multi-session front),
 constraints, plan.
 
 Topic files:

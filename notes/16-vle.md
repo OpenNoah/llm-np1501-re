@@ -28,11 +28,13 @@ taskbarIsVisible; **NEVER INSTANTIATED in the vendor — no ctor symbol, the
 implicit inline ctor**; the ctor declared inline to match the symbol surface).
 **THE NK2 FRAMEWORK BASES COMPLETE** (NK2Dialog + NK2Widget + NK2Window).
 **8eH (§38dr)** THE VLPainter FP ARC TRIO + vlatan/vlatan2 RECONSTRUCTED —
-**VLPainter COMPLETE**; **all three DEAD CODE in the vendor** (no caller
-loads their GOT slots — exported GLOBAL symbols only; that is why the
-vendor's dimensional quirks — calArc's missing /π on the a1≥0 path, Pie's
-INVERTED center offset vs Arc's correct one, the span scale mismatch —
-survived untested; all reproduced literally) + **THE CFC1-DANCE MYSTERY
+**VLPainter COMPLETE**; the trio is **REACHABLE** (corrected post-8eH — the
+original "dead code" claim was a scanner bug, rt-vs-base field: Pie ←
+VLEDraw::Draw_ZLFDJ ×2 + Draw_ZLDDJ ×2 + a symbol-less wrapper; Arc ←
+makeFactImageSymbol + a wrapper); the vendor's dimensional quirks — calArc's
+missing /π on the a1≥0 path, Pie's INVERTED center offset vs Arc's correct
+one, the span scale mismatch — are **live-code** quirks, all reproduced
+literally (manifestation depends on the caller args — VLEDraw round) + **THE CFC1-DANCE MYSTERY
 SOLVED — the vendor's double→int sequence is THIS toolchain family's
 trunc.w.d macro expansion; a plain C (int)double cast compiles
 instruction-identically** (verified; 420 vendor occurrences) + vlatan/
@@ -9688,7 +9690,9 @@ findings, so a future round does not re-derive them:
 
 > **RESOLVED — landed as round 8eH (§38dr) below.** The /π question was
 > resolved by the authoritative objdump (the literal form is real — a vendor
-> bug in dead code); Pie/Arc fully decoded (the Pie-vs-Arc center-offset
+> bug; **reachability CORRECTED post-8eH — the trio IS reachable, see
+> §38dr's correction**: the original "dead code" claim was a scanner bug);
+> Pie/Arc fully decoded (the Pie-vs-Arc center-offset
 > copy-paste bug found); the cfc1-dance identified as this toolchain's
 > trunc.w.d macro; the sign-flag resolved (dead state of the vendor's trig
 > family). Details in §38dr.
@@ -9743,7 +9747,7 @@ Scoped for the next round (2026-12-17); DEFERRED as intricate (Pie/Arc are
   round"). Resolve the calArc a1>=0 /π question first (it sets the formula).
 
 
-### 38dr. The VLPainter FP arc trio + vlatan/vlatan2 RECONSTRUCTED (8eH) — VLPainter COMPLETE; **all three DEAD CODE in the vendor** (no caller loads their GOT slots) + **the cfc1-dance mystery SOLVED** (it is THIS toolchain's trunc.w.d macro — a plain C (int)double cast compiles instruction-identically)
+### 38dr. The VLPainter FP arc trio + vlatan/vlatan2 RECONSTRUCTED (8eH) — VLPainter COMPLETE; **the cfc1-dance mystery SOLVED** (it is THIS toolchain's trunc.w.d macro — a plain C (int)double cast compiles instruction-identically) — **REACHABILITY CORRECTED post-8eH: the trio IS reachable (the original "dead code" claim was a scanner bug — see the correction at the end of this section)**
 - **8eH (opie-vendor)**: vlpainter.{h,cpp} — the arc trio (calArc @0x462ca0
   236 B, Pie @0x462d8c 460 B, Arc @0x462f58 460 B) + the atan pair
   (vlatan @0x4620b0 216 B, vlatan2 @0x461ab0 1536 B — GLOBAL _Z6vlatand/
@@ -9753,13 +9757,25 @@ Scoped for the next round (2026-12-17); DEFERRED as intricate (Pie/Arc are
   801→803 T/W, vendor-only 983→981 (all five symbols matched; Pie/Arc 456 B
   vs the vendor's 460 B; our calArc's `div zero,a2,a1` = the vendor's exact
   encoding 0x00c5001a).
-- **THE DEAD-CODE FINDING (the round's keystone)**: whole-file scan — the
-  calArc/Pie/Arc GOT slots (0x645020/0x645904/0x64768c) have **NO .text
-  readers**, no baked .text references, no function-pointer tables (the
-  .bss/.pdr/.eh_frame/.dynsym hits are artifacts/automatic). Pie/Arc are
-  **never called by anything in the binary** — exported GLOBAL symbols only
-  (non-static member functions the linker keeps). **That is why the
-  vendor's dimensional quirks survived: the code was never tested.** All
+- **THE REACHABILITY FINDING — CORRECTED POST-8eH (see the correction block
+  at the end of this section)**: the ORIGINAL note claimed the trio was dead
+  code (a whole-file scan found no .text readers of the calArc/Pie/Arc GOT
+  slots 0x645020/0x645904/0x64768c). **That claim was WRONG — the scan had
+  a bug: it checked `lw`'s rt field (bits 20-16) instead of its base field
+  (bits 25-21) for the gp base**, so no `lw rt,off(gp)` ever matched. The
+  corrected scan: **Pie is loaded at 0x463760 (a symbol-less wrapper),
+  0x56491c + 0x564b68 (VLEDraw::Draw_ZLFDJ), 0x56787c + 0x567ac4
+  (VLEDraw::Draw_ZLDDJ); Arc at 0x463614 (a symbol-less wrapper) + 0x58e694
+  (makeFactImageSymbol)** — the trio is LIVE CODE. The two symbol-less
+  wrappers (@0x4635dc Arc / @0x463728 Pie, 112 B each, in the gaps after
+  Ellipse/setFontSize) take (VLPainter*, QRect*, QPoint*, QPoint*) —
+  forwarding a0 unchanged + expanding rect/points to the 8 ints — and have
+  no callers themselves (refactoring leftovers; only .eh_frame/.pdr
+  reference them). calArc's only callers = Pie/Arc; vlatan's = calArc;
+  vlatan2's = vlatan. **The implementation is UNAFFECTED** (the literal
+  forms were verified against the authoritative objdump); what changes is
+  the rationale: the quirks are live-code vendor bugs (whether they
+  MANIFEST depends on the caller args — a VLEDraw-round question). All
   quirks reproduced LITERALLY + documented inline:
   - **calArc**: a1==0 → 90/0/270 (cardinal constants @0x5CDA40/38/48); else
     q = a2/a1 (INTEGER div), ang = vlatan((double)q)*180.0 (@0x5CDA50);
@@ -9795,7 +9811,7 @@ Scoped for the next round (2026-12-17); DEFERRED as intricate (Pie/Arc are
   on real hardware the bits are ignored). QEMU micro-test: ambient FCSR=0
   (RM=0) with cvt.w.d truncates (2.7→2, 1.5→1, 44.9375→44); the
   dance-modified FCSR made cvt.w.d return garbage under qemu-mipsel 10.0.13
-  in a standalone test — unreachable dead code either way (the gate never
+  in a standalone test — never executed at the gate (the gate never
   draws arcs), noted for the record. **Lesson: a plain C (int) cast is the
   faithful reproduction — no inline asm needed.**
 - **vlatan/vlatan2 → libm atan at the intent level** (as scoped): vlatan =
@@ -9822,7 +9838,53 @@ Scoped for the next round (2026-12-17); DEFERRED as intricate (Pie/Arc are
   trunc.w.d/srli pseudo-forms when hand-writing asm (gcc's own output works
   end-to-end). The vendor binary has NO .MIPS.abiflags (old toolchain).
 - **Future**: the colour-dialog family (ColorPanelButton/vlColorLabel/
-  vlColorDialog — 40 syms), NK2SkinButton pixmap/drawButton/setIconSet,
-  setChildNo, NK2MultiLineEdit, the NK2 derived family, the vle* component
-  family, VLECanvasView (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve
-  (42), the remaining free functions (the trig family included).
+  vlColorDialog — **54 syms, ~10 KB; LIVE (see the correction below); the
+  hierarchies decoded: vlColorLabel : QLabel, ColorPanelButton : QFrame,
+  vlColorDialog : NK2Dialog** — the vtables decoded in full),
+  NK2SkinButton pixmap/drawButton/setIconSet, setChildNo, NK2MultiLineEdit,
+  the NK2 derived family, the vle* component family, VLECanvasView (94),
+  VLEDraw (53), VLEMainWindow (32), VLEVarbCurve (42), the remaining free
+  functions (the trig family included).
+
+#### CORRECTION (post-8eH, same day — the round's "dead code" claim was WRONG)
+- **The error**: §38dr's original keystone claimed the arc trio was dead
+  code (no caller loads the GOT slots). It was based on a **scanner bug**:
+  the GOT-load scan extracted the **rt field (bits 20-16)** of `lw rt,off(gp)`
+  instead of the **base field (bits 25-21)** — so it only ever matched loads
+  INTO $gp (never real) and reported "NO LOADERS" for everything. The
+  corrected scan (base = bits 25-21 == 28) found the real callers (listed in
+  the corrected keystone bullet above): **Pie ← VLEDraw::Draw_ZLFDJ (×2) +
+  VLEDraw::Draw_ZLDDJ (×2) + the symbol-less wrapper @0x463728; Arc ←
+  makeFactImageSymbol + the wrapper @0x4635dc**. The trio is LIVE.
+- **What stands**: the implementation (the literal forms — verified against
+  the authoritative objdump instruction-by-instruction), the cfc1-dance /
+  trunc.w.d-macro finding, the sign-flag resolution, the gate results. The
+  8eH commit messages retain the wrong claim (history is not rewritten);
+  this block + the corrected bullets + the fixed vlpainter.{h,cpp} comments
+  (a follow-up opie-vendor commit) are the record.
+- **What the correction also revealed** (the same buggy scan had been used
+  for the colour-family scoping): **the colour-dialog family is LIVE too** —
+  vlColorLabel's ctor is loaded at 8 sites (incl. **VLNoteEdit::initUI**
+  @0x4693bc), vlColorDialog's at 4 (incl. **VLEMainWindow::
+  procBackgroundColor** @0x51c5c8), ColorPanelButton's by
+  vlColorDialog::addColor @0x467788, vlColorLabel::getColor at 10 sites
+  (incl. VLNoteEdit::saveData). Plus: vlColorLabel::paintEvent +
+  mouseReleaseEvent contain **§9c zero-slot calls + a zero-slot data load →
+  NULL deref** (slots 0x6448A4/0x646F10/0x64651C — zero + no reloc,
+  readelf-verified) — the 8eI questions (how does the shipped app survive
+  painting a vlColorLabel? — the label may never paint, or the vendor really
+  does crash there; the gate never covers it). The hierarchies from the
+  vtable decode: **vlColorLabel : QLabel** (116 primary fns + the QPD
+  secondary @word 118, vptr +488 ✓ standard MI), **ColorPanelButton :
+  QFrame** (108 fns — NOT QPushButton), **vlColorDialog : NK2Dialog** (its
+  vtable embeds NK2Dialog's titlebar surface — setCaption/hide/
+  keyPressEvent/resizeEvent/closeEvent/GetButton-*/ButtonClicked + 5
+  thunks — + the NMTitleButtonsInterface secondary vtable @word 120,
+  **ott = -168** (the iface subobject sits at +168 in NMQDialog) + the
+  QWidget::setGeometry(QRect)/setWState/setWFlags LOCAL trio @0x45db40/
+  0x45db94/0x45dba8 in the label/button vtables — a vendor link artifact;
+  behaviourally identical to our libqt imports).
+- **Tooling lesson (durable)**: any GOT-load/caller scan MUST extract the
+  base field at bits 25-21 for `lw rt,off(base)` — and a "no callers"
+  conclusion from such a scan is only as good as the field extraction. The
+  corrected scanner is the reference for the colour-family + VLEDraw rounds.
