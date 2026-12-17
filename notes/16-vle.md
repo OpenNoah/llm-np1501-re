@@ -5919,3 +5919,128 @@ The engine-touching small methods (readelf sizes in B):
   (adjustHorizontalMargins/makeLineLayout/gotoParagraph — the +96
   DOUBLE correction included), bottomMargin/topMargin, the parse
   family, the CTextEdit selection/draw cluster.
+
+### 38bt. the table cluster — CTextTableCell (a QLayoutItem, 68 B) + CTextTable (100 B) REAL — the cell virtuals ALL implemented — the 9-arg CRichText ctor "dead" note CORRECTED (8cy; opie-vendor d0503ef1f)
+- **CTextTableCell IS a QLayoutItem** — PROVEN three ways: (1) the
+  vtable _ZTV14CTextTableCell @0x63cc08 = 76 B = 2 header words +
+  **17 slots == QLayoutItem's exact virtual count** (qabstractlayout.h
+  :90-116); (2) slots 2-12 match QLayoutItem's order slot-for-slot
+  (D1 @0x503504 / D0 @0x503380 / sizeHint @0x4f11d4 / minimumSize
+  @0x4f1148 / maximumSize @0x4f1248 / expanding @0x4effa4 / setGeometry
+  @0x500a0c / geometry @0x4effb4 / isEmpty @0x4effac / hasHeightForWidth
+  @0x4effdc / heightForWidth @0x500954); (3) addCell passes the cell to
+  QGridLayout::addMultiCell(QLayoutItem*, ...) — the implicit upcast.
+  **The vendor's slots 13-18 (the six NON-overridden methods:
+  invalidate/widget/iterator/layout/spacerItem/setAlignment) = ZERO in
+  the file with placeholder REL32 relocs against the linker PSEUDO-
+  symbols (_gp/_end/_ZTV6QGList/_DYNAMIC_LINKING/__RLD_MAP/_fbss/
+  _IO_stdin_used/— the vendor's custom-linker scheme fingerprint —
+  .rld_map @0x6446e0) — GARBAGE at runtime, never called** (the tables
+  draw via CTextTable::draw + sizeHint/minimumSize — the implemented
+  slots). The skeleton inherits the REAL libqte impls (strictly better,
+  never called — no behavioral difference).
+- **the cell layout — sizeof == 68 == the vendor's new(68) (parseTable
+  @0x50ff08 `li a0,68`)**: +0 vptr; +4 QLayoutItem::align = 0;
+  **+8..+20 = a QRect MEMBER** — the vendor's Qt 2.3.10 QRect =
+  **{x1,y1,x2,y2}** (qrect.h:128-133 — NOT the modern {x,y,w,h}!); the
+  ctor inits the DEFAULT QRect (0/0/-1/-1 == `QRect() { x1 = y1 = 0;
+  x2 = y2 = -1; }` qrect.h:53); +24 CTextTable* back-ptr; +28 CRichText*
+  (OWNED — new(156) + the CRichText 9-arg ctor @0x515508-7c); +32
+  QBrush* (OWNED — 'bgcolor' @0x515b40; the dtor ~QBrush+delete
+  @0x503540-68 + the re-zero @0x503578); +36 row / +40 col (addCell's
+  fromRow/fromCol); +44 rowSpan / +48 colSpan (= 1 @0x515580-84;
+  'rowspan'/'colspan' toInt overwrites @0x515910/0x515724); +52
+  width-percent (the '%%'-suffix path — the 37 ('%%') last-QChar check
+  @0x515fe0-ff — toInt(left) @0x51603c); +56 width (**32767** = 0x7FFF
+  "no width" sentinel @0x5154f4; sizeHint's max base); +60 width (the
+  numeric 'width' @0x515da4; minimumSize's cap + heightForWidth's base);
+  +64 byte flag (1 when the numeric width parsed ok — the toInt-ok
+  `lbu` check @0x515d90-98 + `sb v0,64`).
+- **the ctor @0x51548c (3756 B)** — c++filt: CTextTableCell(CTextTable*,
+  int row, int col, QMap<QString,QString> const& attr, QStyleSheetItem
+  const*, CTextCharFormat const& fmt1, QString const& context,
+  QMimeSourceFactory const&, QStyleSheet const*, QString const&
+  source2, int& state). The attributes: colspan/rowspan/bgcolor/width.
+  The ctor **SELF-REGISTERS** via CTextTable::addCell(this) (@0x515df4 +
+  0x516ca0). STUB (the init sequence documented; the rich NOT
+  constructed).
+- **the dtor D1 @0x503504 (368 B) — IMPLEMENTED**: the +32 brush; the
+  +28 rich with **the [cr+4] QDict<CTextCharFormat>* loaded into s1
+  BEFORE ~CRichText** (@0x503580) — ~CRichText + delete, then the
+  dict teardown (vptr — _ZTV5QDict+8 + QGDict::clear + D2 + delete ==
+  `delete dict` since ~QGDict clears — qgdict.cpp:260-262); the TAIL
+  **QLayoutItem::D2** @0x503600 (automatic — the base is real). The
+  dict ownership: **the CELL does** (neither ~CRichText nor
+  ~CTextParagraph — the 8bp "explicit delete after ~CRichText" note
+  family resolved).
+- **the cell virtuals — ALL DECODED + IMPLEMENTED**: expanding() —
+  **3 = QSizePolicy::BothDirections** (qsizepolicy.h:58-61); isEmpty() —
+  false (NEVER true); hasHeightForWidth() — true; maximumSize() —
+  QSize(32767,32767); geometry() — the raw 4-word copy == m_rect8;
+  sizeHint() — the vtable+12 **minimumSize()** call (@0x4f11f0 `lw
+  t9,12(v0)`) + w = max(m_w56, min.w) + h = max(0, min.h); minimumSize()
+  — pct ? min((pct*%**[table+16]**— the TABLE's quad w)/100 — **[table
+  +76]** cellspacing, m_w60) : m_w60; h = 0 (the 0x51eb851f magic-div
+  sequence @0x4f116c-98); setGeometry(QRect const&) — width = x2×
+  — x1 + 1 (the raw [r+8]—[r+0]+1), if (flow-—m_width0 != width)
+  cr-—doLayout(painter(), width), THEN the quad store (+8/+12/+16/+20 =
+  r.x1/y1/x2/y2); heightForWidth(w) — wMax = max(m_w60, w), doLayout-
+  if-changed, return **flow-—m_x8** (the flow's laid-out HEIGHT — the
+  8ba/8bm +8 member); painter() (NON-virtual) — **[table+60]** =
+  m_table24-—m_painter60. realize() @0x500698 (216 B) + draw @0x50e518
+  (1192 B — **NO QPainter* param** — the painter comes via painter())
+  = documented stubs.
+- **CTextTable : CTextCustomItem — sizeof == 100 == the vendor's
+  new(100) (parseTable @0x50f364)**: +24 QGridLayout* (the ctor:
+  **new(84)** @0x4fd4cc — sizeof(QGridLayout) == 84 + QGridLayout(1, 1,
+  [this+76], 0) — the 4-arg ctor qlayout.h:59; the dtor D1 @0x4f2b10:
+  the **virtual D0** @0x4f2b4c-5c == `delete` with the COMPLETE type
+  — the skeleton includes qlayout.h — the incomplete-type delete
+  would SKIP the dtor (gcc's note)); +28 QList<CTextTableCell> (owns
+  the cells — deleteItem @0x518164 exists; the teardown == ~QList()+
+  ~QGList, automatic); +60 QPainter* (**NO ctor init** — the vendor
+  leaves it uninitialized; written during the draw pass; zeroed
+  defensively); the int map: **+72 = 1 = the cells' CRichText margin**
+  (the cell ctor passes [table+72]), **+76 = 2 = cellspacing**
+  ('cellspacing' toInt @0x4fd174; += 2 on the border path @0x4fd4b4-c0;
+  the grid's space arg; minimumSize subtracts it), +92 = 1,
+  +64/+68/+80/+88/+96 = 0; **+96 = placement** ('align' — 1
+  (@0x4fd87c) or 2 (@0x4fdc64); 2 = RIGHT per 8cx); +84 = [76]+[80] on
+  the border path (NO zero-init in the vendor).
+- **the ctor @0x4fcf38 (4848 B)**: the field-init map + the attribute
+  scans (cellspacing/cellpadding/border x3/width x2/align x2) documented;
+  the full attribute mapping PENDING (the control flow REORDERS the
+  parses — the sp+40..88 locals feed the second-phase writes); the EH
+  cleanup region @0x4fdf80-0x4fe228 (the QString temp releases + the
+  list teardown + the base vptr reset + operator delete(this)) —
+  unreachable, NOT reproduced.
+- **addCell IMPLEMENTED** (@0x4f0130 140 B): the cells-list append +
+  QGridLayout::addMultiCell(cell, row, row+rowSpan× — 1, col, col
+  +colSpan× — 1, **align = 0**) (qlayout.h:87-88 — the 5-int form).
+  The trivial overrides: placement — [96], noErase — 1,
+  expandsHorizontally — 1, isTable — 1. draw @0x50e9c0 (2396 B) /
+  realize @0x500770 (484 B) / resize @0x4f15cc (608 B) / adjustCells
+  @0x4f084c (428 B) / verticalBreak @0x4f09f8 (404 B) = documented
+  stubs.
+- **the 9-arg CRichText ctor CORRECTION**: the skeleton's "NO callers
+  (dead)" note was WRONG — the **CTextTableCell ctor @0x51555c calls
+  it** (the live path parseTable — cell ctor — CRichText 9-arg). The
+  true signature (c++filt): CRichText(QMap const&, **QString const&
+  source, int& state**, QStyleSheetItem const*, CTextCharFormat const&,
+  QString const& context, int margin, QMimeSourceFactory const*,
+  QStyleSheet const*) — the 2nd/3rd params flow STRAIGHT into
+  **CRichText::init(source, state)** (@0x515314-1c `move a1,s7; move
+  a2,s8`). The body: new(32) CTextFormatCollection + the base ctor +
+  the item setters + init + [this+136]/[this+140] zeroed. Both comment
+  sites corrected; the ctor stays undeclared (nothing references it —
+  the cell ctor is a stub).
+- **the compile-time checks PASS (20 typedefs)**: sizeof QLayoutItem
+  == 8; sizeof CTextTableCell == 68 + 12 offsetof; sizeof CTextTable
+  == 100 + 6 offsetof — the vendor's new() sizes CONFIRM the layouts.
+- **Future**: the CTextImage owned resource (the 3064-B D1), the table
+  ctor's full attribute mapping, the [format+32] MEANING (makeTextFormat
+  @0x4fb578), the formatter bodies (adjustHorizontalMargins fixpoint
+  implementation — makeLineLayout/gotoParagraph — the +96 DOUBLE
+  correction), bottomMargin/topMargin, the parse family (parseTable —
+  the cell/CRichText construction), the CTextEdit selection/draw
+  cluster.
