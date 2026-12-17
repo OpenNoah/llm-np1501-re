@@ -6353,3 +6353,57 @@ The engine-touching small methods (readelf sizes in B):
   the CRichTextIterator cluster, the table ctor's attribute mapping,
   the image-cache entry type, the [format+32] MEANING, the parse
   family, the CTextEdit selection/draw cluster.
+
+### 38bs. the formatter mover family IMPLEMENTED (atEndOfLine/update/updateLayout/rightOneItem/lazyRightOneItem); the 8bl "+100 height write" note RESOLVED (yQuery = origin96 + height100 in updateLayout's ORIGIN branch) (8df; opie-vendor c551f370f)
+- **atEndOfLine() const @0x501f48 (260 B)**: if (m_x12 < m_x16) true;
+  if (m_x16 != m_x12) false; else the ELEMENT check: the vendor copies
+  rich.m_array0[m_x16].m_text12 (the QString copy ctor @0x51fc0) then
+  releases it (the inlined ~QString @0x51fd0-0x50230) — a NET NO-OP
+  (ref++/ref%; the deleteSelf leg unreachable — shared_null's
+  self-ref) — the observable effect: return !(m_x32 <S (int)len −
+  1) (the SIGNED slt @0x51fe4 — len = 0 − (int)len−1 = −1
+  − the comparison false − TRUE returned). The skeleton reads len
+  directly (the documented no-op equivalence).
+- **update(QPainter*) @0x5015f0 (256 B)**: s2 = m_x16 / s3 = m_x32
+  captured FIRST; gotoParagraph(p, m_rt0); makeLineLayout(p);
+  gotoLineStart(p); while (m_x16 < s2) { if (!rightOneItem(p)) break; }
+  while (m_x32 < s3) right(p). HAZARD documented: the right() STUB
+  no-ops − the second loop spins if invoked (update unreachable in
+  the skeleton — 8dc's real gotoNextLine proves the layout path is
+  statically dead in the gate).
+- **updateLayout(QPainter*, int width) @0x500454 (324 B)** — the
+  doLayout (p, −1) driver target, STUB REPLACED: gotoParagraph(p,
+  m_rt0) first; the paragraph-tree walk: per paragraph — if (width
+  >= 0 && width < m_yQuery84) return; if (par->m_flag104) the LAYOUT
+  loop { makeLineLayout(p); gotoNextLine(p) while non-zero } else
+  **m_yQuery84 = par->m_origin96 + par->m_height100** (@0x5004d0-e0
+  — **THE 8bl "+100 height write" note RESOLVED**: yQuery RESET
+  from the paragraph's origin+height); next = nextInDocument(); if
+  (0) return; par = next; initParagraph(p, par) if flag104 else
+  gotoParagraph(p, par) (the cold path @0x50058c, a0 = s1 via the
+  0x500594 delay); LOOP. The dead sltiu artifacts NOT reproduced.
+- **rightOneItem(QPainter*) @0x500ad4 (336 B)**: atEnd − next =
+  nextInDocument(); if (!next) false; if (next->m_flag104)
+  updateLayout(p, −1); gotoParagraph(p, next); makeLineLayout(p);
+  gotoLineStart(p); true. else: x16 < x12 − gotoNextLine(p), true;
+  else gotoNextItem(p) + makeLineLayout + gotoLineStart, true.
+- **lazyRightOneItem(QPainter*) @0x4fb13c (220 B)**: atEnd − next;
+  if (!next) false; **gotoParagraph(NULL, next)** (@0x4fb1a8 `move
+  a1,zero` — the LAZY variant passes a NULL painter; the p arg is
+  UNUSED); true. else: pastEnd − true; m_x32 = 0; m_x16 += 1; m_x36
+  = 0; true.
+- **the callee stubs** (declared + documented): gotoParagraph
+  @0x4faadc (1632 B — the callers: update/updateLayout/
+  lazyRightOneItem (NULL)/rightOneItem/initParagraph's tail),
+  makeLineLayout @0x4ff8f4 (2912 B), gotoNextItem @0x4ff518 (988 B),
+  right @0x501238 (952 B — the update() spin hazard).
+- **the skeleton's m_flow4 (+4) = 0** (defensive) — the vendor
+  leaves it UNINITIALIZED (the latent bug); the layout path never runs
+  in the gate.
+- **Future**: updateCharFormat @0x4f1f80 (828 B), gotoParagraph
+  @0x4faadc (1632 B), makeLineLayout @0x4ff8f4 (2912 B), left
+  @0x500c24 (1556 B), right @0x501238 (952 B), goTo @0x50204c (560
+  B), drawLabel @0x50c020 (2332 B), drawLine @0x50c93c (6548 B), the
+  CRichTextIterator cluster, the table ctor's attribute mapping, the
+  image-cache entry type, the [format+32] MEANING, the parse family,
+  the CTextEdit selection/draw cluster.
