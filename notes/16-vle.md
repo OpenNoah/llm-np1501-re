@@ -14851,3 +14851,65 @@ documentation, then implement + build + gate + commit.
   REAL, update_t, the image family, the 2 blocked create*,
   vleNoteEdit.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gz. deleteObject DECODED — COMMENT-ONLY (8gL — the 9264-B delete dispatcher — the adjust_key tree + the WIRE path fully decoded) + **THE query-int CORRECTION** + deal_dianxian_data stub (opie-vendor 5374fb9bd)
+- **8gL (opie-vendor 5374fb9bd)**: vlecanvasview.cpp/.h +
+  nk2messagebox.cpp/.h. Gate green. Comment-only (the 1995-line body,
+  7 deal_dianxian_data + 2 query + the name-list allbl blocker).
+- **THE PREAMBLE (0x54528C)**: the QString null-attach (the
+  [gp-24332] shared-null slot — the beqz → **makeSharedNull()
+  @0x546E1C** lazy-init + ref++ into [sp+96] — the function-lifetime
+  local); **move_prep_4c4 == 1 → 0x545C80** (the ALTERNATE path — its
+  own query @0x545D28 + deal_dianxian_data @0x545E74 + doing
+  @0x545EB8); else **m_bgFlag (this+212) = 1** (THE QUIRK — the
+  delete sets the bg flag like setBackgroundColor).
+- **THE QUERY (0x545390)**: query("", **the object's name** (the
+  [gp-32676]−31804 QString → latin1 → tr), **是, 否**, this, 0).
+  **THE query-int CORRECTION**: the vendor's query @0x4412DC (388 B)
+  **RETURNS int** — the 0x4413B8 `sltiu v0,s0,1` tail =
+  **information(...) == 0** (the 8gE-era "void" reading came from a
+  call site that ignored it; nk2messagebox.h/.cpp FIXED —
+  `return information(...) == 0`). **query == 0 → CANCEL** (the
+  [sp+96] null-detach + the epilogue @0x545B38); != 0 → the four
+  query-arg cleanups → the dispatch.
+- **THE DISPATCH on adjust_key** (the [gp-29680] slot → 0x7656EC;
+  the slti-86/82 DEAD artifacts @0x54551C/0x545BA4):
+  - < 52 (0x545C28): {1,2} → generic; **[4,9) → WIRE**; **[9,13) →
+    0x546F64** (the hdbzq family — 12 = 变阻器); **[13,52) → WIRE**;
+    {0,3} → generic.
+  - **52..55 → WIRE** (the fact_two_obj family).
+  - ≥ 56 (0x545BA0): **== 1000 → 0x5474BC** (the NOTE); **≥ 1001 →
+    0x5460BC** (the pic/heihezi range); **[91,95] → WIRE** (the motor
+    family — ALSO fact_two_obj); else → **0x545A9C** (generic).
+- **THE WIRE PATH (0x54552C — FULLY DECODED)**: the terminated
+  wire-list scan (the +820 mode == 0 ends it — the contiguous
+  allocation); per wire: **end1 ([wire+8]) ∈ {fact_two_obj[just_obj_
+  no]+28 (A), +32 (B)}** (the 39j shift chain) → **deal_dianxian_
+  data() + [wire+820] = 0** (the 0x5455E4 DELAY-SLOT store — the
+  wire freed); the net-zero s0++/s0−− + the s1/s2 ±847 artifact pair.
+  **THE QUIRK: only end1 checked — end2 ([wire+12]) NOT — asymmetric
+  with do_creat_dianxian's two-ended connection** (end2-wired objects
+  keep their wires).
+- **THE RECORD CLEAR (0x54560C)**: j = just_obj_no; **if
+  *myallbl-word0 > 0** (the [gp-27840] slot → 0x6498F0 = myallbl —
+  the first word = the count/gate) → **[fact_two_obj[j]+8] = 0** (the
+  count/terminator clear — the record freed); else skip. Then THE
+  NAME-LIST MACHINERY (0x54564C: fromLatin1(" ", −1) @de+1808 +
+  QString::find + left — the space-split name-list surgery — **THE
+  allbl BLOCKER** — the list lives in myallbl's 680036 B).
+- **THE PATHS (mapped, not decoded)**: 0x545A9C (generic); 0x546F64
+  (9-12); 0x5474BC (note — deal_dianxian_data @0x5474F4); 0x5460BC
+  (≥1001 — deal_dianxian_data @0x54765C + adjustObject @0x5476A4);
+  the doing() signals @0x545AC0/0x545EB8.
+- **deal_dianxian_data DECLARED + STUBBED** (@0x5C6678, 536 B — the
+  ×7 call sites mapped: 0x5455D8/0x545E74/0x545FD0/0x546D1C/
+  0x546D88/0x5474F4/0x54765C).
+- **REMAINING (the big ones)**: update_v 12604, saveDataList 48964,
+  dingyibl 91592, readDataList 19644, loadOriginalImage 15512, the
+  HLS cluster REAL (fact_to_obj 2260 / write_answer 2108 / NK2_HLS_fun
+  1168 / make_dlk_link 504 / make_dlk_apart 176 / **NK2_Write_hls 28
+  — the small one**), the VLEDraw class, the dialog classes,
+  allbl/allcx, new_all_data REAL, update_t, the image family, the 2
+  blocked create*, vleNoteEdit, deleteObject REAL, find_obj_to_move
+  REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
