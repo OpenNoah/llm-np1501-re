@@ -14913,3 +14913,59 @@ documentation, then implement + build + gate + commit.
   blocked create*, vleNoteEdit, deleteObject REAL, find_obj_to_move
   REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38ha. make_dlk_apart + make_dlk_link REAL (8gM — the mode-3 wire pair) + **found_first_jie(int) NAME CORRECTION** + anon40000 + the NK2_Write_hls tail-call doc (opie-vendor ac17b162f)
+- **8gM (opie-vendor ac17b162f)**: vlecanvasview.cpp. Gate green.
+  The HLS cluster's small pair REAL.
+- **make_dlk_apart (@0x5C7228, 176 B — REAL)**: the s0 = i / s1 =
+  847·i split (v0 = s3+s1+s0 = &dianxian[i] — the 848i across two
+  registers); scan from wire 0; **mode ([w+820]) == 0 → RETURN** (the
+  terminated-list end — NOT a skip); mode != 3 → i++; **mode == 3 →
+  [w+820] = 0 + deal_dianxian_data() + i UNCHANGED** (the net-zero
+  s0−1/+1 @0x5C7294/0x5C72A0 + s1∓847 @0x5C72A4/0x5C72B4 pairs —
+  the RE-VISIT of the same wire finds mode == 0 → EXIT). **AT MOST
+  ONE mode-3 wire — the FIRST — then return** (the vendor's asymmetry
+  vs link's multi-create — transcribed literally).
+- **make_dlk_link (@0x5C80B0, 504 B — REAL)**: THE MODE-3 WIRE
+  CREATOR (the doing()-prelude's second step). s3 = anon40000 (the
+  [gp-20036] slot → 0x7E3E68); s5 = &jie_dot_no (the [gp-31772] slot
+  → 0x7656F0); the QString null-attach preamble (inert). **GATE:
+  anon40000[entry0].+0 == 0 → return.** OUTER k = 1..499 (s1 =
+  &anon40000[k], the 80-stride): entry[k].+0 == 0 → **RETURN** (the
+  terminator — not a break); **THE INNER CLEAR (every iteration)**:
+  all 500 entries, +0 != 0 → **+4 = 0** (the VISITED reset —
+  found_first_jie's gate field); found_first_jie(k) != 0 → skip;
+  ELSE CREATE: the first free slot (**NO slti-498 quirk** — the OOB-
+  literal i = 500 transcribed); jie_dot_no+1 → w.+824; **w.+8 =
+  entry0.+24** (end1 — ALWAYS entry0's); **w.+12 = entry[k].+24**
+  (end2); **w.+820 = 3** (THE MODE-3 DLK WIRE — apart's target).
+  (The a1 double-duty: the free-index counter, then OVERWRITTEN by
+  [s1+24] @0x5C81E8 — the &dianxian[i] already computed.)
+- **found_first_jie NAME CORRECTION**: **_Z15found_first_jiei =
+  "found_first_jie" (15 chars) + the trailing i = the INT param**
+  (the mangled-name rule — the 16-char "found_first_jiei" was the
+  miscount; the skeleton's comment updated). DECLARED + STUBBED
+  (@0x5C4774, 864 B — the 8gN: the entry[n].+4 == 1 gate + the
+  +4 = 1 delay-set @0x5C47E8 + the s0 = dianxian+820 mode cursor +
+  the s2 = dianxian+0x67B74 = 0x7E419C global; the stub returns 0 =
+  "not found" → link CREATES — the gate-inert direction).
+- **anon40000 DECLARED** (@0x7E3E68, 40000 B = 500×80 — +0 the
+  active flag/terminator, +4 the VISITED flag, +24 the endpoint
+  value — the wire's end1/end2 source).
+- **NK2_Write_hls**: the tail-call doc — the 0x58C038 `jr t9` →
+  **write_hls (@0x5C4AD4, 1664 B — NOT yet declared; the HLS round)**.
+  The stub's empty body = the inert direction.
+- **THE PAIR'S SEMANTICS**: link CREATES mode-3 wires (one per k
+  where found_first_jie says "not found"), apart removes the FIRST
+  mode-3 wire — the doing()-prelude's net effect on the wire array:
+  (re)create-then-remove-one. (The full picture lands with the HLS
+  cluster round.)
+- **REMAINING (the big ones)**: update_v 12604, saveDataList 48964,
+  dingyibl 91592, readDataList 19644, loadOriginalImage 15512,
+  **the HLS cluster REAL** (write_hls 1664 / fact_to_obj 2260 /
+  write_answer 2108 / NK2_HLS_fun 1168 / found_first_jie 864 — the
+  link+apart pair DONE), the VLEDraw class, the dialog classes,
+  allbl/allcx, new_all_data REAL, update_t, the image family, the 2
+  blocked create*, vleNoteEdit, deleteObject REAL, find_obj_to_move
+  REAL, procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
