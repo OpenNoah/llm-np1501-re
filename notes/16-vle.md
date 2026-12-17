@@ -1,6 +1,6 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eW (§38eg)** — this session reconstructed ELEVEN
+Status 2026-12-17: **round 8eX (§38eh)** — this session reconstructed ELEVEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + **THE §9c MYSTERY
 (the zero-slot calls = UND dynsym symbols without stubs — the GOT→dynsym
@@ -193,7 +193,7 @@ receivers-count-as-list nonsense) + NK2Config::groupIsEmpty deferred
 (2800 B — next round).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~857** vendor symbols (skeleton 672→950 T/W this session): VLECanvasView
+**~857** vendor symbols (skeleton 672→950 T/W this session) — **the NK2 family: 33 remain (NK2InputDialog 17 + NK2Mp3 12 + the HLS cluster 3 + isSelected 1 — all blueprinted §38eh)**: VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
 vle* family. **The remaining front is
@@ -202,7 +202,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38eg lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38eh lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11264,3 +11264,73 @@ documentation, then implement + build + gate + commit.
 - **Future**: NK2InputDialog (17 — C1 2944/getText 904), NK2Mp3 (12 —
   play 5464/timerEvent 1696), then the HLS cluster (3 — the canvas
   round).
+
+
+### 38eh. THE NK2-FAMILY STATUS + THE TWO REMAINING BLUEPRINTS (8eX — the blueprint round: NK2InputDialog + NK2Mp3 decoded-shaped + SCOPED with full blueprints; the family = COMPLETE minus the 33 documented vendor-only symbols (4 scoped clusters))
+- **8eX (np1501 only — no source change)**: the NK2-family front is now
+  bounded: the landed classes = NK2MessageBox (8eS) / NK2SkinLabel (8eP) /
+  NK2TabBar+NK2TabItem (8k-8aj + 8eR paintEvent) / NK2SpinBox (8eV) /
+  NK2Table (8eT) / NK2WaitDialog (8eU) / NK2Config (8eW) /
+  NK2MultiLineEdit (8eO) / NK2LineEdit (8eD) / NK2Dialog+NK2Widget+
+  NK2Window (8eF/8eG) / NK2SkinButton (8eB-8eN) / NK2TabButton (8al) /
+  NK2Config-family (8g-8bd). **REMAINING (33 vendor-only)**:
+  NK2InputDialog (17), NK2Mp3 (12), the HLS cluster (3 — the canvas
+  round, 8eW), NK2TabBar::isSelected (1 — dead, 8eR).
+- **NK2InputDialog BLUEPRINT (the 8eY decode target — 17 symbols)**:
+  NK2InputDialog : **NK2Dialog** (the ctor @0x44390c 2944 B calls
+  NK2Dialog::C2 @0x43b1ec (parent, name, 0, bool, 0) — the +168 NMQDialog
+  iface vptr re-store @0x443998 + the +36 QPD — the thunks: 2×+36 +
+  2×+168 ✓ the NK2Dialog MI). THE HUB (the ctor @0x443a54-0x443a74:
+  **new(32)** → [this+236] — the first own member (NK2Dialog ends at
+  +236)): {+0: ?, **+4: QLineEdit\*** (lineEdit()), **+8: spinBox\***
+  (spinBox()), **+12: QComboBox\*** (comboBox()), **+16: QComboBox\***
+  (editableComboBox()), +20: ?, **+24: QWidgetStack\***, **+28: Type**}.
+  THE ACCESSORS (all 20 B — const — decoded COMPLETE): return the hub
+  fields ([[this+236]+4/8/12/16]). setType @0x4434c0 (480 B — DECODED
+  COMPLETE): the Type switch (0/1/2/3) → QWidgetStack::raiseWidget
+  (hub+24, the matching widget) + the widget's setFocus (vtable[36]) →
+  **store the type at hub+28** (@0x443514 — ALL paths converge; the
+  out-of-range types store-only) — 0=lineEdit, 1=spinBox, 2=comboBox,
+  3=editableComboBox. tryAccept @0x4436a0 (188 B — NEARLY COMPLETE):
+  lineEdit->text() into a QString temp (destroyed — the read-and-drop
+  quirk) → `if (s1) → the vtable[103] tail` (the accept-like virtual —
+  the QDialog chain) else return — **s1 = the filtered-region load
+  (PENDING — the hub field or a bool)**. textChanged(QString const&)
+  @0x44375c (432 B — NEARLY COMPLETE): `validator = lineEdit-
+  >validator(); if (validator) { text = lineEdit->text(); pos =
+  lineEdit->cursorPosition(); validator->validate(text, &pos) }`
+  (QValidator::validate — the vtable[17] call @0x4437fc — the
+  Invalid-rejection result handling @0x443890+ PENDING). THE ctor
+  SKELETON (0x443a74-0x443cc0): the QFrame container (0x443a9c) + the
+  local fn @0x439e94 (0x443ac4 — PENDING) + the QVBoxLayout
+  (0x443af8) + the caption QLabel(QString&, parent, name, f) (0x443b38)
+  + addWidget (0x443b54) + the **QWidgetStack** (0x443b90) + addWidget
+  (0x443bb0) + setBackgroundOrigin (0x443c04) + the 4 widget news
+  (0x443adc/0x443b18/0x443b70/0x443c44 — the classes PENDING — the
+  accessors say QLineEdit/spinBox/QComboBox/QComboBox). getText @0x444e4c
+  (904 B — PENDING — the static QInputDialog::getText-style factory:
+  (QString, QString, QLineEdit::EchoMode, QString, bool*, QWidget*,
+  char*)). The callers: getText slot 0x64648c, C1 slot 0x646b24 (the
+  loader scan PENDING — reachability check first). The moc:
+  staticMetaObject 380 / initMetaObject 176 / className 24 / metaObject
+  28 / tr 92 + metaObjE + **s_pPixmap** (the static OBJECT — the
+  pixmap cache — the setIcon... the pending decode). The vtable 528 B.
+- **NK2Mp3 BLUEPRINT (the 8eZ decode target — 12 symbols)**: NK2Mp3 :
+  **QObject** (the C1 @0x4bccc8 928 B calls QObject::QObject(this, 0, 0)
+  @0x4bccf8 — NOT a widget!) — **the vtable = 68 B** (0x642c90+8 — the
+  QObject-only vtable — 17 slots). The C1: s4 = this+40 (the first
+  touched member) + the new(12) node ([s1] = 1 — the state node?) +
+  the QString machinery (deleteSelf ×24 — the heavy string init). The
+  methods: play(char const*, int) @0x4be644 (**5464 B — the giant —
+  the playback state machine**), timerEvent @0x4bdfa4 (1696 B — the
+  playback polling), stop @0x4bc980 (664 B), playMp3 @0x4bfb9c (180 B),
+  PlayFile @0x4bcc18 (176 B), C1 928 / D1 @0x4bdba8 992 / D0 1020,
+  the moc (staticMetaObject/initMetaObject/className/metaObject +
+  metaObjE). The lib: madplayer/libnm (the NEEDED libs — the play
+  profile PENDING). The callers: PENDING (the scan — reachability
+  first). The D1/D0 ~1000 B (the big dtors — the player teardown).
+- **THE FAMILY LEDGER**: 33 vendor-only remain — NK2InputDialog (17 —
+  blueprint above), NK2Mp3 (12 — blueprint above), the HLS cluster (3 —
+  the canvas round, 8eW/§38eg), NK2TabBar::isSelected (1 — dead +
+  opaque, 8eR/§38eb). Everything else in the NK2 family: **0
+  vendor-only**.
