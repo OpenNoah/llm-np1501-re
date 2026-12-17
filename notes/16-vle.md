@@ -12258,10 +12258,20 @@ documentation, then implement + build + gate + commit.
   accepted s1 gives the name "电铃<s1>", stored into the entry via
   QString::operator= @0x552724. The loop-back is the
   `beqz s0 / b 552538 / addiu s1,s1,1` triple @0x552684-552690.
-- **THE DEPENDENCY**: **judge_name (@0x5900d0, 588 B)** is a vendor
-  function NOT in the skeleton (grep: zero hits) — it must be DECODED or
-  STUBBED before createDianLing can be transcribed. (judge_name is the
-  name-availability check the loop polls.)
+- **THE DEPENDENCY — judge_name DECODED (@0x5900d0, 588 B)**: a vendor
+  function NOT in the skeleton (grep: zero hits). It is the
+  name-availability check the loop polls: it scans SIX object arrays via
+  QString::operator== (_ZeqRK7QStringS1_) comparing the entry name with
+  the given name — **fact_two_obj** (200 × 312), **fact_ddszkg** (50 ×
+  104), **fact_dcjdq** (50 × 136), **fact_hdbzq** (50 × 224),
+  **fact_3_15vbiao** (200 × 144), **fact_06_3abiao** (200 × 144). Returns
+  **1 if the name is FOUND (taken)** — the `li v0,1` @0x5902f8 — or **0
+  if NOT found (available)** — the `move v0,zero` @0x5902f4. So
+  createDianLing's loop (`beqz s0 → accept`) accepts when judge_name
+  returns 0. FOUR of the six arrays (fact_ddszkg, fact_hdbzq,
+  fact_3_15vbiao, fact_06_3abiao) are NOT yet declared in the skeleton —
+  judge_name needs them declared (or the check stubbed) before it can be
+  transcribed.
 - **THE FAIL MESSAGE**: "实验室中的电铃已经用完了。" @0x5D1614 (the 用完了
   variant — no 使; the 8fP string-faithfulness rule applies).
 - **THE ATTRIBUTE CONSTANTS (so far — the block is ~70 stores, NOT fully
