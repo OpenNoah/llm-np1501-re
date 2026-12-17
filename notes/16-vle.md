@@ -7255,3 +7255,77 @@ The engine-touching small methods (readelf sizes in B):
   drawLine @0x50c93c (6548 B), the table ctor→s attribute mapping
   (the +92 field!), the image-cache entry type, the CRichTextIterator
   cluster, the CTextEdit selection/draw cluster, createKey.
+
+
+### 38cd. CTextCharFormat::createKey IMPLEMENTED + WIRED into the ctor (8ds) @AR+ the QColor::pixel() equivalence; the makeTextFormat ADDENDUM @AR+ the value-leg pattern (operator= (s7, node+16) @AR+ found ' ' candidate→>data / not-found ' ' header→>data = the empty QString) + the ssItem property chain + the createKey-on-item linkage
+- **createKey @0x4f938c (892 B, 216 inst) — IMPLEMENTED + WIRED
+  (commit 877f60a39)**: the in-place QTextStream(&m_key20, **2**)
+  (the write-mode literal; the vendor→s manual _ZTV12QTextOStream+8
+  vptr stores post-ctor @0x4f93e4 + pre-D2 @0x4f961c = the
+  skeleton→s automatic ctor/dtor @EM+ the same library) ' ' the
+  13 operator<< calls: **pointSize "_" weight "_" underline italic
+  str32 "_" str36 "_" <color pixel> family "_" (unsigned long)m_item44**
+  (the missing separators: NO _ between underline|italic and
+  color|family @EM+ the 8cg investigation confirmed). **The color
+  part**: the rgbVal ([this+16] @AR+ QColor→s SECOND word
+  {pix@0, rgbVal@4} @AR+ qcolor.h:146-147) < 0 = the DIRTY bit ' '
+  **QColor::alloc()** (PUBLIC @AR+ qcolor.h:117; the return = the new
+  pixel via the 0x4f9568 delay move) ELSE << pix ([this+12]) ' '
+  **the sequence ' ' QColor::pixel()** (qcolor.h:176
+  `(rgbVal & RGB_DIRTY) == 0 ? pix : alloc()` @EM+ the rgbVal < 0
+  check ' ' the dirty-bit check @EM+ RGB_DIRTY = 0x80000000 = the
+  sign bit) ' ' the skeleton uses the public **pixel()**. The
+  family() QString temp (sret local sp+24 + the inline release
+  @0x4f95d0-618) = the skeleton→s temp dtor. The RETURN: UNUSED by
+  both callers (the epilogue sets no v0) ' ' void; the key LANDS in
+  m_key20 via the stream.
+- **THE CTOR WIRING**: the vendor calls createKey() @0x4fa050 as the
+  ctor→s LAST call (after ALL fields @AR+ flags48 |= 1
+  @0x4fa040-044 + item44 = 0 @0x4fa048 ' ' `move a0,s1` + the jalr
+  @0x4fa050-058) ' ' the skeleton→s ctor body now calls it (the 8cs
+  "the key remains shared_null" note OBSOLETE). Gate-unobservable
+  (the key feeds the registerFormat interning @EM+ the gate never
+  reaches it with differing formats).
+- **THE makeTextFormat createKey-on-item LINKAGE**: @0x4fb91c ' '
+  **if (item != 0): sret→>createKey(); return sret;** @EM+ the
+  key→s final component IS the item pointer (the 8cs "family"
+  component) ' ' the format-identity ' ' item binding CLOSED (when
+  the item attaches via [sret+44], the key re-builds to include it).
+- **THE makeTextFormat VALUE-LEG PATTERN (the 8dr continuation)**:
+  the leg at 0x4fc004-0x4fc048 (+ the identical 0x4fc10c-0x4fc150
+  "name" leg): after the descent ' ' **operator=(a0 = s7, a1 = s0+16)**
+  @EM+ s7 = the sret FIELD target (s5+36 / s5+32 / ... per leg);
+  **found ' ' s0 = candidate ' ' the field = candidate→>data (the
+  [node+16] VALUE QString); not-found (head==candidate OR
+  search-key < candidate-key) ' ' s0 = header ' ' the field =
+  header→>data = the DEFAULT-CONSTRUCTED QString (the QMapPrivate
+  ctor→s `header = new Node` ' ' data/key default-constructed ' '
+  the EMPTY string)** @EM+ the not-found case assigns EMPTY, never
+  garbage. The keys extend: **"color"/"size"/"face"/"href"/"name"**
+  (str@5cf684!). The value-read sites: `addiu a1,s0,16` @0x4fbe30/
+  0x4fc048/0x4fc150/0x4fc254/0x4fc350 (5 sites).
+- **THE ssItem PROPERTY CHAIN (the name != "font" branch, @0x4fb964)**:
+  **isAnchor() ' ' true ' ' the 0x4fbf90 anchor path**; else:
+  **fontWeight() != -1 ' ' sret→m_font8.setWeight(fontWeight())**
+  (@0x4fb984-0x4fb9d0 @EM+ the TWICE-call idiom: the check + the value
+  re-call); **fontSize() != -1 ' ' setPointSize(fontSize())** (@0x4fb9d4-
+  0x4fba1c @EM+ twice-call); **fontSize() == -1 ' ' the 0x4fc550
+  logicalFontSize/logicalFontSizeStep path**; **fontFamily() len != 0
+  ' ' setFamily(fontFamily())** (@0x4fbba20-0x4fbaac @EM+ the len =
+  [data+12] check + the family release + the TWICE-call). The color()
+  sites @0x4fbaf8/0x4fbb24 = the property chain→s color step
+  (the handling = the next round→s leg trace).
+- **the gate**: exit 2, "decode bad" x1, output identical. **16 stubs
+  remain**. The makeTextFormat implementation (8dt) needs: the full
+  leg map (the 0x4fbc00-0x4fc8e0 web) + the ssItem color/anchor/
+  logicalFontSize handling + the per-attribute sret-field targets.
+- **Future**: the makeTextFormat implementation (8dt @AR+ the value-leg
+  pattern + the property chain above), the parse family (the m_clear112
+  writer!), the DPI retrofit (table + gotoParagraph @AR+ the +92
+  retype), the draw cluster (hline draw @0x4f125c, table draw
+  @0x4fcf38, cell draw @0x50e518, image draw @0x4f1ac0, image resize
+  @0x4f15cc @AR+ the CTextOptions::erase + the QColorGroup vtable
+  mapping), drawLabel @0x50c020, drawLine @0x50c93c, the table
+  ctor→s attribute mapping (the +92 field!), the image-cache entry
+  type, the CRichTextIterator cluster, the CTextEdit selection/draw
+  cluster.
