@@ -5123,3 +5123,52 @@ The engine-touching small methods (readelf sizes in B):
   (ctor @0x4f9f38 / createKey @0x4fa050), the tree links,
   CTextFlow::adjustFlow, the formatter bodies, the parse family, the
   CTextEdit selection/draw cluster.
+
+### 38bd. CTextRichString::operator= IMPLEMENTED — the m_coll copy + the EXACT-capacity alloc + the per-element format refcount++ + the UNREACHABLE src-release walk (the vendor leak) (8ce; opie-vendor 6ae8b25be)
+- **operator=(CTextRichString const&) @0x4f7cd8 (744 B,
+  _ZN15CTextRichStringaSERKS_) — IMPLEMENTED** (the third cluster method
+  with real code; the CTextRichString set is now clear/setLength/
+  operator= — only insert remains, pending registerFormat):
+  - **clear() FIRST** (@0x4f7d14 — the arg saved at 76(sp) @0x4f7d18) +
+    **m_coll = src.m_coll** (@0x4f7d2c-7d34 — the collection ptr is
+    **COPIED** — shared, not owned; the old collection is never
+    released) + m_len8 = src.m_len8 (@0x4f7d38); m_array0/m_cap4
+    re-zeroed (@0x4f7d3c-7d44 — redundant after clear, reproduced).
+    src.m_len8 == 0 → return this (@0x4f7d40).
+  - **GROW**: alloc = operator new[](src.m_len8*16 + 4)
+    (@0x4f7d7c-7d88) — **EXACTLY src.m_len8 elements — NO *2, NO
+    min-40** (the setLength grow's max(length*2, 40) does NOT apply);
+    header [alloc+0] = src.m_len8 (@0x4f7d98).
+  - **INIT loop — IDENTICAL to setLength's** (newCap-1 iterations — the
+    LAST element uninitialized; the flags mask; +8 = 0; +12 =
+    shared_null ref++; the makeSharedNull fallback @0x4f7e08-4f7e3c —
+    the vendor calls makeSharedNull DIRECTLY; the skeleton uses the
+    default-QString trick).
+  - **COPY loop** (i < m_len8, reloaded @0x4f7efc): +0 copied
+    (@0x4f7e80-7e88); +4 = the TWO-STAGE flags merge — the first store
+    (@0x4f7ea8) DEAD (the second @0x4f7eb0-7ebc: **final = (new &
+    0x80000000) | (old & 0x7fffffff)** — the setLength grow's final =
+    old & 0x7fffffff with NO new-bit-31 term: a **PROVEN divergence**);
+    +8 = the old format VERBATIM (@0x4f7ec0-7ec8); +12 via
+    **QString::operator=** (@0x4f7ec4 — a1 = the SOURCE **SLOT address**,
+    a1+12 @0x4f7ecc).
+  - **the per-element format [fmt+4] REFCOUNT++** (@0x4f7ee4-7ef8 —
+    raw word, ((int*)fmt)[1]++; **the setLength grow copy has NO such
+    increment — a PROVEN divergence between the two copy paths**:
+    operator= takes a format ref per element; setLength's grow does
+    not — while clear() unregisters per element. The format
+    ownership model stays pending registerFormat/unregisterFormat).
+  - **the SRC-array release walk (@0x4f7f18-0x4f7f94) is UNREACHABLE
+    DEAD CODE** — no branch targets it (the copy loop exits via `b`
+    @0x4f7f10 → the epilogue @0x4f7d4c; the init exit → 0x4f7e40; the
+    target list verified exhaustively — the walk's `subu v0,s3,s2`
+    would compute a nonsense bound with the flags-mask registers
+    anyway). The src array's texts are NEVER released — a **vendor
+    LEAK, reproduced literally** (no release in the skeleton).
+  - return this (@0x4f7f0c move v0,s4 → @0x4f7d48).
+- **Future**: insert (436 — the last CTextRichString body; needs the
+  registerFormat body + the element-shift loop), registerFormat @0x4fa6f8
+  (560) / unregisterFormat @0x4f182c (320 — the QDict internals), the
+  CTextCharFormat field offsets (ctor @0x4f9f38 / createKey @0x4fa050),
+  the tree links, CTextFlow::adjustFlow, the formatter bodies, the
+  parse family, the CTextEdit selection/draw cluster.
