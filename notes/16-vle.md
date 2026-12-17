@@ -14278,3 +14278,93 @@ documentation, then implement + build + gate + commit.
   the image family, dingyibl, the VLEDraw class, the dialog classes,
   update_t, the 2 blocked create*, vleNoteEdit.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gq. mouseMoveEvent REAL (8gC — the drag hub — the 22.523 threshold + the fun_graph float-drag + the wire/hhz previews + the move* dispatch) + **g_color_ptr — THE DEAD NULL COLOR SLOT** + the mouse TRIO COMPLETE (opie-vendor 8ada3e7a6)
+- **8gC (opie-vendor 8ada3e7a6)**: vlecanvasview.cpp/.h, vledraw.h/.cpp.
+  Gate green. **THE MOUSE TRIO IS NOW COMPLETE** (press 8gA + release
+  8gB + move 8gC — all REAL).
+- **mouseMoveEvent (@0x527700, 1764 B)** — THE MACHINE:
+  1. base(e) first; raw584/raw588 = e->x()/e->y().
+  2. **THE THRESHOLD**: if (**[timer+36] >= 0** — the **QTimer::id
+     PRIVATE member** (qtimer.h:68 `int id; bool single;`) — the raw +36
+     read) && |(double)(+592 − x)| <= K && |(double)(+596 − y)| <= K →
+     **RETURN** (within threshold — the procTiming timer keeps running);
+     K = {0x53F7CED9@0x5CE1B8 (LSW), 0x403685E3@0x5CE1BC (MSW)} =
+     **22.523** (C-LE — the 8gB convention). Else **m_ptr204->stop()**.
+  3. **THE fun_graph LOOP**: t1 = 0, walker kk (the machine's v1 =
+     base+68+384·kk): { flag = fun_graph[kk].flag@+68 == 0 → EXIT;
+     t1 != ***(int*)(m_coords576+28) = +604** (the dragged-graph
+     index) → {t1++; ==10 → EXIT; kk++}; t1 == +604: **byte601 =
+     ((char*)m_coords576)[25]** == 0 → {kk++ — **t1 does NOT advance**
+     (the divergence quirk)}; else **t1++; t1-- (NET ZERO — the
+     compiler artifact)** → DRAG.
+  4. **THE DRAG**: dx/dy = raw584/588 − old_x/old_y; **fun_graph[t1]
+     +24 += (float)dx, +28 += (float)dy** (cvt.s.w + add.s — the FLOAT
+     fields); make_fun_graph_bitmap(t1) (NO-OP); **m_draw.
+     redrawFunGraph(m_screen)** (STUB @0x56EBC0, 200 B); repaint(0, 0,
+     **rect().width(), rect().height()**, FALSE) — **THE MACHINE'S RAW
+     crect READ (+76..91: w = [84]−[76]+1, h = [88]−[80]+1) ==
+     QWidget::rect() @qwidget.h:697** (QRect(0,0,crect.width(),
+     crect.height())); old_x/old_y = raw584/raw588.
+  5. **THE EXIT DISPATCH**: (a) make_heihezi == 1 && byte600 == 1 →
+     **THE HHZ RECTANGLE PREVIEW**: m_back = m_screen; VLPainter(&
+     m_screen); QPen(**\*g_color_ptr**, 1, **Qt::DashLine** = 2);
+     setPen; ~pen; setBrush(**Qt::NoBrush** = 0); old update;
+     Rectangle(**heihezi_x1, heihezi_y1**, raw584, raw588); end;
+     repaint. (b) move_flag_38c == 1 → m_bgFlag(+212) = 1 +
+     **moveHuaPian()** (STUB 456). (c) move_flag_394 == 1 → type =
+     fact_two_obj[**move_obj_idx** (@0x648398 — findObject's output)].
+     type@+4: 84 → **moveShuiWeiJiYeMian()** (416), 85 → **
+     moveWenDuJiYeMian()** (448), else fall through. (d) move_flag_39c
+     == 1 → m_bgFlag = 1 + **moveCiTie()** (516). (e) dianxian_lian1
+     == 1 → **THE WIRE PREVIEW**: m_back = m_screen; VLPainter;
+     QColor c; c.setRgb(150, 150, 250); QPen(c, 2, **Qt::SolidLine** =
+     1); setPen; ~pen; **drawLine(dot_x, dot_y, raw584, raw588)** (the
+     wire from its first point — do_found_lian1's wire); old update;
+     end; **m_original(+188) = m_screen**; repaint; m_bgFlag = 1.
+     (f) byte600 == 1 && moving == byte600 → m_bgFlag = moving +
+     **moveOther()** (2140). (g) else epilogue.
+- **g_color_ptr — THE DEAD NULL COLOR SLOT (the discovery)**:
+  [gp-22480]→0x646F10 = **0 IN THE FILE** — **34 refs, ALL loads, NO
+  writer**; no reloc (.rel.dyn covers ONLY .data.rel.ro 0x63DDBC+);
+  **no .init_array section** — and EVERY user DEREFERENCES it
+  unconditionally: **Draw_wenduji @0x55DAA0** (`lw s4,0(v0)` — called
+  by VLEDraw::redraw per thermometer!), vlColorLabel/ColorPanelButton
+  ::paintEvent, VLNoteEdit::D0/D1, VLEVarbCurve::C1 (the +528/+536
+  member inits), this preview → **all DEAD-IN-PRACTICE** (the vendor
+  would crash if any ever ran — Draw_wenduji included). The skeleton
+  mirrors: `QColor* g_color_ptr = 0;` + the documented NULL deref in
+  the hhz preview. **The neighbors of 0x646F10 hold real function
+  addresses (0x5C9020/0x4F196C/0x588A64/0x5B2380/—/0x5C9010/0x4C0340/
+  0x4CC6E0) — the slot was simply NEVER FILLED by the vendor's link.**
+- **move_obj_idx (@0x648398)** declared — findObject's selected-object
+  index (the find/move round sets it; users: mouseMove + findObject
+  + moveWenDuJiYeMian/moveShuiWeiJiYeMian + the 0x526104/0x5262c4
+  sites).
+- **THE MANGLED/REGISTER RULES (this round's adds)**: the fun_graph
+  loop's t1++/t1-- NET-ZERO pair + the byte601==0 kk-advance divergence
+  — transcribed literally; the +36 QTimer::id raw read (private member
+  — the vendor reads the offset directly).
+- **THE SLOT MAP (this round)**: [gp-21736]→QTimer::stop; [gp-25260]→
+  fun_graph; [gp-21472]→make_fun_graph_bitmap; [gp-25708]→
+  VLEDraw::redrawFunGraph; [gp-30944]→QWidget::repaint; [gp-25968]→
+  old_x; [gp-28448]→old_y; [gp-25912]→make_heihezi; [gp-24820]→
+  move_flag_38c; [gp-28580]→move_flag_394; [gp-25772]→move_flag_39c;
+  [gp-32036]→dianxian_lian1; [gp-25124]→moving; [gp-31004]→QPixmap::
+  operator=; [gp-30832]→VLPainter::C1; [gp-31700]→QPen::C1; [gp-24892]→
+  QPainter::setPen; [gp-27132]→QPainter::setBrush; [gp-27772]→
+  QPainter::drawLine; [gp-23288]→VLPainter::Rectangle; [gp-32136]→
+  QPainter::end; [gp-21152]→QPainter::~QPainter; [gp-22480]→
+  **0x646F10 = 0 (DEAD)**; [gp-30384]→move_obj_idx; [gp-28772]→
+  heihezi_x1; [gp-31192]→heihezi_y1; [gp-21200]→dot_x; [gp-23328]→
+  dot_y; [gp-26328]→QColor::setRgb; [gp-20844/-31288]→the base
+  mouse virtuals.
+- **REMAINING (VLECanvasView)**: findObject 1944 + find_obj_to_move
+  (the next — the move-flag setters), do_creat_dianxian 5936,
+  deleteObject 9264, update_v 12604, loadOriginalImage 15512,
+  readDataList 19644, saveDataList 48964, procTiming 3008,
+  procObjectAttribute, the HLS cluster (the move* family + doing).
+  Plus the new_all_data REAL, the image family, dingyibl, the VLEDraw
+  class, the dialog classes, update_t, the 2 blocked create*,
+  vleNoteEdit.
+- **the gate**: exit 2, "decode bad" x1, output identical.
