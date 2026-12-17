@@ -12614,3 +12614,41 @@ documentation, then implement + build + gate + commit.
   9264, initPopupMenu 2824, do_creat_dianxian 5936. Plus the dingyibl
   decode (91 KB) if ever required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fm. createBianZhuXiang IMPLEMENTED (8fY — the resistance box 变阻箱 — the shuffled DianLing-ish attrs + the single float pair) (opie-vendor 85c1cb983)
+- **8fY (opie-vendor 85c1cb983)**: vlecanvasview.cpp only. Gate green.
+  _ZN13VLECanvasView18createBianZhuXiangEv present.
+- **createBianZhuXiang (@0x55097c, 2140 B)**: the family template.
+  Type 14 (E_KEY_14); the attribute block ([40]=-19, [44]=-7, [48]=0,
+  [52]=-15, [104]=-19, [108]=8, [112]=0, [116]=15 — the DianLing-ish
+  -19/8/15 values **SHUFFLED among the slots** (DianLing: 40=-14,
+  44=-19, 48=-9, 52=0, 104=15, 108=-19, 112=8, 116=0; BZX reuses the
+  -19/8/15 trio at different slots — the attrs are per-component
+  constants, never derived); [224]=16, [228]=21, the {21,16}
+  mid-block-swap block [168..220] — the DianLing SHAPE:
+  21,16,21,16,16,21,16,21,21,16,21,16,16,21; name 变阻箱 @0x5CEB30.
+- **THE TAIL**: jd tail [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1;
+  [232]/[236] = 0.0f/2.890625f — the words of double **25.0**
+  @0x5D0FC8 (§38fk; bit-clean literals); [16]=0; just_obj_no=i; pici;
+  dingyibl [STUB]; creat_key=0; return 1. **THE ONLY float pair of the
+  whole function (swc1 ×2)** — NO +240/+244, NO +256/+260, NO
+  +264/+268, NO +272/+276, NO QImage, NO +580.
+- **THE FAIL PATH**: caption "", text 实验室中的变阻箱已经用完了。
+  @0x5D15A4, warning(...) with the same NULL-global [gp-29988] quirk,
+  return 0.
+- **THE DOUBLE-WORD TABLE (updated — 11 doubles)**: 0.1 @0x5CD208,
+  1e-6 @0x5CD200, 1.0 @0x5CD3B0, 0.5 @0x5CD250, 20.0 @0x5CF240, 6.0
+  @0x5CF230, 4.0 @0x5CFF70, 3.0 @0x5CE1C8, 9.0 @0x5D0FA0, 25.0
+  @0x5D0FC8 (+ the pool's π/3π/2 @0x5CD1F0/F8).
+- **THE PALETTE MAP (7 of ~16)**: DianLing {21,22}; GDCZ {23,9,24};
+  XDCZ {25,24}; DianChi9V {10,20}; XinHaoDeng {20,9}; DianZhuShi
+  {17,5}; BianZhuXiang {21,16} — all mid-swap except XDCZ (strict)
+  and GDCZ (the {23,9,24} trio).
+- **REMAINING (VLECanvasView)**: ~10 create* stubs (createDengPao
+  2632, createBianZhuQi 2300, createDianLiuJi 2492, createWeiAnBiao
+  2584, createShuZiOuMuBiao 2272, createShuiWeiJi 2328, createWenDuJi
+  2324, createDanDanKaiGuan, createShuZiFuTeBiao, createPuTongFuTeBiao),
+  find/move + HLS (the FP cluster), deleteObject 9264, initPopupMenu
+  2824, do_creat_dianxian 5936. Plus the dingyibl decode (91 KB) if
+  ever required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
