@@ -6973,3 +6973,66 @@ The engine-touching small methods (readelf sizes in B):
   MEANING + m_item44→s writer (makeTextFormat @0x4fb578), the
   parse family (the m_clear112 writer!), the CTextEdit selection/draw
   cluster.
+
+
+### 38by. CTextTable::adjustCells + CTextTable::realize IMPLEMENTED (8dn) → the table layout cluster; the m_painter60 WRITER discovered (the 8cy "uninitialized" RESOLVED); the DPI-scale block→s FOUR-field round-to-nearest family (NOT reproduced — the SAME dependency as 8dh); the m_w16 = 0 tail CORRECTION
+- **adjustCells @0x4f084c (428 B, 106 inst) — the vertical-break
+  cell adjust** (the caller: verticalBreak @0x4f0afc →
+  adjustCells(rect.top(), the adjustFlow delta)): the cell loop (the
+  QGListIterator @0x4f0884 → the protected-ctor caveat, the QList
+  first()/next() pattern; the vendor advances BEFORE the processing).
+  Per cell: **rect = cell→>geometry()** (the vtable+28 = the
+  QLayoutItem slot 7); **rect.top() >= top** (@0x4f08fc slt + the
+  0x4f0900 beqz) ' ' **rect.moveBy(0, delta)** (@0x4f0998 → a1 =
+  0, a2 = delta → the in-place member fn qrect.h:96) + setGeometry
+  (the vtable+24); else **rect.bottom() >= top** (@0x4f0910/@0x4f0914)
+  ' ' **rect.y2 = delta + rect.y2** (@0x4f0918-0x4f0920 → the
+  direct [sret+12] write → the skeleton→s setBottom(delta +
+  bottom()) — the vendor Qt setBottom = `y2 = (QCOORD)pos`
+  qrect.h:209) + setGeometry; else SKIP (the cell entirely above the
+  line). The changed flag s2 (set via the 0x4f093c bnez **DELAY
+  SLOT** → every changed cell sets it, mid-loop included);
+  post-loop: **if (s2): m_h20 += delta** (@0x4f094c-0x4f0958 → the
+  table height absorbs the grid-snap delta). **NOTE: the two branches
+  are behaviorally IDENTICAL** (moveBy(0,delta) = y2 += delta → the
+  top unchanged) → the vendor→s different source forms for the
+  below- vs straddling-line cells.
+- **realize @0x500770 (484 B, 121 inst) — the table realize**:
+  p == 0 ' ' the cell loop directly (@0x500794 beqz → 0x5008e8).
+  Else: **m_painter60 = p** (@0x500798 → **THE m_painter60 WRITER**
+  — the 8cy "vendor-uninitialized" RESOLVED: realize stores the
+  painter; the cells→ painter() = [table+60] reads it back). **THE
+  DPI-SCALE BLOCK** (@0x50079c-0x5008e4 — **NOT REPRODUCED** —
+  the SAME family as CTextImage::realize @0x4f19cc + gotoParagraph
+  8dh): device = [p+4]; **if ((lhu[device+8] & 0xf) != 3)**:
+  QPaintDeviceMetrics(device); the device→s vtable+24 slot with
+  a1 = **7** (the H-DPI metric) ' ' the **0x4EF550 helper** (= the
+  div.d by the rodata 96.0 @0x5CFF68 — the SAME helper as 8dh;
+  via the gp-slot[644730] = 0x4f0000 then the addiu −0xAB0) ' '
+  scale = metric(7)/96.0; then the **FOUR round-to-nearest double
+  multiplies** (@0x500804-0x5008cc → the cfc1/ctc1 rounding dance
+  + cvt.w.d): **[76] = (int)(scale * [76])** (cellspacing), **[80] =
+  (int)(scale * [80])** (border), **[92] = (int)(scale * [92])** (the
+  +92 field → the table ctor→s attribute mapping PENDING),
+  **[84] = (int)(scale * [84])** (m_x84). **NOTE: only ONE metric
+  call (the 7 H-DPI → NO 8/V pair here → unlike gotoParagraph→s
+  7+8).** The cell loop (@0x5008e8 → the QGList::first/next —
+  NOT an iterator this time): **cell→>realize()** (@0x500908 →
+  the NON-virtual direct call — _ZN14CTextTableCell7realizeEv →
+  the cell→s realize @0x500698 = the skeleton STUB). **THE TAIL
+  (@0x50093c → BOTH paths merge): m_w16 = 0** — the 8cy stub
+  comment→s "overrides the base→s m_w16 = 0 with the table→s
+  cell-width accumulation" **CORRECTED**: realize ZEROES m_w16; the
+  accumulation would be the cells→-realize→s business (PENDING).
+- **the gate**: exit 2, "decode bad" x1, output identical. Commit
+  76afd6782 (opie-vendor noah-libs-work). **20 stubs remain**.
+- **Future**: the cell realize @0x500698 (216 B → realize→s
+  callee), the table draw @0x4fcf38 (4848 B), the image cluster
+  (realize @0x4f0f68 / resize @0x4f15cc / draw @0x4f1ac0), drawLabel
+  @0x50c020 (2332 B), drawLine @0x50c93c (6548 B), the DPI-scale path
+  (the family now DECODED in three functions → gotoParagraph/
+  CTextTable::realize/CTextImage::realize), the CRichTextIterator
+  cluster, the table ctor→s attribute mapping (the +92 field!),
+  the image-cache entry type, the [format+32] MEANING + m_item44→s
+  writer (makeTextFormat @0x4fb578), the parse family (the m_clear112
+  writer!), the CTextEdit selection/draw cluster.
