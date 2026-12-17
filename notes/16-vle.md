@@ -5230,6 +5230,44 @@ The engine-touching small methods (readelf sizes in B):
   links, CTextFlow::adjustFlow, the formatter bodies, the parse family,
   the CTextEdit selection/draw cluster.
 
+### 38bg. CTextRichString::insert IMPLEMENTED — the CTextRichString method set is COMPLETE (ctor/dtor/clear/setLength/operator=/insert) (8ch; opie-vendor cc68cedfe)
+- **insert(int position, QString const& text, CTextCharFormat const&
+  format) @0x4fa928 (436 B) — IMPLEMENTED** (the last CTextRichString
+  body):
+  - **registerFormat FIRST** (@0x4fa968-78 — a0 = m_coll, a1 = the
+    format arg a3; the handle → s7) — BEFORE the setLength.
+  - **if (position >= m_len8)**: setLength(position+1) (@0x4fa988 `slt`
+    + the delay-slot m_len8+1 for the other path; @0x4fa998-0x4fa9a4).
+  - **else**: setLength(m_len8+1) (@0x4faa1c-28) + the **SHIFT loop**
+    (@0x4faa2c-0x4faad4): elements [position..len-2] move UP to
+    [position+1..len-1] — dst starts at m_array0 + (len-1)*16, src =
+    dst-16; the +0 copy (@0x4faa68-70); the TWO-STAGE flags merge (the
+    first store @0x4faa90 DEAD — final = (dst & 0x80000000) | (src &
+    0x7fffffff)); the +8 format **VERBATIM (NO refcount++ — @0x4faaa8-
+    7ab0 — unlike operator='s copy @0x4f7ee4!)**; the +12 text via
+    QString::operator= (a1 = src+12 = dst-4). The loop guard
+    `position < s1` pre-checked @0x4faa38 (skip when position >= len-1)
+    + re-checked after s1-- @0x4faac4.
+  - **element[position] setup** (@0x4fa9ac-0x4fa9e8 — both paths merge
+    here): +12 text = text (operator= — releases the old); **+4 |=
+    0x3fffffff (OR ONLY, no mask** — vs setLength's init
+    (|0x3fffffff)&0xbfffffff); +8 = handle. +0 (m_x0) UNTOUCHED. void.
+- **registerFormat DECLARED + STUBBED** on CTextFormatCollection (the
+  stub returns &format — an APPROXIMATION of the "already registered"
+  early path ([format+40] == this → return format, 8bz @0x4fa728); the
+  QDict intern stays blocked on the opaque collection + the
+  CTextCharFormat opacity).
+- **MILESTONE**: the CTextRichString method set is COMPLETE — ctor
+  (8bw) / dtor (8cc) / clear (8cc) / setLength (8cd) / operator= (8ce)
+  / insert (8ch) — all IMPLEMENTED or fully documented. The element
+  array {m_x0, m_ref4 flags, m_format8, m_text12} + the capacity-header
+  alloc model are now exercised by real code.
+- **Future**: the [format+32] gate meaning, the QDict/QGDict +28 layout
+  (registerFormat/unregisterFormat bodies), the tree links
+  (+84/+88/+92), CTextFlow::adjustFlow, the formatter bodies
+  (gotoParagraph/makeLineLayout), the parse family, the CTextEdit
+  selection/draw cluster.
+
 ### 38bf. createKey DECODED — the key format "pointSize_weight_underlineitalic[+32]_[+36]_color_family_[+44]" (the +32/+36/+44 fields are PART OF THE KEY) (8cg; opie-vendor d556e6977)
 - **CTextCharFormat::createKey() @0x4f938c (892 B, 186 inst) —
   investigated** (STUB — the skeleton's CTextCharFormat is opaque; the
