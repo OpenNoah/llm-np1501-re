@@ -7132,3 +7132,64 @@ The engine-touching small methods (readelf sizes in B):
   attribute mapping (the +92 field!), the image-cache entry type, the
   CRichTextIterator cluster, the CTextEdit selection/draw cluster,
   createKey.
+
+
+### 38cb. CTextHorizontalLine::realize IMPLEMENTED (8dq) → the DPI family FOURTH member reproduced (the V-DPI-ONLY metric(8) scale of the thickness); the makeTextFormat PRELIMINARY (sret! the m_item44 WRITER PROVEN → the unconditional [sret+44] = item delay-slot store; the lower_bound attrMap walk; NO +32 store here)
+- **CTextHorizontalLine::realize @0x4f19cc (244 B, 61 inst) — the
+  8dp technique**: p == 0 ' ' return; device = [p+4] = pdev (QPainter
+  NOT polymorphic → {flags@0, pdev@4, ...}); **if ((lhu[dev+8] &
+  0xf) == 3)** → the devFlags check — the == 3 ' ' scale
+  direction = CTextImage::realize / gotoParagraph→s, the **OPPOSITE
+  of CTextTable::realize→s (!= 3)**; QPaintDeviceMetrics metrics(dev)
+  (the ctor INSIDE the branch); **scaleV = metric(8)/96.0** →
+  **the V-DPI metric ONLY** (no 7 call → unlike the image→s
+  7+8 pair); **m_h20 = (int)(scaleV * m_h20)** → **the line
+  thickness (the 8da→s only class-specific data) scales with the
+  V-DPI** (a vertical dimension → makes sense). The DPI family
+  now: image → (8dp, 7+8), hline → (8dq, 8-only), table (8dn
+  → NOT reproduced, the +92 member retype pending), gotoParagraph
+  (8dh → NOT reproduced). The check-direction inconsistency
+  reproduced literally.
+- **makeTextFormat @0x4fb578 PRELIMINARY (the 8dr investigation
+  round→s focus)**: the symbol = _ZNK15CTextCharFormat
+  14makeTextFormatEPK15QStyleSheetItemRK4QMapI7QStringS4_EP15CText-
+  CustomItem (4968 B, 1242 inst) @EM+ **RETURNS CTextCharFormat BY
+  VALUE (SRET!)** @EM+ the entry copy-constructs the return from
+  *this (the CTextCharFormat(CTextCharFormat const&) ctor @0x4fb5b4,
+  a1 = this @AR+ the [sp+152] = [old_sp+16] = the o32 5th-arg slot =
+  the item arg @AR+ the 4-arg model was WRONG @EM+ it→s a 4-arg
+  + sret method); **[sret+44] = the item arg @AR+ UNCONDITIONAL (the
+  0x4fb5d4 beqz→s DELAY SLOT @0x4fb5d8 @AR+ the ssItem == 0 path
+  gets the +44 store too) @EM+ THE m_item44 WRITER PROVEN** (the 8dg
+  discovery→s writer identified). The attrMap lookups = a
+  **lower_bound walk** (the operator<(QString,QString) over the node
+  chain @AR+ the node key @+20, the links @+0/@4 @EM+ the two advance
+  paths use DIFFERENT links ([node+0] in the fall-through, [node+4]
+  at 0x4fbce4 @AR+ the exact QMap node layout PENDING); the keys:
+  "color"/"size"/"face"/"href" (the str@5d07a0-b8 group); the ssItem
+  properties: name()/fontWeight/fontSize/fontFamily/color/styleSheet/
+  logicalFontSize/logicalFontSizeStep (x2 sites each @AR+ the
+  twice-call idiom or the paired branches); **NO +32 store in this
+  function** @EM+ the [format+32] writer is ELSEWHERE (the 8dr/8ds
+  question split). The value-application legs = the remaining PENDING
+  (the scattered 0x4fbce4/0x4fbd5c/0x4fbd64/0x4fc1a4/0x4fbd34/0x4fbd2c/
+  0x4fbd8c/0x4fbccc/0x4fbcb4 legs @AR+ the per-attribute value
+  handling unmapped @AR+ the implementation round needs the full leg
+  map). The hline draw @0x4f125c (632 B, 156 inst) = PARTIALLY SCANNED
+  (the CTextOptions::erase rect {x8-i2, y12-i3, +w16-1, +h20-1} +
+  the devFlags == 3 QPen path vs the qDrawShadeLine(p, x1-1, y+h/2,
+  x2+1, y, cg, 1, (h20<0 ? h20+7 : h20)>>3, 0) path + the drawLine
+  fallback @AR+ the QColorGroup vtable+24+8 QPen-color mystery + the
+  [p+32] pen-copy source = the draw-cluster round).
+- **the gate**: exit 2, "decode bad" x1, output identical. Commit
+  f4a92a0fa (opie-vendor noah-libs-work). **17 stubs remain**.
+- **Future**: the makeTextFormat investigation (8dr @AR+ the sret/
+  +44/mechanism map above @AR+ the value legs), the parse family (the
+  m_clear112 writer!), the DPI retrofit (table + gotoParagraph @AR+
+  the +92 retype), the draw cluster (hline draw @0x4f125c, table draw
+  @0x4fcf38 4848 B, cell draw @0x50e518 1192 B, image draw @0x4f1ac0
+  1216 B, image resize @0x4f15cc 608 B @AR+ the CTextOptions::erase +
+  the QColorGroup vtable mapping), drawLabel @0x50c020 (2332 B),
+  drawLine @0x50c93c (6548 B), the table ctor→s attribute mapping
+  (the +92 field!), the image-cache entry type, the CRichTextIterator
+  cluster, the CTextEdit selection/draw cluster, createKey.
