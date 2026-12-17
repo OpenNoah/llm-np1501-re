@@ -6909,3 +6909,67 @@ The engine-touching small methods (readelf sizes in B):
   type, the [format+32] MEANING + m_item44's writer (makeTextFormat
   @0x4fb578), the parse family (the m_clear112 writer!), the
   CTextEdit selection/draw cluster.
+
+
+### 38bx. CTextTable::verticalBreak IMPLEMENTED (8dm) → the table→s line-break against a flow; CRichText IS-A CTextParagraph resolves the flow() call; the QGListIterator-protected-ctor deviation; THE SECTION-NUMBERING NOTE (the prior session→s letters degenerated — 38bs/38bt/38bu/38bv duplicated — 38bx = the next free)
+- **the decode (@0x4f09f8, 404 B, 103 inst)**: the ENTRY gate →
+  **flow→m_x12 (the adjustFlow GRID) <= 0 ' ' RETURN** (@0x4f0a38
+  blez). The vendor→s return value = GARBAGE on both paths (the
+  blez path returns the grid value; the normal path the
+  QGListIterator-D2 result) → both makeLineLayout call sites
+  (@0x500208 table branch + @0x4fff78 walk) IGNORE it → the
+  skeleton returns 0 (the int type UNVERIFIED, the callers discard).
+- **THE CELL LOOP**: the vendor→s QGListIterator over m_cells28
+  (@0x4f0a40) → **QGListIterator→s ctor is PROTECTED in
+  qglist.h:216** (the vendor→s build evidently had it accessible
+  — the skeleton uses the QList first()/next() pattern (the
+  drawFloatingItems convention) → identical processing order: the
+  vendor captures node→>data BEFORE the advance, the
+  skeleton→s first()/next() AFTER → equivalent as long as the
+  body doesn@AR+t restructure the list (adjustCells = the width
+  redistribution). The loop-constant s5 = 1 (hoisted to the 0x4f0a5c
+  delay slot) = the adjustFlow 5th arg (on the stack @16(sp) → the
+  o32 5th-arg slot).
+- **per cell**: **rect = cell→>geometry()** (@0x4f0a80-0x4f0a94
+  → the vtable+28 = the QLayoutItem slot 7 (qabstractlayout.h:100
+  — the 17-slot map: D1/D0/sizeHint/minimumSize/maximumSize/
+  expanding/setGeometry/**geometry**/isEmpty/hasHeightForWidth/
+  heightForWidth/invalidate/widget/iterator/layout/spacerItem/
+  setAlignment) → the sret {x1,y1,x2,y2}; only **rect.top()**
+  (= y1, [sret+4]) is used). **cf = cell→m_rich28→>flow()**
+  (@0x4f0a98/0x4f0aa8 → CTextParagraph::flow() @0x4efc44 =
+  `lw v0,120(a0); jr ra` → **VALID because CRichText IS-A
+  CTextParagraph** (the skeleton→s class @crichtext.h:1788! →
+  m_flow120). NOTE: the skeleton→s cell ctor is a STUB (m_rich28
+  = 0 → the vendor→s new(156) + the 9-arg ctor NOT constructed)
+  ' ' the call would NULL-deref on a skeleton-built cell →
+  reproduced literally (the vendor has no guard; the path is
+  reachable only via the statically-dead makeLineLayout). **sum = y
+  + m_x84 + rect.top()** (@0x4f0aa4-ab4 → the local [sp+32]);
+  **flow→>adjustFlow(sum, m_w16, m_cellspacing76*2 + cf→m_x8,
+  true)** (@0x4f0ac8-0x4f0ae0 → sum UPDATES IN PLACE (the int&
+  y)); **adjustCells(rect.top(), sum_after − sum_pre)** (@0x4f0ae4-
+  b08 → the vendor→s a1 = ((y + m_x84 + y1) − m_x84) − y =
+  y1 (the redundant double-subtraction → the result reproduced);
+  a2 = the adjustFlow delta).
+- **the teardown**: the QGListIterator D2 (@0x4f0b20) automatic in
+  the skeleton; the EH region @0x4f0b5c-0x4f0b90 NOT reproduced.
+- **the 38bu REPAIR (b1fb8ae)**: the a5214e2 append script→s
+  string-concatenation bug left literal — '+ar+' —/+— '+mn+'
+  —/double-quote artifacts (66+12+6+possessives) in the makeLineLayout
+  section; replaced with the intended chars (the hunks verified
+  confined to lines 6792-6911; the pre-existing 2811/4220
+  `'+path+'`/`QString('')` texts = legitimate parse-family content,
+  untouched).
+- **the gate**: exit 2, "decode bad" x1, output identical. Commit
+  d77c1c2a6 (opie-vendor noah-libs-work). **22 stubs remain**.
+- **Future**: adjustCells @0x4f084c (428 B → verticalBreak→s
+  callee), CTextTable::realize @0x500770 (484 B), the cell realize
+  @0x500698 (216 B), the table draw @0x4fcf38 (4848 B), the image
+  cluster (realize @0x4f0f68 / resize @0x4f15cc / draw @0x4f1ac0),
+  drawLabel @0x50c020 (2332 B), drawLine @0x50c93c (6548 B), the DPI-
+  scale path, the CRichTextIterator cluster, the table ctor→s
+  attribute mapping, the image-cache entry type, the [format+32]
+  MEANING + m_item44→s writer (makeTextFormat @0x4fb578), the
+  parse family (the m_clear112 writer!), the CTextEdit selection/draw
+  cluster.
