@@ -1,6 +1,6 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eV (§38ef)** — this session reconstructed ELEVEN
+Status 2026-12-17: **round 8eW (§38eg)** — this session reconstructed ELEVEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + **THE §9c MYSTERY
 (the zero-slot calls = UND dynsym symbols without stubs — the GOT→dynsym
@@ -20,7 +20,9 @@ setGeometry(0,0,1,1)) + **NK2SpinBox COMPLETE** (QSpinBox : QFrame,
 QRangeControl — the three-vptr layout; the INLINE ctor; initUI = the
 hidden built-in arrows + TWO NK2SkinButtons + 4 connects + setWrapping;
 six methods ALL SIZE-EXACT; vtable 580 + staticMetaObject 384 EXACT —
-textChanged = the second slot) + completed the NK2
+textChanged = the second slot) + **NK2Config COMPLETE** (groupIsEmpty —
+the empty-name TRUE path + the groups-map lookup; the HLS cluster
+scoped to the canvas round) + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
 family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
 setChildNo** + **COMPLETED NK2SkinButton** + **NK2MultiLineEdit** (the
@@ -191,7 +193,7 @@ receivers-count-as-list nonsense) + NK2Config::groupIsEmpty deferred
 (2800 B — next round).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~858** vendor symbols (skeleton 672→949 T/W this session): VLECanvasView
+**~857** vendor symbols (skeleton 672→950 T/W this session): VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
 vle* family. **The remaining front is
@@ -200,7 +202,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38ef lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38eg lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11229,3 +11231,36 @@ documentation, then implement + build + gate + commit.
 - **Future**: NK2Mp3 (12 — play 5464 B! timerEvent 1696),
   NK2InputDialog (17 — C1 2944, getText 904), NK2Config::groupIsEmpty
   (2800), NK2_HLS_fun/NK2_Write_hls (1168+28).
+
+
+### 38eg. NK2Config COMPLETE (8eW) — groupIsEmpty implemented (CALL-FLOW-LEVEL: the empty-name → TRUE path + the groups-map lookup + the ConfigGroup emptiness check — the 2800 B = the inlined QString/QMap COW-detach machinery); THE HLS CLUSTER SCOPED (NK2_HLS_fun/NK2_Write_hls/write_hls — pure global-memory ops, NO library calls — the global struct layouts belong to the VLECanvasView data model → the canvas round)
+- **8eW (opie-vendor)**: vldeps.{h,cpp} (the groupIsEmpty decl + impl).
+  Gate green. Skeleton 949→950 T/W, vendor-only 858→**857** (−1).
+  **NK2Config: 0 vendor-only — COMPLETE** (C1/D0/removeGroup/createDir/
+  write/initGroup/load/groupIsEmpty all matched).
+- **groupIsEmpty @0x4499cc (2800 B — OURS 2368)**: the empty-name path
+  (the len@+12 check → 0x449e10 `li v0,1`) → **TRUE**; the main body =
+  the `groups` ConfigGroupMap lookup (operator< ×2 = the find ordering)
+  + the ConfigGroup (QMap<QString,QString>) emptiness check — the 2800 B
+  = the inlined QString/QMap COW-detach cluster (deleteSelf ×9,
+  makeSharedNull ×6, the refcount/new(12) detach — the initGroup 8bd
+  shape). Implemented find-based (the non-destructive form — the
+  find-vs-operator[] ambiguity documented; unobservable through the
+  gate). The caller = the local fn @0x44a5cc (QString(str@0x5CCDA0) +
+  the result-to-s0).
+- **THE HLS CLUSTER SCOPED (the canvas round)**: NK2_Write_hls
+  @0x58c024 (28 B — the pure TAIL to **write_hls()** @0x5c4ad4 1664 B) +
+  NK2_HLS_fun @0x58c040 (1168 B — the 2064-B stack frame, the
+  memset(2004) buffer, the FP globals @0x5cd3b0/4 + the 0x9e7e20
+  constant, the s0-counted loop) + write_hls (the global-array clear/
+  read — the stride-848 struct array @0x77c628+820 → 0x7e419c, the
+  globals @0x7fda50/54 + @0x7e3e68). **NO library calls in either**
+  (pure global-memory ops — no file I/O, no QString). The callers =
+  VLECanvasView::moveCiTie()/moveWenDuJiYeMian()/moveShuiWeiJiYeMian()/
+  moveHuaPian()/doing() @0x526038-0x527e58 (the canvas drag handlers —
+  the NK2_Write_hls + NK2_HLS_fun slot loads pair up in each). The
+  global struct layouts = the VLECanvasView data model → the cluster
+  reconstructs THERE (the §38dg audit list's canvas front).
+- **Future**: NK2InputDialog (17 — C1 2944/getText 904), NK2Mp3 (12 —
+  play 5464/timerEvent 1696), then the HLS cluster (3 — the canvas
+  round).
