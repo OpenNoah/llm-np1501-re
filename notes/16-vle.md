@@ -12781,3 +12781,48 @@ documentation, then implement + build + gate + commit.
   HLS (the FP cluster), deleteObject 9264, initPopupMenu 2824,
   do_creat_dianxian 5936. Plus the dingyibl decode (91 KB) if required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fp. createWenDuJi IMPLEMENTED (8fb — the thermometer 温度计 — i<199, the tail-written type 85, NO dingyibl/pici, the bmp_wenduji leg) (opie-vendor e4dafdf6d)
+- **8fb (opie-vendor e4dafdf6d)**: vlecanvasview.cpp only. Gate green.
+  _ZN13VLECanvasView13createWenDuJiEv present.
+- **createWenDuJi (@0x5511d8, 2324 B)**: the fact_two_obj template with
+  **FOUR DEVIATIONS**:
+  1. the claim limit is **i < 199** (slti 199 — NOT the family's 198!);
+  2. the claim writes **NO type** — the type 85 (E_KEY_85) is written
+     in THE TAIL (+4 @0x55154c);
+  3. **NO dingyibl, NO make_fact_two_obj_pici** (neither is called —
+     the call set is per-component);
+  4. **THE QImage LEG** — bmp_wenduji's copy ([gp-25524] = slot
+     0x64632C → 0x648598 = **bmp_wenduji**, the dynsym OBJECT — the
+     8fa slot mechanism; deferred, 8fP/8fQ pattern) — and creat_key = 0
+     happens BEFORE the leg (the order differs from the family).
+- **THE TAIL**: [4]=85; jd tail [28]/[32]/[36] + jie_dot_no=jd+3;
+  [8]=1 (the flag — a tail write); [16]=1 (NOT 0); the attribute block
+  ([40]=26, [44]=-55, [48]=26, [52]=-55, [104]=26, [108]=57, [112]=26,
+  [116]=57, [224]=69, [228]=26, the {26,69} block [168..220] — the
+  DianLing SHAPE but with the UNIQUE e[52..55] = 26,26,69,26); name
+  温度计 @0x5D15E4.
+- **THE FLOATS (§38fk)**: +232/+236 = the words of double **1e-80**
+  @0x5D0F68 (0x174d6123 = 6.636e-25f / 0x2f52f8ac = 1.919e-10f — DIRTY,
+  union casts); +256/+260 = 0.0f/**-2.71875f** — the words of double
+  **-15.0** @0x5D0FC0 (THE FIRST NEGATIVE pair; bit-clean); +264/+268 =
+  0.0f/2.890625f — the words of double 25.0 @0x5D0FC8 (BZX's pair).
+  NO +240/+244. The double-pool keeps expanding: 1e-80 @0x5D0F68,
+  -15.0 @0x5D0FC0, 25.0 @0x5D0FC8, 50.0 @0x5D0F98, 9.0 @0x5D0FA0…
+- **THE FAIL PATH**: caption "", text 实验室中的温度计已经用完了。
+  @0x5D15C4, the NULL-global quirk, return 0.
+- **THE bmp_ GLOBAL FAMILY (the dynsym OBJECTs @0x6484E0-0x648934)**:
+  bmp_dianzusi @0x6484E0, bmp_wenduji @0x648598, bmp_xianquan0
+  @0x64859C, bmp_wanyongbiao @0x64852C, bmp_djctn @0x6485B8,
+  bmp_qiege1 @0x6485B0, bmp_diandeng @0x64854C, bmp_dianyabiao2
+  @0x64851C, bmp_haoanbiao2 @0x648534, bmp_shdkg2 @0x648548, bmp_hk
+  @0x6484DC, bmp_deng @0x648908 (44 B — the array?), pic @0x648934…
+  — the resource round's target list (the 4-B "sizes" are the
+  misreport pattern: they are QImage objects).
+- **REMAINING (VLECanvasView)**: ~7 create* stubs (createDengPao 2632,
+  createDianLiuJi 2492, createWeiAnBiao 2584, createShuiWeiJi 2328,
+  createDanDanKaiGuan, createShuZiFuTeBiao, createPuTongFuTeBiao) +
+  the 2 blocked (TuPian/ZhuShi), find/move + HLS (the FP cluster),
+  deleteObject 9264, initPopupMenu 2824, do_creat_dianxian 5936.
+  Plus the dingyibl decode (91 KB) if required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
