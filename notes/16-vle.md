@@ -6600,3 +6600,38 @@ The engine-touching small methods (readelf sizes in B):
   image-cache entry type, the [format+32] MEANING + m_item44's writer
   (makeTextFormat @0x4fb578), the parse family (the m_clear112
   writer!), the CTextEdit selection/draw cluster.
+
+### 38bv. left() IMPLEMENTED — the backspace's FOUR paths; the formatter's mover family COMPLETE (only makeLineLayout + the draw cluster remain) (8dk; opie-vendor daaded3f5)
+- **left(QPainter*) @0x500c24 (1556 B) — IMPLEMENTED** — FOUR
+  paths:
+  - **PATH 1** (m_x32 > 0): right()'s font-path EXACT MIRROR:
+    text/metrics from the ELEMENT's format + the painter overwrite;
+    **m_x32 −= 1; m_x36 = metrics.width(text, m_x32)** (the
+    CONSUMED-PREFIX width).
+  - **PATH 3** (x32 <= 0 && x16 == 0 @0x500e3c): the paragraph-back:
+    prevInDocument() null-check; gotoParagraph(p, prevInDocument())
+    (the twice-call idiom); makeLineLayout; gotoLineStart; **while
+    (!atEnd()) rightOneItem(p)** (@0x5010ec-0x4f00108 — the drain
+    loop).
+  - **PATH 4** (x32 <= 0 && x16 == m_x8 @0x500e4c): the REFRESH:
+    gotoParagraph(m_rt0) + makeLineLayout ' ' fall into PATH 2.
+  - **PATH 2 + shared** (0 < x16 != x8 @0x500e54): gotoLineStart
+    (x16 = x8); **while (m_x16 < x16orig − 1)
+    rightOneItem(p)** (the re-advance to the PREVIOUS element);
+    if (len >= 2 UNSIGNED): m_x32 = len−1 (the element END)
+    + m_x36 = width(text, m_x32).
+  - The EH region @0x501144-0x501238 NOT reproduced. The callers:
+    goTo @0x502164/0x502260.
+- **THE FORMATTER'S MOVER FAMILY COMPLETE**: rightOneItem/
+  lazyRightOneItem (8df) + gotoNextItem/right (8dj) + gotoLineStart/
+  goTo (8de/8di) + gotoNextLine (8dc) + left (8dk) — the only
+  formatter stubs left: makeLineLayout @0x4ff8f4 (2912 B) + the draw
+  cluster (drawLabel @0x50c020 2332 B / drawLine @0x50c93c 6548 B) +
+  the DPI-scale path (gotoParagraph's documented skip).
+- **Future**: makeLineLayout @0x4ff8f4 (2912 B), drawLabel
+  @0x50c020 (2332 B), drawLine @0x50c93c (6548 B), the m_x36 reader
+  (makeLineLayout), the DPI-scale path, the CRichTextIterator cluster,
+  the table ctor's attribute mapping, the image-cache entry type, the
+  [format+32] MEANING + m_item44's writer (makeTextFormat @0x4fb578),
+  the parse family (the m_clear112 writer!), the CTextEdit
+  selection/draw cluster.
