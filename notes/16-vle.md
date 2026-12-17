@@ -8860,3 +8860,32 @@ The engine-touching small methods (readelf sizes in B):
   drawContentsOffset (the 8dN partial — the draw loop pending),
   the clipboardChanged symbol match (the vendor 8 B empty vs the
   skeleton inline {}).
+
+
+### 38dd. selectAll IMPLEMENTED (8dT) — the trivial 95-inst decode — **B ← doc start + the right(FALSE) walk + C ← doc end — anchor A UNTOUCHED** — the selection protocol COMPLETE
+- **selectAll @0x4ea794 (380 B / 95 inst — the 0x4ea794..0x4ea90c
+  extent — the 0x4ea9b0+ locals are a different function) —
+  IMPLEMENTED (commit fc29fbcee)**: it = CRichTextIterator
+  (*richText()) + **m_anchorB96 ← it.position()** (the doc START —
+  the fresh iterator's ctor gotoParagraph(0,&doc) positions at the
+  start) + **while (it.right(FALSE)) { }** (the doFormat=FALSE walk
+  to the DOCUMENT END) + **m_anchorC108 ← it.position()** (the FINAL
+  position — the doc END) + **viewport()->update()** + **flag120
+  |= 1** (the selection-active bit — the same bit doSelection
+  sets). The teardown: the [0x644d9c] artifact — the automatic dtor
+  = the intent (the precedent).
+- **ANCHOR A UNTOUCHED** (the stale value survives — literal) —
+  after selectAll: B = start, C = end, A = stale ' ' selectedText's
+  general walk runs B' 'C = **the whole document** ✓.
+- **THE SELECTION PROTOCOL NOW COMPLETE**: selectAll (B ← start,
+  C ← end, |= 1) → selectedText (the B' 'C walk + the 80-cap + the
+  B==C substring) → copy (the NBSP' 'space + clipboard) → the mouse
+  press/release (the anchor reset / the suppressor) → doSelection
+  (the walk + the anchors) → clearSelection (the &= ~1 + the B' 'C
+  geometry) — the full cycle mapped.
+- **the gate**: exit 2, "decode bad" x1, output identical. The
+  mangled name EXACT (selectAllEv).
+- **Future**: **drawContentsOffset** (the 8dN partial — the draw
+  loop pending — THE DRAW ENTRY — the last big function), the
+  clipboardChanged symbol match (the vendor 8 B empty vs the skeleton
+  inline {}).
