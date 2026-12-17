@@ -4967,3 +4967,44 @@ The engine-touching small methods (readelf sizes in B):
   @0x4fa4f0), the CTextParagraph margin/navigation methods, CTextFlow::
   adjustFlow, the formatter bodies (gotoParagraph/makeLineLayout), the
   parse family bodies, the CTextEdit selection/draw cluster.
+
+### 38ba. The CTextParagraph document-order navigation declared + the CTextCharFormat structure decoded (8ca opie-vendor 131ff327c; 8cb 9cb993b05)
+- **8ca — the three navigation methods** (declared, signatures certain
+  from the mangling; all const; documented stubs — the control flow
+  decoded, the +84/+88/+92 tree-link semantics pending; unused — parse
+  is a stub):
+  - **lastChild() const @0x4efbf0 (84 B)**: a0 = [this+84]; if (a0==0)
+    return this; while ([a0+92]!=0) a0 = [a0+92]; then TAIL-recursion
+    lastChild(a0) (@0x4efc2c, the -29036(gp) slot = lastChild itself).
+  - **nextInDocument() const @0x4ef9bc (96 B)**: v0 = [this+92]; if
+    (v0!=0) { while ([v0+84]!=0) v0 = [v0+84]; return v0; } (the
+    @0x4ef9e4 descent); else if ([this+0] parent) TAIL nextInDocument
+    (parent) (@0x4efa0c, -28228(gp)); else return 0.
+  - **prevInDocument() const @0x4efa1c (128 B)**: v0 = [this+88]; if
+    (v0==0) → the parent path; else v1 = [v0+84]; if (v1==0) return v0;
+    the @0x4efa48-64 loop descends the +92/+84 chains; the parent path
+    (@0x4efa74): if ([this+0]) TAIL prevInDocument(parent) (-23264(gp));
+    else return v0.
+  - The tree links: **+0 = the parent** (the fallbacks), **+84/+88/+92 =
+    the child/sibling links** (the ~CTextParagraph teardown — 8bt — uses
+    +84). numberOfSubParagraph @0x50b5f0 (756) turned out to be
+    list-NUMBERING logic ('start' attr → toInt, QString::operator<), not
+    a clean tree walker — the exact firstChild/prev/next naming pending
+    the paragraph-tree round.
+- **8cb — the CTextCharFormat structure** (decoded from the copy ctor
+  @0x4fa4f0, 520 B; the copy ctor stays a stub): copies a **font**
+  (QFont ctor @0x4fa520) + a **color** (QColor ctor @0x4fa554) + **three
+  QStrings** (ctor ×3 @0x4fa56c/594/5ac — the key @+20 among them) + the
+  plain fields **+24/+28/+44/+48** + **zeroes +40** (`sw zero,40(s0)` —
+  the collection back-pointer: a fresh copy is unregistered →
+  corroborates registerFormat's [format+40]==this early path, 8bz). So
+  CTextCharFormat is **>= 52 B**, filling the m_opaque8 [+8..+59] fmt
+  member (the 8bn "16 B" note confirmed off). The font+color ctor
+  @0x4f9f38 calls **createKey() @0x4fa050** (builds the key) then
+  makeSharedNull ×3 — the three QString members start shared-null.
+- **Future**: the +84/+88/+92 tree-link semantics, the createKey
+  @0x4fa050 decode, the CTextCharFormat field offsets via @0x4f9f38,
+  the CTextParagraph margin methods, CTextRichString bodies (operator=
+  744 / clear 296 / setLength 896 / insert 436), CTextFlow::adjustFlow,
+  the formatter bodies (gotoParagraph 1632 / makeLineLayout 2912), the
+  parse family, the CTextEdit selection/draw cluster.
