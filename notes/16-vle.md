@@ -9668,3 +9668,55 @@ findings, so a future round does not re-derive them:
   vlColorDialog — 40 syms), vlatan + the VLPainter arcs, setChildNo,
   NK2SkinButton drawButton/setIconSet/pixmap, then the NK2 derived family /
   the vle* component family / VLECanvasView / VLEDraw / the 243 free functions.
+
+
+### INVESTIGATION (deferred — not a completed round): the VLPainter FP arc trio + vlatan/vlatan2 (the 8eH candidate)
+Scoped for the next round (2026-12-17); DEFERRED as intricate (Pie/Arc are
+460 B each). The durable findings, so the next round does not re-derive them:
+- **vlatan(double) @0x4620b0 (216 B)** = an **atan wrapper**: sign handling
+  (atan is odd — for x<0 it stores -1 to [0x647AE0], negates x, and negates
+  the result at the end) + range reduction (**atan(x) = ±(π/2 − atan(1/x))**
+  for |x|>1 — the `div.d $f12,1.0,x` + `sub.d π/2,·` sequence; constants
+  1.0 @0x5CD3B0, π/2 @0x5CD1E8) → calls **vlatan2**. The [0x647AE0] store is
+  a sign flag / errno-ish side effect (DEAD — calArc never reads it).
+- **vlatan2(double) @0x461ab0 (1536 B)** = a **piecewise / binary-search atan
+  approximation** (repeated `c.lt.d` threshold comparisons + branches over
+  .rodata intervals). → **reproduce at the intent level via libm `atan`**: the
+  vendor's is an approximation of atan, libm's atan is the exact value, and
+  calArc quantizes the quotient to an INTEGER first (below) — so the difference
+  is ~1e-13°, invisible AND gate-dead (the arc code never runs in the gate).
+  Both are GLOBAL functions (_Z6vlatand / _Z7vlatan2d) — define them globally
+  (the audit symbol surface).
+- **calArc(int a1, int a2) @0x462ca0 (236 B)** = a low-precision
+  **atan2(a2, a1) in degrees** (a0/this UNUSED — a pure function):
+  - a1 == 0: a2>0 → 90.0, a2==0 → 0.0, a2<0 → 270.0 (the cardinal constants
+    @0x5CDA38/0x5CDA40/0x5CDA48 = 0.0/90.0/270.0).
+  - a1 != 0: **q = a2 / a1 (INTEGER division** — `div $a2,$a1` → lo; rs=a2 is
+    the dividend); ang = vlatan((double)q) * 180.0; **a1 >= 0 → return ang**;
+    **a1 < 0 → return ang/π + 180.0** (π @0x5CD1F0; the +180 = the quadrant
+    fix for x<0, the standard atan2 adjustment).
+  - **THE FP QUIRK (reproduce literally + document)**: the a1>=0 path returns
+    atan(q)*180 (NO /π — i.e. degrees×π), while the a1<0 path returns
+    atan(q)*180/π + 180 (degrees + 180). Dimensionally INCONSISTENT — the
+    a1>=0 branch is missing the /π the a1<0 branch has (sanity: calArc(1,1)
+    → 141.37 instead of 45; calArc(-1,1) → 135 ✓). Either a vendor bug or a
+    misread of the lwc1/double loads (the constants ARE the full doubles
+    180.0/π — verified by reading the .rodata). Candidate "correct" form:
+    BOTH branches ÷π. Resolve next round (preferably by dynamic check or a
+    careful re-read); reproduce the vendor's literal form + document.
+- **Pie(int×8) @0x462d8c (460 B) / Arc(int×8) @0x462f58 (460 B)**: rect
+  normalisation (the corner-swap via slt/subu + sign handling — the SAME
+  pattern as 8eE's Rectangle/Ellipse), the centre + (dx,dy) offsets → **two
+  calArc calls** (the start angle + the end angle), double rounding
+  (**×16.0** @0x5CDA58 → cvt.w.d → cvt.d.w → sub.d → … the round-to-nearest
+  idiom), then **QPainter::drawPie/drawArc(x, y, w, h, startAngle, spanAngle)**
+  in 1/16° units (the ×16 confirms calArc returns DEGREES). Need a full
+  decode (the 8-arg signature: the rect x/y/w/h + the two angles, or similar).
+- **The constants blob** @0x5CDA38-0x5CDA58 = [0.0, 90.0, 270.0, 180.0, 16.0];
+  π @0x5CD1F0, 3π/2 @0x5CD1F8, π/2 @0x5CD1E8, 1.0 @0x5CD3B0 (all read as
+  full .rodata doubles — the vdis `lwc1` rendering loads only the low word,
+  which is why the formula first looked dimensionally odd).
+- **Recommendation**: land vlatan/vlatan2 (= libm atan, documented) + calArc
+  (the literal form + the quirk documented) + Pie/Arc (full decode) as ONE
+  cohesive round (the checkpoint: "the arc trio + vlatan form a cohesive
+  round"). Resolve the calArc a1>=0 /π question first (it sets the formula).
