@@ -15772,3 +15772,58 @@ documentation, then implement + build + gate + commit.
   update_t, runcx + VLEProgramWnd, the image family, the 2 blocked
   create*, vleNoteEdit, deleteObject REAL, procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38ir. NK2_HLS_fun REAL (8gAD — **THE HLS CLUSTER IS COMPLETE**: all four simulation-core functions REAL) — the elimination solver's full CFG + the EIGHT map corrections + the FP-op-count exact match
+- **8gAD (opie-vendor e0dcbf098)**: vlecanvasview.cpp — the NK2_HLS_fun
+  **REAL** (the 65-line stub → the 222-line transcription; the complete
+  CFG re-derived from hlsf.txt/hlsf2.txt, 294 raw lines). BUILD OK +
+  gate green. **THE MILESTONE: THE HLS CLUSTER (the simulation core)
+  IS COMPLETE** — fact_to_obj (8gAA) + write_hls (8gAC) + NK2_HLS_fun
+  (8gAD) + write_answer (8gAB) — all four REAL (the prelude's
+  state-refresh chain).
+- **THE EIGHT MAP CORRECTIONS**: (a) the 2004-B local = **INTs** (501
+  ints), NOT "501 doubles"; (b) phase 3 scales **a's row s3** (NOT "the
+  b region" — the i==s4 element → 1.0 + local[s3] = s4; the e == f6
+  skip); (c) the found-slot store = **over[s3] = s3** (NOT "over[k]");
+  (d) phase 4 = a running **MAX** of |a| (update when f6 <= |e|), NOT
+  a "running-min"; (e) **THE f2 DIVISOR'S ORIGIN** (the 8gP open
+  question): f2 = 1.0/f0 (f0 = the SIGNED last-max value) — and on the
+  a2v==0 path f2 = |the last scanned element| (the min block's abs.d —
+  the $f2 register's last writer); (f) **THE 0x58C4B0 PATH** (the
+  other open question): the element == 1.0 → [a2] −= piv (the sub
+  WITHOUT the mul); (g) the pivot = a_row_row[s4]; (h) the a2 register
+  NEVER RELOADED — over[1] governs the pass; the over[2..] scan
+  RESTARTS each k + UNBOUNDED (quirks).
+- **THE SEMANTICS**: the iterative Gaussian-style ELIMINATION SOLVER —
+  each outer pass: the over search → the max-|a| accumulation (rows
+  k0..hlsI, cols 1..hlsJ) → the row-s3 scaling → the b_dbl[s3]
+  scaling → the per-row elimination (row != s3, pivot = a_row_row[s4]
+  != 0: a_row_row[col] −= piv × a_row_s3[col] (or −= piv when == 1.0);
+  b_dbl[row] −= piv × b_dbl[s3]) → REPEAT until f6 == 0.0 → THE FINAL
+  COPY (answer_dbl[local[i]] = b_dbl[i]) → RETURN. THE PASS DISPATCH:
+  over[1]==0 → the f2 = |last-element| path + the direct over[s3]
+  store; over[1]==1 → no accumulation → the final copy + RETURN;
+  over[1]>=2 → the scan → the recip path (1.0/f0) + the zero-scan
+  store.
+- **THE OVERFLOWS** (the vendor's SAME flaws — faithful): hls_I > 500
+  → local[501] + memset(over, hlsI×4+4) run past their arrays.
+- **THE VERIFICATION**: the compiled NK2_HLS_fun (0x49ba20): **1188 B
+  vs 1168**; the FP-op counts match the vendor's SITES EXACTLY —
+  abs.d ×1 / mul.d ×4 / div.d ×1 / sub.d ×3; jalr ×2 = the two
+  memsets; mov.d ×9.
+- **THE SESSION PATTERN (7 functions now)**: the maps carried errors in
+  EVERY real round (8gS/8gX/8gY/8gAA×3/8gAB×4/8gAC×3+THE CONSTANT/
+  8gAD×8) — the re-derivation caught them ALL. The goto-labeled CFG
+  transcription (the labels = the vendor's block addresses) is the
+  established form for the tangled solvers.
+- **REMAINING**: deal_fact_dcjdq_data (@0x5C5AF4); auto_make_dotxy
+  (@0x5C5998); vlsind (@0x4608b0 — 0.15857's only user); update_v
+  12604, saveDataList 48964, dingyibl 91592, readDataList 19644,
+  loadOriginalImage 15512, the VLEDraw class, the dialog classes,
+  allbl/allcx, new_all_data REAL, update_t, runcx + VLEProgramWnd, the
+  image family, the 2 blocked create*, vleNoteEdit, deleteObject REAL,
+  procTiming REAL. **The simulation core (the HLS cluster) + the wire
+  family + the move* family + the mouse interaction are ALL REAL —
+  the remaining work is the file-I/O monsters, the blocked classes,
+  and the peripheral functions.**
+- **the gate**: exit 2, "decode bad" x1, output identical.
