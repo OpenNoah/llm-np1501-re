@@ -5063,3 +5063,63 @@ The engine-touching small methods (readelf sizes in B):
   CTextCharFormat field offsets (ctor @0x4f9f38 / createKey @0x4fa050),
   the tree links, CTextFlow::adjustFlow, the formatter bodies, the parse
   family, the CTextEdit selection/draw cluster.
+
+### 38bc. CTextRichString::setLength IMPLEMENTED — the grow phases + the uninitialized-last-element quirk + the dead-store flags merge + the makeSharedNull fallback via public API (8cd; opie-vendor 6209bc4d3)
+- **setLength(int) @0x4f7674 (896 B) — IMPLEMENTED** (the second
+  cluster method with real code; after clear 8cc):
+  - **EARLY EXIT** (m_cap4 >= length): m_len8 = length; return
+    (@0x4f76b0-6f4 — the arg saved at 76(sp) in the blez delay slot
+    @0x4f76c0, reloaded @0x4f76f8).
+  - **GROW**: newCap = max(length*2, **40**) (`slti v0,s3,40` →
+    `li s3,40` @0x4f7704-708/0x4f7934-7938); m_cap4 = newCap @0x4f7718
+    — **BEFORE the alloc** (an exception would leave the object
+    inconsistent — reproduced); alloc = `operator new[]`(_Znaj @0x4f7710,
+    newCap*16+4); header [alloc+0] = newCap @0x4f7734; elements at
+    alloc+4 (m_array0 = alloc+4).
+  - **INIT loop** — **newCap-1 iterations** (s1 = newCap-2 down to -1,
+    terminator -2 via the delay-slot `li s4,-2` @0x4f7764): the **LAST
+    element (newCap-1) is left UNINITIALIZED** — benign quirk (the
+    vendor never reads/writes it: the copy loop covers i < oldLen <=
+    newCap-1; clear/shrink walk the header capacity). Per element:
+    flags = (garbage|0x3fffffff)&0xbfffffff (@0x4f7788-798 — the fresh
+    alloc is NOT zeroed; the result is 0x3fffffff/0xbfffffff per the
+    garbage's bit 31); +8 = 0 (the delay slot @0x4f77a0); +12 =
+    shared_null with ref++ (the vendor **reloads shared_null every
+    iteration** @0x4f778c).
+  - **the makeSharedNull fallback** (shared_null == 0 @0x4f778c →
+    @0x4f77a4-7b0): reached via a **default-constructed QString**
+    (qstring.h:645 — the ctor: `d(shared_null ? shared_null :
+    makeSharedNull())` + `d->ref()`; qstring.cpp:12164 —
+    `makeSharedNull() = { shared_null = new QStringData; }` count=1;
+    the temp: ctor ref → 2, ~QString deref → 1; then the explicit ref()
+    → **2** — EXACTLY the vendor's fallback net). The skeleton's
+    `nk2_qte_shared_null` extern (8cc) does the storage.
+  - **COPY loop** (i < the OLD m_len8, read @0x4f77dc BEFORE the
+    update; the vendor restarts s0 at alloc+4 — 24(sp) @0x4f77f0): +0
+    copied (@0x4f7810-818); +4 = the **TWO-STAGE flags merge** — the
+    first store (@0x4f7834: (new&0xc0000000)|(old<<2>>2 & 0x3fffffff))
+    is **DEAD** (overwritten @0x4f784c; final = (old & 0x40000000) |
+    (old & 0x3fffffff)) — reproduced literally (both stores); +8 = the
+    old format **VERBATIM** (no registerFormat refcount — the collection
+    owns the formats); +12 via **QString::operator=**
+    (_ZN7QStringaSERKS_ slot 0x645f44 → stub @0x4f7854 — replaces the
+    init's shared_null, releasing it).
+  - **OLD-array release** (if m_array0 != 0): the whole OLD capacity
+    backwards — the inlined-~QString text release (the clear() phase-2
+    idiom @0x4f78ac-4f78fc) + `operator delete[](old m_array0 - 4)`
+    (@0x4f7904-7910). The release lives in the GROW path only — the
+    early exit just sets m_len8 (the truncation release is insert()'s
+    shift side, 8by).
+  - **end**: m_len8 = length (@0x4f7920 — the 76(sp) reload); m_array0
+    = the new alloc+4 (@0x4f7928).
+- **the m_array0 comment correction**: the 8bx note's "0x4f78c4" was the
+  shrink walk's **REFCOUNT** store (`sw v0,0(a0)` — the release idiom),
+  not the m_array0 store — the real one is @0x4f7928 `sw v0,0(s5)`
+  (v0 = alloc+4 via `addiu v1,v0,4` @0x4f7724 + the 24(sp) save
+  @0x4f7730).
+- **Future**: the CTextRichString bodies (operator= 744 / insert 436 —
+  the insert now needs only the registerFormat body + the element-shift
+  loop), unregisterFormat @0x4f182c, the CTextCharFormat field offsets
+  (ctor @0x4f9f38 / createKey @0x4fa050), the tree links,
+  CTextFlow::adjustFlow, the formatter bodies, the parse family, the
+  CTextEdit selection/draw cluster.
