@@ -14448,3 +14448,71 @@ documentation, then implement + build + gate + commit.
   REAL, the image family, dingyibl, the VLEDraw class, the dialog
   classes, update_t, the 2 blocked create*, vleNoteEdit.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gs. procTiming DECODED — COMMENT-ONLY (8gE — the runtime behavior engine — the short-circuit warning table + the 电铃 bell.mp3 GBK path + the 线圈 citie auto-clear) + THE TYPE↔NAME MAP CONFIRMED (opie-vendor 41b6dec12)
+- **8gE (opie-vendor 41b6dec12)**: vlecanvasview.cpp/.h, comment-only.
+  Gate green.
+- **procTiming (@0x558648, 3008 B)** — THE m_timer 50-ms TICK (initUI's
+  connect '2timeout()' → '1procTiming()'). THE PHASE MAP:
+  0. update_t() (@0x52F464 — the allbl/myallbl blocker).
+  1. **THE GATE**: dianxian_lian1 == 1 || byte600 == 1 → ONLY the
+     move-flag check (38c/39c/394: any != 0 → the redraw gate; all 0 →
+     epilogue) — the wire-drawing/pressed states skip everything else.
+  2. [this+576] > 0 → redraw().
+  3. [this+580] > 0 → need_redo = 1; both → update_v() (the 12604-B
+     stub).
+  4. **THE NOTE-ARRAY SCAN** (100×56 @0x7661E8 — WHILE flag@0 != 0:
+     byte@52 != 0 → need_redo = 1 → the doing path; **only the
+     CONTIGUOUS ACTIVE PREFIX is scanned** — the quirk).
+  5. need_redo == 1 → doing(); ELSE **THE SHORT-CIRCUIT SCAN**:
+     flag && |double@rec+304| > **1e7** (the CLEAN double @0x5D0FE0/E4
+     — the overload threshold) && type@+4 ∈ {2,21,23,24,25} → **THE
+     26-ENTRY JUMP TABLE @0x5D2130** (gp-relative, type < 26): 2 →
+     '您使电源短路了！' @0x5D1A60; 21 → '您使干电池短路了！' @0x5D1A74;
+     23 → '您使干电池组短路了！' @0x5D1A9C; 24 → '您使蓄电池组短路了！'
+     @0x5D1AB4; 25 → '您使9V电池短路了！' @0x5D1ACC; **entry 22 = DEAD**
+     (the li v0,22 @0x5587E4 never taken — type 22 never triggers —
+     matching the findObject-style dead-compare quirk); entries 0-20 →
+     the common empty-message path (operator!=(msg, "") fails →
+     0x558BF4 = the skip → the scan CONTINUES). Message set →
+     **need_redo = −1** (unless already −1) → NK2MessageBox::warning
+     (this, "", msg, the [gp-29988]→0 NULL quirk, NULL, 0, −1).
+  6. **THE TYPE-62 SCAN (电铃 — createDianLing's type!)**: flag &&
+     type == 62 && **double@rec+256 != 0** && **(dbl256 − 0.001) <=
+     |double@rec+304|** (0.001 = the CLEAN double @0x5CE1B0) → the
+     __cxa_guard FUNCTION-LOCAL STATIC (guard byte @0x6483D0 via the
+     [gp-32676]→0x650000 base — acquire/release/abort): **bellpath =
+     QString(QString@0x64849C — the anonymous .bss base, writer
+     unknown) + fromLatin1('bell.mp3' @0x5D1AE0, −1)** stored
+     @0x6483D8; **atexit(0x531528)** — the cleanup function RIGHT
+     AFTER findObject (the [gp-32672]→0x530000 + 5416 — it releases
+     the static QString). Then: if **m_mp3's current-file field
+     (this+568 = +524+44) != bellpath** → QTextCodec::codecForName
+     ('GBK' @0x5CCDF0) → fromUnicode(bellpath) → **NK2Mp3::play
+     (&m_mp3 (+524), bytes@+4, 0)** → the QGArray release → need_redo
+     = 1 → phase 7; else need_redo = 1 (no replay). No bell →
+     **NK2Mp3::stop(&m_mp3)** → phase 7.
+  7. **THE TYPE-91 SCAN (线圈与磁铁 — findObject's citie type!)**:
+     flag && type == 91 && **|double@rec+240| > 4.43424607608362e-05**
+     (the **DIRTY words {0x59AF98AC, 0x3F073F8B} @0x5CD7E8** —
+     §38fk as-is) → **zero rec+240/244** (the auto-clear). Scan end →
+     need_redo = 1; the flag==0 early exit → unchanged.
+  8. Epilogue.
+- **WHY COMMENT-ONLY**: update_t (allbl blocked), update_v (12604
+  undecoded), the guarded static + atexit, the QTextCodec GBK path.
+  NK2Mp3 EXISTS in the skeleton (nk2mp3.h — the layout documented).
+- **THE TYPE↔NAME MAP (CONFIRMED — the growing key)**: 2 = 电源, 21 =
+  干电池, 23 = 干电池组 (createGanDianChiZhu ✓), 24 = 蓄电池组
+  (createXuDianChiZhu ✓), 25 = 9V电池 (createDianChi9V ✓), 62 = 电铃
+  (createDianLing), 91 = 线圈与磁铁 (createXianQuanChiTie), 84 = 水位
+  计, 85 = 温度计, 12 = 变阻器 (hdbzq), 54 = 万用表, −1 = the
+  wire-create mode.
+- **THE SLOTS (this round)**: [gp-21820]→update_t; [gp-25688]→
+  update_v; [gp-31264]→need_redo; [gp-32236]→note array; [gp-32676]→
+  0x650000 (the guard base); [gp-30636]→0x64849C (the bellpath base);
+  [gp-32672]→0x530000 (atexit fn base +5416 = 0x531528); [gp-24916]→
+  fromLatin1; [gp-21076]→operator!=(QString,QString); [gp-21756]→
+  operator!=(QString,char*); [gp-27160]→codecForName; [gp-26108]→
+  fromUnicode; [gp-29276]→NK2Mp3::play; [gp-30128]→NK2Mp3::stop;
+  [gp-28776]→atexit; [gp-20856]→__cxa_guard_abort.
+- **the gate**: exit 2, "decode bad" x1, output identical.
