@@ -7816,3 +7816,83 @@ The engine-touching small methods (readelf sizes in B):
   @qrichtext.cpp:1323+), drawLabel/drawLine, the DPI retrofit, the
   CRichTextIterator cluster (qrichtext_p.h:541+), the CTextEdit
   selection/draw cluster.
+
+
+### 38ck. CTextTableCell 11-arg ctor IMPLEMENTED (8dz) @AR+ the parseTable dependency chain COMPLETED (parseTable ' ' cell ctor ' ' the 9-arg CRichText ctor ' ' init ' ' parse-STUB) @AR+ **+72 = cellpadding** (the skeleton's m_margin72 identified) @AR+ **the **/ COMMENT-TERMINATOR bug** (a new failure mode)
+- **CTextTableCell's ctor @0x51548c (3756 B, 941 inst) — IMPLEMENTED
+  (commits ad88e1907 + 152be0bd5 the header-comment follow-up)**:
+  **THE SOURCE = vendor-src qrichtext.cpp:3005-3053** @AR+ transcribed
+  VERBATIM. The member map: parent' 'm_table24, richtext' 'm_rich28,
+  background' 'm_brush32, row_' 'm_row36, col_' 'm_col40, rowspan_' '
+  m_rowSpan44, colspan_' 'm_colSpan48, stretch_' 'm_pct52, maxw' '
+  m_w56, minw' 'm_w60, hasFixedWidth' 'm_flag64, geom' 'm_rect8. The
+  machine matches the source leg for leg:
+  - maxw = QWIDGETSIZE_MAX = **32767** (qwidget.h:882 @AR+ the li
+    v0,32767 @0x5154d8); minw = 0; the init list ' ' the machine's
+    @0x5154e0-515504 stores.
+  - **richtext = new CRichText(attr, source2, state, ssItem, fmt1,
+    context, table->m_margin72, &factory, ss)** @AR+ the new(156)
+    @0x515508 + the 9-arg ctor @0x51555c (8dy) @AR+ **the margin arg =
+    [table+72] = cellpadding** @0x51553c @AR+ **the QTextTable member
+    map (qrichtext.cpp:96-118): layout/cells/painter/cachewidth/
+    fixwidth/CELLPADDING@+72/cellspacing/border/outerborder/stretch/
+    innerborder/place ' ' the skeleton's m_grid24/m_cells28/
+    m_painter60/m_x64/m_x68/m_margin72/m_cellspacing76/m_border80/
+    m_x84/m_x88/m_x92/m_placement96 @EM+ the skeleton's m_margin72
+    IS cellpadding** (the 8cy naming was misleading; the map is
+    right).
+  - The colspan/rowspan attr overwrites (the contains gates + the
+    operator[] descents + the toInt @AR+ 'colspan' str@5d08a8
+    @0x515588-0x51570c, 'rowspan' str@5d08b0 @0x515774-0x5158f8).
+  - The bgcolor leg: contains ' ' new QBrush(QColor(attr["bgcolor"]))
+    (the QColor(QString) @0x515aec + the QBrush(QColor, SolidPattern
+    default) @0x515b04/0x515b24 @AR+ qbrush.h:53).
+  - The width leg: contains ' ' s = attr["width"] (the copy @0x515d1c)
+    ' ' w = s.toInt(&b) (@0x515d78 @AR+ the bool temp @sp+48) ' ' b:
+    maxw = minw = w + hasFixedWidth = 1 (@0x515da0-515dac @AR+ the sb
+    byte ' ' the char member); !b: s = s.stripWhiteSpace() (@0x515f44)
+    ' ' s.length() > 1 && s[len-1] == '%' (the sltiu <2 @0x515fc4) ' '
+    stretch_ = s.left(len-1).toInt() (@0x51600c).
+  - **parent->addCell(this)** @0x515df4-0x515e00 (the 8cy
+    implementation @AR+ QGList::append + QGridLayout::addMultiCell
+    (..., align=0) @AR+ the machine's direct stub call @0x4f0188; the
+    skeleton's table class is all-public ' ' **no friend needed** (the
+    source's `friend class QTextTableCell` @qrichtext.cpp:99 is for
+    the private addCell; the skeleton's addCell is public).
+- **THE CELL LAYOUT RESOLVED (the +4 word)**: QLayoutItem **has a
+  member: `int align`** (qabstractlayout.h:91-92 `QLayoutItem(int
+  alignment = 0) : align(alignment)` + :117 `protected: int align;`)
+  ' ' the cell: vptr@0, **align@4 (= 0 @AR+ the machine's `sw zero,
+  4(s4)` @0x5154dc ' ' the skeleton's base-ctor default automatic)**,
+  **geom@+8..+23 = the QRect() default {0,0,-1,-1}** (qrect.h:53
+  `QRect() { x1 = y1 = 0; x2 = y2 = -1; }` ' ' the machine's +8..+20
+  stores @0x5154dc-ec ' ' the skeleton's m_rect8() member init '
+  automatic), parent@24, richtext@28, background@32, row_@36,
+  col_@40, rowspan_@44, colspan_@48, stretch_@52, maxw@56, minw@60,
+  hasFixedWidth@64 ' ' **sizeof == 68 == the machine's new(68)**
+  (parseTable's @0x515ff04-08) ' ' the skeleton's cell map ✓.
+- **THE **/ COMMENT-TERMINATOR BUG (a new failure mode)**: the
+  comment's `**cellpadding@+72**/cellspacing` @AR+ the `**/` contains
+  `*/` ' ' **the comment CLOSED EARLY** ' ' the gcc stray-byte errors
+  (`stray \342` + `missing terminating ' character` + `stray @`)
+  @AR+ the same pattern twice (the m_margin72 line too) @AR+ fixed
+  with spaces. **THE LESSON: never put `**bold**` immediately before
+  a `/` inside a comment** (the `*/` sequence). The ≡' '‡ corruption
+  (E2 89 81 ' ' E2 89 A1 in transit @AR+ cosmetic inside comments ' '
+  gcc-irrelevant) noted.
+- **THE DEPENDENCY CHAIN COMPLETED**: parseTable (8dx) ' ' the cell
+  ctor (8dz) ' ' the 9-arg CRichText ctor (8dy) ' ' init (8bh) ' '
+  **parse (STUB @AR+ the last parse-family member)**. The chain stays
+  gate-dead via parse().
+- **the gate**: exit 2, "decode bad" x1, output identical. **11 stubs
+  remain**.
+- **Future**: **parse @0x5108dc (16040 B @AR+ THE SOURCE: qrichtext.cpp
+  :522-720 @AR+ the m_clear112 writer @0x511110-38 @AR+ the last)**;
+  then the table ctor's attribute mapping (the +92 field — the
+  qrichtext.cpp:130+ source); the draw cluster (QRichText::draw
+  @qrichtext.cpp:1323+ @AR+ the cell draw @0x50e518 @AR+ the image
+  draw/resize @AR+ the CTextOptions::erase + the QColorGroup);
+  drawLabel @0x50c020 / drawLine @0x50c93c; the DPI retrofit (table +
+  gotoParagraph @AR+ the +92 retype); the image-cache entry type; the
+  CRichTextIterator cluster (qrichtext_p.h:541+ @AR+ the source); the
+  CTextEdit selection/draw cluster.
