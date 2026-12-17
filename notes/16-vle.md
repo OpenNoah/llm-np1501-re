@@ -15593,3 +15593,63 @@ documentation, then implement + build + gate + commit.
   VLEProgramWnd, the image family, the 2 blocked create*, vleNoteEdit,
   deleteObject REAL, procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38io. fact_to_obj REAL (8gAA — the full ~295-line transcription; the THREE map errors corrected; the verification beyond the gate: the cvtconv probe + the compiled-disasm FP-sequence match + the 10 constants bit-exact) (opie-vendor 9b4ebb601)
+- **8gAA (opie-vendor 9b4ebb601)**: vlecanvasview.cpp — the fact_to_obj
+  **REAL** (the 119-line comment-only stub → the 295-line transcription).
+  BUILD OK (fresh compile) + gate green.
+- **THE THREE MAP ERRORS CORRECTED** (the re-derivation from fto.txt,
+  528 lines — the decode-first discipline proving its worth AGAIN):
+  **(a)** the ddszkg "entry chain" + "s3 += 1" — WRONG: **s3 += 2**,
+  TWO anon entries per record, NO chain; the 0x5C5F1C delay-slot store
+  makes e1.+0 = 1 UNCONDITIONAL. **(b)** the 0x5C62D4 block attributed
+  to phase 4 (dcjdq) — WRONG: it is the **type-54 cases 3/4/5** jump
+  target. **(c)** the type-54 case-6 target "anon+16 = 1" — WRONG:
+  **rec[16] = 1**, which ARMS the default continuation's QUIRK
+  ([rec+16]==1 → the anon's +8/+12 = 1e+30 overwrite).
+- **THE TRANSCRIPTION**: the 7 phases (anon40000 clear → ddszkg →
+  two_obj+force → dcjdq → hdbzq+write-back → 3_15vbiao → 06_3abiao),
+  the s3 anon index CARRYING across all of them; the terminated scans
+  ([rec+12]/[rec+8]/[rec+32] flags); the type dispatch (92/93/95/54);
+  the default continuation + the quirk; **the hdbzq RECORD
+  WRITE-BACK** (rec[48..60]=0; rec's dbl@64 = d24×d40; rec's dbl@72 =
+  d24−d24×d40 — the conversion MUTATES the source).
+- **THE VENDOR QUIRKS TRANSCRIBED LITERALLY**: the two delay-slot
+  unconditional stores; the dcjdq e2.+0 NEVER WRITTEN when the
+  sub-flag == 0; **phase 7's missing s3 += 2 in the binary** (gcc DCE —
+  s3 dead after phase 7; the t0/t2 pointers carry the position — kept
+  in the source for symmetry); **the theoretical anon overflow** at
+  full population (1400 > 500 entries; the arrays are CONTIGUOUS —
+  anon40000 ends @0x7EDAA8 = fact_3_15vbiao's base — the vendor's SAME
+  flaw; NO bounds check, faithful).
+- **THE VERIFICATION (beyond the gate — the gate is loop-inert)**:
+  **(1)** the cvtconv.c static probe: **(int)(x+0.5) → the vendor's
+  EXACT cfc1×2/ori/xori/ctc1 FCR dance + cvt.w.d** (incl. the double
+  cfc1 — the dance = gcc's round-toward-zero fixup for the C cast —
+  the RM=01 analysis confirmed); −a×b×c → neg.d/mul.d/mul.d;
+  sin(x−π/2)×a×b/10 → jalr + delay-slot sub.d; −fabs → abs.d/neg.d
+  FIRST; a−a×b → mul.d/sub.d — **ALL EXACT**. **(2)** the compiled
+  binary's fact_to_obj disasm (0x49b8c0, 2080 B): neg.d×3/abs.d×1/
+  cvt.w.d×1/mul.d×7/sub.d×3/add.d×1/FCR-dance-exact/memset-phase-0;
+  **div.d×1 = gcc's tail-merge** of 93/95's shared /10.0+store block
+  (the per-branch sequence IDENTICAL). **(3)** **ALL 10 constants
+  bit-exact vs the vendor's de-pool words** (1e+30/π/2/10.0/0.5/
+  0.15857/148.0/14.8/1e-12/1e8/1480.0).
+- **THE POINTER GLOBALS RESOLVED**: [gp−20036] = anon40000,
+  [gp−27692] = fact_ddszkg, [gp−29872] = fact_two_obj, [gp−27356] =
+  fact_dcjdq, [gp−31480] = fact_hdbzq, [gp−28992] = fact_3_15vbiao,
+  [gp−22064] = fact_06_3abiao — all = the known array bases (the
+  vendor's pointer-indirection = my array names).
+- **THE DISCIPLINE'S PAYOFF (the session pattern, confirmed 3× now)**:
+  the checkpoint maps carried errors in EVERY REAL round (8gS
+  collinearity, 8gX sin const, 8gY scope, 8gAA ×3 field maps) — the
+  re-derivation from the disasm CAUGHT all of them. The decode-first
+  + re-derive + verify-beyond-the-gate pipeline is the established
+  method.
+- **REMAINING**: the HLS cluster (write_hls/NK2_HLS_fun/write_answer —
+  decode + REAL; fact_to_obj was step 1); update_v 12604, saveDataList
+  48964, dingyibl 91592, readDataList 19644, loadOriginalImage 15512,
+  the VLEDraw class, the dialog classes, allbl/allcx, new_all_data
+  REAL, update_t, runcx + VLEProgramWnd, the image family, the 2
+  blocked create*, vleNoteEdit, deleteObject REAL, procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
