@@ -15502,3 +15502,50 @@ documentation, then implement + build + gate + commit.
   REAL, update_t, runcx + VLEProgramWnd, the image family, the 2
   blocked create*, vleNoteEdit, deleteObject REAL, procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38im. fact_to_obj SCOPE FINDING (8gY — the REAL is a MULTI-ROUND decode: the type-54 8-case jump table + the phase-5 hdbzq record write-back + the ~10 constants) (opie-vendor 16f4694d2)
+- **8gY (opie-vendor 16f4694d2)**: vlecanvasview.cpp, comment-only
+  (the full-disasm scope finding). BUILD OK + gate green.
+- **THE FULL DECODE (0x5C5DA4-0x5C65C4, 528 lines) reveals fact_to_obj
+  is FAR denser than the 8gQ checkpoint map**:
+- **TYPE 54 (the multimeter) HAS AN 8-CASE JUMP TABLE** (@0x5D4040 =
+  de+16448 — the (int)(dbl@256 + 0.5) < 8 index → jr a0): the 8
+  sub-cases (0x5C61D0/0x5C65CC/0x5C65F0/0x5C662C/0x5C665C/0x5C664C/…)
+  each set +232/+236/+240/+244 from DIFFERENT constant pairs
+  (de+16432/16436, de+9312/9316, de+9304/9308, de+9328/9332, de−11344
+  = 0.15857, de+16424 = 1e+30) — the multimeter's range/mode consts.
+- **PHASE 4 (dcjdq → anon, 0x5C621C)**: the field copies +
+  **[rec+232] = de−7728, [rec+236] = de−7724, [rec+240/244] = 0** (the
+  0x5C62D4 block).
+- **PHASE 5 (hdbzq → anon, 0x5C6308)**: **THE FP OPS + THE RECORD
+  WRITE-BACK** — f0 = dbl@24 × dbl@40 (mul.d); f2 = dbl@24 − f0
+  (sub.d); AND **the hdbzq RECORD is MUTATED**: [rec+64..76] = f0..f3,
+  [rec+48..60] = 0 (the 0x5C638C-0x5C63A8 block) — the conversion
+  writes back to the source.
+- **PHASES 6-7 (the meters → anon, 0x5C6440/0x5C64F8)**: the field
+  copies (rec+16/20/24/28 → anon+8/12/+88/+92; rec+40/52/120 →
+  anon+24/28/32; rec+64/76/124 → anon+104/108/112; the zeros;
+  anon+0/+80 = 1).
+- **THE ~10 CONSTANTS** (de+16432, de+9312, de+9304, de+9328, de−7728,
+  …) — all need resolving for the REAL.
+- **THE REAL IS A MULTI-ROUND DECODE + TRANSCRIPTION** (~270 lines of
+  C; the type-54 jump table + the phase-5 write-back + the constants
+  are the dense parts). **The 8gX decode-completion resolved the
+  CONVENTION (plain C doubles) + the phase-3 dispatch + the π/2
+  constant — the groundwork.** The rushed 270-line gate-inert FP
+  transcription would risk subtle invisible errors — **the disciplined
+  path is the decode first** (the type-54 jump table + the phases 4-7
+  + the constants), then the transcription.
+- **THE SESSION PATTERN (the lessons)**: the checkpoint maps (8gO/P/Q/R)
+  carry errors/incompleteness (the 8gS collinearity constant, the 8gX
+  sin constant, the 8gY scope) — **the REAL rounds must re-derive from
+  the disasm, not trust the maps.** The decode-completion-before-REAL
+  discipline is now established.
+- **REMAINING**: fact_to_obj decode (type-54 jump table + phases 4-7 +
+  the constants) → REAL; the HLS cluster (write_hls/NK2_HLS_fun/
+  write_answer — similarly dense); update_v 12604, saveDataList 48964,
+  dingyibl 91592, readDataList 19644, loadOriginalImage 15512, the
+  VLEDraw class, the dialog classes, allbl/allcx, new_all_data REAL,
+  update_t, runcx + VLEProgramWnd, the image family, the 2 blocked
+  create*, vleNoteEdit, deleteObject REAL, procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
