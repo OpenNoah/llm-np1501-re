@@ -5172,3 +5172,60 @@ The engine-touching small methods (readelf sizes in B):
   CTextCharFormat field offsets (ctor @0x4f9f38 / createKey @0x4fa050),
   the tree links, CTextFlow::adjustFlow, the formatter bodies, the
   parse family, the CTextEdit selection/draw cluster.
+
+### 38be. unregisterFormat control flow DECODED + the CTextCharFormat layout NOW MAPPED — POLYMORPHIC (vptr@+0, the virtual deleting dtor) (8cf; opie-vendor b594e15e2)
+- **unregisterFormat @0x4f182c (320 B) — investigated** (STUB; the
+  control flow in the skeleton's declaration comment):
+  - **the GATE** (@0x4f1850-60): v1 = [format+32] (the SECOND QString
+    member — 8cf); v0 = [[format+32]+12] (the QStringData field @+12 —
+    `len` per qstring.h:337-353); **if (v0 != 0) → PATH A else PATH B**.
+    The gate's MEANING pending (why a non-empty +32-string takes the
+    dict-free path?).
+  - **PATH A** (@0x4f1864-0x4f18ac — format NOT dict-managed): ref =
+    [format+4] (the REFCOUNT — 8cf); [format+4] = ref-1; if (ref-1 != 0)
+    return; else if (format == [this+28]) **[this+28] = 0**
+    (@0x4f195c-60 — the "current format" cache); TAIL
+    format->vtable[1]() = **D0 — the DELETING dtor** (@0x4f9708 —
+    [format+0] = the vptr; vtable slot 1).
+  - **PATH B** (@0x4f18b0-0x4f1938 — the dict path): if ([format+40] ==
+    this) entry = format (@0x4f1954-58 — registered in THIS collection);
+    else entry = QGDict::look_string(key@+20, 0, 0) (@0x4f18bc-0x4f18cc);
+    if (!entry) return; ref = [entry+4]; [entry+4] = ref-1; if (ref-1 !=
+    0) return; else if (entry == [this+28]) [this+28] = 0
+    (@0x4f1964-68); QGDict::remove_string(key@+20, 0) (@0x4f1900-0x4f1910);
+    TAIL entry->vtable[1]() = D0 (@0x4f1914-0x4f1938).
+  - **[this+28]** = the collection's "current format" cache (zeroed
+    before the D0 in BOTH paths) — the same +28 registerFormat's
+    key-compare reads ([collection+28]+20, 8bz) — the QDict/QGDict
+    layout at +28 pending.
+  - IMPLEMENTATION BLOCKED on: the [format+32] gate meaning, the QDict
+    +28 layout, the skeleton's opaque CTextFormatCollection (no QDict
+    internals yet).
+- **the CTextCharFormat layout NOW MAPPED** (from the ctor @0x4f9f38
+  prologue + middle):
+  - **vptr@+0** = _ZTV15CTextCharFormat+8 = 0x63cc00 — **POLYMORPHIC**
+    (the vtable = {D1 @0x4f99d0 (692 B, complete), D0 @0x4f9708 (712 B,
+    deleting)} — the 8cb "~@0x4f9708" note was **D0**, the DELETING
+    dtor; vptr store @0x4f9f84 `sw v0,0(a0)`, v0 = vtable+8
+    @0x4f9f68-74).
+  - **refcount@+4** (init 1 — `sw v1,4(a0)` `li v1,1` @0x4f9f70/0x4f9f80);
+    **QFont@+8** (the ctor a0 = obj+8 — `addiu s4,a0,8` @0x4f9f78 +
+    @0x4f9f88-90); **QColor@+12** (the ctor a0 = obj+12 — the delay
+    slot `addiu a0,s1,12` @0x4f9fac + the call @0x4f9fa0-08).
+  - the THREE QStrings (all init to shared_null with ref++): **key@+20**
+    (@0x4f9fc0-7e0 — `sw a0,20(s1)`), **+32** (@0x4fa00c-01c — `sw
+    v1,32(s1)`), **+36** (@0x4fa028-034 — `sw a0,36(s1)`); the
+    makeSharedNull ×3 @0x4fa088/0a4/0c0 = the null-fallback detours
+    (jump back to 0x4f9fd0/0x4fa028/0x4fa00c).
+  - `[obj+24] = 3` (@0x4f9fe4 — `li v1,3`); **pointSize@+28** (QFont::
+    pointSize() @0x4f9fe8-ff4 → `sw v0,28(s1)` @0x4fa008); `[obj+40] =
+    0` (@0x4fa03c — the back-ptr, UNREGISTERED); `[obj+48] |= 1`
+    (@0x4fa040-044 — a FLAG); `[obj+44] = 0` (@0x4fa048); then
+    **createKey()** (@0x4fa050 — a0 = obj, a1 = obj+36 — `addiu
+    s0,s1,36` @0x4fa05c).
+  - This MAPS the 8cb copy-ctor fields (+24/+28/+44/+48 = the field/
+    pointSize/+/flags; the 3 QStrings = +20/+32/+36) and confirms ≥ 52 B.
+- **Future**: the [format+32] gate meaning, the QDict/QGDict +28 layout,
+  createKey @0x4fa050, insert (436 — needs registerFormat), the tree
+  links, CTextFlow::adjustFlow, the formatter bodies, the parse family,
+  the CTextEdit selection/draw cluster.
