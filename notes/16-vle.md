@@ -5590,3 +5590,44 @@ The engine-touching small methods (readelf sizes in B):
   CTextParagraph margins, the formatter bodies (gotoParagraph/
   makeLineLayout), the parse family, the CTextEdit selection/draw
   cluster.
+
+### 38bq. the CTextCharFormat DEFINITIVE 52-B layout map — sizeof(QFont) = 4 CONFIRMED; the QGDict implementation path UNBLOCKED + the CTextFlow ctor/dtor confirmed already-correct (8cr; opie-vendor ee0e519a4)
+- **the definitive CTextCharFormat 52-B layout** (round 8cr — the
+  offsets consolidated from the ctor @0x4f9f38 / copy ctor @0x4fa4f0 /
+  createKey @0x4f938c decodes; comment-only):
+  +0 vptr (4 — _ZTV15CTextCharFormat+8 = 0x63cc00; the vtable = {D1
+  @0x4f99d0, D0 @0x4f9708} — a VIRTUAL dtor, NOT abstract; the pure
+  virtual is CTextCustomItem's slot 2, a DIFFERENT class), +4 refcount
+  (4 — init 1 @0x4f9f80), +8 font (4 — QFont = {QFontData* d};
+  **sizeof(QFont) = 4 CONFIRMED**, qfont.h:234 — its only member), +12
+  color (8 — QColor = {pix@0, rgbVal@4}, qcolor.h:146-147), +20 key
+  (4 — QString; createKey's QTextStream target), +24 field24 (4 — init
+  3), +28 pointSize (4 — QFont::pointSize()), +32 str32 (4 — QString;
+  a key component), +36 str36 (4 — QString; a key component + the
+  createKey a1), +40 backptr (4 — CTextFormatCollection*; init 0; the
+  copy ctor ZEROES it), +44 field44 (4 — createKey prints it as
+  unsigned long), +48 flags (4 — init |= 1). **TOTAL = 52 B — EXACTLY
+  the CTextParagraph m_opaque8[52] span.**
+- **sizeof(QFont) = 4** is the key confirmation: it makes the +8 font
+  (4) → +12 color (8) → ... → +48 flags (4) chain sum EXACTLY to 52,
+  proving the layout is consistent with the CTextParagraph embedding.
+- **the implementation path is UNBLOCKED**: make CTextCharFormat a real
+  class (this layout + the virtual dtor) + model QGDict in
+  CTextFormatCollection → the real registerFormat/unregisterFormat/
+  insert bodies. PENDING (a large structural round).
+- **the CTextFlow ctor/dtor confirmed ALREADY-correct** (no change): the
+  ctor @0x4f3020 (244 B — QGList() ×2 for +16/+48 with the
+  _ZTV5QListI15CTextCustomItemE+8 vptrs + zero +0/+4/+8/+12) and the
+  dtor @0x4f2db8 (308 B — per list: the vptr reset + a loader-filled
+  GOT-slot call (0x644d9c, a QList-internal teardown) + QGList::~QGList
+  D2) are matched by the skeleton's `CTextFlow() {zero the 4 ints;}` +
+  `~CTextFlow() {}` (the QList members auto-construct/destruct). The
+  dtor's EH-cleanup paths (the extra ~QGList calls) are not modeled (the
+  dtor does not throw).
+- **Future**: the CTextCharFormat real-class implementation + the QGDict
+  model (the registerFormat/unregisterFormat/insert path — UNBLOCKED by
+  the layout map), the CTextCustomItem DERIVED layouts (CTextTable/
+  CTextImage geometry), the [format+32] gate meaning, the remaining
+  CTextParagraph margins (bottomMargin/topMargin full trace), the
+  formatter bodies, the parse family, the CTextEdit selection/draw
+  cluster.
