@@ -15653,3 +15653,58 @@ documentation, then implement + build + gate + commit.
   REAL, update_t, runcx + VLEProgramWnd, the image family, the 2
   blocked create*, vleNoteEdit, deleteObject REAL, procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38ip. write_answer REAL (8gAB — the fact_to_obj INVERSE: the 8 phases / 28 terminals; the FOUR map errors corrected; the sub.d×1 bit-identical encoding check) (opie-vendor 3b3d3d315)
+- **8gAB (opie-vendor 3b3d3d315)**: vlecanvasview.cpp — the write_answer
+  **REAL** (the 56-line comment-only stub → the 228-line transcription;
+  the second HLS-cluster function after fact_to_obj). BUILD OK + gate
+  green (the FIRST build FAILED — `answer` declared after the function
+  → the extern fwd added, the fact_dcjdq pattern; **the stale-binary
+  GATE PASS caught by the BUILD-OK-first discipline — the 8gU lesson,
+  again**).
+- **THE FOUR MAP ERRORS CORRECTED** (the re-derivation from wans.txt,
+  659 lines): **(a)** phase 1's index source = **wire.+828** (the
+  index field), NOT wire.+8 (end1) — the cursor is the wire+820 form;
+  **(b)** phase 2's sub.d = **pair1 − pair2** (answer[id1] −
+  answer[id2]), NOT pair1 − pair3; **(c)** phase 6 hdbzq = **8
+  terminals** (rec+96/108/112/124/128/140/144/156 — the 4 anon entries
+  × 2 ids, the +48/+52 and +56/+60 ALTERNATING), NOT 4; **(d)** phases
+  7-8 the meters = **4 terminals** each, NOT 3.
+- **THE PHASE-3 CURSOR CLARIFICATION**: a1 = **rec+8** — so the C
+  block's `288(a1)` = **rec+296/+300** (NOT rec+288/+292): the three
+  two_obj terminals write DISJOINT fields (A: 304/308 = anon.+64/+68;
+  B: 288/292 = +48/+52; C: 296/300 = +56/+60) — no overwrite (the 8gR
+  map was right; the first-pass reading was wrong — the disasm is the
+  oracle in BOTH directions).
+- **THE TRANSCRIPTION**: the 8 phases (wire scan → anon answer-triple
+  → two_obj 3-term → ddszkg 4-term → dcjdq 5-term → hdbzq 8-term →
+  3_15vbiao 4-term → 06_3abiao 4-term = **28 terminals**); the match
+  chains = INDEPENDENT tests (the compiler's layout of N ifs — a miss
+  skips the store, evaluates the next); each hit = one double pair
+  (the store split around the test branch — the delay-slot store
+  always fires); the cursors rec+8 / rec+12 (walker) / rec+32 (meter
+  flag); the terminated outer scans + terminated inner anon scans.
+- **THE VERIFICATION**: the compiled write_answer (0x4984fc): **2168 B
+  vs the vendor's 2108**; **sub.d ×1** — the ONLY FP op — with the
+  **BIT-IDENTICAL encoding** (46262001 = the vendor's 5c5214) in the
+  same lwc1-pair context; jalr ×0 (pure computation — the QString
+  sites confirmed as deal_fact_dcjdq_data's @0x5C5AF4); beq×35 +
+  bne×25.
+- **THE POINTER GLOBALS RESOLVED**: [gp−21532] = dianxian,
+  [gp−28412] = answer — all seven of the function's base pointers =
+  the known array bases.
+- **THE SESSION PATTERN (5 functions now)**: the checkpoint maps
+  carried errors in EVERY real round (8gS/8gX/8gY/8gAA×3/8gAB×4) —
+  the re-derivation caught them ALL (and 8gAB showed the maps can be
+  RIGHT where a first-pass reading is wrong — the disasm is the
+  oracle in both directions).
+- **REMAINING**: the HLS cluster (write_hls 1664 B + NK2_HLS_fun
+  1168 B — decode + REAL; fact_to_obj + write_answer done = steps 1+4);
+  deal_fact_dcjdq_data (the QString handler, newly visible @0x5C5AF4);
+  auto_make_dotxy (@0x5C5998 — NEWLY SEEN, the two_obj walker);
+  update_v 12604, saveDataList 48964, dingyibl 91592, readDataList
+  19644, loadOriginalImage 15512, the VLEDraw class, the dialog
+  classes, allbl/allcx, new_all_data REAL, update_t, runcx +
+  VLEProgramWnd, the image family, the 2 blocked create*, vleNoteEdit,
+  deleteObject REAL, procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
