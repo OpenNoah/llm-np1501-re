@@ -208,7 +208,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38eo lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38ep lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11856,3 +11856,54 @@ documentation, then implement + build + gate + commit.
   save/load monsters (saveDataList 48964, readDataList 19644, saveToFile
   1668, openFromFile 1572), procTiming 3008, update_t 508,
   haveAdjustedObject 908, initPopupMenu 2824, do_creat_dianxian 5936.
+
+
+### 38ep. VLECanvasView ROUND 5 (8fF) — the save/load FILE pair REAL: saveToFile (the TWO-output save — blobFile = the pic[] image blobs (per entry: the QImage-like A save → "/tmp/tmpimg.png" → size+bytes), listFile = the data list via saveDataList+saveDataToFile; the pic[] = 200×16 {A(12 QImage-like), B(4 ptr)} decoded) + openFromFile (free_all_data+new_all_data+dianxian cleanup+readDataFromFile/readDataList+the blob's QImage::loadFromData+doing+first_do = 1+redraw) + readDataList/saveDataList STUBS + THE VLStorage PAIR ALREADY RECONSTRUCTED (vlfile.cpp — saveDataToFile 1108/1096, readDataFromFile 2416/2060 — the externs link) + the globals pic[800]/first_do named
+- **8fF (opie-vendor)**: vlecanvasview.{h,cpp}. Gate green. Skeleton
+  1069→1073 T/W, vendor-only 752→**748** (−4), skeleton-only 156.
+  **VLECanvasView: 25 remain.**
+- **saveToFile (@0x541a90 1668/1768 — REAL)**: { if (blobFile) { f1 =
+  fopen(blobFile, **"wb"** @0x5CDA60); if (f1) for (e = pic+12; e !=
+  pic+3212; e += 16) { if (!*e) → cleanup; temp = QString
+  ("/tmp/tmpimg.png" — the **literal pool** @0x5CDB18: the 4 words
+  0x706d742f/0x706d742f/0x2e676d69/0x676e70 = "/tmp"+"img."+"png");
+  ((QImage*)(e-12))->save(temp, **""** @0x5CD9F4 — the extension-detected
+  format); f2 = fopen(the literal, **"rb"** @0x5D3A68); if (!f2) →
+  cleanup; fseek END/ftell/fseek SET → size; buf = malloc(size); if
+  (!buf) → cleanup; fread(buf, size, 1, f2); fclose(f2); fwrite
+  (&size, 4, 1, f1); fwrite(buf, size, 1, f1); free(buf); } cleanup:
+  fclose(f1); remove(the literal); } THE TAIL (@0x541d08 — even on the
+  !blobFile path — the beqz @0x541acc): list = the empty QStringList
+  (the vendor's QValueListPrivate construction with the sentinel-data
+  init — the vendor-QT patch pattern); **saveDataList(this, &list)**
+  (@0x535b4c); **saveDataToFile(listFile, &list)** (@0x464860 — the
+  vlfile pair); m_bgFlag(+212) = 0; ~list (automatic). THE pic[] DECODED:
+  **200 × 16-B entries {A@0 (12 B — the QImage-like image), B@12 (4 B —
+  the ptr — NULL-checked)}** @0x648934 (3200 B — the entries pic+12..
+  pic+3196, the end pic+3212 — in-bounds ✓).
+- **openFromFile (@0x535528 1572/1364 — REAL)**: { free_all_data();
+  new_all_data(); dianxian_lian1 = 0; dianxian[jon*848+816] = 0 (the
+  delay-slot store); auto_make_dotxy(); m_original.resize(0,0); list;
+  readDataFromFile(listFile, &list) (@0x46583C); readDataList(this,
+  &list) (@0x529834); f = fopen(blobFile, "rb"); fread(&size, 4, 1, f);
+  buf = malloc(size); fread(buf, size, 1, f); **QImage::loadFromData
+  (buf, size, "")** (@0x535788 — THE GAP: the machine's a0 = [s1-12] —
+  the register flow incomplete; the QImage heap-allocated (new(12) +
+  placement QImage() @0x5356e8-535700) — the skeleton: the local QImage
+  (documented approximation)); free; fclose; auto_make_dotxy() again;
+  doing(this); m_bgFlag = 0; **first_do = 1** (@0x648354 — the named
+  global; the neighbors ddszkg_station @0x64835C, dot_x @0x648360);
+  redraw(this); ~list. }
+- **readDataList (19644) / saveDataList (48964 — THE LARGEST METHOD IN
+  THE BINARY) — STUBS** (the save/load monster round).
+- **THE VLStorage PAIR**: saveDataToFile (@0x464860 1108) +
+  readDataFromFile (@0x46583C 2416) — **ALREADY RECONSTRUCTED in
+  vlfile.cpp** (the VLStorage round — 1096/2060 ours — the externs link;
+  the QStringList = the CLASS (qstringlist.h:51 : QValueList<QString>) —
+  the mangling ER11QStringList ✓).
+- **THE REMAINING 25**: find/move (findObject 1944, find_dianxian_xy
+  3216, find_obj_to_move 3836, do_found_lian1 780, moveCiTie 516,
+  moveOther 2140, moveHuaPian 456, moveWenDuJiYeMian 448,
+  moveShuiWeiJiYeMian 416 — the §38eg HLS cluster), the 12
+  non-dispatched create*, deleteObject 9264, initPopupMenu 2824,
+  do_creat_dianxian 5936.

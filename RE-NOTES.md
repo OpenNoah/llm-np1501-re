@@ -5,7 +5,7 @@
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
 status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15;
-**VLE reconstruction in progress — note 16, round 8fE 2026-12-17**: the +36
+**VLE reconstruction in progress — note 16, round 8fF 2026-12-17**: the +36
 secondary-vptr mystery SOLVED (Qt 2.3.10 `QWidget : QObject, QPaintDevice` —
 standard MI, MyToolBar unblocked) + NK2SkinButton decoded + MyToolBar /
 NK2LineEdit / VLPainter (COMPLETE 8eH — the FP arc trio + vlatan) / NK2Widget /
@@ -66,8 +66,9 @@ the MI; sizeof 616; the QObject = 36 discovery) + VLECanvasView round 2
 named, initGlobalVar 128=128 + backgroundColor 72=72 EXACT) +
 VLECanvasView round 3 (8fD — toCreateObject/repairObject/do_found_lian2
 REAL) + round 4 (8fE — changePictureOrSymbol REAL; the FLOAT-coordinate
-discovery)**; the NK2 CLASSES COMPLETE; ~752 vendor symbols remain (29
-VLECanvasView + 50 VLEDraw + the rest) — a complex multi-session front),
+discovery) + round 5 (8fF — the save/load FILE pair REAL; the pic[]
+200×16 decoded)**; the NK2 CLASSES COMPLETE; ~748 vendor symbols remain
+(25 VLECanvasView + 50 VLEDraw + the rest) — a complex multi-session front),
 constraints, plan.
 
 Topic files:
