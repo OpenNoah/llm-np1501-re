@@ -5432,6 +5432,42 @@ The engine-touching small methods (readelf sizes in B):
   (gotoParagraph/makeLineLayout), the parse family, the CTextEdit
   selection/draw cluster.
 
+### 38bm. bottomMargin/topMargin INVESTIGATED — the margin-COLLAPSING structure decoded; declared as documented STUBS (8cn; opie-vendor 63af6ea29)
+- **bottomMargin() const @0x4edfbc (1100 B, 230 inst) — INVESTIGATED**
+  (STUB — too tangled to reconstruct safely; the structure decoded):
+  - **18 QStyleSheetItem::margin() call sites** (@0x4edff8-0x4ee3c0)
+    with a1 = **3 = MarginBottom** (the Margin enum qstylesheet.h:
+    117-125 — MarginLeft=0, MarginRight=1, MarginTop=2, MarginBottom=3,
+    MarginAll=4, MarginVertical=5, MarginHorizontal=6).
+  - the **-1 return = the UNSET sentinel** (`li v1,-1` + `beq v0,v1`
+    @0x4ee00c-14 — margin() returns -1 when unset).
+  - the **SIBLING-DEPENDENT branching**: [this+92] (nextSibling)
+    controls "return own margin" (@0x4ee040 move v0,s1) vs "walk the
+    parent" (@0x4ee084) — @0x4ee030-38/0x4ee074-84.
+  - the **ACCUMULATING parent walk** (s1 += s2 per level @0x4ee0e0 —
+    the last-child margin escape; the walk stops when an ancestor has
+    a nextSibling @0x4ee0cc-dc).
+  - the **18-level unrolling + the TAIL-self-recursion**
+    bottomMargin([s0+0]) @0x4ee3ec (s4 += result) for deeper chains —
+    the alignment/totalLabelMargin unroll+recurse pattern.
+  - The semantics = the **CSS-style margin collapsing** (a last child's
+    bottom margin escapes to the parent; a non-last child's stays) —
+    HYPOTHESIS, pending the full 18-block trace.
+- **topMargin() const @0x518778 (1100 B)** — the MIRROR of bottomMargin
+  (MarginTop=2; the same 1100 B size). Investigated-pending WITH
+  bottomMargin.
+- Both DECLARED as documented STUBS (return 0 — APPROXIMATE; unused in
+  the gate). The CTextParagraph margin cluster: alignment + labelMargin
+  + totalLabelMargin IMPLEMENTED; bottomMargin/topMargin investigated;
+  numberOfSubParagraph (756) / totalMargin (940) / listStyle (1852)
+  remain.
+- **Future**: the [format+32] gate meaning, the QDict/QGDict +28 layout
+  (registerFormat/unregisterFormat bodies), the remaining
+  CTextParagraph margins (bottomMargin/topMargin full trace,
+  totalMargin, listStyle, numberOfSubParagraph), CTextFlow::adjustFlow,
+  the formatter bodies (gotoParagraph/makeLineLayout), the parse family,
+  the CTextEdit selection/draw cluster.
+
 ### 38bf. createKey DECODED — the key format "pointSize_weight_underlineitalic[+32]_[+36]_color_family_[+44]" (the +32/+36/+44 fields are PART OF THE KEY) (8cg; opie-vendor d556e6977)
 - **CTextCharFormat::createKey() @0x4f938c (892 B, 186 inst) —
   investigated** (STUB — the skeleton's CTextCharFormat is opaque; the
