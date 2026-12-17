@@ -13269,3 +13269,46 @@ documentation, then implement + build + gate + commit.
   make_fact_two_obj_pici 360, the turn pair, dingyibl 91592) + the
   two dialog classes + the 2 blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fy. newProject COMPLETED (8fk — the tail filled + THE 8fC MISS FIXED: +612 = 0) (opie-vendor 150711c45)
+- **8fk (opie-vendor 150711c45)**: vlecanvasview.cpp/.h. Gate green.
+- **THE TAIL (after new_all_data, @0x526994-0x526a60)**: jon =
+  just_obj_no read **BEFORE** auto_make_dotxy (@0x52699c — the
+  turnObject OPPOSITE order); w = dianxian + jon*848 (212 ints);
+  **dianxian_lian1 = 0** ([gp-32036] = slot 0x6449BC → 0x648378);
+  **auto_make_dotxy()** [STUB]; **dianxian[jon]+816 = 0** (w[204] —
+  the +816 field, NOT the +820/+824 pair); **m_original.resize(0,0)
+  AGAIN** (the SECOND resize — a0 = s1 = this+188 in the jalr's DELAY
+  SLOT); **first_do = 1** ([gp-30136] = slot 0x645128 → 0x648354);
+  redraw(); **m_bgFlag = 0** (+212 — THE CLEAR, vs setBackgroundColor's
+  1); initGlobalVar(); run(); **stepRepaint()** (THE TAIL CALL —
+  jr t9; the signal emit).
+- **THE 8fC MISS FIXED**: the machine stores **+612 = 0** (sw
+  zero,612(s0) @0x526960, between m_original.resize and
+  free_all_data) — the 8fC comment MENTIONED it but the implementation
+  lacked the store. Added (*(int*)&m_reserved612 = 0). THE LESSON:
+  the comment-vs-code audit pays — re-read the disasm when completing
+  a stub.
+- **THE ORDER FAITHFULNESS**: the +576/+580 stores moved BEFORE the
+  resizes (the machine's order: +608 bg, +576, +580, m_back.resize,
+  m_original.resize, +612, free_all_data, +601 byte, new_all_data).
+- **THE RECT MATH (verified)**: m_screen.resize([+84]-[+76]+1,
+  [+88]-[+80]+1) — the +76..+88 {left, top, right, bottom} in the
+  QWidget base region (the offset cast).
+- **THE m_bgFlag DUAL ROLE**: setBackgroundColor sets 1 (@0x526a90);
+  turnObject sets 1 (8fj); newProject CLEARS it (8fk) — the flag
+  tracks "a background color was set since the last project reset".
+- **THE SLOT MAP (new entries)**: [gp-32036] = slot 0x6449BC →
+  0x648378 = dianxian_lian1; [gp-30136] = slot 0x645128 → 0x648354 =
+  first_do. (The .got-region data slots — the 8fo mechanism.)
+- **REMAINING (VLECanvasView)**: the small stubs (setKey 252, redraw
+  208, update_t 508 §38eo, openHeiHeZi 304 (vleInputPassword dep),
+  procLongPress 884, haveAdjustedObject 908, toCreateHeiHeZi 1120),
+  then the big ones (initPopupMenu 2824, do_creat_dianxian 5936,
+  deleteObject 9264, update_v 12604, loadOriginalImage 15512,
+  readDataList 19644, saveDataList 48964), the find/move + HLS
+  cluster, the mouse virtuals, initUI, the run-family. Plus the free
+  functions (free_all_data 284, new_all_data 2976, auto_make_dotxy
+  348, make_fact_two_obj_pici 360, the turn pair, dingyibl 91592) +
+  the two dialog classes + the 2 blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
