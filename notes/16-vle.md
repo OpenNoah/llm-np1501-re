@@ -12386,3 +12386,55 @@ documentation, then implement + build + gate + commit.
   5936. Plus the dingyibl decode (91 KB) if faithful behavior is ever
   required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fh. createGanDianChiZhu IMPLEMENTED (8fT — the dry-battery pack 干电池组 — the DianLing template with the {23,9,24} palette) (opie-vendor 6dbf56ee3)
+- **8fT (opie-vendor 6dbf56ee3)**: vlecanvasview.cpp only. Gate green.
+  _ZN13VLECanvasView19createGanDianChiZhuEv present.
+- **createGanDianChiZhu (@0x54b52c, 2160 B)**: the same fact_two_obj
+  claim + name-uniqueness loop as createDianLing (8fS), with a
+  DIFFERENT attribute palette. Type 23 (E_KEY_23); the attribute block
+  ([40]=-24, [48]=-24, [44]=0, [52]=0, [104]=24, [108]=0, [112]=24,
+  [116]=0, [208]=23, [224]=9, [228]=24, the 23/9/24 block [168..220]);
+  name 干电池组 @0x5CDEB4.
+- **THE NAME-UNIQUENESS LOOP** (same as 8fS): name = tr("干电池组") +
+  number(s1), judge_name polls; s1++ until 0. NOTE: the vendor REBUILDS
+  the name in the STORE phase (tr + number again, then
+  QString::operator= @+0) — the loop's temps are destroyed; DianLing's
+  disassembly shows the same two-phase build (5526ac). The skeleton's
+  reuse of the loop's final `name` is equivalent.
+- **THE TAIL — THE PER-COMPONENT FLOAT PAIRS**: [240]/[244] =
+  0.0f/2.375f (the vendor loads from [de-3536]/[de-3532] @0x5CF230/234);
+  [256]/[260] = 0.0f/2.25f (from [de-144]/[de-140] @0x5CFF70/74 —
+  DianLing's +256/+260 pair was 0.0f/1.75f from 0x5CD250/254, and
+  DianLing's +232/+236 pair was 0.0f/2.8125f from 0x5CF240/244).
+  GDCZ writes [232]/[236] as INTEGER zeros (sw zero) instead, and has
+  the EXTRA zero fields [264]=0, [268]=0 (DianLing has neither). jd
+  tail [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1; [16]=0; just_obj_no=i;
+  make_fact_two_obj_pici(); dingyibl(i, creat_key) [STUB]; creat_key=0;
+  return 1. NO QImage, NO +580.
+- **THE FAIL PATH + THE NULL-QUIRK**: caption "", text 实验室中的干电池组
+  已经用完了。 @0x5D148C (已经用完了), warning(...), return 0. QUIRK:
+  the vendor passes the global [gp-29988] (@0x6451BC — value 0, NO
+  relocation) as the three QString params 4-6 of warning (a3 + sp+16 +
+  sp+20) — i.e. NULL QString refs on an unreachable path. The skeleton's
+  QString() temps are gate-inert (the fail path needs 198 full slots).
+- **THE FLOAT-TABLE MAP** (the RE segment maps file = va-0x400000; the
+  RW globals file = va-0x440000 — the two bases decode.py's word()/cstr()
+  use): the per-component float pairs live around 0x5CF230-0x5CF244 and
+  0x5CD250/0x5CFF70 — each create* variant has its OWN pair (or zeros).
+- **THE createGanDianChi (SINGLE) NOTE**: the vendor's neighbouring
+  createGanDianChi (@0x54bd9c, _ZN13VLECanvasView16createGanDianChiEv)
+  is NOT a createObject dispatch target (the switch has no case calling
+  it) — out of scope; the skeleton does not declare it.
+- **HOUSEKEEPING**: judge_name's fwd decl HOISTED above the stub block
+  (the 8fR fwd decl at the old site was below the create-family
+  implementations) so the stubs-turned-real can call it.
+- **REMAINING (VLECanvasView)**: ~15 create* stubs (createDianZhuShi
+  2164, createDengPao 2632, createBianZhuQi 2300, createBianZhuXiang
+  2140, createDianLiuJi 2492, createWeiAnBiao 2584, createXuDianChiZhu
+  2172, createDianChi9V 2132, createShuZiOuMuBiao 2272, createXinHaoDeng
+  2160, createShuiWeiJi 2328, createWenDuJi 2324, createDanDanKaiGuan,
+  createShuZiFuTeBiao, createPuTongFuTeBiao), find/move + HLS (the FP
+  cluster), deleteObject 9264, initPopupMenu 2824, do_creat_dianxian
+  5936. Plus the dingyibl decode (91 KB) if ever required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
