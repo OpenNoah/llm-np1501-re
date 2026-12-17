@@ -15357,3 +15357,46 @@ documentation, then implement + build + gate + commit.
   allbl/allcx, new_all_data REAL, update_t, the image family, the 2
   blocked create*, vleNoteEdit, deleteObject REAL, procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38hj. find_obj_to_move map COMPLETE (8gV — the phase-2 two-pass/sub-path structure + the unified hit + the ddszkg station selector + the two_obj computed adjust_key; the REAL deferred with reasons) (opie-vendor f6b6c293c)
+- **8gV (opie-vendor f6b6c293c)**: vlecanvasview.cpp, comment-only
+  (the map completion). BUILD OK verified + gate green.
+- **THE PHASE-2 TWO-PASS STRUCTURE**: phase 1 (0x524548) + phase 2
+  (0x5246B0) = TWO PASSES over the SAME terminated wire list (the
+  mode == 0 → next phase): phase 1 = the ±9 POINT scan (mode 1/4);
+  phase 2 = the collinearity GEOMETRY (the walker RESTARTS at
+  dianxian+820).
+- **THE PHASE-2 SUB-PATHS**: mode==1 && count!=0 → 0x524740
+  (endpoint1 → endpoint2 → segment loop); count==0 (mode 1 or 4) →
+  0x524B10 (endpoint1 + endpoint2 ONLY — no segment loop); mode==4 &&
+  count!=0 → SKIP (the 0x524738 bne s4,1).
+- **THE UNIFIED PHASE-2 HIT (all three sub-paths): move_prep_4c4 = 1
+  (the mode/s6 — always 1), move_prep_4c8 = n, adjust_key = −1,
+  return 1** (the s4/s6 register tangle resolves to 1 consistently —
+  the 8gV finding). (Phase 1's hit differs: + just_obj_no = the point
+  index + moving = 1.)
+- **THE ddszkg STATION SELECTOR (the 0x5252E4 handler — the only scan
+  whose hit does more)**: adjust_key = 71 + the common drag-start,
+  THEN **ddszkg_station = y < (a3−10) → 0; else x < t0 → 1; else → 2**
+  (the 3-way station position from the click).
+- **THE two_obj COMPUTED adjust_key (0x525234/0x5252C8): adjust_key =
+  [fact_two_obj + 8·elem + 4]** (for a count=1 connection = rec+4 =
+  the record's TYPE) + just_obj_no = t1.
+- **THE EXACT adjust_key MAP**: 41 = 3_15vbiao; 51 = 06_3abiao; 1000 =
+  note; 71 = ddszkg (+ station); 4000 = pic; 81 = dcjdq; 12 = hdbzq;
+  two_obj = the computed [rec+8·elem+4]; −1 = the wire.
+- **THE REAL DEFERRAL (the 8gV decision)**: the phase-4/10 [rec+8]∈
+  {91-95}-vs-flag contradiction (dead-code oddity — the create* family
+  puts type at [rec+4], flag at [rec+8]) + the phase-2 two-pass/sub-
+  path tangle + the gate-inert (mouse-driven) unverifiability. **THE
+  MAP IS COMPLETE** — a future REAL is a pure transcription; the
+  runtime data would settle the phase-4/10 semantics.
+- **REMAINING**: find_obj_to_move REAL (map complete — the pure
+  transcription pending the runtime data); update_v 12604, saveDataList
+  48964, dingyibl 91592, readDataList 19644, loadOriginalImage 15512,
+  the HLS REAL passes (the lwc1 convention resolved), the VLEDraw
+  class, the dialog classes, allbl/allcx, new_all_data REAL, update_t,
+  runcx 3672 + VLEProgramWnd (unblocks doing()), the image family,
+  the 2 blocked create*, vleNoteEdit, deleteObject REAL, procTiming
+  REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
