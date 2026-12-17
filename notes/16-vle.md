@@ -6044,3 +6044,66 @@ The engine-touching small methods (readelf sizes in B):
   correction), bottomMargin/topMargin, the parse family (parseTable —
   the cell/CRichText construction), the CTextEdit selection/draw
   cluster.
+
+### 38bs. CTextImage REAL class — the embedded 16-B QPixmap @+28, the cache-entry ptr @+24, the placement @+44, the width copy @+48, the src QString @+52; sizeof == 56 INFERRED (the ctor fns are rld-slot locals — no static caller exists) (8cz; opie-vendor 35f725c87)
+- **the layout** (PROVEN by the three inlined ctors 0x50467c (main,
+  ~6.3 KB) / 0x505dfc (variant) / ~0x5095b0 (style-sheet variant) +
+  the D1 @0x5089ac (3064 B) / D0 @0x503970 (3340 B) teardowns +
+  realize @0x4f0f68 + placement @0x5180fc):
+  - +0..+23 the base (vptr _ZTV10CTextImage+8 @0x5046c0-cc; **m_flag4 =
+    1** FIRST @0x5046b8-bc — the SAME pattern as CTextTable; quad
+    0/0/**-1**/0 — the "auto width" sentinel; +16/+20 rewritten by the
+    a2/a3 args + 'height').
+  - **+24 the owned cache-entry pointer** (0 @0x504b04; the global-map
+    hit @0x505310 after QRegion::subtract; D1: ~QPixmap(entry+16) +
+    delete — the ENTRY carries a QPixmap at +16). The global map =
+    the .bss QMap via [0x640000+32496] = [0x647EF0] (the SAME walk in
+    D1 @0x5089e8 + the 3rd ctor), keyed by the +52 src ([node+36] vs
+    a0+52); D1 REMOVES its entry (QMapPrivateBase::removeAndRebalance).
+    The entry type = PENDING (image-cache cluster).
+  - **+28 the EMBEDDED QPixmap (16 B)** — the ctor calls QPixmap::
+    QPixmap() with a0 = this+28 IN PLACE (@0x5046f8, no new); **sizeof
+    (QPixmap) == 16 COMPILE-VERIFIED** (the negative-array probe) — it
+    fills +28..+43 with NO gap before +44; D1: ~QPixmap(s5+28) x2 (of
+    the 8 ~QPixmap sites: 2x embedded, 3x entry+16, temps).
+  - **+44 placement** (0 @0x504c58; 'align': 'left'/'right'
+    (str@5ccf28/5ccee0) -> 1 (@0x504d50) or 2 (@0x504fc0 — 2 = RIGHT
+    per 8cx); the mapping PENDING); placement() returns it.
+  - **+48 the width copy** (the ONLY store = [this+16] @0x504d54-60 on
+    both placement paths — **NO head init — the vendor leaves it
+    UNINITIALIZED w/o placement**; zeroed defensively; realize(p): if
+    (p) w = [this+48] @0x4f0f90-9c).
+  - **+52 the src QString** (the head: the shared_null acquire — the
+    [gp-24332] = slot 0x6467d4 = &QString::shared_null ref++ @0x504710-
+    3c; 'src'/'source' (str@5d0800/804) -> operator=; D1: the inline
+    ~QString idiom — deleteSelf x6 + makeSharedNull x4).
+- **sizeof == 56 INFERRED** (the +52 QString = the largest proven
+  field; no field beyond +52 anywhere; the vendor's new(N) NOT
+  statically findable — the ctor fns are LOCAL, called via the rld-
+  filled GOT slots: NO jal/branch/data/GOT reference exists, scanned
+  exhaustively (the J-scan bug fixed: the target decode double-counted
+  0x400000)). The compile check marks the inference; the parse family
+  round may find the alloc site.
+- **the ctor functions**: 0x50467c (the field init + QPixmap + QString +
+  the map walk + 'align'/'height'/'src'/'source' + the QMimeSource
+  Factory load — the debug strings 'CTextImage: no mimesource for —'
+  @0x5057e0 / 'CTextImage: cannot decode —' @0x505790 + '%1,%2,%3'
+  str@5d080c); the skeleton's default ctor applies the PROVEN field
+  values (the true signature UNKNOWN — a2/a3 = width/height).
+- **the vtable**: overrides = draw @0x4f1ac0 (1216 B STUB — reads NO
+  field >= +40) / realize @0x4f0f68 (360 B STUB — PARTIALLY DECODED:
+  the w = [this+48] restore + the QPaintDeviceMetrics device-type check
+  (([?+8] & 0xf) == 3) + the double scaling math) / placement @0x5180fc;
+  everything else = the BASE slots.
+- **~CTextImage**: the QPixmap/QString members destroy automatically;
+  the +24 entry-delete has no skeleton counterpart (never set —
+  documented deviation).
+- **the layout checks PASS (7 typedefs)**: sizeof 56 (inferred) +
+  QPixmap 16 + offsetof 24/28/44/48/52.
+- **Future**: the table ctor's full attribute mapping, the image-cache
+  entry type (the +24), the [format+32] MEANING (makeTextFormat
+  @0x4fb578), the formatter bodies (adjustHorizontalMargins fixpoint —
+  makeLineLayout/gotoParagraph — the +96 DOUBLE correction),
+  bottomMargin/topMargin, the parse family (parseTable + the image
+  alloc site + the CTextImage ctor signature), the CTextEdit
+  selection/draw cluster.
