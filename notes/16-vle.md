@@ -1,6 +1,6 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eR (§38eb)** — this session reconstructed ELEVEN
+Status 2026-12-17: **round 8eS (§38ec)** — this session reconstructed ELEVEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + **THE §9c MYSTERY
 (the zero-slot calls = UND dynsym symbols without stubs — the GOT→dynsym
@@ -10,7 +10,8 @@ scheme decoded; all NK2SkinLabel ctor calls + the retro-map RESOLVED) +
 EXACT size matches: the 28-B tail calls + vlColorLabel::paintEvent 308;
 the QMultiLineEdit : QTableView CORRECTION) + **the NK2 finishing
 cluster** (NK2TabItem::paintEvent + the count()/NK2Widget-ctor mangling
-fixes) + completed the NK2
+fixes) + **NK2MessageBox COMPLETE** (the detail2 prototype fix +
+setIcon(QPixmap)) + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
 family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
 setChildNo** + **COMPLETED NK2SkinButton** + **NK2MultiLineEdit** (the
@@ -181,7 +182,7 @@ receivers-count-as-list nonsense) + NK2Config::groupIsEmpty deferred
 (2800 B — next round).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~902** vendor symbols (skeleton 672→897 T/W this session): VLECanvasView
+**~899** vendor symbols (skeleton 672→898 T/W this session): VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
 vle* family. **The remaining front is
@@ -190,7 +191,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38eb lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38ec lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11035,3 +11036,34 @@ documentation, then implement + build + gate + commit.
   (NK2InputDialog/NK2WaitDialog/NK2SpinBox/NK2Mp3/NK2MessageBox statics),
   the vle* component family, VLECanvasView (94), VLEDraw (53),
   VLEMainWindow (32), VLEVarbCurve (42), the 243 free functions.
+
+
+### 38ec. NK2MessageBox COMPLETE (8eS) — the information/warning detail2 prototype fix (the vendor's mangled prototype = 8 params with FIVE Q-refs — the 5a "honest prototype"'s QString* was a mangling mismatch, ABI identical) + the ODR-note correction + setIcon(QPixmap) added (the 28-B pure tail — §9c-resolved slot 0x646844 → dynsym[2045] = QWidget::setIcon)
+- **8eS (opie-vendor)**: nk2messagebox.{h,cpp} + the three caller files
+  (vlmainwnd/vlinstructor/vlpkgbrowser — &QString::null → QString::null
+  at the detail2 args). Gate green. Skeleton 897→898, vendor-only
+  902→**899** (−3), skeleton-only 134→132. **NK2MessageBox: 0
+  vendor-only — COMPLETE.**
+- **THE PROTOTYPE FIX**: the vendor's mangling
+  `...EP7QWidgetRK7QStringS4_S4_S4_S4_ii` = (QWidget*, QString const&
+  ×5, int, int) = **8 params (4 stack words)** — the 5a skeleton's
+  `const QString* detail2` mangled `...PS3_ii` — a mismatch (the ABI
+  identical — both 4-byte words — the behaviour never differed). Fixed
+  (the decls + defs + the showBox bridge passes &detail2). The header's
+  ODR note CORRECTED: the "7 params (3 stack words)" was an S4_
+  miscount — the 8-param prototype IS consistent with the call sites
+  (4 stack words {&null, &null, 0, -1}); the REAL ODR quirk stands: the
+  common impl @0x440df4 reads a 5th stack word (sel2).
+- **setIcon(QPixmap const&) @0x43e608 (28 B — OURS 28 — EXACT — the
+  pure tail `jr`)**: ADDED (the 5a round had skipped it — "the base
+  virtual serves vtable slot 31 identically" — true behaviourally, but
+  the vendor's symbol surface + vtable slot 31 = the LOCAL pure tail).
+  The §9c-resolved import: the tail slot 0x646844 → dynsym[2045] =
+  **QWidget::setIcon(QPixmap const&)** (UND — the vendor-linker's
+  missing-stub artifact — the §38dz family). The virtual override
+  reproduces the surface; the body = the qualified base call.
+- warning/information: OURS 104 vs vendor 108 (codegen — the behaviour
+  identical; the showBox common impl unchanged).
+- **Future**: NK2Table (12), NK2WaitDialog (14), NK2SpinBox (15),
+  NK2Mp3 (12 — play 5464 B!), NK2InputDialog (17 — C1 2944 B),
+  NK2Config::groupIsEmpty (2800 B), NK2_HLS_fun/NK2_Write_hls (1168+28).
