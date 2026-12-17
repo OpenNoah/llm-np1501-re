@@ -6635,3 +6635,48 @@ The engine-touching small methods (readelf sizes in B):
   [format+32] MEANING + m_item44's writer (makeTextFormat @0x4fb578),
   the parse family (the m_clear112 writer!), the CTextEdit
   selection/draw cluster.
+
+### 38bu. makeLineLayout @0x4ff8f4 (2912 B, 728 inst) — INVESTIGATION-ONLY round (the 8cn/8co pattern: TOO TANGLED to implement safely — the full decode is the next round's focus); the structural map + the entry decode PROVEN (8dl-investigative)
+- **the entry (@0x4ff930-0x4ffa90)**: s1 = m_x16; s2 = this; s7 =
+  painter; if (pastEnd()) return (@0x4ff934-0x4f004c); ELSE:
+  - **[f+12] = x16** (@0x4ff9ac `sw s1,12(s2)` — **the m_x12 WRITER
+    RESOLVED**: x12 = the line's element index at layout time);
+  - elem = rich.m_array0[x16]; format = elem→>m_format8; s8 =
+    m_x20 (@0x4ff9b0);
+  - QFont local copy (format→>m_font8) + QFontMetrics(local)
+    (@0x4ff98c-0x4f00d8) + ~QFont; if (p): font2 →>setFont →
+    ~font2 → metrics = p→>fontMetrics() (@0x4ff9f4-0x4f0090
+    — the painter-overwrite family).
+- **the QGList line-item list**: QGList::QGList() @0x4ffab4 (a LOCAL
+  list @sp+?); the walk: QGList::first() @0x4ffec0 + next() @0x4fff28;
+  QGList::append() @0x500124; **QGList::~QGList D2 @0x500274/0x500334/
+  0x500400 (THREE destructor sites — the multi-exit cleanup)**.
+- **the call map** (the interlocking blocks): leading() x3
+  (@0x4ffa90/0x4ffb9c/0x50013c — the line-height accumulation);
+  gotoNextItem @0x4ffc90 (the item advance); adjustHorizontalMargins
+  x2 (@0x4ffe5c/0x5002ac — the margin fixpoint — the Clear args
+  from the items' clearBehind); adjustFlow x2 (@0x4ffea0/0x4fffb8);
+  **registerFloatingItem @0x4fff10 (the SOLE caller — the 8cx
+  bool = (item→>placement() == 2) @ xori+sltiu)**; **verticalBreak
+  x2 (@0x4fff78/0x500208 — CTextTable::verticalBreak(int,
+  CTextFlow*) — the table line-break handling)**.
+- **the field writes**: [f+56] x4 (**m_x56 — gotoLineStart's
+  x20 = x60+x56 addend — the line-width accumulation**); [f+48] x2
+  (m_x48 — gotoNextLine's yQuery component); [f+44] x2 (m_x44
+  — adjustFlow's a2); [f+16]/[f+12] x2 each (x16/x12); [f+64]/
+  [f+60]/[f+52]/[f+24] singles; [s0+8] x2 (s0 = a base reg — the
+  flow or the local list node).
+- **the verdict**: 728 inst across ~10 interlocking blocks (the list
+  build + the item walk + the table breaks + the floating registration
+  + the margin fixpoints + the leading accumulation) — the FULL
+  decode + implementation is a dedicated round (the next one). The
+  skeleton's makeLineLayout STUB stands (updateLayout/update/goTo's
+  LINE LOOP call it — all unreachable in the gate — no behavior
+  change).
+- **Future**: makeLineLayout @0x4ff8f4 (2912 B — the FULL decode
+  round — the structural map above), drawLabel @0x50c020 (2332 B),
+  drawLine @0x50c93c (6548 B), the DPI-scale path, the
+  CRichTextIterator cluster, the table ctor's attribute mapping, the
+  image-cache entry type, the [format+32] MEANING + m_item44's writer
+  (makeTextFormat @0x4fb578), the parse family (the m_clear112
+  writer!), the CTextEdit selection/draw cluster.
