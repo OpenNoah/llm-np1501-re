@@ -8699,3 +8699,49 @@ The engine-touching small methods (readelf sizes in B):
   540 B / keyPressEvent / viewportMousePress 0x4ec100 /
   viewportMouseRelease 0x4ea384 / copy / the clipboardChanged-impl),
   the doSelection implementation (the 38cv deferred round).
+
+
+### 38cz. clearSelection + viewportMouseReleaseEvent IMPLEMENTED (8dO) — **the QMouseEvent layout identified (QEvent::posted@8 shifts b to +28)** — **the flag120 bit-2 press-suppressor protocol complete**
+- **clearSelection @0x4ea030 (852 B) — IMPLEMENTED (commit
+  e94a67b6a)**: the **flag120&1 GATE** (selection inactive ' ' early
+  return) + **flag120 &= ~1** + it = CRichTextIterator(*richText()) +
+  **it.goTo(m_anchorC108)** + g1 = lineGeometry + **it.goTo
+  (m_anchorB96)** + g2 = lineGeometry + **g1.height() - g2.y() vs
+  visibleHeight()**: **the scroll path**: g3 = lineGeometry + **the
+  walk loop: while (it.position() < m_anchorC108) { if (!it.right
+  (TRUE)) break; g3 = g3.unite(lineGeometry()); }** — **right(TRUE)
+  ** — doFormat = 1 (unlike doAutoScroll's right(FALSE)) + **
+  updateContents(g3)**; **the else path**: **viewport()->update()**.
+  **THE TEARDOWN NOTE**: the vendor's teardown contains the
+  [0x644d9c] CRASH-SLOT artifact (the 8dK pattern) — **the
+  skeleton's AUTOMATIC destructor = the intended teardown** (the
+  artifact omitted — the QChar::null precedent).
+- **viewportMouseReleaseEvent @0x4ea384 (156 B) — IMPLEMENTED**:
+  **ev->button() != Qt::LeftButton ' ' return** + **m_timer64->stop()**
+  + **the flag120 bit-2 gate**: set ' ' **flag120 &= ~4** + return
+  (the suppressor CONSUMED); clear ' ' **the clearSelection() TAIL**
+  (@0x4ea418 jr t9).
+- **THE QMouseEvent LAYOUT IDENTIFIED**: **[ev+28] = b = button** —
+  **QEvent::posted@8 shifts the layout** (t@4, posted@8, p@12, g@20,
+  **b@28**, s@32 — qevent.h:154-161 + the posted member) —
+  **LeftButton = 0x0001** (qnamespace.h:75 — the Qt 2.3.10
+  small-value encoding, NOT 0x10000).
+- **THE flag120 BIT-2 PROTOCOL COMPLETE**: the setter = **
+  viewportMousePress @0x4ec254 (`ori v1,v1,0x4`)** — press' '
+  release **PRESERVES** the selection (the release consumes bit 2 +
+  skips clearSelection); a release WITHOUT a preceding press ' '
+  clearSelection(). The flag120 map now: **bit 0 = selection-active
+  (doSelection/clearSelection), bit 1 = show-deferral (showEvent/
+  updateLayout), bit 2 = press-suppressor (press/release), bit 3 =
+  manual-paper protection (the |= 8 setters @0x4e557c/0x4e58c0 /
+  drawContentsOffset gate)**.
+- **the gate**: exit 2, "decode bad" x1, output identical. The
+  mangled names EXACT (clearSelectionEv / viewportMouseReleaseEvent
+  EP11QMouseEvent).
+- **Future**: viewportMousePress @0x4ec100 (808 B — the bit-2
+  setter — the selection drag start), keyPressEvent @0x4ebecc
+  (564 B), copy @0x4ebb98 (820 B), selectedText @0x4eb2d8 (the
+  const getter — in the skeleton ✓), selectAll @0x4ea794 (the
+  540-vs-2884 B range question), the drawContentsOffset full decode
+  (the 8dN progress), the doSelection implementation (the 38cv
+  deferred round).
