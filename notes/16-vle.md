@@ -15708,3 +15708,67 @@ documentation, then implement + build + gate + commit.
   VLEProgramWnd, the image family, the 2 blocked create*, vleNoteEdit,
   deleteObject REAL, procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38iq. THE DE-11344 CONSTANT CORRECTION (8gAC-fix) + write_hls REAL (8gAC — the phase-6 dead-row-counter discovery; the whole-binary scan: 0.15857 belongs to vlsind ONLY) (opie-vendor 8a6205702 + 03a070877)
+- **8gAC-fix (opie-vendor 8a6205702)**: THE CONSTANT CORRECTION —
+  **de−11344 (0x5CD3B0) = 1.0** {0x00000000,0x3FF00000}, NOT
+  0.1585732123388423. The 0.15857 double exists at EXACTLY ONE place
+  in the binary: **de−11440 (0x5CD350)** — and the whole-binary
+  displacement scan (",-11440(" over fulltext.txt) shows it is loaded
+  by **ONE function ONLY: vlsind (@0x4608b0 — the vendor's own double
+  sine**, with its constant chain de−11448/−11444/−11440). The
+  checkpoint's "de−11344/−11340 (0x5CD350/54)" was INTERNALLY
+  CONTRADICTORY (0x5CD350 = de−11440) — the 8gS "collinearity
+  correction" read the bytes at the mislabeled address; the error
+  propagated 8gS → 8gW → 8gAA. **THE FIXES**: fotm_collinear →
+  `fabs(diff) <= 1.0` (the vendor's machine: FCR dance + cvt.w.d +
+  cvt.d.w + sub.d + **abs.d** + c.le.d($f26 = the 1.0 via the 0x5246b8
+  load + mov.d) — BOTH sites 0x524850/0x524990 verified); fact_to_obj
+  type-54 cases 0/1/7 → dbl@240 = 1.0 (×3); mouseRelease's K IS the
+  same de−11344 = 1.0 (mre.txt 0x554600 — the 8gS "NOT mouseRelease's
+  K" distinction was itself wrong); the NK2_HLS_fun + find_obj_to_move
+  map comments corrected.
+- **8gAC (opie-vendor 03a070877)**: vlecanvasview.cpp — the write_hls
+  **REAL** (the 65-line stub → the 298-line transcription; the third
+  HLS-cluster function). BUILD OK + gate green.
+- **THE PHASE-6 ROW-COUNTER IS DEAD (the big discovery)**: the
+  `a2 += 501` (0x5C4D6C) sits on the test's FALL-THROUGH (exit) path,
+  NOT in the loop body — **a2 ≡ 0 through the whole paint loop**
+  (raw-objdump-verified — decode.py had dropped the 5c4d64 nop). ALL
+  phase-6 `a` stores go to **ROW 0** (absolute id columns — unique per
+  entry, no overwrites). Phases 7/8/9 DO increment in the body (rows
+  (hls_I+1)...). The 8gO map was WRONG.
+- **THE THREE MAP ERRORS CORRECTED**: (a) phase 4 rewrites
+  **wire.+828** (the index), NOT "wire.+8/end1"; (b) phase 7's pairing:
+  t7→1.0, wire[828]→−1e-08, t6→−1.0; (c) phase 8: end1→1.0, end2→−1.0
+  + the tail's zero loop runs when hls_I **>= 2** (REVERSED in the map).
+- **THE TRANSCRIPTION**: the 9 phases + the tail (the wire clear
+  (+832..+844) → the anon clear (SKIP +44 — the quirk) → the T4
+  builder (the 24-B {id, anon+24, id+1, anon+28, id+2, anon+32} + the
+  id write-backs, the 1501 cap) → the wire counter (wire.+828 = id) →
+  the reset (id rows × id×8 B + b/answer) → the row-0 constant paint →
+  the wire paint (the 501-bound T4 searches) → the anon×wire matrices
+  (anon.+24 / anon.+28 keys) → the tail. The hls_I counter chain
+  6→7→8→9→tail. **THE STALE-REGISTER QUIRK**: the searches' not-found
+  path leaves t7/t6 stale (the 0 stand-in, documented).
+- **THE VERIFICATION**: the compiled write_hls (0x498504): **1680 B
+  vs 1664**; neg.d ×1 (the only FP arithmetic); jalr ×0; mov.d ×6;
+  **the 3 constants bit-exact** (1.0/−1.0/−1e-08 = the vendor's de+9520
+  pair {0xE2308C3A,0xBE45798E}). T4[4002] declared (the max-usage
+  sizing — the vendor's allocation unknown/stripped).
+- **THE SESSION PATTERN (6 functions now)**: the checkpoint maps
+  carried errors in EVERY real round (8gS/8gX/8gY/8gAA×3/8gAB×4/
+  8gAC×3+THE CONSTANT) — and 8gAC added the new lesson: **the constant
+  TABLE itself can carry mislabeled addresses — the whole-binary
+  displacement scan + the byte read are the only oracles.** vlsind
+  (@0x4608b0) is now NAMED as 0.15857's only user (a decode target
+  for the HLS arc — the vendor's own sine).
+- **REMAINING**: the HLS cluster (NK2_HLS_fun 1168 B — decode + REAL;
+  fact_to_obj/write_hls/write_answer done = steps 1/3/4); deal_fact_
+  dcjdq_data (@0x5C5AF4); auto_make_dotxy (@0x5C5998); vlsind
+  (@0x4608b0 — newly named); update_v 12604, saveDataList 48964,
+  dingyibl 91592, readDataList 19644, loadOriginalImage 15512, the
+  VLEDraw class, the dialog classes, allbl/allcx, new_all_data REAL,
+  update_t, runcx + VLEProgramWnd, the image family, the 2 blocked
+  create*, vleNoteEdit, deleteObject REAL, procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
