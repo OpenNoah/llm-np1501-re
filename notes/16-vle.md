@@ -7329,3 +7329,100 @@ The engine-touching small methods (readelf sizes in B):
   ctor→s attribute mapping (the +92 field!), the image-cache entry
   type, the CRichTextIterator cluster, the CTextEdit selection/draw
   cluster.
+
+
+### 38ce. CTextCharFormat::makeTextFormat IMPLEMENTED (8dt) @AR+ the vtable+64 = QStyleSheet::scaleFont RESOLVED via the vendor libqte vtable RELOCS; the '+'/'-' decimal-immediate trap (43/45, NOT 'C'/'E'); the m_flags48 &= -2 BIT-0 trap; the vendor qcolor.h operator== VARIANT (weaker DIRECT test)
+- **makeTextFormat @0x4fb578 (4968 B, 1242 inst) — IMPLEMENTED
+  (commit 6822fc3a8)**: the SRET shape (the entry copy ctor from
+  *this @0x4fb5b4; [old_sp+16] = it; **[sret+44] = it UNCONDITIONAL**
+  @AR+ the 0x4fb5d4 beqz DELAY SLOT @0x4fb5d8 @EM+ the m_item44
+  writer). **The mangled signature matches the vendor BYTE-FOR-BYTE**
+  (_ZNK15CTextCharFormat14makeTextFormatEPK15QStyleSheetItem
+  RK4QMapI7QStringS4_EP15CTextCustomItem @AR+ nm on the built .o).
+- **THE QMap DESCENT = QMapPrivate::find EXACTLY** (qmap.h:388-406:
+  the `!(key(x) < k)` descent + the `y == header || k < key(y)` ' '
+  the header return) @EM+ the 8dr manual-descent mystery CLOSED: the
+  first-search GATE ' contains(k); the found-leg value reads
+  ([node+16]) ' the const operator[] (find(k).data() @qmap.h:535-
+  536); the not-found ' **header->data = the DEFAULT-CONSTRUCTED
+  (EMPTY) QString** @EM+ the href/name legs' UNCONDITIONAL assigns
+  (found ' value / not-found ' empty @AR+ the vendor's [header+16]
+  legs @0x4fc03c/0x4fc144 ' the skeleton's attr["href"]/attr["name"]
+  @EM+ identical). The found-leg RE-SEARCHES (0x4fc1a4/0x4fbd8c/
+  0x4fc2b4) = the twice-call idiom on the opaque library calls '
+  contains()+[] = the same two descents.
+- **THE vtable+64 = QStyleSheet::scaleFont(QFont&, int) RESOLVED
+  GROUND-TRUTH**: the vendor libqte-mt.so.2.3.10's _ZTV11QStyleSheet
+  @0x532180 ' the .rel.dyn RELOCS give the slot map: D1@0, D0@4,
+  event@8, eventFilter@12, metaObject@16, className@20, setName@24,
+  insertChild@28, removeChild@32, **initMetaObject@36, timerEvent@
+  40, childEvent@44, connectNotify@48, disconnectNotify@52,
+  checkConnectArgs@56**, tag@60, **scaleFont@64**, error@68 @AR+ the
+  repo qobject.h:151-159 (the initMetaObject/timerEvent/... block @AR+
+  the first grep's head -10 had CUT them!) + qstylesheet.h:179-190
+  match EXACTLY @EM+ the header layout == the vendor lib layout '
+  the skeleton's PUBLIC scaleFont() call lands on the same slot.
+  (The earlier "QObject has 9 virtuals" reading was the head -10
+  truncation @EM+ repaired.) scaleFont itself (libqte @0x2e6874) =
+  the table-driven logical-size scaling of font.pointSize() (the
+  0..7 switch factors + the >= 8 formula; blez ' the 0x2e6978 path).
+- **THE '+'/'-' DECIMAL-IMMEDIATE TRAP**: the size leg's first-QChar
+  check @0x4fbeb8-4fbef0 compares `li v0,43` / `li v0,45` @EM+ objdump
+  prints DECIMAL: 43 = '+' (0x2B), 45 = '-' (0x2D) @AR+ **NOT 'C'/'E'
+  (67/69)** @EM+ the HTML RELATIVE font sizes ("+2"/"-1"): the raw
+  QChar bytes (byte0 = rw, byte1 = cl; cl == 43/45 AND rw == 0 '
+  the ADD path: n = toInt(value) + [s5+24] = current logical size;
+  else PLAIN). The 8dr/8ds "the 'C'/'E' global-slot check" note is
+  OBSOLETE @AR+ corrected here. **The len==0 leg loads the GOT slot
+  0x64743C @AR+ statically 0, NO relocation in .rel.dyn (verified by
+  parsing the table @AR+ a weak-undefined link artifact; the deref
+  would fault @AR+ a LATENT VENDOR BUG, the path unreachable while
+  the parser stores non-empty sizes)** @EM+ the skeleton guards with
+  isEmpty() ' the PLAIN path = the only sane reading.
+- **THE m_flags48 &= -2 BIT-0 TRAP**: the color-found leg's mask
+  @0x4fc2a4 = `li v1,-2` = **0xFFFFFFFE ' clears BIT 0** @AR+ NOT
+  ~2 = 0xFFFFFFFD (bit 1!) @EM+ the ctor's flags48 = 1 ' the leg
+  clears the ctor's bit. Reproduced literally (`&= -2`).
+- **THE VENDOR qcolor.h operator== VARIANT**: the tail's inline color
+  comparison (0x4fbc1c-4fbca8) = the INLINED QColor::operator== '
+  but the SECOND disjunct tests **rgbVal & RGB_DIRECT ONLY** (the
+  0x4fbc70 `and v0,v0,a0` = ((ra|rb)&DIRECT)&ra = the ABSORPTION
+  ra&DIRECT) @AR+ the repo qcolor.h:182-189 has (rgbVal & c.rgbVal
+  & RGB_DIRECT) @AR+ **the vendor's build-time header was WEAKER
+  here** (an a-side-DIRECT color with matching mask+pix compares
+  EQUAL where the repo header says NOT equal) @EM+ the skeleton
+  reproduces the VENDOR literally via the memcpy-overlay helpers
+  (mtfColorWord/mtfColorEq @AR+ the raw words have NO public
+  accessor: rgb() = rgbVal | ~RGB_MASK destroys the DIRECT bit,
+  pixel() ALLOCATES when dirty; sizeof(QColor)==8 pinned by
+  mtfColorSizeChk). The first disjunct + the isValid part + the
+  mask legs match the repo header.
+- **THE FULL ALGORITHM** (the crichtext.cpp comment block IS the
+  decode): ssItem==0 ' the tail; name()=="font" (operator==(QString,
+  const char*) @0x4fb5fc) ' the color/size/face legs; else isAnchor
+  ' the href/name legs + **forceKey** (m_str32/m_str36 ARE createKey
+  components ' 0x4fc1a0 li s2,1); then the SHARED property chain
+  (fontWeight/fontSize != -1 ' setWeight/setPointSize; logicalFontSize
+  != -1 ' m_field24 = it + setPointSize(m_pointSize28) + scaleFont;
+  logicalFontSizeStep != 0 ' m_field24 += step + the pair; family
+  len != 0 ' setFamily; color isValid ' operator=; definesFontItalic/
+  Underline ' setItalic/setUnderline @AR+ the twice-call idiom
+  throughout); the tail: **it != 0 ' createKey; else the font!=/
+  forceKey/color!= checks ' createKey** (the three independent
+  branches ' 0x4fbc0c/0x4fbc14/0x4fbc40-4fbca8 ' one createKey call).
+  The setPointSize(m_pointSize28) before each scaleFont = the base
+  reset (redundant on the fresh copy @AR+ scaleFont scales
+  font.pointSize() @AR+ reproduced literally).
+- **the gate**: exit 2, "decode bad" x1, output identical. **15
+  stubs remain**.
+- **Future**: the parse family (16 KB @AR+ the m_clear112 writer,
+  the image alloc site, the cell-ctor 9-arg CRichText construction
+  @AR+ the attrMap's ONLY writer @AR+ now decodable against the
+  makeTextFormat leg map!), the draw cluster (hline draw @0x4f125c,
+  table draw @0x4fcf38, cell draw @0x50e518, image draw @0x4f1ac0,
+  image resize @0x4f15cc @AR+ the CTextOptions::erase + the
+  QColorGroup vtable mapping), drawLabel @0x50c020, drawLine
+  @0x50c93c, the DPI retrofit (table + gotoParagraph @AR+ the +92
+  retype), the table ctor→s attribute mapping, the image-cache
+  entry type, the CRichTextIterator cluster, the CTextEdit
+  selection/draw cluster.
