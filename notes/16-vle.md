@@ -6449,11 +6449,69 @@ The engine-touching small methods (readelf sizes in B):
   setFont/fontMetrics complete type).
 - **the layout checks PASS**: offsetof 24/28/88 + sizeof 112 + the
   CTextCharFormat 52 B (m_item44 ptr = 4 B) + all prior.
-- **Future**: gotoParagraph @0x4faadc (1632 B), makeLineLayout
-  @0x4ff8f4 (2912 B), left @0x500c24 (1556 B), right @0x501238 (952
-  B), gotoNextItem @0x4ff518 (988 B), goTo @0x50204c (560 B), drawLabel
-  @0x50c020 (2332 B), drawLine @0x50c93c (6548 B), the m_format88
+- **Future**: gotoParagraph 0x4faadc (1632 B), makeLineLayout
+  0x4ff8f4 (2912 B), left 0x500c24 (1556 B), right 0x501238 (952
+  B), gotoNextItem 0x4ff518 (988 B), goTo 0x50204c (560 B), drawLabel
+  0x50c020 (2332 B), drawLine 0x50c93c (6548 B), the m_format88
   reader, the CRichTextIterator cluster, the table ctor's attribute
   mapping, the image-cache entry type, the [format+32] MEANING +
-  m_item44's writer (makeTextFormat @0x4fb578), the parse family, the
+  m_item44's writer (makeTextFormat 0x4fb578), the parse family, the
   CTextEdit selection/draw cluster.
+
+### 38bu. gotoParagraph IMPLEMENTED — the paragraph positioning hub + the m_flow4 WRITER + the empty-paragraph " " insert + the margin blocks A/B/C/D + the align cascade → adjustHorizontalMargins(par→>m_clear112); the +96/+104 doubles' MEANING RESOLVED (the DPI scales — metric(7)/96.0 H-DPI, metric(8)/96.0 V-DPI) (8dh; opie-vendor bc2e56145)
+- **gotoParagraph(QPainter*, CTextParagraph*) 0x4faadc (1632 B)
+  — IMPLEMENTED**:
+  - **the [f+88]==0 DPI-scale path** (@0x4fafa4, NOT reproduced —
+    documented): painter && ([painter+4]+8 & 0xf) == 3 −
+    QPaintDeviceMetrics + the vtable+24 calls with a1 = **7/8** (the
+    H/V DPI metrics) − the 0x4EF550 helper = **div.d by the rodata
+    double 96.0 0x5CFF68** (the 96-DPI normalization) − m_scale96 =
+    H-DPI/96.0, m_x104 = V-DPI/96.0. **THE +96/+104 DOUBLES' MEANING
+    RESOLVED** (the ctor's 1.0 = the unscaled default; the same helper
+    family as CTextImage/CTextHorizontalLine::realize).
+  - **the descent**: par == 0 − return; else the DEEPEST FIRST
+    CHILD (the firstChild84 loop).
+  - **m_rt0 = par; m_flow4 = par→>flow()** — **the +4 WRITER
+    RESOLVED** (the vendor's ctor leaves +4 uninitialized).
+  - **the EMPTY paragraph** (m_len8 == 0): **insert " " (str@5d0710)
+    at the END of the rich string** — insert(m_len8, " ",
+    *(CTextCharFormat*)(par+8)) + the ~QString release.
+  - **the reset** (+84/+56/+52/+48/+44/+40/+8 = 0, +12 = −1; then
+    yQuery = par→>m_origin96; +68/+72 NOT reset — literal).
+  - **BLOCK A** (top margin): s0 = item→>margin(MarginTop=2)
+    (−1→0); if (!prevSibling88 && parent0) s0 +=
+    parent0→>topMargin() (the 8dd family); s4 = (int)(s0 −
+    m_x104); adjustFlow(&yQuery84, m_x44, s4, TRUE); if (parent0)
+    yQuery84 += s4.
+  - **BLOCKS B/C** (L/R bases; parent != 0 ONLY): m_leftBase68 =
+    (int)((totalMargin(Left) + item margin(Left)) − m_scale96);
+    m_rightBase72 = same for Right (the twice-call idiom).
+  - **BLOCK D**: m_leftIndent76 = (int)((totalLabelMargin() +
+    labelMargin()) − m_scale96).
+  - **the ALIGN CASCADE**: m_align116 − the item's alignment() −
+    parent0→>alignment() (the 8ck method!) − **1 (the default)**;
+    m_align92 = s1 (+92 NAMED — the 8de pad reading CORRECTED);
+    **m_x40 = flow→>m_width0** (gotoParagraph's [f+40] writer —
+    the field = the line right-boundary state, TWO writers);
+    **res = adjustHorizontalMargins(par→>m_clear112)** — **the
+    paragraph's +112 Clear level IS the argument** (the 8da m_clear112
+    CONFIRMED — the parse family's <br clear=> writer target); if
+    (res): s0b = s4 + res; adjustFlow(&yQuery84, m_x44, s0b, TRUE);
+    yQuery84 += s0b.
+  - **the tail**: m_x20 = m_leftMargin60; m_x16 = m_x32 = m_x36 = 0;
+    updateCharFormat(p).
+- **the member remodels**: **m_rt0 RETYPED CRichText* →
+  CTextParagraph*** (+0 = the current paragraph — gotoParagraph
+  overwrites it with a plain paragraph*); m_leftResult40 → **m_x40**
+  (the two-writer reality); m_pad92[4] → **int m_align92**;
+  m_x112 → **m_clear112** (CTextParagraph +112 — the Clear level).
+  The checks PASS (crFmtX40Chk + crFmtAlign92Chk + all prior).
+- **Future**: makeLineLayout 0x4ff8f4 (2912 B), left 0x500c24
+  (1556 B), right 0x501238 (952 B), gotoNextItem 0x4ff518 (988 B),
+  goTo 0x50204c (560 B), drawLabel 0x50c020 (2332 B), drawLine
+  0x50c93c (6548 B), the m_format88 reader, the DPI-scale path
+  (QPaintDeviceMetrics metric(7)/8 / 96.0), the CRichTextIterator
+  cluster, the table ctor's attribute mapping, the image-cache entry
+  type, the [format+32] MEANING + m_item44's writer (makeTextFormat
+  0x4fb578), the parse family (the m_clear112 writer!), the CTextEdit
+  selection/draw cluster.
