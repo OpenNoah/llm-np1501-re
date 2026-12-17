@@ -12108,3 +12108,39 @@ documentation, then implement + build + gate + commit.
   objdump does NOT know MIPS). Scratch output goes under the scratchpad
   dir, not /tmp.
 - **the gate**: exit 2, "decode bad" x1, output identical to HEAD.
+
+### 38ez. createZhuShi -> vleNoteEdit BASE LAYOUT DECODED (the +36 and +168 secondaries RESOLVED; the MyToolBar "+36 mystery" RESOLVED too)
+- **THE CLASS EXISTS IN THE BINARY**: vleNoteEdit (and a duplicate
+  VLNoteEdit — the same layout, a leftover) — vtable _ZTV11vleNoteEdit
+  @0x641738 (528 B); ctor @0x49f85c (2548 B); saveData @0x49e72c (3492
+  B); createData @0x49da40 (760 B); procVariantSelected(int) @0x49f4d0
+  (908 B); tr @0x5bb234; meta machinery @0x5bb058/0x5bb290/0x5bb670.
+  No vleNoteEdit class in the skeleton yet (grep: zero hits).
+- **THE +36 SECONDARY = QPaintDevice OF QWidget (verified)**: the
+  vtable's Thn36 thunks are QWidget/QPaintDevice methods (scanLine,
+  bytesPerLine, graphicsContext, cmd). `sizeof(QObject) == 36` is
+  compile-checked (a C++98 negative-array probe against the Qt 2.3.10
+  headers, -fno-rtti, the VLE Makefile flags). `QWidget : QObject,
+  QPaintDevice` puts the QPaintDevice subobject at +36 — exactly.
+  **This is the SAME secondary that stalled MyToolBar in 8dZ** — the
+  "offset-to-top = -4 fits NO base" reading was a mis-read; the MyToolBar
+  +36 vptr is QWidget's QPaintDevice vptr. The MyToolBar class
+  reconstruction is therefore UNBLOCKED (its layout = QWidget + vptr
+  + the +36 QPaintDevice + the +153/+156/+160 members).
+- **THE +168 SECONDARY = NMTitleButtonsInterface (verified)**:
+  `sizeof(QDialog) == 168` (probe). NMQDialog : QDialog,
+  NMTitleButtonsInterface (opie-vendor library/nmqdialog.h:18) — so the
+  Thn168 thunks (D0/D1) are the NMTitleButtonsInterface base of the
+  NMQDialog chain. vleNoteEdit therefore inherits NMQDialog (via
+  NK2Dialog — the vendor NK2Dialog : NMQDialog, nk2dialog.h:47) with the
+  same two secondaries.
+- **OPEN (the next step)**: the ctor's first base-ctor call — resolve the
+  jalr targets (the lw t9,-NNN(gp) GOT slots → the .rel.dyn / dynsym
+  names) to confirm the primary base is NK2Dialog (not NMQDialog
+  directly). The skeleton's NK2Dialog(QWidget*, const char*) ctor is the
+  expected call.
+- **createZhuShi (@0x53259c) — still DEFERRED behind vleNoteEdit** (the
+  38ex blueprint stands: the zhu_shi_s 56-B entries, the 12-B list-head
+  + sentinel nodes, the stack vleNoteEdit C1(parent=[this+12], "") +
+  NK2Dialog::exec + D1, the 100-note warning "您已经使用完了100个注释").
+- **the gate**: (no code change this round — notes only).
