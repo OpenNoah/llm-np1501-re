@@ -15117,3 +15117,51 @@ documentation, then implement + build + gate + commit.
   family, the 2 blocked create*, vleNoteEdit, deleteObject REAL,
   find_obj_to_move REAL, procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38he. fact_to_obj DECODED — COMMENT-ONLY (8gQ — the 2260-B fact→anon converter + the citie sin() force — the **1e+30 sentinel** + the lwc1 upper-bits question) (opie-vendor 9d4d0f023)
+- **8gQ (opie-vendor 9d4d0f023)**: vlecanvasview.cpp. Gate green.
+  fact_to_obj comment-only (the phase-3 sin() physics has the lwc1
+  ambiguity — the full FP trace needed).
+- **PHASE 1**: **anon40000 FULLY ZEROED** (all 500 × 80-B entries —
+  the 20-word unrolled clear @0x5C5DDC).
+- **PHASE 2 — fact_ddszkg → anon** (the terminated [rec+12]-guard
+  scan @0x5C5E48): per record **TWO anon entries** (s3, t4 = s3+1);
+  **t3 = [rec+20] selects which of the pair gets the 1e+30 pair vs
+  ZERO at +8/+12**: **de+16424/16428 = {0x39A08CEA, 0x46293E59} =
+  1e+30 — THE "INFINITE" sentinel** (§38fk double-word pair); t3 == 1
+  → anon[s3].+8/+12 = 0 + anon[t4] = 1e+30; t3 == 2 → the mirror
+  (the 0x5C5F64); else both 1e+30. The copies: **[rec+24/+36/+48] →
+  anon[s3].+24/+28/+32**; **[rec+40/+44/+56] → anon[t4].+24/+28/
+  +32**; the +16/+20 = 0. (The anon[s3].+0 on the t3 != 1 paths = the
+  PREVIOUS iteration's [v0] = t1 store — the entry chain.)
+- **PHASE 3 — fact_two_obj → anon + THE CITIE FORCE** (the terminated
+  [rec+8]-count scan @0x5C5F70): **THE sin() PHYSICS**: the
+  +264/+268/+272/+276/+280/+284 double group (neg.d/mul.d → **the
+  +240/+244 store — THE dbl@240 FIELD procTiming auto-clears**
+  (|val| > 4.434e-05)!); then **sin([s0+256] −
+  0.00045083818272095844 (de−11800/−11796 = {0x4025A800,
+  0x3F3D8BCF}))** × the multipliers → the +240/+244 (the TWO sin
+  sites @0x5C6094/0x5C60F8 = the two record shapes). **THE lwc1
+  AMBIGUITY: `lwc1 $f0,256(s0)` loads the LOW word only (the MIPS
+  spec — the upper 32 bits UNCHANGED) — the sin argument's upper
+  word = the PREVIOUS f0 content — reproducible ONLY by the exact
+  instruction sequence (a C union-load would differ) — THE REAL
+  ROUND'S trace settles the intent.** (The same question as 8gP's
+  f18.)
+- **PHASES 4-7**: **fact_dcjdq/fact_hdbzq/fact_3_15vbiao/
+  fact_06_3abiao → anon** (the 0x5C621C/0x5C6308/0x5C6440/0x5C64F8
+  heads — the SAME phase-2 conversion shape; the anon index s3
+  continues across the phases).
+- **THE SEMANTICS**: **"rebuild anon40000 from the six fact arrays
+  (the jiei endpoint graph — make_dlk_link/found_first_jie's input) +
+  recompute the citie (type-91) force dbl@240 via sin()"** — the
+  prelude's state-refresh step. (The single return @0x5C65C4.)
+- **REMAINING (the big ones)**: update_v 12604, saveDataList 48964,
+  dingyibl 91592, readDataList 19644, loadOriginalImage 15512,
+  **write_answer 2108 (the last HLS cluster function)** + the
+  write_hls/NK2_HLS_fun/fact_to_obj REAL passes (the lwc1 trace),
+  the VLEDraw class, the dialog classes, allbl/allcx, new_all_data
+  REAL, update_t, the image family, the 2 blocked create*,
+  vleNoteEdit, deleteObject REAL, find_obj_to_move REAL, procTiming
+  REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
