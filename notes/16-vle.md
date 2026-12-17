@@ -13116,3 +13116,59 @@ documentation, then implement + build + gate + commit.
   initPopupMenu 2824, do_creat_dianxian 5936. Plus the dingyibl
   decode (91 KB) + the two dialog classes if required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fv. createShuZiFuTeBiao DECODED — COMMENT-ONLY (8fh — the dialog-gated digital voltmeter 数字伏特表 — the FIFTH meter member, the flag-stays-0-through-dialog quirk) (opie-vendor 8e38fcb23)
+- **8fh (opie-vendor 8e38fcb23)**: vlecanvasview.cpp, COMMENT-ONLY
+  (the stub body unchanged). Gate green.
+- **createShuZiFuTeBiao (@0x54cecc, 3152 B — THE BIGGEST create* so
+  far)** — THE MACHINE (documented in the stub):
+  - the prologue saves this at [sp+680]; the claim reads raw584/588
+    via it (the DianLiuJi pattern).
+  - THE CLAIM (i<198, fact_two_obj): [4]=4 (E_KEY_4, a CLAIM write);
+    the TINY block +168=18, +172=17, +176=18, +180=17 (the {18,17}
+    pair — the {30,27} shape); name 数字伏特表 @0x5CE120.
+  - THE TAIL (pre-dialog): +28/+32/+36 + jie_dot_no=jd+3; +232/+236 =
+    the words of double **1e8** @0x5CE1D0 (0.0f/18.98023223876953f —
+    0x4197d784 — DIRTY, union cast); +240/+244 = INTEGER zeros (the
+    WeiAnBiao shape); +16=0. **NO +8 WRITE — the flag stays 0 THROUGH
+    the dialog** (the entry is "free" to the scanners until success —
+    the dialog-gated family's shared quirk, made explicit here).
+  - THE DIALOG LEG: vleYiBiaoPan dlg(sp+80, YIBIAO_TYPE **5**,
+    [this+12], 0); exec() (MODAL).
+  - IF r==1: t = getType(); entry+8 = t (the TYPE-in-flag splinter);
+    bmp[i] = new QImage (the t==1 beq's DELAY SLOT — all t); t==1 →
+    palette A (8 fields: +40=-8,+44=15,+48=-8,+52=15,+104=9,+108=15,
+    +112=9,+116=15) + copy(**bmp_dianyabiao** — slot 0x645388 →
+    0x648518); t==2 → palette B (12 fields: +40=9,+44=2,+48=9,
+    +52=2,+56=9,+60=2,+104=-8,+108=2,+112=-8,+116=2,+120=-8,+124=2) +
+    copy(**bmp_dianyabiao2** — slot 0x644C00 → 0x64851C); else none.
+    (The palettes = the DianLiuJi A/B SHAPES with the {−8,15,9}/
+    {9,2,−8} values — the palette VALUES are per-component, the
+    SHAPES shared.) dingyibl [STUB]; creat_key=0; ~dlg; return 1.
+    NO pici.
+  - ELSE (cancel): entry+8=0 (redundant); adjust_key=0;
+    adjustObject(0); creat_key=0; ~dlg; return 1. NO QImage free (the
+    leg is success-only — unlike DengPao's pre-dialog leg).
+  - THE FAIL PATH: caption "", text 实验室中的数字伏特表已经用完了。
+    @0x5D14F8, the NULL-global quirk, return 0.
+- **WHY COMMENT-ONLY**: vleYiBiaoPan absent (the 8fd/8fe/8fg
+  situation). The vendor's neighbouring createShuZiAnPeiBiao
+  (@0x54d91c) is NOT a dispatch target and NOT a skeleton method —
+  out of scope (the createPuTongAnPeiBiao situation).
+- **THE DIALOG-GATED QUINTET**: DianLiuJi (type 2, fact_two_obj,
+  inline palettes, PLAIN QImage, pici-none), WeiAnBiao (type 3,
+  fact_two_obj, init fn + TWO copies), DengPao (vleBulbChoice,
+  PRE-dialog QImage + free-on-cancel, pici-on-success), PuTongFuTeBiao
+  (type 1, fact_3_15vbiao 144-B, ONE-wire claim, claim-undo +
+  wire-leak), ShuZiFuTeBiao (type 5, fact_two_obj, the {18,17} block,
+  the A/B palettes + TWO copies, int-zero 240/244, the flag-stays-0
+  quirk explicit). The YIBIAO_TYPE values so far: 1, 2, 3, 5 (4
+  unused? or the DengPao bulb-choice class covers it).
+- **THE DOUBLE-POOL (updated — 21 entries)**: + 1e8 @0x5CE1D0.
+- **REMAINING (VLECanvasView)**: **1 create* stub left to decode**
+  (createDanDanKaiGuan @0x52eaa4 E_KEY_7) + the 2 blocked (TuPian/
+  ZhuShi) + the 5 dialog-gated, find/move + HLS (the FP cluster),
+  deleteObject 9264, initPopupMenu 2824, do_creat_dianxian 5936.
+  Plus the dingyibl decode (91 KB) + the two dialog classes if
+  required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
