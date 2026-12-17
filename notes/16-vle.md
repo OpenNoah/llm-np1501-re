@@ -5368,6 +5368,38 @@ The engine-touching small methods (readelf sizes in B):
   (gotoParagraph/makeLineLayout), the parse family, the CTextEdit
   selection/draw cluster.
 
+### 38bk. CTextParagraph::labelMargin IMPLEMENTED — the LIST-LABEL margin (the width of "123. " in the format's font, gated by displayMode == DisplayListItem) (8cl; opie-vendor c710302f7)
+- **labelMargin() const @0x4f7ff8 (508 B, 111 inst) — IMPLEMENTED**
+  (the second margin-cluster method):
+  - **if (m_item76->displayMode() != DisplayListItem) return 0**
+    (@0x4f801c-0x4f8044 — the QStyleSheetItem::displayMode() call +
+    `li v1,2` + `beq v0,v1,4f8060`; the DisplayMode enum qstylesheet.h:
+    68-73: DisplayBlock=0, DisplayInline=1, **DisplayListItem=2**,
+    DisplayNone=3 — the label margin applies ONLY to list items).
+  - **else the placeholder label "123. "** (str@5d070c — the list
+    numbering example) measured in the paragraph FORMAT's font:
+    tmp = QFont(fmt.font) (@0x4f8060-68 — a1 = this+16 = the fmt member
+    @+8's font @+8 — 8cf); fm = QFontMetrics(tmp) (@0x4f8078-84);
+    ~tmp font (@0x4f8090-98); return fm.width(QString::fromLatin1
+    ("123. ", -1)) (@0x4f80a4-0xd0 — qfontmetrics.h:71).
+  - the QString temp release (@0x4f80e0-0x4f811c — the inlined ~QString
+    idiom) + ~QFontMetrics (@0x4f8124-0x4f8130). The exception landing
+    pad @0x4f815c+ = the EH cleanup machinery (not modeled).
+  - **the raw font read**: the skeleton's fmt member (m_opaque8[52]) is
+    OPAQUE/unconstructed (the ctor stub ignores the fmt arg) — the font
+    read is the RAW this+16, mirroring the vendor's memory model (the
+    vendor copy-constructs the CTextCharFormat at +8). #include
+    <qfontmetrics.h> added.
+- The CTextParagraph margin cluster: alignment + labelMargin DONE;
+  totalLabelMargin (528) / numberOfSubParagraph (756) / totalMargin
+  (940) / bottomMargin (1100) / topMargin (1100) / listStyle (1852)
+  remain.
+- **Future**: the [format+32] gate meaning, the QDict/QGDict +28 layout
+  (registerFormat/unregisterFormat bodies), the remaining
+  CTextParagraph margins, CTextFlow::adjustFlow, the formatter bodies
+  (gotoParagraph/makeLineLayout), the parse family, the CTextEdit
+  selection/draw cluster.
+
 ### 38bf. createKey DECODED — the key format "pointSize_weight_underlineitalic[+32]_[+36]_color_family_[+44]" (the +32/+36/+44 fields are PART OF THE KEY) (8cg; opie-vendor d556e6977)
 - **CTextCharFormat::createKey() @0x4f938c (892 B, 186 inst) —
   investigated** (STUB — the skeleton's CTextCharFormat is opaque; the
