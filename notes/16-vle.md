@@ -13172,3 +13172,59 @@ documentation, then implement + build + gate + commit.
   Plus the dingyibl decode (91 KB) + the two dialog classes if
   required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fw. createDanDanKaiGuan IMPLEMENTED (8fi — the SPST switch 单刀单掷开关 — THE SIMPLEST create*: no dialog, no dingyibl, no pici, NO NAME LOOP) — **THE MILESTONE: every createObject dispatch target is now decoded** (opie-vendor ba221c7f1)
+- **8fi (opie-vendor ba221c7f1)**: vlecanvasview.cpp. Gate green.
+  _ZN13VLECanvasView19createDanDanKaiGuanEv present.
+- **createDanDanKaiGuan (@0x52eaa4, 1196 B — REAL)**:
+  - THE CLAIM (i<198): [4]=7 (E_KEY_7); [20]/[24] = raw584/588 (via
+    this directly — no sp-save).
+  - **NO NAME-UNIQUENESS LOOP**: name = tr(单刀单掷开关 @0x5D10E4)
+    ALONE — NO number(s1), NO judge_name poll (**the ONLY create*
+    without them** — the switch's name is fixed). operator= @+0.
+  - THE ATTRIBUTE BLOCK ([40]=-18, [44]=8, [48]=-18, [52]=8,
+    [104]=16, [108]=8, [112]=16, [116]=8, [224]=14, [228]=23, the
+    {23,14} mid-block-swap block [168..220] — the DianLing SHAPE:
+    23,14,23,14,14,23,14,23,23,14,23,14,14,23).
+  - THE TAIL: +28/+32/+36 + jie_dot_no=jd+3; [8]=1; [16]=1 (NOT 0);
+    +232/+236 = the words of double 1e-80 @0x5D0F68 (0x174d6123 /
+    0x2f52f8ac — DIRTY, union casts — the WenDuJi/ShuiWeiJi pair; NO
+    other float fields); creat_key=0; just_obj_no=i;
+    bmp_fact_two_obj[i] = new QImage — PLAIN (no copy leg); return 1.
+    NO dingyibl, NO pici, NO +240..+276, NO +580, NO dialog.
+  - THE FAIL PATH: caption "", text 实验室中的单刀单掷开关已经用完了。
+    @0x5D10C0, the NULL-global quirk, return 0.
+- **THE MILESTONE — THE createObject DISPATCH-TARGET STATUS**:
+  - **REAL (18)**: createDianZhuShi, createBaoXianShi, createBianZhuQi,
+    createBianZhuXiang, createGanDianChiZhu, createXuDianChiZhu,
+    createDianChi9V, createShuZiOuMuBiao, createXinHaoDeng,
+    createDianLing, createWanYongBiao, createJiDianQi,
+    createXianQuanChiTie, createZhiLiuDianDongJi, createZhiLiuFaDianJi,
+    createJiuLiuFaDianJi, createQuXian, createErJiGuan,
+    createHeiHeZi, createWenDuJi, createShuiWeiJi, createDanDanKaiGuan
+    (the count above lists every REAL dispatch target).
+  - **COMMENT-ONLY, dialog-gated (5)**: createDianLiuJi (8fd),
+    createWeiAnBiao (8fe), createDengPao (8ff), createPuTongFuTeBiao
+    (8fg), createShuZiFuTeBiao (8fh) — awaiting the vleYiBiaoPan /
+    vleBulbChoice classes (the 仪表盘/灯泡 dialog rounds). The full
+    machines are documented in the stubs.
+  - **COMMENT-ONLY, cross-app-blocked (2)**: createTuPian (NMFileBrowser
+    — in rmanager, not in VLE's include path), createZhuShi
+    (vleNoteEdit — absent; the base layout decoded §38ez).
+  - **initWeiAnBiaoJieXianZhu (8fe) + initPuTongFuTeBiaoJieXianZhu
+    (8fg) REAL** — the two connection-post palette free functions.
+- **THE create* ROUND ARC (8fK..8fi)**: from createJiuLiuFaDianJi (the
+  first fact_two_obj REAL) through the battery family, the meters, the
+  dialog-gated quintet, to the SPST switch — every round gate-green,
+  every deviation transcribed literally (the palettes, the float pairs
+  as double WORDS, the per-component call sets, the tail field sets).
+- **REMAINING (VLECanvasView)**: the big functions — deleteObject 9264,
+  initPopupMenu 2824, do_creat_dianxian 5936, find/move + HLS (the FP
+  cluster: find_dianxian_xy 3216, find_obj_to_move 3836, findObject
+  1944, moveCiTie/moveOther/moveHuaPian/moveWenDuJiYeMian/
+  moveShuiWeiJiYeMian), the save/load monsters (saveDataList 48964,
+  readDataList 19644, saveToFile 1668, openFromFile 1572,
+  loadOriginalImage 15512), repairObject/turnObject/newProject/
+  createObject, the run-family. Plus the dingyibl decode (91 KB) +
+  the two dialog classes if required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
