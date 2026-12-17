@@ -5,7 +5,7 @@
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
 status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15;
-**VLE reconstruction in progress — note 16, round 8eN 2026-12-17**: the +36
+**VLE reconstruction in progress — note 16, round 8eO 2026-12-17**: the +36
 secondary-vptr mystery SOLVED (Qt 2.3.10 `QWidget : QObject, QPaintDevice` —
 standard MI, MyToolBar unblocked) + NK2SkinButton decoded + MyToolBar /
 NK2LineEdit / VLPainter (COMPLETE 8eH — the FP arc trio + vlatan) / NK2Widget /
@@ -30,8 +30,12 @@ resolved: the autoDelete guard, the QGListIterator local-subclass pattern,
 the no<0 clamp, the return = the child's final index, the vendor's temp-list
 leak reproduced literally)** + **NK2SkinButton COMPLETE (8eN — drawButton:
 the clut paths, flag253/254, the AlignCenter text with the isDown()*2
-offset, the §9c disabled-setPen documented + skipped)**; ~933 vendor symbols
-remain — a complex multi-session front),
+offset, the §9c disabled-setPen documented + skipped)** + **NK2MultiLineEdit
+(8eO — the dead-class finding: the two UNNAMED ctor bodies with NO callers —
+never instantiated; the ctor inline — no symbol; the five overrides = base +
+tail signal, all size-identical; paintEvent = the type-confused
+QTableView::paintEvent tail — stubbed; the vtable 680 B size-identical)**;
+~913 vendor symbols remain — a complex multi-session front),
 constraints, plan.
 
 Topic files:

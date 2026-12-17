@@ -1,12 +1,12 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eN (§38dx)** — this session reconstructed TEN
+Status 2026-12-17: **round 8eO (§38dy)** — this session reconstructed TEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
 family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
-setChildNo** + **COMPLETED NK2SkinButton** (drawButton — the clut paths /
-flag253/254 / geometry / §9c disabled-setPen all resolved):
+setChildNo** + **COMPLETED NK2SkinButton** + **NK2MultiLineEdit** (the
+dead-class finding resolved — the unnamed ctor bodies with no callers):
 **8eB (§38dl)** THE +36 SECONDARY-VPTR MYSTERY SOLVED (Qt 2.3.10's `QWidget :
 QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the QPaintDevice
 sub-object, offset-to-top = -36 = 0xffffffdc — the old "-4 / vendor
@@ -114,9 +114,19 @@ the clut DRAW path (smoothScale + drawImage — ctorFlag-path-only), **flag253
 = the bottom-edge line** drawLine(0, h-1, w-1, h-1) (the hidden sw s3,16(sp)
 reloads the 4th arg), **flag254 = the border rect**, the §9c disabled-setPen
 (0x647160 — crash-if-disabled) documented + skipped, the pen restore.
+**8eO (§38dy)** NK2MultiLineEdit RECONSTRUCTED (the §38dn "no ctor" question
+RESOLVED: **two UNNAMED identical ctor bodies with NO callers — the class
+is NEVER instantiated** — the vtable/dtors/moc/handlers exist via the
+key-function rule only; the ctor declared INLINE — no symbol, matching the
+vendor; sizeof(QMultiLineEdit) = 328 probed → m_flag328@+328 = the first
+own member; the five overrides = base + tail signal (NK2LineEdit pattern —
+all size-identical); paintEvent = the type-confused QTableView::paintEvent
+tail (stubbed — QMultiLineEdit has no paintEvent override + QTableView's is
+protected — the vendor's copy-paste bug); **the vtable 680 B
+size-identical**; the setOverwriteMode weak inline copy matched).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~933** vendor symbols (skeleton 672→862 T/W this session): VLECanvasView
+**~913** vendor symbols (skeleton 672→885 T/W this session): VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
 vle* family. **The remaining front is
@@ -125,7 +135,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38dx lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38dy lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -10564,3 +10574,81 @@ documentation, then implement + build + gate + commit.
 - **Future**: NK2MultiLineEdit, the NK2 derived family, the vle* component
   family, VLECanvasView (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve
   (42), the 243 free functions (the trig family included).
+
+
+### 38dy. NK2MultiLineEdit RECONSTRUCTED (8eO) — the §38dn "no ctor" question RESOLVED (two UNNAMED identical ctor bodies with NO callers — the class is NEVER instantiated); the five overrides = base + tail signal (NK2LineEdit pattern); paintEvent = the type-confused QTableView::paintEvent tail (stubbed); the vtable 680 B size-identical; no ctor symbol (inline — matches)
+- **8eO (opie-vendor)**: NEW skeleton nk2multlineedit.{h,cpp} + Makefile
+  GROUPS/MOCGROUPS (Q_OBJECT). **NK2MultiLineEdit : QMultiLineEdit** (the
+  VLE flavour — DISTINCT from libscical's SciCal-calculator NK2MultiLineEdit
+  with its calculator_equ_process_signal/textChangeEvent filter; VLE does
+  not link libscical — no clash). Gate green (exit 2, "decode bad" x1,
+  sorted-match, content == 8eN). Skeleton 862→885 T/W, vendor-only
+  933→913 (−20: the 19 NK2MultiLineEdit symbols + the QMultiLineEdit::
+  setOverwriteMode weak copy — ALL matched).
+- **THE DEAD-CLASS FINDING (the §38dn "no ctor in dynsym" question
+  RESOLVED)**: the vendor has **TWO UNNAMED identical ctor bodies**
+  (@0x4579b4/0x457a5c — QMultiLineEdit(parent, name) → the vptr pair
+  ([+0]=vtable+8, [+36]=vtable+644) → **the §9c zero(this,0) call via the
+  permanently-zero slot 0x647230** (crash-if-run; intent unresolvable — a
+  2-arg init-ish call) → **[this+328] = 1**) — with **NO callers** (no GOT
+  slot, no baked reference — whole-file scan; the CORRECTED scanner). The
+  class is **NEVER instantiated** — the vtable/dtors/moc/handlers exist via
+  the key-function rule (the virtual dtor) only. The vtable GOT slot
+  (0x644dc8) is loaded ONLY by the dtor-region functions (the vptr resets —
+  0x45791c/0x457964/0x45798c/0x4579e0/0x457a88 — the last two inside the
+  unnamed ctor bodies' vptr setup). → The ctor declared **INLINE** in the
+  header (never instantiated → no code → no symbol — matching the vendor's
+  surface; the §38dq NK2Window precedent). VERIFIED: our binary has no
+  NK2MultiLineEdit ctor symbol.
+- **THE MEMBER**: [this+328] = 1 (the byte store) — **sizeof(QMultiLineEdit)
+  = 328** (probed via the compile-only negative-array binary search — the
+  QGList-vtable link artifact worked around) → **+328 = the FIRST OWN
+  MEMBER: char m_flag328** (set to 1 in the ctor; the vendor's meaning
+  unknowable — the dead class).
+- **THE FIVE OVERRIDES — the NK2LineEdit pattern (8eD) confirmed**: the
+  QMultiLineEdit base handler FIRST (the qualified protected-virtual call —
+  the machine's direct import ✓; qmultilineedit.h:204-211 declares them
+  protected), THEN the tail-emitted signal (the direct local call):
+  keyPressEvent @0x45778c (84 B — OUR SIZE IDENTICAL) → keyPressed(e)
+  (@0x5b2154, 500 B ✓); mousePressEvent @0x4577e0 (72 ✓) → clicked()
+  (@0x5b1d54, 32 ✓); mouseDoubleClickEvent @0x457828 (72 ✓) →
+  doubleClicked() (@0x5b1d74, 32 ✓); focusOutEvent @0x457870 (72 ✓) →
+  focusOut() (@0x5b1d94, 32 ✓); focusInEvent @0x4578b8 (72 ✓) → focusIn()
+  (@0x5b1db4, 32 ✓).
+- **paintEvent @0x457770 (28 B; ours 8 — STUBBED + documented)**: the
+  vendor's TAIL CALL to **QTableView::paintEvent** via the baked slot
+  0x646550 → the .MIPS.stubs entry @0x5C9910 (the standard shared-library
+  call stub → libqt's QTableView::paintEvent) — a **TYPE-CONFUSED call**
+  (this = NK2MultiLineEdit — not a QTableView). **QMultiLineEdit has NO
+  paintEvent override** (qmultilineedit.h — the "natural" base call doesn't
+  exist) — the vendor's copy-paste bug from a QTableView-based class; and
+  QTableView::paintEvent is PROTECTED (qtableview.h:124-128) — so the
+  literal form is not compilable without an access hack (the vendor's
+  mechanism unknown). The class is never instantiated → unobservable →
+  STUBBED (§38ds precedent — the blueprint in the cpp).
+- **THE dtors + moc**: D0 @0x457900 (88 ✓ ours 88) + D1 @0x457958 (40 ✓
+  ours 40) + the UNNAMED D2-ish @0x457980 (the vptr reset + the
+  ~QMultiLineEdit tail) + the QPD thunks @0x457b00/0x457b24 (36 ✓ ours
+  36/36); the moc: className @0x5b1cb0 (24 ✓), staticMetaObject @0x5b1dd4
+  (536 ✓), initMetaObject @0x5b20a4 (176 ✓), metaObject @0x5b2358 (28 ✓).
+  **The vtable _ZTV16NK2MultiLineEdit @0x63e688 = 680 B — OURS 680 B —
+  SIZE-IDENTICAL.**
+- **THE setOverwriteMode WEAK COPY (the moc-region anomaly resolved)**:
+  _ZN14QMultiLineEdit16setOverwriteModeEb @0x5b2350 (8 B, WEAK — adjacent
+  to NK2MultiLineEdit::metaObject @0x5b2358) — **QMultiLineEdit::
+  setOverwriteMode is a virtual PUBLIC SLOT with an INLINE definition**
+  (qmultilineedit.h:174 + 381-384: `overWrite = on;`) — the weak COMDAT
+  copy emitted in the vendor's nk2multlineedit object (the inline virtual
+  the NK2MultiLineEdit vtable needs). The vendor's copy = {jr ra,
+  0xa0850113} (the anomalous second word — an artifact; the vtable slot
+  0x63e8cc references it). OURS: the same weak inline copy (8 B — the real
+  `overWrite = on` body — sb + jr) — the symbol MATCHES (8 B = 8 B); the
+  bodies differ (the vendor's anomalous word — unreachable: the class is
+  never instantiated; documented).
+- **BUILD**: green first try (no `*/` trap). **Gate**: green. Skeleton
+  862→885, vendor-only 933→913.
+- **Future**: the NK2 derived family (NK2Table/NK2Config/NK2InputDialog/
+  NK2WaitDialog/NK2SpinBox/NK2SkinLabel/NK2TabBar/NK2TabItem/NK2TabButton/
+  NK2Mp — the §38dg audit list), the vle* component family, VLECanvasView
+  (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve (42), the 243 free
+  functions (the trig family included).
