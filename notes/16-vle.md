@@ -12144,3 +12144,29 @@ documentation, then implement + build + gate + commit.
   + sentinel nodes, the stack vleNoteEdit C1(parent=[this+12], "") +
   NK2Dialog::exec + D1, the 100-note warning "您已经使用完了100个注释").
 - **the gate**: (no code change this round — notes only).
+
+### 38fa. VLECanvasView ROUND 13 (8fO) - createBaoXianShi REAL (the fuse 保险丝 — the JiuLiu template, type 8, the 18/17/3 block, the raw-word float pair)
+- **8fO (opie-vendor 2ebaea81d)**: vlecanvasview.cpp only. Gate green.
+  T symbol present (skeleton 1844 B vs vendor 1216 B — unoptimized).
+- **THE MACHINE (@0x533770, 1216 B)**: the createJiuLiuFaDianJi template
+  (fact_two_obj 200-scan, flag @+8 == 0, i < 198). Type 8.
+- **THE CLAIM**: [20]/[24] = raw584/588; name tr(保险丝 @0x5CE9B8) →
+  @+0; [228/188/196/212/220] = 18; [208/168/176/200] = 17; [224/172/
+  180/184/192/204/216] = 3; [48]/[40] = -14; [112]/[104] = 14;
+  [44/108/52/116] = 0.
+- **THE TAIL (JiuLiu-identical)**: jd tail [28]/[32]/[36] + jie_dot_no =
+  jd+3; [8] = 1; [248]/[252] = 0.0f/1.875f (the 'de'-11344 pair); [232]/
+  [236] = the RAW WORDS 0x174d6123/0x2f52f8ac (the 'de'+3944 pair — the
+  machine's lwc1/swc1, stored literally as words; the float views
+  6.6e-25/1.9e-10 are not the intent); [16] = 0; creat_key = 0;
+  just_obj_no = i; bmp_fact_two_obj[i] = new QImage; +580 WORD += 1;
+  return 1.
+- **THE FAIL PATH (TRACED)**: caption QString("") (@0x5CF380), text
+  tr(实验室中的保险丝已经用完了。 @0x5D1270), NK2MessageBox::warning(...,
+  0, -1), return 0 (the move v0,zero @0x533aa4 before the epilogue).
+- **REMAINING (VLECanvasView)**: ~17 create* stubs (createDianZhuShi
+  2164, createDengPao 2632, createBianZhuQi 2300, createBianZhuXiang
+  2140, createDianLiuJi 2492, createWeiAnBiao 2584, ...), find/move +
+  HLS (the FP cluster), deleteObject 9264, initPopupMenu 2824,
+  do_creat_dianxian 5936.
+- **the gate**: exit 2, "decode bad" x1, output identical.
