@@ -1,8 +1,8 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eF (§38dp)** — this session reconstructed FIVE
+Status 2026-12-17: **round 8eG (§38dq)** — this session reconstructed SIX
 classes + solved the long-standing +36 blocker + **the vendor vtable-encoding
-mystery**:
+mystery** + completed the NK2 framework bases:
 **8eB (§38dl)** THE +36 SECONDARY-VPTR MYSTERY SOLVED (Qt 2.3.10's `QWidget :
 QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the QPaintDevice
 sub-object, offset-to-top = -36 = 0xffffffdc — the old "-4 / vendor
@@ -21,17 +21,22 @@ done/accept/reject re-implemented on a widget base; **THE VTABLE-ENCODING
 MYSTERY SOLVED — the vendor vtables are COMPLETE: locals baked as raw
 addresses (no reloc), imports R_MIPS_REL32 (zero in the file, loader-filled);
 a relocation-only view misreads both as "holes"**; NK2Window resolved as a
-never-instantiated SIBLING class). Prior: the rich-text cluster + CTextEdit
+never-instantiated SIBLING class). **8eG (§38dq)** NK2Window RECONSTRUCTED
+(NK2Widget's sibling : NMQWidget — the byte-size-identical method set +
+taskbarIsVisible; **NEVER INSTANTIATED in the vendor — no ctor symbol, the
+implicit inline ctor**; the ctor declared inline to match the symbol surface).
+**THE NK2 FRAMEWORK BASES COMPLETE** (NK2Dialog + NK2Widget + NK2Window).
+Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~1018** vendor symbols (skeleton 672→761 T/W this session): VLECanvasView
-(94), VLEDraw (53), NK2Window (26), VLEVarbCurve (42), VLEMainWindow (32),
+**~983** vendor symbols (skeleton 672→801 T/W this session): VLECanvasView
+(94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB), the vle* family, the colour-dialog
 family. **The remaining front is complex/messy** — the colour-dialog family
 and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38dp lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38dq lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -9600,3 +9605,66 @@ findings, so a future round does not re-derive them:
   colour-dialog family (ColorPanelButton/vlColorLabel/vlColorDialog — 40
   syms), vlatan + the VLPainter arcs, setChildNo, NK2SkinButton
   drawButton/setIconSet/pixmap.
+
+
+### 38dq. NK2Window RECONSTRUCTED (8eG) — NK2Widget's sibling, symbol-complete; **NEVER INSTANTIATED in the vendor (no ctor symbol — the implicit inline ctor)** — the NK2 framework bases COMPLETE
+- **8eG (opie-vendor)**: NK2Window (bin/VLE @0x437730-0x439b24 + the moc
+  family @0x5ae230-0x5ae990 + metaObj @0x765370) — NEW skeleton
+  nk2window.{h,cpp} + Makefile GROUPS/MOCGROUPS (Q_OBJECT). **NK2Window :
+  NMQWidget** — NK2Widget's SIBLING (nk2widget.h, §38dp): both derive from
+  NMQWidget (libqpe: QWidget + NMTitleButtonsInterface @+156), and NK2Window's
+  method set is NK2Widget's **BYTE-SIZE-IDENTICAL copy** (done 184, accept/reject
+  24, hide 124, closeEvent 196, keyPressEvent 228, resizeEvent 84, setCaption
+  72, resetCaption 1392, repaintTitleBar 360, buttonNo 152, GetButtonWidth 288,
+  GetButtonTip 240, GetButtonImage 500, GetButtonIntervalWidth 8, ButtonClicked
+  196, titleBarChild* 268/248, initUI 652 — all the same sizes as NK2Widget's),
+  **PLUS one extra method: taskbarIsVisible()**. The bodies mirror nk2widget.cpp
+  with NK2Window's own vendor addresses; the same §9c zero-slot cast, the same
+  quirks (done()'s WDestructiveClose→delete-this via vtable[1]=D0, the
+  GetButtonIntervalWidth `return 2`, the GetButtonImage validity guard,
+  closeEvent's qDebug-first, the digit-prefixed connect strings).
+- **taskbarIsVisible() @0x437730 (20 B)** = `return !(m_flags & 1)` (reads
+  +200) — **NK2Widget LACKS this method; NK2Dialog has the identical one**
+  (@0x439e50, §3a). The only NK2Window-unique method.
+- **NEVER INSTANTIATED in the vendor (the round's key finding — resolves the
+  §38d-investigation's "missing ctor" question)**: NK2Window has **NO ctor
+  symbol** and its vtable's GOT slot 0x647340 (baked 0x63ce20) has **NO .text
+  reader** (the only file refs are the dynsym entry + the slot itself — verified
+  by a whole-file 4-byte scan). The vtable/methods exist because the key
+  function (the virtual dtor) forces emission. → To match the vendor's symbol
+  surface, the **ctor is declared INLINE in the header** (mirroring NK2Widget's
+  signature, documenting the intended interface) so NO out-of-line ctor symbol
+  is emitted; the **dtor is out-of-line** (the vendor emits D0 @0x4385a0 416 B +
+  D1 @0x438740 396 B; our build emits D0 416 / D1 396 / D2 396 — D2 is a
+  skeleton-only extra, acceptable). VERIFIED: our binary has no NK2Window ctor
+  symbol.
+- **THE MEMBER MAP = NK2Widget's exactly** (+200 m_flags, +204 m_btnBase,
+  +208 m_customBar, +212 m_centralLayout, +216 m_state, +220 m_caption,
+  +224 m_execResult) — verified: taskbarIsVisible reads +200, setCaption writes
+  +220, done reads/writes +224/+60. **THE VTABLE = NK2Widget's shape** (524 B =
+  131 entries; NK2Window's OWN done/accept/reject/GetButton*/thunks baked at
+  [102-109]/[112-113]/[123-130] — nk2widget.h has the full layout + the
+  vtable-encoding explanation: locals baked raw, imports R_MIPS_REL32
+  loader-filled). The moc slot table lists the SAME six slots as NK2Widget's
+  (repaintTitleBar, done(int), accept(), reject(), titleBarChildInserted,
+  titleBarChildRemoved; staticMetaObject @0x5ae248, 692 B — the same size).
+- **THE NK2 FRAMEWORK BASES ARE NOW COMPLETE**: NK2Dialog (§3a, : NMQDialog) +
+  NK2Widget (§38dp, : NMQWidget) + NK2Window (§38dq, : NMQWidget) — the three
+  titlebar bases, all reconstructed. The remaining NK2 family (NK2MessageBox/
+  NK2InputDialog/NK2SearchFileDialog/NK2SpinBox/NK2WaitDialog/NK2Table/
+  NK2MultiLineEdit/NK2SkinLabel/NK2TabBar/NK2TabItem/NK2TabButton) derive from
+  these and are separate rounds.
+- **BUILD**: the SAME `*/`-in-comment bug as 8eF — nk2window.h's header comment
+  contained `GetButton*/` + `titleBarChild*/` (the `*/` TERMINATED THE COMMENT
+  EARLY → "stray '\342'" UTF-8 cascade). Rephrased to `GetButton-x/` +
+  `titleBarChild-x/`. **A recurring pitfall — the class-name globs
+  (GetButton*/titleBarChild*/) must never appear literally inside a block
+  comment.** Then green first try.
+- **the gate**: exit 2, "decode bad" x1, content identical (sorted-match vs
+  the vendor oracle; content == 8eF exactly, no regression). Skeleton
+  761→801 T/W; vendor-only 1018→983 (-35: the NK2Window surface — ALL matched,
+  0 NK2Window symbols remain vendor-only).
+- **Future**: the colour-dialog family (ColorPanelButton/vlColorLabel/
+  vlColorDialog — 40 syms), vlatan + the VLPainter arcs, setChildNo,
+  NK2SkinButton drawButton/setIconSet/pixmap, then the NK2 derived family /
+  the vle* component family / VLECanvasView / VLEDraw / the 243 free functions.
