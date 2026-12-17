@@ -7988,3 +7988,69 @@ The engine-touching small methods (readelf sizes in B):
   (table + gotoParagraph @AR+ the +92 retype), the image-cache entry
   type, the CRichTextIterator cluster (qrichtext_p.h:541+ @AR+ the
   source), the CTextEdit selection/draw cluster.
+
+
+### 38cm. CTextTable ctor IMPLEMENTED + the realize DPI retrofit (8dB) @AR+ **THE TABLE CLUSTER COMPLETE** @AR+ the member identifications ALL resolved (cellpadding@+72, innerborder@+92, outerborder@+84, stretch@+88, fixwidth@+68, cachewidth@+64, place@+96) @AR+ **align: 1 = LEFT / 2 = RIGHT RESOLVED** @AR+ the DPI direction inconsistency SOURCE-CONFIRMED (the table != Printer(3), image/hline == 3)
+- **CTextTable ctor @0x4fcf38 (4848 B) — IMPLEMENTED (commit
+  b7d855ca0)**: **THE SOURCE = vendor-src qrichtext.cpp:2812-2857** @
+    transcribed VERBATIM. **The member identifications COMPLETE** (the
+    8cy m_xNN placeholders ' ' the source names): m_cellspacing76 =
+    **cellspacing** (2 default, 'cellspacing' toInt, **+= 2 on the
+    border path**, the grid's space arg), **m_margin72 = cellpadding**
+    (1 default, 'cellpadding' toInt @AR+ **the 8dz +72 identification
+    CONFIRMED**), m_border80 = **border** ('true' ' ' 1 / toInt),
+    **m_x92 = innerborder** (default 1, **NO attr scan**), **m_x84 =
+    outerborder** (= the ADJUSTED cellspacing + border @AR+
+    **UNCONDITIONAL in the source** @AR+ the machine writes +84 ONLY
+    on the border path (8cy) @AR+ the skeleton's defensive zero + the
+    source's store cover it), **m_x68 = fixwidth** (the width
+    toInt(&b) b-path), **m_x88 = stretch** (the width % path ' '
+    stripWhiteSpace + left().toInt()), **m_x64 = cachewidth** (the
+    LAST store = 0 @AR+ the 8cy "align==1 path" note SUPERSEDED),
+    **m_placement96 = place** (PlaceInline=0 / PlaceLeft=1 ("align" ==
+    "left") / PlaceRight=2 ("right") @AR+ **the 8cy "1 = LEFT??"
+    RESOLVED**).
+  - The grid: **new QGridLayout(1, 1, cellspacing)** @AR+ the 3rd arg =
+    the ADJUSTED cellspacing (the machine: [this+76] read @0x4fd4ec
+    after the += 2 @0x4fd4b4-c0 ' ' the source order; the qlayout.h:59
+    4th param = name = 0 default ' ' the stub's (1,1,2,0) ' ' the
+    source's 3-arg form).
+  - The machine's parse reordering through the sp+40..88 locals ' '
+    the stores land at the same points (behaviorally identical; the
+    source order transcribed). The 8cy attribute-scan map corroborated:
+    'cellspacing' @0x4fcfe4, 'border' x3 ('true' @0x4fdae4 / toInt
+    @0x4fdeb0), 'align' x2 (1 @0x4fd87c / 2 @0x4fdc64), 'width' x2,
+    'cellpadding' x2. The base/custom-item inits kept (the 8cy
+    machine-proven: m_flag4=1, m_x8=0, m_y12=0, m_w16=-1, m_h20=0).
+- **THE REALIZE DPI BLOCK RETROFITTED** (qrichtext.cpp:3266-3274 @AR+
+  the 8dn "NOT REPRODUCED" placeholder ' ' IMPLEMENTED): the source
+  `if (p && p->device()->devType() != QInternal::Printer)` ' ' the
+  QPaintDeviceMetrics + scale_factor(logicalDpiX()) (the **v/96 helper
+  @qrichtext.cpp:119-122** ' ' the 0x4EF550 div.d, 8dp) scaling
+  **cellspacing/border/innerborder/outerborder** (the four int
+  members @AR+ m_cellspacing76/m_border80/m_x92/m_x84). **THE DIRECTION
+  SOURCE-CONFIRMED: != Printer(3) ' ' SCALE** @AR+ the table's
+  == 3-EXCLUDED check vs the image/hline == 3 check @AR+ **the 8dp/8dq
+  "inconsistency" is REAL and the source confirms both directions**
+  (the table != Printer; image/hline == 3 ' ' their own source legs
+  pending the draw/realize rounds). QInternal::Printer = **0x03**
+  (src/kernel/qnamespace.h:626 ' ' class Q_EXPORT QInternal, the
+  PaintDeviceFlags enum {UndefinedDevice=0, Widget=1, Pixmap=2,
+  Printer=3, Picture=4, System=5, DeviceTypeMask=0xf, ExternalDevice=
+  0x10} @AR+ **QInternal is NOT in the public include tree** ' ' the
+  8dp/8dq devFlags byte-cast idiom stays ((devBytes[8] |
+  devBytes[9]<<8) & 0xf) != 3). logicalDpiX = the metric(7) call (the
+  PdmDpiX=7 family, 8dp).
+- **THE TABLE CLUSTER IS COMPLETE**: ctor (8dB) + realize (8dn + the
+  8dB DPI) + adjustCells (8dn) + verticalBreak (8dm) + the 9 QLayoutItem
+  overrides (8cy) + addCell (8cy) + the cell-ctor integration (8dz).
+  **The DPI retrofit: table DONE ' ' gotoParagraph (8dh) remains.**
+- **the gate**: exit 2, "decode bad" x1, output identical. **10 stubs
+  remain**.
+- **Future**: the draw cluster @AR+ **the sources exist** (QRichText::
+  draw @qrichtext.cpp:1323+, QTextTable::draw, QTextTableCell::draw,
+  QTextOptions::erase @qrichtext.cpp:~127 @AR+ the skeleton's
+  CTextOptions), drawLabel/drawLine, the gotoParagraph DPI retrofit
+  (8dh), the image-cache entry type, the CRichTextIterator cluster
+  (qrichtext_p.h:541+ @AR+ the source), the CTextEdit selection/draw
+  cluster.
