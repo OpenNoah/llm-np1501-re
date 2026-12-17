@@ -8462,3 +8462,81 @@ The engine-touching small methods (readelf sizes in B):
   cluster** (the iterator's companion — the machine CTextEdit
   layout will reveal whether the iterator embeds cleanly) + the
   image-cache store leg (the ctor miss path — fidelity-only).
+
+
+### 38cu. the CTextEdit driver trio COMPLETE (8dJ) — updateLayout (828 B) + doResize (308 B) + doAutoScroll (252 B) — **the delay-slot mechanics resolve the ±32 autoscroll** — **the doAutoScroll garbage-this anomaly** (mapFromGlobal's this = the pos() SRET buffer — the vendor's latent bug) — the updateLayout BOOL retrofit — **the engine +72 = m_formatter72** — the type-boundary discovery (images/hlines via libqte's tag())
+- **CTextEdit::updateLayout @0x4ea420 (828 B) — IMPLEMENTED
+  (commit 69c7120bf)**: the [this+56]&4 GATE (the opaque member bit 2
+  — the raw word read) ' ' **the flag120 |= 2 DEFERRAL** (the
+  showEvent @0x4ea75c consumer — 8bb); contentsWidth() **result
+  UNUSED (literal)**; **QSize s = viewportSize(ch, ch) — THE (ch,ch)
+  QUIRK** (a2 = a3 = contentsHeight @0x4ea4cc/d4); the formatter
+  delete + **new(112) (== sizeof(CRichTextFormatter) — crFmtSizeChk)
+  + the [eng+72] store**; initParagraph(0, richText()); **ymax =
+  contentsY() + s.h() + 1**; formatter->updateLayout(0, ymax);
+  flow = richText()->flow(); **QSize s2 = viewportSize(flow->m_x4,
+  flow->m_x8) — the CLEAN call (widthUsed, height)**; flow->
+  initialize(s2.w()) (the s3 = flow **delay-slot capture** @0x4ea62c);
+  invalidateLayout; gotoParagraph(0, richText()); **updateLayout(0,
+  ymax) — the SAME ymax again** (the machine's two identical
+  calls); w = flow->m_x4-1 ' ' **resizeContents(QMAX(w, s2.w()),
+  flow->m_x8)** (vtable[464] = slot 116); **m_timer60->start(0, TRUE)**
+  (the li a2,1 DELAY SLOT); flag120 &= ~2.
+- **CTextEdit::doResize @0x4ec5c0 (308 B) — IMPLEMENTED**: the 8??
+  "[eng+72] annotation suspect" RESOLVED (**m_formatter72**) + the
+  "[f_vptr+100]" = **[f->m_rt0+100] = paragraph->m_height100 (NOT a
+  vtable)**; ymax = m_yQuery84 + **1000** + m_height100;
+  **if (!f->updateLayout(0, ymax)) m_timer60->start(0, TRUE)** (the
+  beqz + the li a2,1 DELAY SLOT @0x4ec620-24 — unconditional —
+  the re-arm on "more paragraphs remain"); **the QMAX(visibleWidth(),
+  w) ' ' resizeContents — the SECOND visibleWidth() call on the
+  else path @0x4ec6e0 — transcribed literally**. NO null guards
+  (the machine derefs unconditionally — literal).
+- **CTextEdit::doAutoScroll @0x4e9f34 (252 B) — IMPLEMENTED —
+  THE ANOMALY DOCUMENTED**: the machine calls viewport() + **DISCARDS
+  the result** + mapFromGlobal with **a1 = the pos() SRET buffer =
+  the QPoint address as `this`** (libqte's pos returns the buffer in
+  v0 @0x1c9f84 `move v0,a1` — the machine passes it as this —
+  mapFromGlobal reads [a1+60]/[a1+76]/[a1+80]/[a1+12] — stack
+  garbage — **the vendor's own latent bug — nondeterministic —
+  NOT reproducible**). Per the QChar::null precedent: the SOURCE
+  INTENT (viewport()->mapFromGlobal(p) — the QScrollView::
+  doDragAutoScroll pattern — qscrollview.cpp). **THE DELAY-SLOT
+  MECHANICS RESOLVE THE ±32**: y < 0 ' ' scrollBy(0, -32) (the bltz
+  delay li a2,-32); else visibleHeight() < y ' ' scrollBy(0, +32)
+  (the bnez delay li a2,32 **executes on the TAKEN path too** —
+  the +32 is NOT dead — cursor-below ' ' scroll-down); else no
+  scroll; then **doSelection(mp)** always.
+- **THE updateLayout BOOL RETROFIT** (CRichTextFormatter): void ' '
+  **bool** (the source qrichtext.cpp:2695-2699 `return b == 0` + the
+  machine `sltiu v0,s0,1` @0x50056c; doResize TESTS it). The three
+  exits: par==0 ' ' true; the ymax gate ' ' false; next==0 ' ' true.
+  The mangled name unchanged ' ' EXACT.
+- **THE ENGINE +72 = m_formatter72** (CRichTextFormatter* —
+  updateLayout creates/deletes + doResize reads — the m_opaque72
+  [12] ' ' the pointer + m_pad76[8] conversion).
+- **doSelection @0x4e97f8 (1852 B) — DECLARED + STUBBED** (the
+  selection cluster PENDING — declared for the doAutoScroll call).
+- **THE CTextFlow NAMING**: m_x4 = **widthUsed**, m_x8 = **height**
+  (qrichtext_p.h QTextFlow {width, widthUsed, height, pagesize} —
+  the resizeContents/initialize/viewportSize arg pattern).
+- **THE TYPE-BOUNDARY DISCOVERY (the image path)**: the machine's
+  parse calls **sheet_->tag() VIRTUALLY (vtable+60 @0x510d5c-68 —
+  slot 60 = _ZNK11QStyleSheet3tagE @0x5321c4 = vptr+60 — verified
+  via the libqte _ZTV11QStyleSheet relocs)** — **libqte's tag()
+  creates libqte's QTextImage/QTextHorizontalLine** (libqte exports
+  the FULL Q* family — the ctor @0x2c6aa4!) — the app's tree
+  holds **Q* items with libqte vtables** (images/hlines) + **C* items
+  with app vtables** (linebreaks/tables/cells) — the layouts are
+  identical ' ' the casts work — **the app's CTextImage/
+  CTextHorizontalLine draws are RUNTIME-DEAD** (never dispatched —
+  no C* image ctor exists in the app — the app's parse never
+  constructs them) — faithfully transcribed regardless. The
+  skeleton's parse @1039 tag() call **already matches the machine
+  exactly** (the same virtual dispatch — the same 5 args).
+- **the gate**: exit 2, "decode bad" x1, output identical.
+- **Future**: **doSelection (1852 B)** + the iterator/CTextEdit
+  selection cluster, the image-cache store leg — **MOOT** (the
+  app never constructs C* images — libqte's QTextImage ctor
+  handles the cache — the skeleton inherits it via the same
+  libqte call), the CTextEdit remaining cluster items.
