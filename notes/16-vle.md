@@ -5670,3 +5670,35 @@ The engine-touching small methods (readelf sizes in B):
   (CTextTable/CTextImage geometry), the [format+32] gate meaning, the
   remaining CTextParagraph margins, the formatter bodies, the parse
   family, the CTextEdit selection/draw cluster.
+
+### 38bs. CTextFormatCollection is now a REAL QDict<CTextCharFormat> base — the m_opaque[32] replaced by the QGDict fields + vtable; the ctor runs the real QGDict(199, StringKey, TRUE, FALSE) (8ct; opie-vendor fad36c1b3)
+- **the QGDict-path structural step**:
+  - **CTextFormatCollection : public QDict<CTextCharFormat>** — the
+    collection is now a REAL QDict base (was `char m_opaque[32]`). The
+    m_opaque[32] span is REPLACED by the QGDict fields + the QDict
+    vtable (_ZTV5QDictI15CTextCharFormatE — the vendor shares the QDict's
+    vtable, 8bp). The vendor's new(32) == QGDict's 28 + padding.
+  - **the ctor IMPLEMENTED**: `CTextFormatCollection() :
+    QDict<CTextCharFormat>(199, TRUE) {}` — QDict's ctor `QDict(size=17,
+    caseSensitive=TRUE) : QGDict(size, StringKey, caseSensitive, FALSE)`
+    (qdict.h:49-50) → QDict<CTextCharFormat>(199, TRUE) = the vendor's
+    **QGDict(199, StringKey, TRUE, FALSE)** (@0x4f1988 — 199 buckets,
+    STRING keys, case-sensitive, no copy; 8bp/8cr). The CRichText ctor's
+    `new CTextFormatCollection` (crichtext.cpp:279) now runs the REAL
+    QGDict init (was the empty `{}` stub).
+  - **the QDict<CTextCharFormat> template instantiates cleanly** (gcc
+    4.1.2 + Qt 2.3.10): deleteItem → `delete (CTextCharFormat*)` works
+    (the 8cs virtual dtor); ~QDict() { clear(); } (no items inserted
+    yet — registerFormat stays a stub). The vtable is the skeleton's own
+    (CTextCharFormat is VLE-specific; no libqte clash).
+  - The fwd-decl (8cs) + CTextCharFormat complete-before-use → no
+    circularity.
+- This UNBLOCKS the real registerFormat/unregisterFormat bodies (the
+  inherited QGDict::look_string/remove_string + the real CTextCharFormat
+  fields are now available — the [format+32] gate meaning still blocks
+  unregisterFormat's path selection).
+- **Future**: the real registerFormat body (re-decode @0x4fa6f8 560 B +
+  the QDict find/insert), the [format+32] gate meaning (→
+  unregisterFormat), the CTextCustomItem DERIVED layouts, the remaining
+  CTextParagraph margins (bottomMargin/topMargin), the formatter bodies,
+  the parse family, the CTextEdit selection/draw cluster.
