@@ -8828,3 +8828,35 @@ The engine-touching small methods (readelf sizes in B):
   drawContentsOffset (the 8dN partial), the doSelection implementation
   (the 38cv deferred — **the m_cachePt76 conversion simplifies
   it**), the clipboardChanged symbol match.
+
+
+### 38dc. doSelection IMPLEMENTED (8dS) — the 38cv deferred round closed — **the s1-CLOBBER quirk transcribed literally** — the formula bug literal — the automatic dtors = the intended teardowns — the 4e9d84 C.b-STALE rotation
+- **doSelection @0x4e97f8 (1852 B) — IMPLEMENTED (commit
+  fc684db19)**: the formula bug LITERAL (contentsX() bare + x =
+  contentsY()+point.x() / y = contentsY()+point.y()) + the SAME-POINT
+  path (the edge check with point.y: start(100)/stop()) + it1 +
+  goTo(QPoint(x,y)) + **flag120 |= 1** + pos = position() (the
+  machine's FOUR calls — PURE ' ' ONE ' ' documented) + the
+  pos!=B/!=C gates + **the pos<A branch (B←pos, C←A)** vs **the
+  4e9d84 ROTATION (B←A, C.a←pos.a, C.c←pos.c — C.b STALE — the
+  machine writes only two of C's words — LITERAL)** + THE WALK
+  (it2.goTo(&m_cachePt76) — **the OLD cache — the 8dP QPoint
+  member** + accum = it2.lineGeometry() + the unite(it1) + loop 1
+  (it1 advances) + loop 2 (it2 advances) + the cache store +
+  repaintContents(accum, FALSE)).
+- **THE s1-CLOBBER QUIRK — LITERAL**: the machine's walk path falls
+  into the edge check with s1 = the it2 POINTER ' ' (visibleHeight <
+  sp+344) always true ' ' **the walk path ALWAYS timer64->start(100)**
+  — transcribed as the unconditional start (deterministic — NOT
+  "fixed"); the early paths use point.y per the machine. The dtor-order
+  difference (it2 ' ' edge ' ' it1 vs the machine's it2 ' ' it1 ' '
+  edge) — order-irrelevant (the dtors touch no timer/flag state) ' '
+  documented. The [0x644d9c] teardown artifact ' ' **the automatic
+  dtors = the intended teardowns** (the 8dK precedent).
+- **the gate**: exit 2, "decode bad" x1, output identical. The mangled
+  name EXACT (doSelectionERK6QPoint).
+- **Future**: selectAll @0x4ea794 (the 721-inst region — multiple
+  iterators + the string teardowns — selectedText-scale),
+  drawContentsOffset (the 8dN partial — the draw loop pending),
+  the clipboardChanged symbol match (the vendor 8 B empty vs the
+  skeleton inline {}).
