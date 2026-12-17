@@ -1,6 +1,6 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eS (§38ec)** — this session reconstructed ELEVEN
+Status 2026-12-17: **round 8eT (§38ed)** — this session reconstructed ELEVEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + **THE §9c MYSTERY
 (the zero-slot calls = UND dynsym symbols without stubs — the GOT→dynsym
@@ -11,7 +11,9 @@ EXACT size matches: the 28-B tail calls + vlColorLabel::paintEvent 308;
 the QMultiLineEdit : QTableView CORRECTION) + **the NK2 finishing
 cluster** (NK2TabItem::paintEvent + the count()/NK2Widget-ctor mangling
 fixes) + **NK2MessageBox COMPLETE** (the detail2 prototype fix +
-setIcon(QPixmap)) + completed the NK2
+setIcon(QPixmap)) + **NK2Table COMPLETE** (QTable : QScrollView — the
+old Qt 2.x table; the vtable 836 + ctor 96 + signals 324/32 EXACT) +
+completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
 family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
 setChildNo** + **COMPLETED NK2SkinButton** + **NK2MultiLineEdit** (the
@@ -182,7 +184,7 @@ receivers-count-as-list nonsense) + NK2Config::groupIsEmpty deferred
 (2800 B — next round).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~899** vendor symbols (skeleton 672→898 T/W this session): VLECanvasView
+**~887** vendor symbols (skeleton 672→914 T/W this session): VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
 vle* family. **The remaining front is
@@ -191,7 +193,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38ec lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38ed lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11067,3 +11069,37 @@ documentation, then implement + build + gate + commit.
 - **Future**: NK2Table (12), NK2WaitDialog (14), NK2SpinBox (15),
   NK2Mp3 (12 — play 5464 B!), NK2InputDialog (17 — C1 2944 B),
   NK2Config::groupIsEmpty (2800 B), NK2_HLS_fun/NK2_Write_hls (1168+28).
+
+
+### 38ed. NK2Table RECONSTRUCTED (8eT) — NK2Table : QTable : QScrollView (the OLD Qt 2.x table class — NOT QTableView!); sizeof(QTable) = 328 probed → m_flag328 = the first own member (vestigial — always 0 — the NK2MultiLineEdit pattern); the ctor 96=96 / signals 32=32 / staticMetaObject 324=324 / vtable 836=836 ALL EXACT; keyPressEvent = the Escape/Enter signal emits + the gated base call
+- **8eT (opie-vendor)**: NEW skeleton nk2table.{h,cpp} + Makefile
+  GROUPS/MOCGROUPS (Q_OBJECT). Gate green. Skeleton 898→914 T/W,
+  vendor-only 899→**887** (−12 — ALL NK2Table symbols), skeleton-only
+  136. **NK2Table: 0 vendor-only — COMPLETE.**
+- **THE CLASS**: NK2Table : **QTable** : QScrollView (qtable.h:156 — the
+  old Qt 2.x table — the QTableView confusion avoided by checking the
+  base ctor import: QTable::QTable(int numRows, int numCols, QWidget*,
+  char const*) @0x4553f0 — qtable.h:169). The ctor C1(int, int,
+  QWidget*, char*) @0x4553d0 (96 B — **OURS 96 — EXACT**): the base
+  forward + `sb zero,328` + the vptr pair (+0 = vtable+8, +36 =
+  vtable+800). **sizeof(QTable) = 328** (probed via the compile-only
+  negative-array trick) → +328 = the FIRST OWN MEMBER: unsigned char
+  m_flag328 — NOTHING else in the class writes it → always 0 →
+  vestigial (the NK2MultiLineEdit m_flag328@328 pattern — both bases
+  happen to be 328).
+- **keyPressEvent @0x455270 (168 B — OURS 152)**: the key = lhu[e+16]
+  — Key_Escape (4096) → emit pressEsc(); else Key_Enter (4101 = 0x1005)
+  → emit pressEnter(); then `if (m_flag328 == 0)
+  QTable::keyPressEvent(e);` — the member != 0 path SWALLOWS (dead —
+  the member never non-zero). The emits = the moc signal emitters
+  @0x5b1154/0x5b1174 (**32 B — EXACT** — the activate_signal tails, the
+  signature strings off the 0x5d0000 anchor).
+- **THE SURFACE**: the vtable _ZTV @0x63e108 = **836 B — OURS 836 —
+  EXACT** (the QTable base's large vtable + the keyPressEvent override);
+  staticMetaObject 324 ✓, initMetaObject 176 ✓, className 24 ✓,
+  metaObject 28 ✓, metaObjE 4 ✓, thunks 36 ✓. The skeleton-only noise
+  (tr×2/C2/D2/_GLOBAL__I/D — the established moc/gcc-4.1 artifacts).
+- **Future**: NK2WaitDialog (14 — ctor 816/start 768/procOneStep 340),
+  NK2SpinBox (15 — initUI 2748), NK2Mp3 (12 — play 5464!),
+  NK2InputDialog (17 — C1 2944), NK2Config::groupIsEmpty (2800),
+  NK2_HLS_fun/NK2_Write_hls (1168+28).
