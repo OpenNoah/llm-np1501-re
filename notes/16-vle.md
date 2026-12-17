@@ -5008,3 +5008,58 @@ The engine-touching small methods (readelf sizes in B):
   744 / clear 296 / setLength 896 / insert 436), CTextFlow::adjustFlow,
   the formatter bodies (gotoParagraph 1632 / makeLineLayout 2912), the
   parse family, the CTextEdit selection/draw cluster.
+
+### 38bb. CTextRichString::clear IMPLEMENTED — the two-phase release + the shared_null access mechanism + the m_array0 = alloc+4 correction (8cc; opie-vendor cdcb2783f)
+- **clear() @0x4f7bb0 (296 B) — IMPLEMENTED** (the first cluster method
+  with real code beyond the 8bw predicates):
+  - **phase 1** (@0x4f7bd0-4f7c10): for i in [0, m_len8):
+    m_coll->unregisterFormat(*element[i].m_format8) — the vendor passes
+    [elem+8] VERBATIM (**no null check**) + reloads m_len8 each
+    iteration (@0x4f7c04); skipped when m_len8 <= 0 (`blez` @0x4f7bd8).
+  - **phase 2** (@0x4f7c18-4f7c94): ONLY if m_array0 != 0 (`beqz`
+    @0x4f7c20) — the WHOLE CAPACITY (cap = the 4-B header
+    **[m_array0-4]**, `lw v0,-4(a1)` @0x4f7c28), **BACKWARDS**: the
+    inlined ~QString release (qstring.h:651-658) of each text —
+    `d->deref()`; if the data == **QString::shared_null** →
+    shared_null = 0 (@0x4f7c68-70 + 0x4f7cd0-7cd4);
+    QStringData::deleteSelf. Elements [m_len8, cap) get their texts
+    released but their FORMATS are NOT unregistered (the truncated-slot
+    invariant — setLength's shrink owns that side).
+  - **phase 3** (@0x4f7c9c-4f7cb8): `operator delete[](m_array0 - 4)` —
+    the alloc WITH the capacity header; then m_cap4/m_array0/m_len8 = 0
+    (m_coll +12 KEPT — not owned).
+- **the m_array0 correction**: the grow stores **v1 = alloc+4**
+  (`addiu v1,v0,4` @0x4f7724; `sw s3,-4(v1)` = the header @alloc+0
+  @0x4f7734; `sw v0,0(s5)` @0x4f7928 stores v1) → **m_array0 =
+  alloc+4** (the 8bx "m_array0 = alloc" shorthand corrected: the header
+  is at m_array0-4, the elements at m_array0 + i*16).
+- **the setLength SHRINK path decoded** (@0x4f78ac-0x4f7930): the same
+  inlined-~QString release walk (backwards over the truncated elements'
+  texts, the shared_null check @0x4f78c8/0x4f792c-7930, deleteSelf,
+  delete[](s0-4)) + `sw v1,8(s5)` (the new length) + the m_array0 store
+  — the shrink does NOT unregister formats (the phase-1 invariant).
+- **~CTextRichString @0x4f7fc0 (28 B) — FULLY DECODED**: a TAIL CALL to
+  clear() (@0x4f7fcc, the -22136(gp) slot = _ZN15CTextRichString5clearEv);
+  the skeleton dtor = {clear();}.
+- **the shared_null access mechanism** (new skeleton tooling):
+  QString::shared_null is PRIVATE (qstring.h:553) but libqte EXPORTS it
+  (dynsym **_ZN7QString11shared_nullE @0x5432d0 OBJECT**; the VLE GOT
+  slot 0x6467D4 holds &it — §36 runtime probe). The skeleton reaches the
+  same storage via **`extern QStringData* nk2_qte_shared_null
+  __asm__("_ZN7QString11shared_nullE")`** (the nk2_qdVtable trick;
+  crichtext.h has no Q_OBJECT → no moc risk). nm-verified:
+  `U _ZN7QString11shared_nullE` + `U _ZN11QStringData10deleteSelfEv`
+  resolve against the vendor libqte. QStringData itself is PUBLIC in
+  qstring.h:337-353 (: QShared — `uint count@+0`, ref()/deref();
+  deleteSelf @346) — no internal-class hack needed for the data itself.
+- **the element struct named**: CTextRichStringElement {m_x0@+0,
+  m_ref4@+4, m_format8@+8, m_text12@+12} (the 16-B layout, 8by).
+- **unregisterFormat(const CTextCharFormat&) DECLARED** on
+  CTextFormatCollection (vendor @0x4f182c, 320 B — the body stays a
+  STUB; the QDict removal pending — the mirror of registerFormat 8bz).
+- **Future**: the CTextRichString bodies (operator= 744 / setLength 896
+  grow+shrink / insert 436 — the insert now needs only the registerFormat
+  body + the element-shift loop), unregisterFormat @0x4f182c, the
+  CTextCharFormat field offsets (ctor @0x4f9f38 / createKey @0x4fa050),
+  the tree links, CTextFlow::adjustFlow, the formatter bodies, the parse
+  family, the CTextEdit selection/draw cluster.
