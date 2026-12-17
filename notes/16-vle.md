@@ -5400,6 +5400,38 @@ The engine-touching small methods (readelf sizes in B):
   (gotoParagraph/makeLineLayout), the parse family, the CTextEdit
   selection/draw cluster.
 
+### 38bl. CTextParagraph::totalLabelMargin IMPLEMENTED — labelMargin(this) + the sum of labelMargin over the whole parent chain (8cm; opie-vendor 2573c0e31)
+- **totalLabelMargin() const @0x519688 (528 B, 107 inst) —
+  IMPLEMENTED** (the third margin-cluster method):
+  - **the semantics**: totalLabelMargin(this) = labelMargin(this) +
+    Σ labelMargin(Pi) over ALL ancestors Pi — the list label indent
+    accumulated over all nesting levels (labelMargin returns 0 for
+    non-list items → this sums the list label margins across the
+    nesting).
+  - **the vendor's structure**: UNROLLS 8 parent levels
+    (@0x5196c8-0x519740: s2 = P1, s3 = P2, s4 = P3, s6 = P4, s7 = P5,
+    s5 = P6, s1 = P7, s0 = P8 — the register names are shuffled but
+    the chain is P1..P8); each null level → a distinct exit
+    (@0x5196d0-0x519740 beqz → 0x519878-0x519894) jumping into the
+    accumulation with s0 = 0. The DEEP path (all 8 exist): if
+    ([s0+0] = P9 != 0) → TAIL-recursion totalLabelMargin(P9)
+    (@0x519758-6c — chains longer than 8; the delay-slot `move s8,zero`
+    @0x519754 inits s8 on BOTH paths — no uninitialized read); then
+    s0 = s8 + labelMargin(P8) (@0x519770-84). The accumulation
+    (@0x519788-0x519838): s0 += labelMargin(P7..P1) + labelMargin(this)
+    (@0x519830-34 — a0 = 64(sp) = this); return s0 + labelMargin(this)
+    (@0x519840).
+  - **the skeleton**: the equivalent while-loop (the unrolling + the
+    tail recursion are codegen for the long chains).
+- The CTextParagraph margin cluster: alignment + labelMargin +
+  totalLabelMargin DONE; numberOfSubParagraph (756) / totalMargin (940)
+  / bottomMargin (1100) / topMargin (1100) / listStyle (1852) remain.
+- **Future**: the [format+32] gate meaning, the QDict/QGDict +28 layout
+  (registerFormat/unregisterFormat bodies), the remaining
+  CTextParagraph margins, CTextFlow::adjustFlow, the formatter bodies
+  (gotoParagraph/makeLineLayout), the parse family, the CTextEdit
+  selection/draw cluster.
+
 ### 38bf. createKey DECODED — the key format "pointSize_weight_underlineitalic[+32]_[+36]_color_family_[+44]" (the +32/+36/+44 fields are PART OF THE KEY) (8cg; opie-vendor d556e6977)
 - **CTextCharFormat::createKey() @0x4f938c (892 B, 186 inst) —
   investigated** (STUB — the skeleton's CTextCharFormat is opaque; the
