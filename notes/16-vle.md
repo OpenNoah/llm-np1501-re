@@ -208,7 +208,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38eu lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38ev lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -12065,3 +12065,43 @@ documentation, then implement + build + gate + commit.
   now DOUBLY known: createQuXian's fun_graph + createHeiHeZi's
   heihezi-probe + createErJiGuan's fact_two_obj), deleteObject 9264,
   initPopupMenu 2824, do_creat_dianxian 5936.
+
+
+### 38ev. VLECanvasView ROUND 10 (8fK) — createJiuLiuFaDianJi REAL (the AC-generator 交流发电机 creation — the fact_two_obj claim, type@4 = 93): the attribute block (3×2, the 41/28 alternating block @168..220 ×7 pairs, 33/−6/47 pairs) + THE FLOAT CONSTANTS (f0/f2 = 0.0 — [0x5CD3B0]/[anchor+3960] — the §38eg "FP global" pair = RODATA constants; f1 = 1.875; f3 = 2.3125 → entry[232/236/264/268/272/276]) + **bmp_fact_two_obj[200]** @0x6485C0 (800 B — the QImage* map — 79 referencing sites — the §9c slot resolved: 0x646AFC → dynsym[2219]) + the +580 RAW-WORD counter increment + the GENERIC warning "实验室中的器件已经用完了。" @0x5D1290 (not component-specific!)
+- **8fK (opie-vendor)**: vlecanvasview.{h,cpp}. Gate green. Skeleton
+  1077→1078 T/W, vendor-only 744→**743** (−1), skeleton-only 156.
+  **VLECanvasView: 21 remain.**
+- **createJiuLiuFaDianJi (@0x533c30 1260/1948 — REAL)**: the
+  createErJiGuan pattern (the fact_two_obj 200-scan, field8@+8 == 0,
+  i < 198): { [4] = 93 (the type); [20]/[24] = raw584/588; [48]/[40] =
+  3; name = tr("交流发电机" @0x5CE8F8) → @+0; [224] = 41, [228] = 28,
+  [52] = 33, [112] = -6, [116] = 47; the 41/28 alternating [168..220];
+  [44] = 33, [104] = -6, [108] = 47; jd: [28] = jd+1, [32] = jd+2,
+  jie_dot_no = jd+3, [8] = 1, [36] = jd+3; [272] = 0.0f, [276] =
+  2.3125f; creat_key = 0; just_obj_no = i; [232] = 0.0f, [236] =
+  1.875f; [16] = 0, [240/244] = 0, [256/260] = 0; [264] = 0.0f, [268]
+  = 2.3125f; bmp_fact_two_obj[i] = new QImage (new(4) + placement
+  QImage()); **+580 WORD += 1 (m_coords576[1] — the raw-int increment
+  — the counter in the float-coord field!)**; return 1 }. The i >= 198
+  / full → the warning: **"实验室中的器件已经用完了。"** @0x5D1290 —
+  the GENERIC device message (the createQuXian/HeiHeZi/ErJiGuan
+  warnings are component-specific; THIS one is generic — a variation
+  worth noting). The warning RETURN untraced (0 — approximation).
+- **bmp_fact_two_obj RESOLVED**: the slot 0x646AFC (static value
+  0x6485C0 — the DATA-relocation slot — NOT a zero slot) → **the named
+  global bmp_fact_two_obj** @0x6485C0 (800 B = 200 QImage* ptrs) —
+  declared; 79 lw sites reference the slot (the create*/delete family).
+  (The §9c dynsym formula gave setMinimumSize for the WRONG slot
+  (0x646AF4 — my hex slip — 0x5BE4 vs 0x5BEC) — the corrected slot
+  0x646AFC → dynsym[2219] = bmp_fact_two_obj ✓.)
+- **THE FLOAT CONSTANTS**: f0 = [0x5CD3B0] = 0.0 and f1 = [0x5CD3B4] =
+  1.875 — the §38eg "NK2_HLS_fun FP globals" are **RODATA constants**
+  (0x5CD3B0 ∈ .rodata — the HLS blueprint's "globals" = the read-only
+  FP pairs); f2 = [anchor+3960] = 0.0, f3 = [anchor+3964] = 2.3125.
+  The skeleton stores the literals (documented — the source addresses).
+- **THE REMAINING 21**: find/move + HLS (the FP cluster), the 8
+  non-dispatched create* (createDianZhu/createDianYuan/createDaoXian/
+  createChiLiXian/createGanDianChi/createXuDianChi/createDanShuangKaiGuan/
+  createShuZiAnPeiBiao/createPuTongAnPeiBiao — hmm 9 listed, 21 = 8+…
+  the audit's count), deleteObject 9264, initPopupMenu 2824,
+  do_creat_dianxian 5936.
