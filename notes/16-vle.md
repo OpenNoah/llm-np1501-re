@@ -6305,3 +6305,51 @@ The engine-touching small methods (readelf sizes in B):
   double reader, the table ctor's attribute mapping, the image-cache
   entry type, the [format+32] MEANING (makeTextFormat @0x4fb578), the
   parse family, the CTextEdit selection/draw cluster.
+
+### 38bt. the formatter's small trio IMPLEMENTED (gotoLineStart/lineGeometry/position) + CQtTriple discovered (the VLE 12-B position type) + the CRichTextIterator cluster DOCUMENTED (8de; opie-vendor 8d3e2c2b0)
+- **gotoLineStart(QPainter*) @0x4f22bc (52 B)**: m_x20 =
+  m_leftMargin60 + m_x56 (@0x4f22c8-0x4f22dc); m_x16 = m_x8
+  (@0x4f22d0/0x4f22e0 — **the 8bw "+8" note CONFIRMED**); m_x36 = 0;
+  m_x32 = 0 (delay); TAIL updateCharFormat(painter). The callers:
+  rightOneItem @0x500b68 / left @0x500e54/0x5010b8 / update @0x501654 /
+  goTo @0x502180 / drawLine @0x50c978.
+- **lineGeometry() const @0x4efe00 (72 B)**: the QRect sret = {x1 = 0,
+  y1 = m_yQuery84, x2 = max(m_leftResult40, m_x44) − 1, y2 =
+  m_yQuery84 + m_x48 − 1}. The callers: CTextEdit::drawContentsOffset
+  @0x4eca38 / CRichTextIterator::lineGeometry / goTo / CRichText::draw
+  @0x50e3a8.
+- **position() const @0x4efe48 (36 B)**: returns the **CQtTriple**
+  (12-B sret) = {[[this+0]->m_id108 (the paragraph ID), m_x16, m_x32}.
+  The callers: CRichTextIterator::position @0x4efea8/0x4efed0 /
+  drawLine @0x50d260/0x50d298.
+- **CQtTriple** — the VLE's OWN 12-B position triple (NOT Qt —
+  absent from the vendor's headers; the CTextOptions family): operator<
+  @0x4ef7ec / operator>= @0x4ef838 / operator!= @0x4ef7a4 /
+  CTextOptions::inSelection(CQtTriple const&) @0x4ef884 /
+  CRichTextIterator::goTo(CQtTriple const&) @0x501e1c. The skeleton:
+  the minimal 3-int shape (the names pending the iterator/selection
+  cluster).
+- **the CRichTextIterator cluster DISCOVERED** (documented, NOT modeled
+  — the iterator/selection rounds): ctor(CRichText&) @0x4fb264 (320
+  B) / position() const @0x4efe6c (140 B — calls the formatter's
+  position TWICE, the second with `addiu a1,v1,8`) / format() const
+  @0x4ef910 (68 B) / text() const @0x4f22f0 (180 B) / update()
+  @0x5016f0 (168 B) / lineGeometry() const @0x501798 (604 B) /
+  right(bool) @0x5019f4 (1064 B) / goTo(QPoint const&) @0x50227c (960
+  B) / goTo(CQtTriple const&) @0x501e1c (300 B). The nested
+  **CRichTextIterator::Item** + its QList (_ZTV @0x63cb98); deleteItem
+  @0x4edcfc (**196 B — the biggest deleteItem in the binary**).
+- **the member remodel**: m_pad8[4] → int m_x8 (gotoLineStart's
+  m_x16 source); m_op24[16] → m_op24[8] + m_x32 (position's third)
+  + m_x36 (gotoLineStart zeroes); m_op52[8] → m_op52[4] + m_x56
+  (gotoLineStart's addend). sizeof == 112 unchanged.
+- **the layout checks PASS**: sizeof 112 + offsetof 8/32/36/56 +
+  sizeof(CQtTriple) == 12.
+- **Future**: updateCharFormat @0x4f1f80 (828 B), makeLineLayout
+  @0x4ff8f4 (2912 B), gotoParagraph @0x4faadc (1632 B), left/right/
+  rightOneItem/lazyRightOneItem, atEndOfLine @0x501f48 (260 B), goTo
+  @0x50204c (560 B), update @0x5015f0 (256 B), updateLayout @0x500454
+  (324 B), drawLabel @0x50c020 (2332 B), drawLine @0x50c93c (6548 B),
+  the CRichTextIterator cluster, the table ctor's attribute mapping,
+  the image-cache entry type, the [format+32] MEANING, the parse
+  family, the CTextEdit selection/draw cluster.
