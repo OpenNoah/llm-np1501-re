@@ -13763,3 +13763,57 @@ documentation, then implement + build + gate + commit.
   new_all_data 2976 + the image family + the dialog classes +
   update_t (myallbl) + the 2 blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gj. VLEDraw::redraw DECODED — COMMENT-ONLY (8fu — the drawing-family hub — the 13 Draw_* members + the +40 VLPainter) (opie-vendor daaa38dea)
+- **8fu (opie-vendor daaa38dea)**: vledraw.cpp, COMMENT-ONLY. Gate green.
+- **VLEDraw::redraw (@0x588FE8, 688 B)** — THE FULL MACHINE (documented
+  in the stub; the VLEDraw round is a pure transcription):
+  1. THE GUARD: X = [pm+12] (the QPixmapData* — the data member at
+     pixmap+12, the QPaintDevice base 12 B); if (!X) return; if
+     (X[4] == 0) return — X[4] = data->w (QPixmapData : QShared {
+     ref@0, w@4, h@8 } — qpixmap.h:184-213) — **the isNull() guard**
+     (qpixmap.h:234: !data || data->w == 0 — the paintEvent's pattern,
+     §38em).
+  2. painter (this+40 — the VLPainter member, C1's construction target
+     @0x567dd4): begin(&pm); setFontSize(12); setPenWidth(1) (the 8eE
+     REAL VLPainter methods).
+  3. Draw_pic()
+  4. LOOP 1 (fact_two_obj, flag@+8 walker from entry 0, i < 200,
+     flag==0 breaks): type 91 → Draw_xianquan_and_citie(i); type 92 →
+     Draw_qiege_and_jinshugan(i); else skip.
+  5. Draw_two_obj()
+  6. Draw_ddszkg(); Draw_dcjdq(); Draw_hdbzq(); Draw_3_15vbiao();
+     Draw_06_3abiao() (five, in order).
+  7. LOOP 2 (fact_two_obj AGAIN — s3 reused as the 200 limit): type 93
+     → Draw_JLFDJ(i); 94 → Draw_ZLDDJ(i); 95 → Draw_ZLFDJ(i); else
+     skip. (**The t9-SHARING trick**: the type-93 fallthrough reaches
+     the shared jalr with t9 = Draw_JLFDJ loaded; the 94/95 branches
+     reload t9.)
+  8. Draw_zhu_shi_s(); drawDianXian(); Draw_heihezi()
+  9. painter.end()
+- **WHY COMMENT-ONLY**: the THIRTEEN Draw_* members + the +40 VLPainter
+  — the VLEDraw round (53 symbols) reconstructs the class; redraw
+  lands with it (the +40 member surgery needs the C1 construction
+  decode).
+- **THE TYPE↔DRAW MAP (the redraw loops + the Draw_* family)**: 91 =
+  xianquan_and_citie (线圈与磁铁), 92 = qiege_and_jinshugan (切割+金属杆),
+  93 = JLFDJ (交流发电机), 94 = ZLDDJ (直流电动机), 95 = ZLFDJ (直流发电
+  机) — the create* types 91-95 (the 8fK-era JiuLiu family + XianQuanChiTie
+  + ZhiLiuDianDongJi + ZhiLiuFaDianJi) get their image drawers HERE;
+  the array families (ddszkg/dcjdq/hdbzq/3_15vbiao/06_3abiao/zhu_shi_s)
+  + pic/two_obj/heihezi/dianxian get whole-array drawers.
+- **THE QPixmap LAYOUT (QWS, the -DQWS build)**: QPixmap = QPaintDevice
+  base (12 B) + data@12; QPixmapData : QShared { ref@0, w@4, h@8, d,
+  bitfields, [QWS: id, clut, numcols, rw, rh, hasAlpha], optim };
+  isNull() = !data || data->w == 0 (the header carries the np1501
+  vendor patch comment).
+- **REMAINING (VLECanvasView)**: doing 932 (§38eg HLS caller),
+  initUI 1136 (partial), the mouse virtuals (624/696/1764),
+  initPopupMenu 2824 [stub], do_creat_dianxian 5936, deleteObject
+  9264 [stub], update_v 12604, loadOriginalImage 15512, readDataList
+  19644, saveDataList 48964, the find/move + HLS cluster. Plus
+  new_all_data 2976, makeFunGraphBitmap 8 (trivial), the image family
+  (loadFactImage 2044, makeFactImageSymbol 6880, the turn pair),
+  dingyibl 91592, the VLEDraw class (53 symbols), the dialog classes,
+  update_t (myallbl), the 2 blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
