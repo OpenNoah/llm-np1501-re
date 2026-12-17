@@ -5567,3 +5567,26 @@ The engine-touching small methods (readelf sizes in B):
   CTextParagraph margins, the formatter bodies (gotoParagraph/
   makeLineLayout), the parse family, the CTextEdit selection/draw
   cluster.
+
+### 38bp. CTextCustomItem's BASE is VPTR-ONLY — D1/D0 just reset the vptr; the geometry lives ENTIRELY in the derived classes; deleteItem = the virtual D0 gated by the autoDelete flag (8cq; opie-vendor 8e4bbc05d)
+- Refines 38bo (comment-only):
+  - **the BASE CTextCustomItem has NO data members** (only the vptr):
+    **D1 @0x5181f4 (32 B)** JUST resets the vptr (`[this+0] =
+    _ZTV15CTextCustomItem+8` @0x518200-210) and returns — NO data
+    destruction; **D0 @0x5181d4 (32 B)** = the vptr reset + the TAIL
+    operator delete (@0x5181e0-1f0). So the geometry (+8/+12/+16/+20
+    that adjustLMargin reads) lives ENTIRELY in the DERIVED classes
+    (CTextTable/CTextImage) — the base is a vptr-only abstract interface.
+  - **QList<CTextCustomItem>::deleteItem @0x51812c (56 B)**: if
+    ([list+4] the autoDelete/deep flag != 0) and (item != 0) → TAIL the
+    virtual **D0** (item->vtable[1] @0x518144-54 — the deleting
+    destructor); else return. So the list OWNS the items (deleting them
+    via the virtual D0 when autoDelete) — the skeleton's
+    QList<CTextCustomItem> members (m_items16/m_items48) model this.
+- **Future**: the CTextCustomItem DERIVED layouts (CTextTable/CTextImage
+  geometry — the CTextFlow margin family prerequisite), the
+  [format+32] gate meaning, the QDict/QGDict +28 layout
+  (registerFormat/unregisterFormat bodies), the remaining
+  CTextParagraph margins, the formatter bodies (gotoParagraph/
+  makeLineLayout), the parse family, the CTextEdit selection/draw
+  cluster.
