@@ -7896,3 +7896,95 @@ The engine-touching small methods (readelf sizes in B):
   gotoParagraph @AR+ the +92 retype); the image-cache entry type; the
   CRichTextIterator cluster (qrichtext_p.h:541+ @AR+ the source); the
   CTextEdit selection/draw cluster.
+
+
+### 38cl. parse IMPLEMENTED (8eA) @AR+ **THE PARSE FAMILY COMPLETE** @AR+ the source-driven round #4 (vendor-src qrichtext.cpp:522-708 @AR+ the 3 macros expanded) @AR+ the machine's parse RETURNS bool (the 8bh "void" note corrected @AR+ s0 = v0 @0x512a5c + beqz @0x512a74) @AR+ **the m_opaque8 → m_fmt8 REAL-member conversion** (the garbage-fmt hazard closed) @AR+ m_dict4 = coll + the 5-arg item/attr stores (the chain fixes)
+- **parse @0x5108dc (16040 B, 4010 inst) — IMPLEMENTED (commit
+  10d0e5692)**: **THE SOURCE = vendor-src qrichtext.cpp:522-708** @AR+
+  transcribed VERBATIM with **the THREE MACROS EXPANDED**
+  (qrichtext.cpp:480-505: ENSURE_ENDTOKEN = the DisplayBlock/
+  DisplayListItem "\n" append; CLOSE_TAG = the eatSpace + recoverPos +
+  the valid = (hasPrefix('<') && hasPrefix('/') && eatCloseTag) + the
+  !valid rewind+return; PROVIDE_DUMMY = the child-tail dummy + the
+  sibling-chain append). The member mapping: valid' 'm_flag124,
+  current' 'par, curstyle' 'item, dummy' 'par2, doc' 'source, pos' '
+  state, formats' 'm_dict4, **nullstyle' 'm_rootItem144 (the QRichText
+  member @+144 @AR+ qrichtext_p.h:664 @AR+ AFTER factory_@+140, space_
+  STATIC @AR+ the member order confirms the whole map)**, style' '
+  m_item76, child/next/prev' 'm_firstChild84/m_nextSibling92/
+  m_prevSibling88, text' 'm_rich60, attributes_' 'm_attr80, contxt' '
+  m_context128, factory_' '*m_factory140, sheet_' 'm_ss136, id' '
+  m_id108, **qt_text_paragraph_id' 's_paragraphId** (the 8bn
+  file-static @AR+ the vendor's .bss @0x647EAC).
+- **THE MACHINE MATCHES (the 4010-inst call inventory)**: space_ ×6,
+  hasPrefix ×10, eatSpace ×8, eatCloseTag ×3 (the CLOSE_TAG ×2 + the
+  block branch's SLOPPY copy @AR+ recover = TRUE instead of return
+  TRUE @AR+ the source's own asymmetry), the CTextParagraph 4-arg ctor
+  ×6 (PROVIDE_DUMMY ×3 + the table/block/text dummies) + the 5-arg ×1
+  (the subparagraph), **the parse RECURSION ×2 @AR+ THE RETURN IS
+  TESTED (s0 = v0 @0x512a5c + the fmt-temp D1 @0x512a60 + the beqz
+  s0 @0x512a74) @AR+ parse RETURNS bool on the machine** (the 8bh
+  "void return" note applied ONLY to the outer init call sites @AR+
+  the declaration FLIPS to bool @AR+ **the mangled symbol carries
+  RK15CTextCharFormat (the reference) vs the vendor's 15CTextCharFormat
+  (by-value) @AR+ the 8bh reference-declaration choice KEPT (the
+  data-flow-equivalent: the non-trivial by-value param ALSO arrives
+  as a pointer; the copy-count difference is transparent @AR+ fmt is
+  never modified)**), whiteSpaceMode ×4 (the twice-call ternaries),
+  isAnchor/selfNesting/allowedInContext ×1, the item CONST overload
+  (the call-site cast), ascii ×2 (the sprintf warning), displayMode
+  ×14, eq ×4, operator+=(QChar) ×1 (the title branch), CTextLineBreak
+  ×1, CTextParagraph D1 ×1 (the DisplayNone delete), the parse family
+  ×1 each, makeTextFormat (8dt) + **the sheet_->tag vtable+60 call
+  @0x510d5c** (the return cast to CTextCustomItem* @AR+ the vendor's
+  app-local rename makes the libqte QTextCustomItem* layout-
+  compatible), s_paragraphId (the reserved_id), the +80 attr write
+  (attributes_), the +108 id write (dummy->id).
+- **THE SUPPORT FIXES (the chain completions @AR+ all REQUIRED for a
+  live parse)**:
+  - **m_opaque8[52] ' ' CTextCharFormat m_fmt8 (the REAL member)** @
+    the "size pending" comment predated 8cs; **the inert-copy
+    deviation is OVER** @AR+ **the garbage-fmt hazard CLOSED** (init's
+    `CTextCharFormat fmt = *(CTextCharFormat*)(m_opaque8)` was copying
+    UNINITIALIZED bytes while parse was a stub @AR+ live parse would
+    have fed garbage to makeTextFormat); the automatic construction
+    (the 4-arg + 5-arg init lists: m_fmt8(fmt)) = the vendor's
+    copy-ctor call @0x50a950; the destruction in ~CTextParagraph
+    automatic; the crOffParaFmtChk (offsetof == 8) added; the init
+    reads (×2) + the parse recursion arg ' ' m_fmt8.
+  - **m_dict4 = coll (the 4-arg + 5-arg base ctors)** @AR+ the
+    machine's [this+4] = coll store (@0x50a960 @AR+ 8bn PROVEN) @AR+
+    the skeleton's `= 0` would hand parse's children a NULL coll ' '
+    the rich-string insert's format registration would null-deref.
+  - **the 5-arg ctor: the item + attr stores** (the stub dropped
+    BOTH @AR+ parse's block branch reads subparagraph->m_item76->
+    displayMode() immediately ' ' the uninitialized +76 would crash).
+  - CTextRichString: **length()/isEmpty()/append()** (the vendor
+    qrichtext_p.h:713-720 inline @AR+ append = insert(length(), c,
+    fmt); isEmpty = len == 0).
+  - CTextCustomItem: **placeInline()** (qrichtext_p.h:183-185 @AR+
+    placement() == PlaceInline = 0 @AR+ the enum {PlaceInline=0,
+    PlaceLeft, PlaceRight}).
+  - makeTextFormat: **the 3rd-arg default (= 0)** (qrichtext_p.h:
+    105-106 @AR+ the 2-arg form in the table/block/container branches).
+- **THE GATE: exit 2, "decode bad" ×1, output identical @AR+ parse
+  LIVE** @AR+ the parse path is gate-unreachable (the 8dc dead-layout
+  finding) @AR+ the transcription is fidelity-only, machine-verified
+  against the source + the call inventory.
+- **THE PARSE FAMILY IS COMPLETE**: parse + parseOpenTag +
+  parseCloseTag + eatCloseTag + parseWord + parsePlainText +
+  parseHTMLSpecialChar + parseTable + the htmlMap 258-entry table +
+  the cell ctor + the 9-arg CRichText ctor + the base ctors + the
+  support cluster (eat/lookAhead/hasPrefix×2/eatSpace) + the 9
+  QLayoutItem overrides. **10 stubs remain** @AR+ all DRAW-cluster or
+  beyond.
+- **Future**: the draw cluster (the source: QRichText::draw
+  @qrichtext.cpp:1323+ @AR+ the table draw @0x4fcf38 4848 B @AR+ the
+  cell draw @0x50e518 1192 B @AR+ the image draw @0x4f1ac0 1216 B @AR+
+  the image resize @0x4f15cc 608 B @AR+ the hline draw @0x4f125c @AR+
+  the CTextOptions::erase + the QColorGroup vtable mapping), drawLabel
+  @0x50c020, drawLine @0x50c93c, the table ctor's attribute mapping
+  (the +92 field @AR+ the source qrichtext.cpp:130+), the DPI retrofit
+  (table + gotoParagraph @AR+ the +92 retype), the image-cache entry
+  type, the CRichTextIterator cluster (qrichtext_p.h:541+ @AR+ the
+  source), the CTextEdit selection/draw cluster.
