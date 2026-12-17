@@ -1,12 +1,14 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eP (§38dz)** — this session reconstructed ELEVEN
+Status 2026-12-17: **round 8eQ (§38ea)** — this session reconstructed ELEVEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + **THE §9c MYSTERY
 (the zero-slot calls = UND dynsym symbols without stubs — the GOT→dynsym
 mapping sym = got_idx − 88 + the PLTGOT[0]/t8-index import-dispatcher
-scheme decoded; all 6 NK2SkinLabel ctor calls + 7 of the 8 previously
-"unresolvable" §9c slots RESOLVED)** + completed the NK2
+scheme decoded; all NK2SkinLabel ctor calls + the retro-map RESOLVED) +
+**the §9c FORWARD-FIX round APPLIED** (9 sites across 5 classes — four
+EXACT size matches: the 28-B tail calls + vlColorLabel::paintEvent 308;
+the QMultiLineEdit : QTableView CORRECTION) + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
 family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
 setChildNo** + **COMPLETED NK2SkinButton** + **NK2MultiLineEdit** (the
@@ -147,6 +149,25 @@ confusion); the vtable 524 B + C1 600 B + mousePress/D0/D1/thunks/moc all
 SIZE-IDENTICAL; m_iMargin = the never-written global (always 0); the text
 param dead + m_state vestigial (reproduced literally); the delay-slot
 semantics used twice (the shared a1 setup + the setRasterOp arg)).
+**8eQ (§38ea)** the **§9c FORWARD-FIX round APPLIED** (the retro-map
+completed — 9 sites across 5 classes: vlColorLabel ctor
+(setBackgroundColor + setAlignment(AlignCenter=36)) + paintEvent
+(QFrame::paintEvent base + **Qt::black** border — 308=308 EXACT) +
+mouseRelease (trailing QWidget::mouseReleaseEvent) / vlColorDialog::mRE
+(body = the base tail call — **28=28 EXACT**) / ColorPanelButton
+paintEvent (base + Qt::black) + mousePress (**QWidget::mousePressEvent —
+28=28 EXACT**) + ctor setGeometry (8eJ guess CONFIRMED) / NK2SkinButton
+drawButton disabled pen = **Qt::gray** (the 8eN slot address 0x647160
+was a TRANSCRIPTION ERROR — the real slot 0x6474a0 → dynsym[2836]) /
+NK2MultiLineEdit ctor setFrameStyle(0) + paintEvent (**QTableView::
+paintEvent — 28=28 EXACT** — the **QMultiLineEdit : QTableView CORRECTION**
+— the 8eO "type-confused copy-paste bug" was WRONG — the qualified
+protected call compiles). Qt::black/gray = the reference-typed static
+members of class Qt (the double-deref ≡ qApp — compiles in our toolchain);
+Qt 2.3 AlignmentFlags (AlignCenter=36; 17 = AlignBottom|AlignLeft — the
+8eP comment corrected); the "crash-if-run" theory RETRACTED (the zero
+slots = the vendor-linker's missing stubs — the app shipped; 15 slots
+now resolved campaign-wide).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
 **~905** vendor symbols (skeleton 672→896 T/W this session): VLECanvasView
@@ -158,7 +179,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38dz lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38ea lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -10812,3 +10833,124 @@ documentation, then implement + build + gate + commit.
   `...PKcmj` vs our `...PKcjj`), the vle* component family, VLECanvasView
   (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve (42), the 243 free
   functions (the trig family included).
+
+
+### 38ea. §9c FORWARD-FIX ROUND (8eQ) — the §38dz retro-map APPLIED: 9 sites fixed across 5 classes; FOUR EXACT size matches (the three 28-B tail calls — vlColorDialog::mRE / CPB::mousePress / NK2MultiLineEdit::paintEvent — + vlColorLabel::paintEvent 308=308); NEW resolutions: the drawButton disabled pen = **Qt::gray** (the 8eN slot address 0x647160 was a TRANSCRIPTION ERROR — no .text reference to it exists; the real slot 0x6474a0 → dynsym[2836]) + CPB mousePress = **QWidget::mousePressEvent** (0x647574 → dynsym[2889] — the 8eJ guess confirmed); Qt::black/gray = the REFERENCE-TYPED static members of class Qt (the 4-B OBJECTs — reference storage = the QColor* — the machine's double deref ≡ the qApp pattern — compiles in our toolchain, verified); the **QMultiLineEdit : QTableView : QFrame CORRECTION** (the 8eO "type-confused copy-paste bug" was WRONG — QTableView::paintEvent is the legitimate protected base; the qualified call from the derived class compiles — the standard protected-access-via-derived rule)
+- **8eQ (opie-vendor)**: NO new classes — the §38dz retro-map APPLIED to
+  the landed classes (the "reproduce intent when resolvable" policy
+  completed). Gate green (exit 2, "decode bad" x1, sorted-match, content
+  == 8eP). Audit UNCHANGED (905/896/136 — all pre-existing symbols; the
+  fixes change bodies, not the surface).
+- **THE FIXES (9 sites, 5 classes)**:
+  - **vlColorLabel ctor** (+2 calls after `m_color = color`): 0x6453EC →
+    dynsym[743] = **QWidget::setBackgroundColor(QColor const&)** — the
+    8eI context-guess CONFIRMED — `setBackgroundColor(m_color);` +
+    0x64631C → dynsym[1715] = **QLabel::setAlignment(int)** — 36 =
+    **AlignCenter** (the 8eI "frame/flags-ish setter" guess WRONG) —
+    `setAlignment(Qt::AlignCenter);`. The machine order verified:
+    operator= @0x466810 FIRST, then the calls @0x466828/0x466840.
+  - **vlColorLabel::paintEvent**: + `QFrame::paintEvent(e);` FIRST
+    (0x6448A4 → dynsym[21] — the machine's first action: (this, event)
+    pass-through @0x4664d8 — the qualified protected call COMPILES) +
+    the setPen target 0x646F10 → dynsym[2480] = **Qt::black** — the
+    border is drawn in BLACK (not m_color — the 8eI reconstruction's
+    guess superseded) — `p.setPen(Qt::black);`. **OURS 308 = VENDOR 308
+    — EXACT.**
+  - **vlColorLabel::mouseReleaseEvent**: + `QWidget::mouseReleaseEvent(e);`
+    TRAILING (0x64651C → dynsym[1843] — the machine @0x466c04-0x466c14:
+    a0=s1=this, a1=s3=event via the delay slot — AFTER exec, BEFORE the
+    dlg dtor @0x467170 — the C++ scope-exit dtor runs after ✓). Ours 316
+    vs 292 (codegen).
+  - **vlColorDialog::mouseReleaseEvent** (@0x4670f4, 28 B — the ENTIRE
+    body = the ONE TAIL CALL `jr [0x64651C]`, args pass-through): body =
+    `QWidget::mouseReleaseEvent(e);` — the chain vlColorDialog →
+    NK2Dialog → NK2Widget → NMQWidget : QWidget — no intermediate
+    override (verified) — **OURS 28 = VENDOR 28 — EXACT (the tail call!)**.
+  - **ColorPanelButton::paintEvent**: + `QFrame::paintEvent(e);` FIRST +
+    the setPen → **Qt::black** (same slot/pattern as vlColorLabel's —
+    the swatch's border is black). Ours 412 vs 416 (codegen).
+  - **ColorPanelButton::mousePressEvent** (@0x4671d0, 28 B — the ENTIRE
+    body = the ONE tail call): 0x647574 → dynsym[2889] =
+    **QWidget::mousePressEvent(QMouseEvent*)** (the 8eJ "obvious
+    candidate" guess CONFIRMED — the chain CPB → QFrame → QWidget —
+    QFrame declares no override) — body = `QWidget::mousePressEvent(e);`
+    — **OURS 28 = VENDOR 28 — EXACT**.
+  - **ColorPanelButton ctor**: the setGeometry (0x644B50 → dynsym[192] =
+    QWidget::setGeometry(int,int,int,int) — the 8eJ guess CONFIRMED —
+    the code was already right since 8eJ) — comment-only update.
+  - **NK2SkinButton::drawButton disabled path**: the 8eN note's slot
+    address (0x647160) was a **TRANSCRIPTION ERROR** — NO .text reference
+    to 0x647160 exists (whole-.text scan) — the real slot = **0x6474a0**
+    (−21056(gp) @0x43df5c) → dynsym[2836] = **Qt::gray** — the disabled
+    caption draws with the GRAY pen (then the pen restore @0x43e018
+    undoes it) — `p->setPen(Qt::gray);` inside the !isEnabled() block —
+    the "CRASH-IF-DISABLED" theory RETRACTED. Ours 1676 vs 1564 (codegen;
+    8eN's 1628 + the Qt::gray sequence).
+  - **NK2MultiLineEdit** (the dead class — surface unchanged): the inline
+    ctor + `setFrameStyle(0);` (0x647230 → dynsym[2680] =
+    **QFrame::setFrameStyle(int)** — PUBLIC (qframe.h:65) — the chain
+    NK2MultiLineEdit → QMultiLineEdit → QTableView → **QFrame**
+    (qtableview.h:51) makes it a LEGAL INHERITED call) + paintEvent: the
+    8eO stub → `QTableView::paintEvent(e);` — **OURS 28 = VENDOR 28 —
+    EXACT (the tail call!)**.
+- **THE QMultiLineEdit : QTableView CORRECTION (the 8eO mischaracterisation)**:
+  8eO called NK2MultiLineEdit::paintEvent "the vendor's TYPE-CONFUSED
+  tail call to QTableView::paintEvent — a copy-paste bug — QMultiLineEdit
+  has no paintEvent override + QTableView's is protected → not compilable
+  without an access hack". **WRONG**: `class Q_EXPORT QMultiLineEdit :
+  public QTableView` (qmultilineedit.h:53) — QTableView::paintEvent
+  (qtableview.h:128 — protected) IS the legitimate base paint handler
+  (QMultiLineEdit declares no override — the base slot stands), and the
+  QUALIFIED PROTECTED CALL FROM THE DERIVED CLASS COMPILES (the standard
+  protected-access-via-derived rule — the same mechanism the
+  vlColorLabel/CPB QFrame::paintEvent + the QWidget::mouse* fixes use).
+  The machine's tail call = the base tail call — faithfully reproduced.
+  (The 8eO "no paintEvent override in qmultilineedit.h" observation was
+  right — the "type-confused/copy-paste bug" conclusion was the error.)
+- **Qt::black / Qt::gray — the reference-typed static members**:
+  qnamespace.h:50-54 — `class Q_EXPORT Qt { public: QT_STATIC_CONST
+  QColor & black; ... QColor & gray; ... }` — the 4-B dynsym OBJECTs
+  (reference storage = the QColor* on MIPS). The machine's DOUBLE-DEREF
+  pattern (v0 = [slot] → &member; a1 = [v0] → the stored QColor*) ≡ the
+  qApp pattern (slot → &qApp; a0 = [v0] → the pointer) — setPen(QColor
+  const&) receives the valid pointer ✓. **`p->setPen(Qt::black);` /
+  `p->setPen(Qt::gray);` COMPILE in our toolchain + this header tree —
+  verified by test-compile** — our linker resolves the imports normally
+  (no stub-gap).
+- **THE Qt 2.3 AlignmentFlags (qnamespace.h:95-102)**: AlignLeft=0x1,
+  AlignRight=0x2, AlignHCenter=0x4, **AlignTop=0x8, AlignBottom=0x10,
+  AlignVCenter=0x20**, AlignCenter = AlignVCenter|AlignHCenter = **0x24 =
+  36** — so the vlColorLabel ctor's 36 = AlignCenter ✓ (the drawButton
+  AlignCenter=36 from 8eN consistent) and NK2SkinLabel's 17 =
+  **AlignBottom|AlignLeft** (the 8eP comment's "AlignTop|AlignLeft"
+  corrected — the Qt 3+ enum misremembering).
+- **THE "CRASH-IF-RUN" THEORY RETRACTED (the §9c story complete)**: the
+  zero slots name REAL functions (the dynsym mapping — 15 slots now
+  resolved across the campaign: the 6 NK2SkinLabel ctor + setBackgroundColor
+  + setAlignment + mouseReleaseEvent×2 + mousePressEvent + QFrame::
+  paintEvent + Qt::black + Qt::gray + setFrameStyle + setGeometry +
+  setLineWidth/setMidLineWidth/setMargin). The vendor-linker's missing
+  stubs (the zero slots) were a LINK-TIME artifact — the runtime
+  side: the patched rootfs loader fills the slots (the app SHIPPED and
+  ran 2007-2010; the double-deref patterns work via the reference
+  storage). The exact loader-side mechanism stays partially untraced
+  (the .init's fixed-offset calls into the resolver region hint at
+  patched-loader hooks) — documented, not needed for the reconstruction
+  (our binary resolves everything through normal linking). NOTE: the
+  gate run never reaches these paths (the run ends after the copyright/
+  date lines — no GUI under qemu) — the gate can't distinguish; the
+  fidelity argument stands on the machine code + the symbol names.
+- **THE SIZE LEDGER (vendor vs ours after the fixes)**: vlColorDialog::
+  mRE 28=28 ✓ / CPB::mousePress 28=28 ✓ / NK2MultiLineEdit::paintEvent
+  28=28 ✓ (the three tail calls) / vlColorLabel::paintEvent 308=308 ✓ /
+  CPB::paintEvent 416 vs 412 / vlColorLabel::mRE 292 vs 316 / drawButton
+  1564 vs 1676 — the four EXACT matches confirm the tail-call shapes +
+  the vlColorLabel paint flow; the deltas are codegen (the gcc 4.1 vs
+  the vendor's toolchain — the established pattern).
+- **Future**: the NK2 derived family (NK2Table/NK2Config/NK2InputDialog/
+  NK2WaitDialog/NK2SpinBox/NK2TabBar/NK2TabItem/NK2Mp3/NK2MessageBox
+  statics — the §38dg audit list), the NK2Widget ctor signature fix (the
+  vendor's param 3 = unsigned long — `...PKcmj` vs our `...PKcjj`), the
+  vle* component family, VLECanvasView (94), VLEDraw (53), VLEMainWindow
+  (32), VLEVarbCurve (42), the 243 free functions (the trig family
+  included).
