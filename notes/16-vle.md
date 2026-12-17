@@ -13729,3 +13729,37 @@ documentation, then implement + build + gate + commit.
   VLEDraw::redraw 688, dingyibl 91592) + the image family + the
   dialog classes + update_t (myallbl) + the 2 blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gi. deal_heihezi_data IMPLEMENTED (8ft — the black-box data compaction — the first-hole scan + the shift-down cascade) (opie-vendor 33083fa8f)
+- **8ft (opie-vendor 33083fa8f)**: vlecanvasview.cpp. Gate green.
+  _Z17deal_heihezi_datav present (the 17-char name + void ✓).
+- **deal_heihezi_data (@0x5C5CBC, 232 B — REAL; NEW in the skeleton —
+  it was only mentioned in the openHeiHeZi comment)**: called by
+  openHeiHeZi after it clears a deleted heihezi's flag.
+  - (1) THE SCAN — walk the 100 heihezi entries (28-B stride) for the
+    FIRST FREE slot (flag @+0 == 0); i == 100 (all full) → return (no
+    compaction); the free slot at i >= 99 → return (the slti 99 gate —
+    a hole too late to compact).
+  - (2) THE COMPACTION — shift every entry from the hole up to slot 98
+    DOWN by one (dst = e_k, src = e_k+1, k = i..98): the six ints
+    +0/+4/+8/+12/+16/+20 field-by-field + the +24 QString via
+    QString::operator=(dst+24, src+24). The hole closes; the last
+    entry's old content survives at 99 (the machine's bound).
+  - THE heihezi LAYOUT (28 B): flag@+0, x@+4, y@+8, w@+12, h@+16,
+    ?@+20, QString name@+24 (the +20 field's writer still unknown —
+    the dialog rounds may name it).
+- **THE FREE-FUNCTION SCOREBOARD**: REAL now — make_fact_two_obj_pic
+  (8fr), auto_make_dotxy (8fg), free_all_data (8fs), deal_heihezi_data
+  (8ft), initWeiAnBiaoJieXianZhu (8fe), initPuTongFuTeBiaoJieXianZhu
+  (8fg). STUBBED — new_all_data (2976), VLEDraw::redraw (688),
+  makeFactImageTurn_90/180 (8fj), makeFactImageTurn2 (508),
+  loadFactImage (2044), makeFactImageSymbol (6880),
+  makeFunGraphBitmap (8), dingyibl (91592).
+- **REMAINING (VLECanvasView)**: doing 932 (§38eg HLS caller),
+  initUI 1136 (partial), the mouse virtuals (624/696/1764),
+  initPopupMenu 2824 [stub], do_creat_dianxian 5936, deleteObject
+  9264 [stub], update_v 12604, loadOriginalImage 15512, readDataList
+  19644, saveDataList 48964, the find/move + HLS cluster. Plus
+  new_all_data 2976 + the image family + the dialog classes +
+  update_t (myallbl) + the 2 blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
