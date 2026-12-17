@@ -7071,20 +7071,20 @@ The engine-touching small methods (readelf sizes in B):
 
 
 ### 38ca. CTextImage::realize IMPLEMENTED (8dp) → THE DPI-FAMILY DEPENDENCIES RESOLVED → the block REPRODUCED (the 8dh/8dn skip rationale GONE); QPainter NOT polymorphic ' ' pdev@+4 = device(); the Pdm enum 7/8 = H/V DPI; the devFlags byte-cast; the table/image check-direction INCONSISTENCY
-- **the dependency resolution (the round@AR@s核心)**:
+- **the dependency resolution (the round's core)**:
   - **Pdm enum = PdmWidth 1, PdmHeight 2, PdmWidthMM 3, PdmHeightMM 4,
     PdmNumColors 5, PdmDepth 6, PdmDpiX 7, PdmDpiY 8**
-    (qpaintdevicemetrics.h:52-60) → the vendor@AR@s a1 = 7/8 =
+    (qpaintdevicemetrics.h:52-60) → the vendor's a1 = 7/8 =
     the H/V DPI metrics **CONFIRMED** (the 8dh "H/V DPI" reading holds).
   - **QPainter is NOT polymorphic** (no virtuals → the two
     "virtual" hits in qpainter.h are COMMENTS) ' ' the layout
-    {flags@0, **pdev@4**, bg_col@8, ...} ' ' the vendor@AR@s **[p+4]
+    {flags@0, **pdev@4**, bg_col@8, ...} ' ' the vendor's **[p+4]
     device read = pdev = the PUBLIC QPainter::device()** (qpainter.h:
     69/383 — `return pdev;`).
-  - The vendor@AR@s raw **vtable+24 calls = metric()** → the QWS
+  - The vendor's raw **vtable+24 calls = metric()** → the QWS
     vtable D1@0/D0@4/scanLine@8/bytesPerLine@12/graphicsContext@16/
     cmd@20/**metric@24** ✓ → and **QPaintDeviceMetrics::
-    logicalDpiX()/logicalDpiY() = pdev@AR@>metric(PdmDpiX/Y)** →
+    logicalDpiX()/logicalDpiY() = pdev->metric(PdmDpiX/Y)** →
     the PUBLIC API (metric() itself is PROTECTED → qpaintdevice.h:
     187/205 → the metrics class is the friend → the skeleton
     uses the public wrappers, never the raw vtable).
@@ -7093,9 +7093,9 @@ The engine-touching small methods (readelf sizes in B):
     / 96.0`.
 - **the function (@0x4f0f68, 360 B, 90 inst)**: **m_w16 = m_w48**
   (@0x4f0f90-9c → the width restore — the **UNCONDITIONAL**
-  store: the beqz@AR@s DELAY SLOT — it executes even on the p == 0
+  store: the beqz's DELAY SLOT — it executes even on the p == 0
   return!). **if (p == 0) ' ' RETURN**. **THE DPI BLOCK**: device =
-  p@AR@>device(); **if ((lhu[dev+8] & 0xf) == 3)** → the [dev+8]
+  p->device(); **if ((lhu[dev+8] & 0xf) == 3)** → the [dev+8]
   halfword = **devFlags** in the QWS QPaintDevice layout {vptr@0,
   HANDLE hd@4, **ushort devFlags@8**, ushort painters@10} (the 8cz
   "Depth1??" enum guess **REPLACED** → it is NOT a depth enum; the
@@ -7109,14 +7109,14 @@ The engine-touching small methods (readelf sizes in B):
   toolchain emits the same sequence for the (int) cast);
   **scaleV = logicalDpiY()/96.0**; **m_h20 = (int)(scaleV * m_h20)**
   (@0x4f10b0 swc1 [img+20]).
-- **the vendor inconsistencies (reproduced literally)**: the image@AR@s
+- **the vendor inconsistencies (reproduced literally)**: the image's
   check **== 3 ' ' scale** → the SAME direction as gotoParagraph
   (8dh) but the **OPPOSITE of CTextTable::realize (8dn: != 3 ' '
   scale)**; the image uses **BOTH metric(7)+metric(8)** → unlike
-  the table@AR@s single-7.
+  the table's single-7.
 - **the 8dn cross-reference fix**: "CTextImage::realize @0x4f19cc" '
   "@0x4f0f68" (0x4f19cc = CTextHorizontalLine::realize 244 B → the
-  family@AR@s FOURTH member — gotoParagraph/table/image/hline).
+  family's FOURTH member — gotoParagraph/table/image/hline).
 - **the gate**: exit 2, "decode bad" x1, output identical (the image
   items need the parse family → fidelity-only, gate-unreachable).
   Commit 53ad81fe2 (opie-vendor noah-libs-work). **18 stubs remain**.
@@ -7128,7 +7128,7 @@ The engine-touching small methods (readelf sizes in B):
   the draw cluster (table draw @0x4fcf38 4848 B, cell draw @0x50e518
   1192 B, image draw @0x4f1ac0 1216 B, image resize @0x4f15cc 608 B,
   hline draw @0x4f125c 632 B, hline realize @0x4f19cc 244 B), drawLabel
-  @0x50c020 (2332 B), drawLine @0x50c93c (6548 B), the table ctor@AR@s
+  @0x50c020 (2332 B), drawLine @0x50c93c (6548 B), the table ctor's
   attribute mapping (the +92 field!), the image-cache entry type, the
   CRichTextIterator cluster, the CTextEdit selection/draw cluster,
   createKey.
