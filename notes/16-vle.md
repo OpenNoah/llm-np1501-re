@@ -15226,3 +15226,47 @@ documentation, then implement + build + gate + commit.
   update_t, the image family, the 2 blocked create*, vleNoteEdit,
   deleteObject REAL, find_obj_to_move REAL, procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38hg. find_obj_to_move phase 1-2 re-decode (8gS — **THE COLLINEARITY CONSTANT CORRECTED**: 0.1585732123388423, NOT mouseRelease's K) + the slot resolutions confirmed (opie-vendor 1a8945c41)
+- **8gS (opie-vendor 1a8945c41)**: vlecanvasview.cpp, comment-only
+  (the 8gG re-decode of phases 1-2; phases 3-5 remain deferred).
+- **THE COLLINEARITY CONSTANT CORRECTED**: the 8gG map claimed
+  "<= 0.008566864 (mouseRelease's K — {0x054FD1AC, 0x3F818B81} @
+  0x5CD2B0/B4)". **WRONG** — the 8gS re-decode (@0x5246B8/0x5246C8:
+  lwc1 de−11344/−11340 → f28/f29 → mov.d f26) shows the test
+  (@0x524850 c.le.d f0,f26) uses **0.1585732123388423** (the
+  de−11344/−11340 pair = {0x84822CC6, 0x3FC44C20} @0x5CD350/54 —
+  the 0.15857 constant **SHARED with write_hls/NK2_HLS_fun/
+  fact_to_obj** — the simulation's universal tolerance). The K pair
+  (0x5CD2B0) is a DIFFERENT constant (mouseRelease's).
+- **PHASE 2 GEOMETRY (confirmed)**: the THREE sqrt distances —
+  dist(geoA, point1), dist((x,y), geoA), dist((x,y), point1); the
+  test **|(int)dist(geoA, point1) − (dist((x,y), geoA) +
+  dist((x,y), point1))| <= 0.15857** (the **point-on-segment /
+  collinearity** check — (x,y) lies on the geoA—point1 segment);
+  endpoint 1 = point1 (rec+16/rec+20, index 0); endpoint 2 = the
+  LAST point ((106n + count − 1)<<3 + dianxian — [sp+32] = 105n,
+  [sp+24] = n, the +847n/848n counter triple); the hit → 0x5252A4.
+- **PHASE 1 (confirmed — the ±9 strict box; the slots)**:
+  [gp-21924]→&move_prep_4c8 (0x6484C8); [gp-25124]→&moving
+  (0x64837C); [gp-27628]→&move_prep_4c4 (0x6484C4); [gp-29680]→&
+  adjust_key; [gp-26912]→&just_obj_no; [gp-20668]→&ddszkg_station
+  (0x64835C); [gp-32344]→&geoA; [gp-24432]→&geoB. The hit:
+  move_prep_4c8 = n; moving = 1; adjust_key = −1; just_obj_no = the
+  point index (the 0x524618/0x52461C a2++/a2-- net-zero quirk);
+  move_prep_4c4 = 1; return 1.
+- **THE 0.15857 CONSTANT'S ROLE (the emerging picture)**: it's the
+  simulation's universal tolerance — write_hls paints it into `a`,
+  NK2_HLS_fun pivots on it, fact_to_obj's sin() offset references
+  its neighborhood, and find_obj_to_move's collinearity test uses
+  it. (The 4.434e-05 procTiming auto-clear + the 0.008566864 K are
+  the OTHER tolerances — distinct constants.)
+- **REMAINING**: find_obj_to_move phases 3-5 (the note box /
+  fact_two_obj type dispatch / the meter scans) + REAL; update_v
+  12604, saveDataList 48964, dingyibl 91592, readDataList 19644,
+  loadOriginalImage 15512, the HLS REAL passes (the lwc1 convention
+  resolved — plain C doubles), the VLEDraw class, the dialog
+  classes, allbl/allcx, new_all_data REAL, update_t, the image
+  family, the 2 blocked create*, vleNoteEdit, deleteObject REAL,
+  procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
