@@ -9888,3 +9888,78 @@ Scoped for the next round (2026-12-17); DEFERRED as intricate (Pie/Arc are
   base field at bits 25-21 for `lw rt,off(base)` — and a "no callers"
   conclusion from such a scan is only as good as the field extraction. The
   corrected scanner is the reference for the colour-family + VLEDraw rounds.
+
+
+### INVESTIGATION (scoped — the 8eI candidate): vlColorLabel : QLabel — the first of the colour-dialog family (LIVE code)
+Scoped post-8eH-correction (2026-12-17); NOT yet implemented. The family
+is live (see §38dr's CORRECTION block): vlColorLabel's ctor ← VLNoteEdit::
+initUI @0x4693bc (+7 more), getColor ← 10 sites (incl. VLNoteEdit::
+saveData). The three hierarchies are vtable-decoded (§38dr correction):
+vlColorLabel : QLabel (116 primary fns + the QPD secondary; vptr [this+0]=
+vtable+8, [this+36]=vtable+488 ✓ standard MI), ColorPanelButton : QFrame
+(NOT QPushButton — 108 fns), vlColorDialog : NK2Dialog (the titlebar
+surface embedded + the iface secondary vtable @word 120, ott=-168 — the
+iface at +168 in NMQDialog). The local QWidget::setGeometry(QRect)/
+setWState/setWFlags trio @0x45db40/0x45db94/0x45dba8 (slots [50]/[93]/[94]
+of the label/button vtables) = a vendor link artifact (local copies of
+libqt virtuals — behaviourally identical to our imports; the audit will
+show them vendor-only).
+**Methods decoded so far (vlColorLabel):**
+- **ctor @0x46679c (248 B)**: QLabel::QLabel(parent, name, 0) → the vptr
+  pair → **[this+228] = 0 (pix); [this+232] = 0x40000000 = RGB_INVALID
+  (qcolor.h:46) — SOLVED: the default-invalid QColor() state
+  (qcolor.h:152: `QColor() { rgbVal = RGB_INVALID; pix = 0; }`), then
+  overwritten** → **QColor::operator=(&(+228), colorArg)** → **TWO §9c
+  zero-slot calls**: (a0=this, a1=this+228) and (a0=this, a1=36) — slots
+  read 0x0 (the (this,36) one smells like setFocusPolicy-ish or a
+  QPaintDevice thing — PENDING). NOTE: **QColor (Qt 2.3.10) = {uint pix;
+  QRgb rgbVal;} = 8 B** (qcolor.h:146-147 — NOT a {QColorData*, QString}
+  pair; that was a wrong recollection, corrected here).
+- **getColor @0x4665ec (108 B)** — **sret** (the o32 rule VERIFIED by test:
+  an 8-byte class with a USER-DEFINED copy constructor → hidden dest ptr in
+  a0 + returned in v0; QColor has one → sret even at 8 B; our gcc follows
+  the same rule → self-consistent): **m_color(+228) =
+  *(QColor*)(this+92); return copy(+228)** — THE +92 MYSTERY: a SECOND
+  color member that NO vlColorLabel method writes (ctor/drawNewColor write
+  +228 only) — is +92 a QLabel-base member type-punned?? (QLabel's members
+  = ltext/lpixmap/lmovie/lbuddy + the QFrame/QWidget bases — sizeof(QLabel)
+  in Qt 2.3.10 — CHECK with a test compile against the rootfs headers) or
+  does a base/vtable path write it? PENDING — the round's key question.
+- **drawNewColor @0x466658 (156 B)**: m_color(+228) = arg; **vtable[20] =
+  QWidget::setBackgroundColor(&m_color)**; emit **retrnColor(copy of
+  m_color)** (the moc signal @0x5b402c 528 B — the VENDOR'S TYPO'D NAME
+  "retrnColor" — reproduce the typo; the moc slot order will show it).
+- **mouseReleaseEvent @0x466b5c (292 B)**: QColor tmp1(sp+24) = *(this+92)
+  (the +92 member again!) → **vlColorDialog dlg(sp+32, tmp1, this, 0)** →
+  **connect(&dlg, "2selected (const QColor &)", this, "1drawNewColor(const
+  QColor &)")** (the digit-prefix + SPACE artefacts — plain names per the
+  nk2dialog precedent; note the vendor string has a space after
+  "selected") → **dlg.exec()** (NK2Dialog::exec @0x43a5f4 28 B — modal) →
+  **§9c zero-slot call (this, event)** (slot 0x64651C — zero + no reloc,
+  readelf-verified; intent PENDING — a base QLabel::mouseReleaseEvent(e)?
+  event->ignore()? — §9c precedent: reproduce intent + document) → dlg
+  dtor (normal + exception paths).
+- **paintEvent @0x4664b8 (308 B)**: **§9c zero-slot call** (slot 0x6448A4,
+  args PENDING — the prologue was filtered; s0 = a0 after) → QPainter
+  p(sp+32); **p.begin((QPaintDevice*)(s0+36))** → **§9c zero-slot DATA load
+  (slot 0x646F10 = 0) → `lw a1,0(v0)` = NULL DEREF → setPen([NULL])** →
+  the rect math: v0 = [v1+12]-[v1+0]+1 / a3 = [v1+8]-[v1+76]+1 (v1 = s0+76
+  — a rect member at +76?? PENDING) → drawRect(0, 0, w, h) → end + dtor.
+  **THE 8eI KEY QUESTION: this paintEvent crashes if it runs (NULL deref)
+  — yet VLNoteEdit::initUI constructs the label — does the shipped app
+  crash when the label paints, or is the label never painted/shown? The
+  gate never covers it. The §9c precedent applies: reproduce intent +
+  document — but the intent of the zero-slot setPen arg is UNRESOLVABLE
+  from the file (the slot is permanently zero) → document as a §9c stub
+  with the blueprint.**
+- **dtors**: D1 @0x4666f4 (88 B) + D2 @0x46674c (40 B) + the QPD-secondary
+  dtor thunks @0x466f80/0x466fa4 (36 B each). **moc**: className @0x5b3d20,
+  staticMetaObject @0x5b3d38 (396 B), initMetaObject @0x5b3f7c, metaObject
+  @0x5b4570, signal **retrnColor @0x5b402c (528 B)** — our Q_OBJECT build
+  emits the moc family automatically (the typo'd signal name must be in
+  the header).
+**Remaining for 8eI**: the +92/+228 member-map resolution (sizeof(QLabel)
+test compile + a ctor-caller decode — the +232 = RGB_INVALID word and the
+sret rule are SOLVED, see above), the two ctor §9c calls' intent,
+paintEvent's full prologue (+76 rect member?) + the §9c stubs'
+documentation, then implement + build + gate + commit.
