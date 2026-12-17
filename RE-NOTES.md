@@ -5,7 +5,7 @@
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
 status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15;
-**VLE reconstruction in progress — note 16, round 8fA 2026-12-17**: the +36
+**VLE reconstruction in progress — note 16, round 8fB 2026-12-17**: the +36
 secondary-vptr mystery SOLVED (Qt 2.3.10 `QWidget : QObject, QPaintDevice` —
 standard MI, MyToolBar unblocked) + NK2SkinButton decoded + MyToolBar /
 NK2LineEdit / VLPainter (COMPLETE 8eH — the FP arc trio + vlatan) / NK2Widget /
@@ -60,9 +60,10 @@ the canvas round)** + **NK2InputDialog COMPLETE (8eY — the hub;
 setType/tryAccept/accessors/vtable 528 EXACT; getText stubbed)** +
 **NK2Mp3 COMPLETE (8eZ — the +40 block = QValueList<QString>; stop's
 teardown = clear() inlined; playMp3 STATIC) + play gate EXACT + the
-unreachability proof (8fA — the body deferred as dead code)**; the NK2
-CLASSES COMPLETE; ~825 vendor symbols remain (7 NK2-adjacent: 3
-QValueList body-only + HLS 3 + isSelected 1) — a complex multi-session front),
+unreachability proof (8fA) + VLECanvasView SKELETON + 8 methods (8fB —
+the MI; sizeof 616; the QObject = 36 discovery + the NK2Mp3 offset fix;
+the create/find/save/load family pending)**; the NK2 CLASSES COMPLETE;
+~793 vendor symbols remain (68 VLECanvasView + 50 VLEDraw + the rest) — a complex multi-session front),
 constraints, plan.
 
 Topic files:

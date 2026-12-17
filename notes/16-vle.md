@@ -208,7 +208,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38ek lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38el lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11552,3 +11552,110 @@ documentation, then implement + build + gate + commit.
   — deferred as unreachable dead code) + the HLS cluster (3 — the canvas
   round, scoped §38eg) + isSelected (1 — dead/scoped §38ed)** = 7 of the
   825. The VLE campaign continues with VLECanvasView (94).
+
+
+### 38el. VLECanvasView SKELETON + the first EIGHT methods (8fB) — the electrical-lab canvas (96 vendor-only symbols, ~150 KB) : QWidget — and QWidget : QObject, QPaintDevice in this tree → the MI (the QPaintDevice vptr @+36 = _ZTV+416 — the secondary vtable {−36, NULL, D1/D0 thunks} — the SAME +36 pattern as NK2Dialog's QPD thunks); **sizeof = 616** (the VLEMainWindow::initUI caller @0x51d8b4: new(616) → [mainWindow+288]); **sizeof(QObject) = 36 in this toolchain** (the Qt base — THE 8fB DISCOVERY, see below)
+- **8fB (opie-vendor)**: NEW skeleton vlecanvasview.{h,cpp} + vledraw.{h,cpp}
+  (placeholder) + Makefile GROUPS/MOCGROUPS. Gate green. Skeleton
+  989→1028 T/W, vendor-only 825→**793** (−32: VLECanvasView 96→68,
+  VLEDraw 53→50 — the placeholder matched C1/D1/D0), skeleton-only 156.
+- **THE QObject = 36 DISCOVERY (the 8fB correction)**: the skeleton's
+  VLECanvasView C1 placed m_timer at +548 (not the vendor's +520) →
+  sizeof(VLEDraw) = 332 → **sizeof(QObject) = 36** (QObject : Qt —
+  qobject.h:58 — the Qt base carries the +8..+35 state; the SAME fact
+  that puts QPaintDevice at +36 in the QWidget MI). CONSEQUENCE: 8eZ's
+  NK2Mp3 "m_reserved[28] @+8..+35" was a FABRICATION from the wrong
+  QObject = 8 assumption — the vendor's NK2Mp3 members (+36 m_state/
+  +40 m_list/+44 m_str/+48 m_timerId) are the FIRST members after the
+  36-B QObject. FIXED: m_reserved[28] removed — our NK2Mp3 C1 now stores
+  at +36/+40/+44/+48 EXACT (machine-verified). (Unobservable — NK2Mp3
+  never constructed; the VLECanvasView C1 member placement exposed it.)
+  The VLEDraw placeholder reserve = 268 (36+268 = 304 → m_timer@520 ✓).
+- **THE LAYOUT (machine-verified in our C1)**: +0..+35 QObject; +36
+  QPaintDevice vptr; +40..+155 the QWidget members (the vendor's QWidget
+  = 156 B total — EXACT like ours); +156 QPixmap m_screen (the screen
+  image); +172 QPixmap m_back (the pending buffer); +188 QPixmap
+  m_original; +204/+208 void* (the D1 vtable-D0 delete targets — types
+  TBD: initUI allocates; +204 NOT zeroed by C1 — literal); +212 int
+  m_bgFlag; +216 VLEDraw m_draw (304 B — the placeholder locks it);
+  +520 QTimer* m_timer; +524 NK2Mp3 m_mp3 (52 B); +576..+607 reserved;
+  +608 QRgb m_bgColor; +612..+615 reserved. sizeof = 616 ✓.
+- **C1 (508/448)**: QWidget(parent,name,wflags) → the vptr pair (auto —
+  _ZTV = **452 = 452 EXACT** incl. the secondary) → QPixmap×3 → +208/
+  +212 = 0 → VLEDraw ctor @+216 (@0x567d9c) → NK2Mp3 ctor @+524
+  (@0x4bccc8) → initUI() (@0x559208 1136 B — STUB: setFixedSize(320,
+  214) + the QString building + the 12-pt font + setFont + the widget
+  creations + anchor+6928 — the initUI round). DEVIATION: the skeleton
+  C1 also zeroes +204/+520 (the vendor leaves them for initUI — the stub
+  would crash D1 otherwise).
+- **D1 (608/488)**: stop() → delete [+520] (the timer) → delete [+204]/
+  [+208] (SKIPPED — the types TBD — documented deviation) →
+  free_all_data() (@0x58d420 284 B — the empty stub name-matches) →
+  ~NK2Mp3 → ~VLEDraw → ~QPixmap×3 → ~QWidget (the member dtors
+  automatic, reverse order — matching). D0 automatic.
+- **run (32/32 EXACT)**: m_timer->start(50, FALSE) — the 50-ms canvas
+  tick (the NK2WaitDialog pattern). **stop (32/32 EXACT)**:
+  m_timer->stop() (tail — no null check — the vendor relies on initUI).
+- **paintEvent (196/208)**: bitBlt(this, 0, 0, &m_screen, 0, 0, -1, -1,
+  Qt::CopyROP, FALSE) — the a0 = this+36 = the QPaintDevice upcast (the
+  MI — automatic); if (!m_back.isNull()) m_screen = m_back — the machine
+  check ([pixmap+12] = data; [data+4] = w) == the patched isNull()
+  (qpixmap.h:234) EXACTLY; m_back.resize(0, 0) (tail — the double-
+  buffer cleared after the blit).
+- **setBackgroundColor (56/40)**: m_bgFlag = 1; m_bgColor = (c.rgb() |
+  0xff000000) & 0x00FFFFFF (the machine reads [c+4] = QColor::rgbVal —
+  qcolor.h private {pix@0, rgbVal@4}; the OR/AND pair cancels = rgbVal &
+  0xFFFFFF — literal kept); the TAIL redraw().
+- **stepRepaint (32/32 EXACT) / adjustObject (36/36 EXACT)** — the
+  SIGNALS THEMSELVES: the vendor's bodies ARE the moc-generated Qt2
+  activate calls (the names @0x5D3F5C "stepRepaint()" / @0x5D3F48
+  "adjustObject(int)"); our .moc include generates the identical bodies
+  (NO cpp definitions — they would collide).
+- **THE moc BLOCK (@0x5D3F38 "VLECanvasView")**: the signals
+  adjustObject(int)/stepRepaint(); the slots newProject(),
+  procLongPress(), procObjectAttribute(), redraw(), doing(),
+  setKey(E_CREATE_KEY), loadOriginalImage(), toCreateObject() — all
+  declared (the 8 slots STUBBED); NO Q_ENUMS (the vendor's moc block
+  carries no enum strings — consistent). staticMetaObject 1036/1104,
+  initMetaObject 176/176 EXACT, tr 92/92, metaObjE 4/4, className
+  24/24, metaObject 28/28, the +36 thunks 36/36.
+- **initGlobalVar (128 — DECODED, STUBBED)**: four memsets zeroing the
+  canvas data model .bss: 0x9E95A0/4008, 0x9E8DC8/2004, **0x9E7E20/4008
+  (the §38eg NK2_HLS_fun FP global!)**, 0x7FDA58/**2000008** — the region
+  0x7FDA58..0x9EA5D8 (~2.1 MB) = the data model (the HLS rounds).
+- **setKey (252 — PARTIAL, STUBBED)**: qDebug("...ick: %d" @0x5D0FE8 —
+  the MID-STRING pointer into "cAick: %d" @0x5D0FE6 — vendor oddity);
+  the key global @0x7656E8 (.bss); if (key == current) return; the
+  current == -1 path = the global stride computation (sll/sll/subu/addu
+  @0x526b2c-3c — the data model arrays); the QPixmap::resize(pixmap188,
+  0, 0) setup = a DEAD LOAD on the main path (vendor codegen artifact).
+  The E_CREATE_KEY values = the create-family rounds.
+- **redraw (208 — PARTIAL, STUBBED)**: local 0x5255d0 + QPixmap::fill
+  (color) + local 0x588fe8 + QWidget::repaint(0,0,...) — the
+  initUI/update rounds.
+- **VLEDraw PLACEHOLDER (vledraw.{h,cpp})**: : QObject (the vendor's C1
+  @0x567d9c 152 B calls QObject::QObject + constructs @+40; D1 @0x567ecc
+  144 B) — sizeof 304 LOCKED by the canvas layout (QObject 36 + 268
+  reserve); the stubs name-match C1/D1/D0 (the VLEDraw round — 50
+  vendor-only — fills them; it is also the NK2Mp3::playMp3 caller
+  (Draw_baoxiansi @0x584390 — 8eZ)).
+- **THE REMAINING 68**: the create* family (~30 — createDianZhu/
+  createDianYuan/createDianChi9V/createXuDianChi/createGanDianChi/
+  createWeiAnBiao/createWenDuJi/createShuiWeiJi/createDianLiuJi/
+  createDengPao/createXinHaoDeng/createDianLing/createBianZhuQi/
+  createBianZhuXiang/createBaoXianShi/createErJiGuan/createJiDianQi/
+  createWanYongBiao/createHeiHeZi/createTuPian/createZhuShi/createQuXian/
+  createDaoXian/createChiLiXian/createDanDanKaiGuan/createDanShuangKaiGuan/
+  createShuZiFuTeBiao/createShuZiOuMuBiao/createPuTongFuTeBiao/
+  createShuZiAnPeiBiao/createPuTongAnPeiBiao/createXianQuanChiTie/
+  createZhiLiuFaDianJi/createZhiLiuDianDongJi/createGanDianChiZhu/
+  createXuDianChiZhu), find/move (find_dianxian_xy 3216, find_obj_to_move
+  3836, do_found_lian1/2, findObject 1944, findHeiHeZi 156, moveCiTie/
+  moveOther/moveHuaPian/moveWenDuJiYeMian/moveShuiWeiJiYeMian — the §38eg
+  HLS callers), deleteObject 9264, repairObject, turnObject, createObject
+  1108, do_creat_dianxian 5936, the save/load monsters (saveDataList
+  **48964**, readDataList **19644**, saveToFile 1668, openFromFile 1572,
+  loadOriginalImage 15512), doing 932, procTiming 3008, update_t 508,
+  update_v **12604**, haveAdjustedObject 908, changePictureOrSymbol,
+  toCreateHeiHeZi, initPopupMenu 2824, openHeiHeZi 304, the mouse×3
+  virtuals (624/696/1764 — stubbed), newProject (stubbed), + free_all_data.
