@@ -1,11 +1,11 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eL (§38dv)** — this session reconstructed TEN
+Status 2026-12-17: **round 8eM (§38dw)** — this session reconstructed TEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
-family** + **implemented NK2SkinButton's deferred trio** (setIconSet +
-pixmap×2 — the state-bit identities resolved):
+family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
+setChildNo** (all the 8eC pending QGList items resolved):
 **8eB (§38dl)** THE +36 SECONDARY-VPTR MYSTERY SOLVED (Qt 2.3.10's `QWidget :
 QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the QPaintDevice
 sub-object, offset-to-top = -36 = 0xffffffdc — the old "-4 / vendor
@@ -89,7 +89,19 @@ delay-slot decode authoritative); **drawButton DECODED-SHAPED + deferred**
 (size-to-fit via setFixedSize + the parent-background blend via
 QObject::parentObj@+12/fpos + the buttonDown text offset + a NEW §9c
 disabled-setPen instance — crash-if-disabled; the clut paths/flag253/
-geometry scoped in the cpp).
+geometry scoped in the cpp). **8eM (§38dw)** MyToolBar::setChildNo
+IMPLEMENTED (704 B vs 764 — all the 8eC pending QGList items resolved:
+[children+4] = QCollection::del_item = the **autoDelete guard** (qDebug
+"autoDelete is true, cannot setChildNo" → -1); the QGListIterator via the
+**local-subclass** pattern (its ctor/get/operator++ are PROTECTED —
+qglist.h:212-238 — the vendor's trivial forwarders inline → the machine's
+direct base calls); the `new QObjectList` machine shape RESOLVED (new(32)
++ QGList ctor + the **_ZTV11QObjectList vptr fixup** — the standard gcc
+template behaviour); **no<0 CLAMPS** (not an error); the return = the
+child's **FINAL INDEX** (the corner appends at count==no, the final-append
+at the end otherwise); the !isWidget children neither appended nor
+removed; **the vendor's temp-list LEAK reproduced literally** (no delete
+on the normal/autoDelete paths — only the exception path deletes)).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
 **~933** vendor symbols (skeleton 672→862 T/W this session): VLECanvasView
@@ -101,7 +113,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38dv lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38dw lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -10400,6 +10412,64 @@ documentation, then implement + build + gate + commit.
   markers inside comments). **The durable rule: block comments must contain
   NO `*/`-like sequence — offsets go in `(+N)` form.**
 - **Future**: the drawButton remainder, setChildNo (MyToolBar),
+  NK2MultiLineEdit, the NK2 derived family, the vle* component family,
+  VLECanvasView (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve (42),
+  the 243 free functions (the trig family included).
+
+
+### 38dw. MyToolBar::setChildNo IMPLEMENTED (8eM) — all the 8eC pending QGList items RESOLVED: [children+4] = QCollection::del_item (the autoDelete guard), the QGListIterator via the local-subclass pattern, the `new QObjectList` machine shape (new(32) + QGList ctor + the _ZTV11QObjectList vptr fixup), the no<0 CLAMP, the return = the child's FINAL INDEX, the corner + final-append, and the vendor's temp-list LEAK reproduced literally
+- **8eM (opie-vendor)**: mytoolbar.cpp's setChildNo stub → IMPLEMENTED
+  (704 B — the vendor 764 B; the diff = the vendor's manual ctor + vptr-
+  fixup sequence vs our compiled form — the semantics identical). The
+  symbol surface unchanged (existing symbol). Gate green (exit 2, "decode
+  bad" x1, sorted-match, content == 8eL). Audit unchanged (862/933).
+- **THE FULL DECODE (the 8eC blueprint's pending items, resolved)**:
+  - **The guard**: [children+4] = **QCollection::del_item** (QGList :
+    QCollection — qglist.h:68 / qcollection.h:51-67) = the **autoDelete**
+    flag: `if (children()->autoDelete()) { qDebug("autoDelete is true,
+    cannot setChildNo") (@0x5CD088 — the exact string); return -1; }` —
+    the removeChild/insertChild round-trip needs a list that doesn't
+    own/delete the items.
+  - **The QGListIterator access**: its ctor + get()/operator++/dtor are
+    PROTECTED (qglist.h:212-238 — friend QGList only) — the vendor's
+    source reached them via a **LOCAL SUBCLASS** (the trivial forwarders
+    inline into setChildNo → the machine's direct
+    QGListIterator::QGListIterator/operator++/~QGListIterator calls ✓).
+    The iterator layout: list@0, curNode@4; QLNode = {data@0, prev@4,
+    next@8} (qglist.h:50-60) — the machine's [sp+28] cur read + [curNode
+    +0] data load = the inlined get() (`curNode ? curNode->data : 0` —
+    qglist.h:251-254 ✓). Our reconstruction: the SetChildNoIt local
+    subclass (the ctor/get/operator++ forwarders).
+  - **The `new QObjectList` machine shape**: new(32) + QGList::QGList()
+    (the inherited protected ctor via QList's public one — qlist.h:46
+    `QList<type> : public QGList`) + the **vptr fixup to
+    _ZTV11QObjectList+8** (0x63c890 — the standard gcc template behaviour:
+    the libqt base ctor sets the base vptr, the caller fixes it up to the
+    most-derived — the "manual vptr + protected ctor" mystery RESOLVED).
+  - **The flow**: `if (!child) return -1` (BEFORE any allocation —
+    0x45fea0); **`if (no < 0) no = 0` — the CLAMP, not an error**
+    (0x45fec8); new QObjectList (the leak); the autoDelete guard; the
+    loop 1 over children(): **it++ BEFORE processing** (0x45fd10 — the
+    node being removeChild'd is already passed → safe); the !isWidget
+    items **neither appended nor removed** (they stay in place — [item+4]
+    &2 = the QObject bitfield's isWidget ≡ isWidgetType() — qobject.h:82
+    inline, EXACT); the widget children: **the corner** (`no == count` →
+    rebuilt->append(child) + appended = count @0x45fe64) then
+    `if (child != item) rebuilt->append(item)` + removeChild(item)
+    (vtable[8]) + count++; after the loop: **if (appended < 0) →
+    rebuilt->append(child) + appended = count** (the final-append @0x45fe8
+    — 0x45fea8); the loop 2 over rebuilt: insertChild(item) (vtable[7] —
+    PUBLIC virtuals, qobject.h:103-104 — append semantics → the final
+    children order = the non-widget children (original) + the widget
+    children (new order)); rebuilt->clear() (vtable[12] =
+    QCollection::clear); **return appended = the child's FINAL INDEX**
+    (no via the corner, the total via the final-append, -1 on the error
+    paths) — not a plain count.
+  - **THE LEAK (reproduced literally)**: the normal + autoDelete paths
+    NEVER delete(rebuilt) — 0x45fe34: `move v0,s7` → epilogue → jr ra —
+    no operator delete (only the exception path @0x45fed4 deletes). The
+    vendor leaks the temp list on every call — documented + reproduced.
+- **Future**: the drawButton remainder (NK2SkinButton — §38dv's scoping),
   NK2MultiLineEdit, the NK2 derived family, the vle* component family,
   VLECanvasView (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve (42),
   the 243 free functions (the trig family included).
