@@ -12652,3 +12652,63 @@ documentation, then implement + build + gate + commit.
   2824, do_creat_dianxian 5936. Plus the dingyibl decode (91 KB) if
   ever required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fn. createShuZiOuMuBiao IMPLEMENTED (8fZ — the digital ohmmeter 数字欧姆表 — the tiny block, NO pici, the QImage leg + the source-slot mystery) (opie-vendor d5231f771)
+- **8fZ (opie-vendor d5231f771)**: vlecanvasview.cpp only. Gate green.
+  _ZN13VLECanvasView19createShuZiOuMuBiaoEv present.
+- **createShuZiOuMuBiao (@0x54c5ec, 2272 B)**: the family template with
+  **THREE DEVIATIONS**:
+  1. **THE TINY ATTRIBUTE BLOCK** — only [168]=18/[172]=17 (NO
+     +224/+228, NO full [168..220] block; the rest: [40]=-8, [44]=15,
+     [48]=-8, [52]=15, [104]=9, [108]=15, [112]=9, [116]=15; type 53 =
+     E_KEY_53; name 数字欧姆表 @0x5CE12C).
+  2. **NO make_fact_two_obj_pici()** — every other family member calls
+     it (DianLing/GDCZ/XDCZ/9V/XHD/DZS/BZX); SZOMB does NOT. The pici
+     call is per-component, not family-universal.
+  3. **THE QImage LEG** (the WYB/XQCT 8fP/8fQ shape): bmp_fact_two_obj[i]
+     = new QImage — the machine additionally assigns a COPY of the
+     [gp-27388] source (new(4) + QImage() + operator=(SRC.copy()) +
+     ~QImage @0x54c9fc-54ca70, 120-B frame). The skeleton's
+     (int)new QImage is the established deferred pattern.
+- **THE TAIL**: jd tail [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1;
+  [232]/[236] = 0.0f/2.5625f — the words of double **10.0** @0x5CDDC8
+  (§38fk; bit-clean); [240]/[244] = 0.0f/1.875f — the words of double
+  1.0 @0x5CD3B0; [16]=0; just_obj_no=i; dingyibl [STUB]; creat_key=0;
+  return 1. NO +580, NO +256..+276. Fail path: 实验室中的数字欧姆表
+  已经用完了。 @0x5D14D4, the NULL-global quirk, return 0.
+- **THE SOURCE-SLOT MYSTERY (the .got forensics)**: the copy sources are
+  .got-region slots (.got = 0x6446F0..0x6479FC, size 0x330C; the
+  relocations live in .data.rel.ro — vtables — NONE in the .got):
+  - SZOMB's source slot [gp-27388] @0x645C1C holds the static value
+    **0x455E48 = &NK2Widget::repaintTitleBar** (an internal FUNC — NOT a
+    valid QImage this; copy() on it would read d = 0x3c1c001f = the
+    first instruction word → garbage). Neighbouring slots hold
+    consecutive dynsym function addresses (0x645C20 = __libc_csu_init,
+    0x645C24 = VLEProgramWnd::procTitleButtonClicked) — the region is a
+    link-time function-pointer table.
+  - WYB's source slot [gp-32032] @0x6449B0 = **0x7653F0** (.bss — a
+    plausible static QImage object, null until the resource load;
+    copy() on a null QImage is harmless).
+  - **CORRECTION to §38fb**: bmp_wanyongbiao is the .bss object
+    @0x7653F0 (the slot value the machine uses), NOT @0x64852C (the
+    earlier resolution was a misread).
+  - THEORY: a runtime resource loader re-points the slots (the 8fP
+    "runtime loading" deferral); the static file values are link-time
+    placeholders. UNRESOLVED — the resource round must find the writer
+    (scan the .ctors + the init functions for stores to 0x645C1C /
+    0x6449B0). GATE-INERT either way (create* never runs behind the
+    gate).
+- **THE DOUBLE-WORD TABLE (updated — 12 doubles)**: π @0x5CD1F0, 3π/2
+  @0x5CD1F8, 1e-6 @0x5CD200, 0.1 @0x5CD208, 0.5 @0x5CD250, 20.0
+  @0x5CF240, 6.0 @0x5CF230, 4.0 @0x5CFF70, 3.0 @0x5CE1C8, 9.0
+  @0x5D0FA0, 25.0 @0x5D0FC8, 10.0 @0x5CDDC8, 1.0 @0x5CD3B0.
+- **THE PALETTE MAP (8 of ~16)**: + DianZhuShi {17,5}, BianZhuXiang
+  {21,16}, ShuZiOuMuBiao (the 2-int "block" 18/17 — no palette proper).
+- **REMAINING (VLECanvasView)**: ~9 create* stubs (createDengPao 2632,
+  createBianZhuQi 2300, createDianLiuJi 2492, createWeiAnBiao 2584,
+  createShuiWeiJi 2328, createWenDuJi 2324, createDanDanKaiGuan,
+  createShuZiFuTeBiao, createPuTongFuTeBiao), find/move + HLS (the FP
+  cluster), deleteObject 9264, initPopupMenu 2824, do_creat_dianxian
+  5936. Plus the dingyibl decode (91 KB) + the resource-round slot
+  writers, if ever required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
