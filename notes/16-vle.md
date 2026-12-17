@@ -13344,3 +13344,61 @@ documentation, then implement + build + gate + commit.
   688, dingyibl 91592) + the two dialog classes + the 2 blocked
   create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38ga. haveAdjustedObject IMPLEMENTED (8fm — the adjust dispatcher — moving=0 + the rect clamps + the seven case paths + the dead-block documentation) (opie-vendor f345e8fef)
+- **8fm (opie-vendor f345e8fef)**: vlecanvasview.cpp/.h. Gate green.
+- **haveAdjustedObject (@0x5233a8, 908 B — REAL)**:
+  - **moving = 0** (the entry store — [gp-25124] = slot 0x6464BC →
+    0x64837C). THE NEW GLOBAL DECLS: **d_x @0x648370, d_y @0x648374,
+    moving @0x64837C** — the move-family trio (the header's blueprint
+    comment already named them; now declared).
+  - x = raw584 ([+584]), y = raw588 ([+588]); each <= 0 → 10 (the
+    store + the register).
+  - THE RECT CLAMPS: w = [+84]-[+76]+1, h = [+88]-[+80]+1 (the +76..+88
+    rect — the same math as newProject/redraw); x >= w → raw584 = w-9;
+    y >= h → raw588 = h-9. **The registers keep the OLD values — the
+    case paths RE-READ the memory** (so the cases store the CLAMPED
+    values).
+  - THE DISPATCH (adjust_key; the delay-slot slti tricks decoded — the
+    >= 56 path's bnez carries v0 = (ak < 82) in its DELAY SLOT):
+    - ak ∈ {1, 2} → FACT (the < 9 chain's (ak-1) <u 2 test);
+    - ak ∈ {3..8, 9..11, 13..51} → RETURN (no-op);
+    - ak == 12 → **fact_hdbzq[jon]**: +4 = raw584-d_x, +8 = raw588-d_y
+      (the 224-stride = jon<<8 - jon<<5);
+    - ak ∈ {52..55} → FACT; ak >= 82 → FACT;
+    - ak == 71 → **fact_ddszkg[jon]**: +4/+8 (the 104-stride =
+      ((16j-4j)+j)<<3);
+    - ak ∈ {56..70} → FACT (the constant sltiu v0,1,2 quirk — always
+      taken; 71 checked first);
+    - ak == 81 → **fact_dcjdq[jon]**: +4/+8 (the 136-stride =
+      jon<<7+jon<<3);
+    - ak ∈ {72..80} → RETURN.
+    FACT (52344c): **fact_two_obj[jon]**: +20 = raw584-d_x, +24 =
+    raw588-d_y (G1 = d_x, G2 = d_y — the slots resolved).
+  - **THE DEAD BLOCKS** (documented, NOT reproduced — unreachable
+    through the live edges): ak == 1000 → zhu_shi_s+56j (the ak>=82 →
+    FACT edge preempts); ak >= 1001 → pic+16j; ak ∈ [91,96) → FACT;
+    ak == 41 → fact_3_15vbiao+144j; ak == 51 → fact_06_3abiao+144j;
+    the 523524 chain internals (<13, <42). **The dead cases CORROBORATE
+    the array sizes** (zhu_shi_s 5600 = 100×56, pic 3200 = 200×16 —
+    zhu_shi_s is a NEW global name, not yet declared).
+  - THE SLOT RESOLUTIONS: [gp-25124] → moving; [gp-24960] → d_x;
+    [gp-29204] → d_y; [gp-27356] → fact_dcjdq; [gp-27692] →
+    fact_ddszkg; [gp-31480] → fact_hdbzq; [gp-32236] → zhu_shi_s;
+    [gp-21540] → pic; [gp-22064] → fact_06_3abiao; [gp-28992] →
+    fact_3_15vbiao.
+- **THE ADJUST_KEY SEMANTICS (so far)**: the keys 1/2/12/52..55/56..70/
+  71/81/82+ move the OBJECT arrays' positions by (raw584-d_x, raw588-
+  d_y) — the drag-adjust path (d_x/d_y = the drag delta). The no-op
+  keys (3..11, 13..51, 72..80) = the other adjust functions' keys
+  (repairObject's 6/8, the meters' ...). The setKey→adjust_key wiring
+  (setKey's partial decode) connects them.
+- **REMAINING (VLECanvasView)**: the small stubs (setKey 252, update_t
+  508 §38eo, openHeiHeZi 304 (vleInputPassword dep), procLongPress
+  884, toCreateHeiHeZi 1120), then the big ones (initPopupMenu 2824,
+  do_creat_dianxian 5936, deleteObject 9264, update_v 12604,
+  loadOriginalImage 15512, readDataList 19644, saveDataList 48964),
+  the find/move + HLS cluster, the mouse virtuals, initUI, the
+  run-family. Plus the free functions + the two dialog classes + the
+  2 blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
