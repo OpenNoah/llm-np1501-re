@@ -13493,3 +13493,64 @@ documentation, then implement + build + gate + commit.
   (vleYiBiaoPan/vleBulbChoice/vleHeiHeZi/vleInputPassword) + update_t
   (myallbl) + the 2 blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gd. procLongPress IMPLEMENTED (8fp — the long-press menu handler — the 9-case jump table) + the initPopupMenu/deleteObject STUBS + the need_redo global (opie-vendor 60f96e577)
+- **8fp (opie-vendor 60f96e577)**: vlecanvasview.cpp/.h. Gate green.
+  procLongPress + initPopupMenu + deleteObject present.
+- **procLongPress (@0x547680, 884 B — REAL)**: adjustObject(adjust_key)
+  (the direct member call — the signal emit with the current key) →
+  initPopupMenu() [STUB — the menu at this+208] → **the +600 BYTE = 0**
+  (((char*)m_coords576)[24]) → QPoint pt(raw584+10, raw588+20) (the
+  touch point + the offsets) → id = ((QPopupMenu*)m_ptr208)->exec(pt,
+  0) → if (id >= 9) return → the gp-relative JUMP TABLE at de+8460
+  @0x5D210C (the 9 entries read programmatically):
+  - ID 0 → stop(); deleteObject() [STUB]; run()
+  - ID 1 → repairObject() (8fD REAL)
+  - ID 2 → procObjectAttribute() [STUB]
+  - ID 3 → **THE newProject-TAIL CLONE** (8fk's tail inline: jon read
+    BEFORE auto_make_dotxy; dianxian_lian1=0; creat_key=0;
+    auto_make_dotxy(); dianxian[jon]+816=0; m_original.resize(0,0);
+    redraw()) — the tail is SHARED between newProject and the menu's
+    ID 3.
+  - ID 4 → fact_two_obj[jon]+16 = 0; need_redo=1; redraw(); m_bgFlag=1
+  - ID 5 → fact_ddszkg[jon]+20 = 1; need_redo=1; redraw(); m_bgFlag=1
+  - ID 6 → fact_ddszkg[jon]+20 = 2; need_redo=1; redraw(); m_bgFlag=1
+  - ID 7 → the adjust_key sub-switch: ==7 → fact_two_obj[jon]+16=1;
+    ==71 → fact_ddszkg[jon]+20=0; then need_redo=1; redraw(); m_bgFlag=1
+  - ID 8 → turnObject() (8fj REAL)
+- **THE NEW GLOBAL: need_redo @0x6484CC** ([gp-31264]) — the
+  redraw-request flag (the case tails set 1; the store is redraw's
+  DELAY SLOT in the ID 4/5/6 paths, before the call in ID 7's).
+- **THE STUBS ADDED**: initPopupMenu (@0x528D2C, 2824 B — the menu
+  builder; the menu object lands at this+208 = m_ptr208 — the
+  QPopupMenu* type confirmed by the exec call) + deleteObject
+  (@0x545250, 9264 B) — name-matched (the VLEDraw::redraw 8fl
+  precedent).
+- **THE NEGATIVE-ID QUIRK (documented, NOT reproduced)**: the table's
+  indices -1/-2 (0x5D2108/0x5D2104) hold gp-relative offsets to
+  **0x543240** and index -3 to **0x5423E0** — BOTH INSIDE update_v
+  (@0x542114, 12604 B): the vendor's switch REACHES INTO update_v's
+  code for negative ids (the exec() cancel path — the linker emitted
+  those entries for a reason). Unreproducible without the update_v
+  decode (a mid-function jump); the C++ default falls through to the
+  return. **THE update_v ROUND MUST REVISIT** (the switch's shared
+  code paths).
+- **THE ADJUST_KEY × MENU-ID INTERACTION (ID 7)**: the menu item 7's
+  action depends on adjust_key (7 → the fact_two_obj +16 = 1; 71 → the
+  fact_ddszkg +20 = 0) — the +16/+20 fields are the per-array STATE
+  fields (the create* family's +16 = 0/1; fact_ddszkg's +20 = the
+  haveAdjustedObject == 71 case's field).
+- **HOUSEKEEPING**: fact_ddszkg's decl MOVED UP to the globals area
+  (8fa's precedent — procLongPress needs it above); the judge_name
+  block's comment adjusted — **ALL SIX scan arrays now in the globals
+  area**.
+- **REMAINING (VLECanvasView)**: setKey 252 (the partial — the -1-path
+  stride math), then the big ones (do_creat_dianxian 5936,
+  deleteObject 9264 [stub added], update_v 12604 [THE negative-ID
+  target], loadOriginalImage 15512, readDataList 19644, saveDataList
+  48964, initPopupMenu 2824 [stub added]), the find/move + HLS
+  cluster, the mouse virtuals, initUI, doing, the run-family. Plus
+  the free functions + the dialog classes (vleYiBiaoPan/vleBulbChoice/
+  vleHeiHeZi/vleInputPassword) + update_t (myallbl) + the 2 blocked
+  create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
