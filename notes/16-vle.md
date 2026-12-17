@@ -6792,39 +6792,39 @@ The engine-touching small methods (readelf sizes in B):
   writer!), the CTextEdit selection/draw cluster.
 
 
-### 38bu. makeLineLayout IMPLEMENTED (8dl) '+ar+' the 3 flagged points RESOLVED + the full transcription; the m_op52 '+ar+' m_x52 retype; the formatter''s last core stub gone; THE MARGIN ROLLBACK + the CURSOR-REWIND semantics discovered
+### 38bu. makeLineLayout IMPLEMENTED (8dl) → the 3 flagged points RESOLVED + the full transcription; the m_op52 → m_x52 retype; the formatter's last core stub gone; THE MARGIN ROLLBACK + the CURSOR-REWIND semantics discovered
 - **FLAGGED POINT 1 (the align==36 operand) RESOLVED**: the 0x4ffe18
-  DELAY-SLOT subu (a1'+mn+'s0 = m_x40'+mn+'m_rightMargin64 = avail) feeds
-  0x5002d8 '+ar+' **m_x56 = halved(avail '+mn+' s8)** (the align-36 line
-  width = half the remaining space); align==2 '+ar+' m_x56 = avail '+mn+'
-  s8 (0x5002c8); else 0 (the 0x4ffe0c delay store '+ar+' executes
+  DELAY-SLOT subu (a1−s0 = m_x40−m_rightMargin64 = avail) feeds
+  0x5002d8 → **m_x56 = halved(avail − s8)** (the align-36 line
+  width = half the remaining space); align==2 → m_x56 = avail −
+  s8 (0x5002c8); else 0 (the 0x4ffe0c delay store → executes
   before the branch, overwritten by the align paths).
-- **FLAGGED POINT 2 (the s8 state) RESOLVED**: s8 = **m_x20** '+ar+'
+- **FLAGGED POINT 2 (the s8 state) RESOLVED**: s8 = **m_x20** →
   loaded at the entry (0x4ff9b0: `lw s8,20(s2)`) + **RELOADED at every
-  save** (0x500070 via the 0x4ffd14/0x500118 v1 '+ar+' the fresh m_x20
-  after gotoNextItem''s advance '+ar+' gotoNextItem WRITES m_x20 (the
+  save** (0x500070 via the 0x4ffd14/0x500118 v1 → the fresh m_x20
+  after gotoNextItem's advance → gotoNextItem WRITES m_x20 (the
   item-width/text-width accumulation, 8dj)!); the exit reads the last
-  save''s s8. **THE CURSOR REWIND**: the exit''s `if (m_x44 < s8 +
-  m_x64)` block stores **m_x16 = x16p1** (the last save''s x16'+mn+'1) +
-  m_x44 = s8 + m_x64 '+ar+' the layout cursor returns to the last
-  snapshot point. (The exit''s a1/s0 = m_x40/m_rightMargin64: live
-  from the line check OR reloaded @0x4ffdb0 '+ar+' both INVARIANT during
+  save's s8. **THE CURSOR REWIND**: the exit's `if (m_x44 < s8 +
+  m_x64)` block stores **m_x16 = x16p1** (the last save's x16−1) +
+  m_x44 = s8 + m_x64 → the layout cursor returns to the last
+  snapshot point. (The exit's a1/s0 = m_x40/m_rightMargin64: live
+  from the line check OR reloaded @0x4ffdb0 → both INVARIANT during
   the loop: gotoNextItem writes only x16/x20/x32/x36.)
 - **FLAGGED POINT 3 ([sp+132] lifecycle) RESOLVED**: init **1**
-  (0x4ffaf0); re-set **1** at the ownLine ''\n'' path (0x500240, a3 = 1
+  (0x4ffaf0); re-set **1** at the ownLine '\n' path (0x500240, a3 = 1
   from the 0x500044 li); cleared at the **save block** on isBreakable
-  (0x5000ac) + the **endCheck no-op** (0x4ffd98 '+ar+' every path there
+  (0x5000ac) + the **endCheck no-op** (0x4ffd98 → every path there
   has the flag == 0 already); it GATES the unconditional save at the
-  line check (flag != 0 '+ar+' save at every line check; flag == 0 '+ar+'
-  save only on isBreakable/''\n''/endCheck). The semantics: the flag =
-  "snapshot even on non-breakable chars" '+ar+' set at the entry + the
+  line check (flag != 0 → save at every line check; flag == 0 →
+  save only on isBreakable/'\n'/endCheck). The semantics: the flag =
+  "snapshot even on non-breakable chars" → set at the entry + the
   ownLine breaks, cleared once a breakable char saves.
 - **THE TRANSCRIPTION (crichtext.cpp, ~395 lines with the decode
   comment)**: the entry (m_x8 = m_x16 UNCONDITIONAL @0x4ff938 even on
   the pastEnd return; **the elem[0] default-font metrics** @0x4ff984'+mn+
-  0x4ff9a0 '+ar+' [m_rt0+60] = m_rich60.m_array0 '+ar+' [array0+8] =
-  elem[0].m_format8 '+ar+' +8 = &format'+ar+'>m_font8 '+ar+' pastEnd false
-  guarantees len >= 2; the vendor derefs WITHOUT a null guard '+ar+'
+  0x4ff9a0 → [m_rt0+60] = m_rich60.m_array0 → [array0+8] =
+  elem[0].m_format8 → +8 = &format→>m_font8 → pastEnd false
+  guarantees len >= 2; the vendor derefs WITHOUT a null guard →
   reproduced); the painter path overwrites with p->fontMetrics()
   (@0x4ff9f4-0x4ffa88); leading1 = metrics.leading(); m_x44 = 0; the
   local QList<CTextCustomItem> (sp+88); the accumulators s4/s5/s6 = 0;
@@ -6832,80 +6832,80 @@ The engine-touching small methods (readelf sizes in B):
   [sp+148] = x16; m_x12 = x16; s3 = prevIdx = x16. The main loop: the
   fixed-reference format-change detection (s3 updated ONLY on a
   change); **the painter path updates the font but NOT the leading
-  (the vendor quirk '+ar+' the 0x4ffb98/0x50013c leading() reads both
+  (the vendor quirk → the 0x4ffb98/0x50013c leading() reads both
   hit the unchanged entry metrics)**; the null-painter path rebuilds
   + max-updates leading1; the per-iteration QChar reset (the raw 0/0 =
-  QChar()); the item dispatch (placement != 0 '+ar+' the floating list
-  append; x16 == x8 && isTable '+ar+' verticalBreak(m_yQuery84, m_flow4)
-  + **m_ascent24 = item'+ar+'>m_h20** + the table flag; ownLine '+ar+' the
-  three-way: placement != 0 '+ar+' accumulate / **m_x8 < m_x16 '+ar+'
-  QChar = ''\n'' + flag = 1 '+ar+' THE LINE CHECK DIRECTLY (the item NOT
-  consumed!)** / else the forced break (s0 = 1)); the plain text '+ar+'
-  **QChar = d'+ar+'>m_text12'+ar+'>unicode[len'+mn+'1]** (the LAST char;
+  QChar()); the item dispatch (placement != 0 → the floating list
+  append; x16 == x8 && isTable → verticalBreak(m_yQuery84, m_flow4)
+  + **m_ascent24 = item→>m_h20** + the table flag; ownLine → the
+  three-way: placement != 0 → accumulate / **m_x8 < m_x16 →
+  QChar = '\n' + flag = 1 → THE LINE CHECK DIRECTLY (the item NOT
+  consumed!)** / else the forced break (s0 = 1)); the plain text →
+  **QChar = d→>m_text12→>unicode[len−1]** (the LAST char;
   the sltu-guarded 0x5000ec block = dead defensive); **the accumulate
-  cascade '+ar+' the maxDesc update is gated on the maxAsc update TOO
-  (the vendor quirk: maxDesc is NOT a true max '+ar+' it tracks the
+  cascade → the maxDesc update is gated on the maxAsc update TOO
+  (the vendor quirk: maxDesc is NOT a true max → it tracks the
   descent of the max-ascent element only)**: `if (maxAscDesc < asc+
   desc) maxAscDesc = asc+desc; if (maxAsc < asc) { maxAsc = asc; if
   (maxDesc < desc) maxDesc = desc; }`; gotoNextItem; the break iff
-  forceBreak || breakLine (QChar = ''\n''; x16++; **Clear =
-  item'+ar+'>clearBehind()** '+ar+' the vtable+24, the 8bs slot-6
-  confusion stays resolved). The line check: **full '+ar+' (m_x40 '+mn+'
-  m_x64) < m_x20**; the NOT-FULL/FULL '+ar+' breakPending/isBreakable/
-  ''\n''/endCheck save-snapshot logic (the vendor''s redundant DOUBLE
-  isBreakable '+ar+' the 0x4ffd54 routing + the 0x500078 block '+ar+'
+  forceBreak || breakLine (QChar = '\n'; x16++; **Clear =
+  item→>clearBehind()** → the vtable+24, the 8bs slot-6
+  confusion stays resolved). The line check: **full → (m_x40 −
+  m_x64) < m_x20**; the NOT-FULL/FULL → breakPending/isBreakable/
+  '\n'/endCheck save-snapshot logic (the vendor's redundant DOUBLE
+  isBreakable → the 0x4ffd54 routing + the 0x500078 block →
   collapses to the single semantic call; isBreakable is pure); the
-  endCheck''s **x16 == m_len8 '+ar+' save** (0x500230 '+ar+' reachability
-  NOTE: inside the loop x16 <= len8'+mn+'2 (pastEnd cuts at len8'+mn+'1)
-  '+ar+' the equality looks UNREACHABLE via the normal advance '+ar+'
-  reproduced literally anyway). The save block: x16p1 = x16'+mn+'1; s8
-  = m_x20; isBreakable '+ar+' flag = 0; savedS4/S5/S6 = s4/s5/s6.
-  lineEndCheck: c != ''\n'' '+ar+' loop; else exit.
+  endCheck's **x16 == m_len8 → save** (0x500230 → reachability
+  NOTE: inside the loop x16 <= len8−2 (pastEnd cuts at len8−1)
+  → the equality looks UNREACHABLE via the normal advance →
+  reproduced literally anyway). The save block: x16p1 = x16−1; s8
+  = m_x20; isBreakable → flag = 0; savedS4/S5/S6 = s4/s5/s6.
+  lineEndCheck: c != '\n' → loop; else exit.
 - **THE EXIT REGION**: halfLead = (leading1 + (leading1>>31)) >> 1
   (the arithmetic floor-halving); a2 = savedAsc + halfLead; total =
   (savedDesc + halfLead) + (a2+1); if (savedAscDesc < total): m_x12 =
   x16p1, x48 = total else x48 = savedAscDesc; **m_x48 = x48** (the
   line height = max(savedAscDesc, total)); **m_x52 = a2** (THE
-  m_op52 '+ar+' **m_x52** RETYPE '+ar+' the +52 typed model resolved:
+  m_op52 → **m_x52** RETYPE → the +52 typed model resolved:
   the line ascent+leading/2 component; the ctor + the gotoParagraph
   reset zero it). The align branches (above). The rewind (above).
   **THE adjustHorizontalMargins block**: if (Clear != 0): lmPre/
   rmPre/x48Pre saved; r = adjustHorizontalMargins(Clear); **if (r >=
   x48Pre): m_x48 = adjustHorizontalMargins(Clear) AGAIN** (0x5002a8
-  '+ar+' the second call, the result STORED '+ar+' the vendor quirk);
-  then **[f+60]/[f+64] RESTORED to lmPre/rmPre '+ar+' THE MARGIN
-  ROLLBACK (both paths: the adjustHorizontalMargins''
+  → the second call, the result STORED → the vendor quirk);
+  then **[f+60]/[f+64] RESTORED to lmPre/rmPre → THE MARGIN
+  ROLLBACK (both paths: the adjustHorizontalMargins'
   m_leftMargin60/m_rightMargin64 writes are UNDONE; only the m_x48
   update survives)**; the 0x4ffe88 [f+48] store = an IDENTITY (omitted
-  in the skeleton). **adjustFlow #2**: m_flow4'+ar+'>adjustFlow(
-  m_yQuery84, m_x44, m_x48, !tableFlag) '+ar+' the result stored to
-  the DEAD [sp+16] (never read; the skeleton''s adjustFlow is void).
+  in the skeleton). **adjustFlow #2**: m_flow4→>adjustFlow(
+  m_yQuery84, m_x44, m_x48, !tableFlag) → the result stored to
+  the DEAD [sp+16] (never read; the skeleton's adjustFlow is void).
 - **THE FLOATING-ITEM WALK**: leftX = **m_leftMargin60 (POST-
-  ROLLBACK)**; rightX = m_x40 '+mn+' m_x64; per item: **item'+ar+'>m_y12 =
-  m_yQuery84 + 1 + m_x48**; isTable '+ar+' item'+ar+'>verticalBreak(item'+
-  ar+'>m_y12, m_flow4); **m_flow4'+ar+'>adjustFlow(item'+ar+'>m_y12, item'+
-  ar+'>m_w16, item'+ar+'>m_h20, !isTable())** (the twice-call idiom:
-  isTable x2); placement() == 2 '+ar+' rightX '+mn+'= w16; item'+ar+
-  '>m_x8 = rightX; else item'+ar+'>m_x8 = leftX; leftX += w16;
+  ROLLBACK)**; rightX = m_x40 − m_x64; per item: **item→>m_y12 =
+  m_yQuery84 + 1 + m_x48**; isTable → item→>verticalBreak(item'+
+  ar+'>m_y12, m_flow4); **m_flow4→>adjustFlow(item→>m_y12, item'+
+  ar+'>m_w16, item→>m_h20, !isTable())** (the twice-call idiom:
+  isTable x2); placement() == 2 → rightX −= w16; item'+ar+
+  '>m_x8 = rightX; else item→>m_x8 = leftX; leftX += w16;
   **registerFloatingItem(item, placement() == 2)** (placement x2).
-  The teardown: the vendor''s vptr restore + the gp-slot[644d9c] rld
-  call + QGList::D2 + ~QFontMetrics = the skeleton''s AUTOMATIC member
-  destruction (del_item = FALSE '+ar+' the QCollection default '+ar+' the
+  The teardown: the vendor's vptr restore + the gp-slot[644d9c] rld
+  call + QGList::D2 + ~QFontMetrics = the skeleton's AUTOMATIC member
+  destruction (del_item = FALSE → the QCollection default → the
   borrowed items are NOT deleted). The EH region @0x5002f0-0x500450
   NOT reproduced.
 - **the gate**: exit 2, "decode bad" x1, output identical (the layout
-  path stays STATICALLY DEAD '+ar+' 8dc '+ar+' no output change possible).
-  Commit 47ed412b8 (opie-vendor noah-libs-work). **The formatter''s
-  LAST core stub is gone** '+ar+' the 23 remaining stubs = the parse
+  path stays STATICALLY DEAD → 8dc → no output change possible).
+  Commit 47ed412b8 (opie-vendor noah-libs-work). **The formatter's
+  LAST core stub is gone** → the 23 remaining stubs = the parse
   family (the word/tag/entity/plain parsers, makeTextFormat, the
   table-ctor attribute parse), the CTextTable/CTextImage draw+layout
   clusters (verticalBreak @0x4f09f8, realize @0x500770, the image
   realize @0x4f0f68...), the CTextLineBreak/CTextHorizontalLine draw,
   createKey, the CTextEdit selection/draw cluster.
 - **Future**: drawLabel @0x50c020 (2332 B), drawLine @0x50c93c
-  (6548 B), verticalBreak @0x4f09f8 (404 B '+ar+' called by the now'+mn+
+  (6548 B), verticalBreak @0x4f09f8 (404 B → called by the now'+mn+
   live makeLineLayout), the DPI-scale path, the CRichTextIterator
-  cluster, the table ctor''s attribute mapping, the image-cache entry
-  type, the [format+32] MEANING + m_item44''s writer (makeTextFormat
+  cluster, the table ctor's attribute mapping, the image-cache entry
+  type, the [format+32] MEANING + m_item44's writer (makeTextFormat
   @0x4fb578), the parse family (the m_clear112 writer!), the
   CTextEdit selection/draw cluster.
