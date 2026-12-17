@@ -13872,3 +13872,89 @@ documentation, then implement + build + gate + commit.
   cluster. Plus new_all_data + the image family + the VLEDraw class +
   the dialog classes + update_t (myallbl) + the 2 blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gl. initPopupMenu REAL (8fx — the long-press menu builder — m_ptr208 NAMED = the QPopupMenu* — the QWidget::fnt(+104) discovery — the 84-entry table resolved to TWO targets) (opie-vendor ac175940b)
+- **8fx (opie-vendor ac175940b)**: vlecanvasview.cpp/.h, **REAL**. Gate green.
+- **initPopupMenu (@0x528D2C, 2824 B)** — THE LONG-PRESS MENU BUILDER
+  (procLongPress's ID-dispatch target):
+  1. **m_ptr208 (+208) NAMED: the QPopupMenu*** — 244 B (operator
+     new(244) → QPopupMenu::QPopupMenu(X, this, 0) — parent = the
+     canvas, name = 0). Creation also **setFont(font())** — the
+     double-call @0x529324-529350: **the first "jalr s1" was a MISREAD
+     — 0x0320F809 = jalr t9 = the QFont copy-ctor from this+104 =
+     QWidget::fnt** (the base's OWN font field — qwidget.h private
+     `QFont fnt;`; the inline font() @qwidget.h:732); the second jalr
+     t9 (t9 = s1 = [vptr+92]) = the **virtual QPopupMenu::setFont**
+     (QWidget::setFont IS virtual @qwidget.h:240; the vendor lib's
+     OLD-ABI vtable has D1 @ _ZTV+8 — NO typeinfo slot — so slot
+     23-from-D1 = setFont @0x52F84C in libqte's .data.rel.ro
+     relocations). **THE RULE: the vptr+92 slot = the virtual setFont
+     — and the 0x0320F809 jalr-t9-vs-jalr-s1 misread is banned:
+     ALWAYS decode the rs field (bits 25-21) before naming the
+     register.**
+  2. **QPopupMenu : public QFrame, public QMenuData**
+     (qpopupmenu.h:49) — the **QMenuData SECONDARY BASE at +188**
+     (the vendor lib's _ZThn188_N10QPopupMenuD1Ev thunks confirm);
+     qpopupmenu.h REDECLARES NO insertItem → menu->insertItem
+     resolves straight to **QMenuData::insertItem(QString const&,
+     int id, int index)** (qmenudata.h:173) — the vendor's direct
+     _ZN9QMenuData calls with a0 = X+188 match the C++ exactly.
+     clear() likewise (QMenuData::clear @X+188).
+  3. **THE DISPATCH** (hand-written chain @0x528D78, in order):
+     a. **dianxian_lian1 == 1 → [取消(3)] → return** (the wire-mode).
+     b. **adjust_key == 2000 → [打开盒子(0)] → return** (HeiHeZi).
+     c. **== 7**: e = &fact_two_obj[just_obj_no] (312 stride);
+        **e[4] (+16) == 1 → 闭合(4) else 打开(7)**; then table[7] →
+        翻转(8). Items: [打开|闭合, 翻转, 删除].
+     d. **== 71**: e = &fact_ddszkg[just_obj_no] (104 stride);
+        **v = e[5] (+20)**: 0 → 向左闭合(5)+向右闭合(6); 1 → 打开(7)+
+        向右闭合(6); else → 打开(7)+向左闭合(5); then table[71] →
+        删除(0).
+     e. **(unsigned) < 84 → THE 84-ENTRY TABLE @0x5D1D40** (gp-relative
+        offsets — the procLongPress pattern): **ONLY TWO TARGETS** —
+        翻转(8) ×16 for {1,2,6,7,8,13,14,21,22,23,24,25,61,62,82,83},
+        删除(0) ×68. (table[7] = 翻转 — reached ONLY via the
+        post-item re-dispatch; the hand-written ==7 wins at entry.)
+     f. else (≥84) → 删除(0).
+  4. **THE RE-DISPATCH** (@0x528DBC — the TABLE-only path, no
+     hand-written chain): after c/d the flow re-enters it → 7 gets
+     翻转, 71 gets 删除.
+  5. **THE SHARED TAIL** (post-删除, @0x528E28/0x528F64/0x528FF8):
+     ==6||==8 → 修复(1); then **<86 (SIGNED)**: ==7 → return (no
+     属性); <8: **!= -1 → 属性(2)**, -1 → return ([删除] only — the
+     dead "li v0,54" @0x528F24 quirk); (8..85) → 属性. **≥86**:
+     ==2000 (DEFENSIVE DEAD — entry catches it) / **4000 / 94 →
+     return ([删除] only)**; else 属性(2). Dead branches documented:
+     "beq v1,v0" @0x52946C (k==0 while k≥8 — never taken), "slti 82"
+     @0x528E50 (result unused).
+  6. **THE QString DANCE**: every insertItem(tr(...)) — tr's temp
+     (ref 1) → insertItem refs (→2) → ~QString (→1 ≠ 0 → the bnez
+     keep-branch); the refcount-0 branches = the compiler's full
+     inlined ~QString (QStringData::deleteSelf + the null-data
+     compare — @[gp-24332] → **0x0** = the shared-null guard). The
+     C++ statement form reproduces it exactly.
+- **THE TEN GBK LABELS**: 取消 @0x5CDD28 / 删除 @0x5CEC94 / 属性
+  @0x5CDF2C / 打开 @0x5D0E24 / 修复 @0x5D0E54 / 翻转 @0x5D0ECC /
+  打开盒子 @0x5D1028 / 向左闭合 @0x5D1034 / 向右闭合 @0x5D1040 /
+  **闭合 @0x5D1044 = THE TAIL of 向右闭合** (the string-sharing
+  quirk — transcribed as its own literal).
+- **THE PER-TYPE MENU CONTRACT** (in the stub comment): 取消-mode
+  [取消]; 2000 [打开盒子]; 7 [打开|闭合,翻转,删除]; 71 [two-state
+  items,删除]; flip-table [翻转,删除](+修复+属性 for 6/8); other<84
+  [删除,属性]; -1 [删除]; 84/85 [删除,属性]; 94/4000 [删除]; other
+  ≥86 [删除,属性].
+- **GATE SAFETY**: called only from procLongPress (event-driven) —
+  the gate exits before app.exec(); inert.
+- **THE SLOT MAP (this round)**: [gp-32036] → 0x648378 dianxian_lian1;
+  [gp-29680] → 0x7656EC adjust_key; [gp-26912] → 0x7656F4 just_obj_no;
+  [gp-29872] → 0x7677C8 fact_two_obj; [gp-27692] → 0x776B88
+  fact_ddszkg; [gp-24332] → 0x0 (the null-QStringData compare base).
+- **REMAINING (VLECanvasView)**: initUI 1136 (partial — NOW: +208 =
+  the QPopupMenu* confirmed; +204/+520 TBD), the mouse virtuals
+  (624/696/1764), do_creat_dianxian 5936, deleteObject 9264, update_v
+  12604, loadOriginalImage 15512, readDataList 19644, saveDataList
+  48964, the find/move + HLS cluster, procObjectAttribute. Plus
+  new_all_data 2976, the image family, dingyibl 91592, the VLEDraw
+  class (53 symbols), the dialog classes, update_t (myallbl), the 2
+  blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
