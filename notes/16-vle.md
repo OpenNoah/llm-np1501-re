@@ -208,7 +208,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38es lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38eu lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -12028,3 +12028,40 @@ documentation, then implement + build + gate + commit.
 - **createErJiGuan (@0x533328 1096 B — the 8fJ-start partial decode)**: { scan the 200 fact_two_obj entries (the stride-312; the field8 == 0 = free — the v1 = fact_two_obj+8 walk, +312/iter); the first free at i: if (i < 198 — slti @0x53338c — the createQuXian i<8 pattern scaled) → THE CLAIM: [entry+4] = **82** (the type — 82 = the createObject key space's neighbor (81/84) — the erjiguan's own key, non-dispatched); [entry+20] = word584; [entry+24] = word588 (the raw coords — the type-confusion pattern); the attribute block: [entry+228/188/196/212/220] = 17; [entry+208/168/176/200] = 16; [entry+224/172/180/184/192/204/216] = 4; [entry+48/40] = -13; [entry+112/104] = 14; [entry+44/108/52/116] = 0; then tr(GBK @0x5D1228) → the QString::operator=(entry[0], tr-result) — **the fact_two_obj entry layout: {QString name@0, type@4, scanFlag@8, ?@12/16, x@20, y@24, ...attributes@40..228} (312 B)**; the i >= 198 / full path → 0x533514 (the warning — the createQuXian/HeiHeZi pattern) }. PENDING (the 8fJ batches): 0x533464-0x533514 (the operator= continuation + the return), 0x533514-0x53359C (the warning path), the GBK string @0x5D1228.
 - **THE moveCiTie PROBE (deferred — the FP cluster)**: { a1 = adjust_citie; s0 = &fact_two_obj[a1*312]; a2 = word588; v1 = [g@0x6483A4]; delta = a2 - v1 (mtc1 → cvt.d.w); f2 = [s0+256] - double(delta); [s0+256] = f2; c.lt.d [anchor+3800], f2 → if !(const < f2) → 0x5260B4; else [s0+260] = f3 (?? — the f3 provenance untraced); the clamp path: [s0+256/260] = the constants anchor+3808/3812; the globals: 0x6483A0 = adjust_citie, 0x6483A4 = ? (the delta base — named?) }. The FP constants (anchor+3800..3812 = 0x5D0ED8..0x5D0EE4) + the f3 mystery + the 0x5260B4 branch — the move-family round (with moveHuaPian §38er + moveWenDuJiYeMian/moveShuiWeiJiYeMian/moveOther + the HLS functions).
 - **THE 8fJ-start QUEUE** (the next session): createErJiGuan completion (3 batches) → the create* siblings (the claim pattern known — createDaoXian/createChiLiXian (the wire family — dianxian stride-848), createJiuLiuFaDianJi, createDanShuangKaiGuan, createShuZiAnPeiBiao, createPuTongAnPeiBiao, createGanDianChi, createXuDianChi, createDianZhu, createDianYuan) → findObject (1944) → the move/FP cluster → deleteObject/do_creat_dianxian/initPopupMenu.
+
+
+### 38eu. VLECanvasView ROUND 9 (8fJ) — createErJiGuan REAL (the diode 二极管 creation — the §38et blueprint completed): the fact_two_obj slot claim (200 scan, field8==0, i<198) + the full attribute block (type@4 = 82, the raw584/588 coords @20/24, 17×5, 16×4, 4×7, -13×2, 14×2, 0×4 @40..228) + tr("二极管" @0x5D1268) → the name @+0 + the tail (jie_dot_no += 3, the jd+1/+2/+3 @28/32/36, the flag@8 = 1, just_obj_no = i, creat_key = 0, pici) + return 1; the full/i≥198 → the warning "实验室中的二极管已经用完了。" @0x5D121C + THE pici DEAD-ARG CONFIRMATION (createErJiGuan passes a0 = i — pici = VOID(void) — the dead-setup pattern's THIRD instance)
+- **8fJ (opie-vendor)**: vlecanvasview.{h,cpp}. Gate green. Skeleton
+  1076→1077 T/W, vendor-only 745→**744** (−1), skeleton-only 156.
+  **VLECanvasView: 22 remain.**
+- **createErJiGuan (@0x533328 1096/1812 — REAL)**: the §38et blueprint
+  completed: { scan the 200 fact_two_obj entries (the field8@+8 == 0 =
+  free); the first free at i: if (i < 198) → THE CLAIM: [4] = 82 (the
+  type — the diode's key-space neighbor); [20]/[24] = the raw584/588;
+  the attribute block (17×5 @228/188/196/212/220; 16×4 @208/168/
+  176/200; 4×7 @224/172/180/184/192/204/216; -13×2 @48/40; 14×2 @
+  112/104; 0×4 @44/108/52/116); name = tr("二极管" @0x5D1268) → the
+  QString @+0 (the vendor's op on the zero-init .bss — faithful); jd =
+  jie_dot_no; [28] = jd+1; [32] = jd+2; jie_dot_no = jd+3; [8] = 1;
+  [36] = jd+3; [232/236] = 0; just_obj_no = i; creat_key = 0; [16] =
+  0; make_fact_two_obj_pici() (the a0 = i DEAD — VOID(void)); return
+  1 } else the warning: NK2MessageBox::warning(this, "",
+  tr("实验室中的二极管已经用完了。" @0x5D121C), null×3, 0, -1); return 0
+  (untraced). THE ENTRY LAYOUT confirmed: {QString name@0, type@4,
+  scanFlag@8, ?@12, ?@16, x@20, y@24, jd1@28, jd2@32, jd3@36, attrs@
+  40..52/104..116/168..236} (312 B).
+- **THE pici DEAD-ARG (the third instance)**: createErJiGuan @0x5334e4
+  sets a0 = i before the pici call — pici = VOID(void) (the mangling
+  _Z21make_fact_two_obj_pici — no suffix — 8fE's proof) — the a0 setup
+  DEAD (the dead-setup pattern: changePictureOrSymbol's pici calls
+  (§38em) + repairObject's a1/a2 into doing (§38en) + THIS). The
+  skeleton calls it arg-less (the mangled name stays suffix-free).
+- **THE GBK STRINGS**: 二极管 @0x5D1268 (the name — tr); 实验室中的二
+  极管已经用完了。 @0x5D121C (the warning). (The 0x5D1228 "极管已经用
+  完了。" fragment — the mid-string read error, corrected: the warning
+  tr = anchor+4636 = 0x5D121C.)
+- **THE REMAINING 22**: find/move + HLS (the FP cluster — §38er/§38et),
+  the 9 non-dispatched create* (createErJiGuan done — the claim pattern
+  now DOUBLY known: createQuXian's fun_graph + createHeiHeZi's
+  heihezi-probe + createErJiGuan's fact_two_obj), deleteObject 9264,
+  initPopupMenu 2824, do_creat_dianxian 5936.
