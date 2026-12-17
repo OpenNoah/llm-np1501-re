@@ -1,6 +1,6 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eT (§38ed)** — this session reconstructed ELEVEN
+Status 2026-12-17: **round 8eU (§38ee)** — this session reconstructed ELEVEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + **THE §9c MYSTERY
 (the zero-slot calls = UND dynsym symbols without stubs — the GOT→dynsym
@@ -13,7 +13,10 @@ cluster** (NK2TabItem::paintEvent + the count()/NK2Widget-ctor mangling
 fixes) + **NK2MessageBox COMPLETE** (the detail2 prototype fix +
 setIcon(QPixmap)) + **NK2Table COMPLETE** (QTable : QScrollView — the
 old Qt 2.x table; the vtable 836 + ctor 96 + signals 324/32 EXACT) +
-completed the NK2
+**NK2WaitDialog COMPLETE** (QLabel : the 50-ms "..."-accumulation timer
++ the 180-s timeout; the §9c setPalette/Qt::white/setText resolutions;
+procOneStep/stop/paintEvent/vtable 524 EXACT; the dead OPIEDIR fn →
+setGeometry(0,0,1,1)) + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
 family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
 setChildNo** + **COMPLETED NK2SkinButton** + **NK2MultiLineEdit** (the
@@ -184,7 +187,7 @@ receivers-count-as-list nonsense) + NK2Config::groupIsEmpty deferred
 (2800 B — next round).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~887** vendor symbols (skeleton 672→914 T/W this session): VLECanvasView
+**~873** vendor symbols (skeleton 672→931 T/W this session): VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
 vle* family. **The remaining front is
@@ -193,7 +196,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38ed lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38ee lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11103,3 +11106,71 @@ documentation, then implement + build + gate + commit.
   NK2SpinBox (15 — initUI 2748), NK2Mp3 (12 — play 5464!),
   NK2InputDialog (17 — C1 2944), NK2Config::groupIsEmpty (2800),
   NK2_HLS_fun/NK2_Write_hls (1168+28).
+
+
+### 38ee. NK2WaitDialog RECONSTRUCTED (8eU) — NK2WaitDialog : QLabel (WFlags 0x80002013 = WStyle_Dialog|WStyle_Customize|type-bits|0x80000000); the 50-ms one-shot → procOneStep ("..." accumulation) + the 180000-ms one-shot → stop (the 3-min timeout); the §9c resolutions: setPalette (0x647930 → dynsym[3128]) + Qt::white (0x644f10) + setText + setAlignment(36) + setBackgroundMode(2) + QFrame::paintEvent tail (0x6448a4) + the qApp double-derefs; the DEAD local fn @0x452fb8 (getenv("OPIEDIR") — unreferenced) → the geometry globals stay zero → setGeometry(0,0,1,1); procOneStep 340 / stop 144 / paintEvent 40 / vtable 524 ALL EXACT
+- **8eU (opie-vendor)**: NEW skeleton nk2waitdialog.{h,cpp} + Makefile
+  GROUPS/MOCGROUPS (Q_OBJECT). Gate green. Skeleton 914→931 T/W,
+  vendor-only 887→**873** (−14 — ALL NK2WaitDialog symbols),
+  skeleton-only 139. **NK2WaitDialog: 0 vendor-only — COMPLETE.**
+- **THE CLASS**: NK2WaitDialog : QLabel — the ctor @0x453bfc (816 B —
+  OURS 804) calls QLabel::QLabel(parent, name, **0x80002013**) — the
+  WFlags = WStyle_Dialog (0x2000) | WStyle_Customize (0x10) | the type
+  bits 0x3 | 0x80000000 (the vendor's literal). The members: +228
+  QString m_text (the ctor copy-ctor from param 1 — tr("Waiting
+  please") @0x5ccf7c when empty — the len@+12 isEmpty EXACT), +232 int
+  m_step232 (procOneStep sets 3), +236 QTimer* m_timer50, +240 QTimer*
+  m_timer180s. sizeof = 244 ✓ (the callers' new(244) @0x51e41c —
+  VLEMainWindow::procSave()/openFromFile() — the LIVE call sites).
+- **start() @0x45345c (768 B — OURS 744)**: the creation paths (the
+  new(44) QTimer(this, 0) + the stores @0x453684/0x453618 + the string
+  connects "2timeout()" @0x5ccf48 → "1procOneStep()" @0x5ccf54 /
+  "1stop()" @0x5ccf64 — procOneStep/stop are SLOTS) → the tail:
+  nk2LoadPixmap("bg_popup_small" @0x5ccf6c — the local @0x4545a4) →
+  setBackgroundPixmap (vtable[23]) → show (vtable[41]) →
+  **qApp->installEventFilter(this)** (the §9c-resolved qApp slot — the
+  filter NEVER consumed — no eventFilter override in the vendor — the
+  literal no-op install) → m_timer50->start(**50**, TRUE) +
+  m_timer180s->start(**180000** = 0x2BF20, TRUE) — both ONE-SHOT
+  (QTimer::start(int msec, bool sshot) — qtimer.h:55).
+- **procOneStep @0x453308 (340 B — OURS 340 — EXACT)**: m_step232 = 3
+  → m_text += QString("**...**" @0x5ce8f4) (the animation-dot
+  accumulation) → update() → qApp->processEvents() (the repaint flush —
+  the vlColorLabel mouseRelease pattern).
+- **stop @0x452f28 (144 B — OURS 144 — EXACT)**: the guarded timer
+  stops → qApp->removeEventFilter(this) (the inverse of start's
+  install) → hide() via vtable[42].
+- **paintEvent @0x452f00 (40 B — OURS 40 — EXACT)**: the null-guarded
+  TAIL to QFrame::paintEvent — the §9c-resolved slot 0x6448a4 →
+  dynsym[21] (the colour family's slot — 8eQ; QLabel declares no
+  paintEvent — QFrame's is the base).
+- **THE ctor's §9c CALLS — ALL RESOLVED (the §38dz mapping)**: setPalette
+  (slot **0x647930** → dynsym[3128] = QWidget::setPalette — NOTE: the
+  earlier "VLEBaseAttr::VLEBaseAttr" reading was MY hex-conversion
+  error (19888 = 0x4DB0, not 0x4DA0) — **the mapping sym = got_idx − 88
+  is SOUND — no anomalies**; the .got dump proves it: 0x647934/38/3c/40
+  = the setWrapPolicy/noErase/setGeneralData/VLEBaseAttr stubs+addresses
+  matching dynsym[3129-3132] exactly); the setColor arg (0x644f10 →
+  dynsym[432] = **Qt::white** — role 0 = Foreground — qpalette.h:70);
+  setText (0x645600 → QLabel::setText); setAlignment(**36 =
+  AlignCenter**) (0x64631c — the NK2SkinLabel slot); setBackgroundMode
+  (2 = NoBackground) (0x647190).
+- **THE DEAD LOCAL FN @0x452fb8** (getenv("**OPIEDIR**") @0x5cb434 +
+  the (int,int) dispatch + the geometry-global writes 64/134) —
+  **UNREFERENCED** (no symbol, no .got/.data/.data.rel.ro slot, no
+  j/jal — whole-file scan) — the documented dead artifact, NOT
+  reconstructed → the .bss geometry globals @0x647A94-0x647AA0 stay
+  ZERO → the ctor's setGeometry = **(0, 0, 1, 1)** literally (the
+  vtable[49] setGeometry reads G0/G4/G12−G4+1/G8−G0+1) — reproduced
+  with our own zeroed globals (nk2WaitGeom[4]).
+- **THE SURFACE**: the vtable _ZTV @0x63dee8 = **524 B — OURS 524 —
+  EXACT**; initMetaObject 176 ✓, className 24 ✓, metaObject 28 ✓,
+  metaObjE 4 ✓, thunks 36 ✓; staticMetaObject 388 vs OURS 384 (−4 —
+  the moc data-word difference); tr 92 ✓ (×2 — the 2-arg the established
+  noise); D1 388 vs OURS 208 / D0 408 vs 228 (the vendor's dtors inline
+  more — the NK2Window D2 precedent — behaviour identical).
+- **Future**: NK2SpinBox (15 — initUI 2748 — the base QSpinBox (the
+  initUI calls editor()->setAlignment(36) @0x452168-88 — the AlignCenter
+  editor), NO ctor symbol in the vendor (inline or dead — check the
+  callers)), NK2Mp3 (12 — play 5464!), NK2InputDialog (17 — C1 2944),
+  NK2Config::groupIsEmpty (2800), NK2_HLS_fun/NK2_Write_hls (1168+28).
