@@ -12480,3 +12480,44 @@ documentation, then implement + build + gate + commit.
   9264, initPopupMenu 2824, do_creat_dianxian 5936. Plus the dingyibl
   decode (91 KB) if ever required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fj. createDianChi9V IMPLEMENTED (8fV — the 9-volt battery 九伏电池 — the {10,20} swap palette + the SHORTEST tail of the family) (opie-vendor 888b8c893)
+- **8fV (opie-vendor 888b8c893)**: vlecanvasview.cpp only. Gate green.
+  _ZN13VLECanvasView15createDianChi9VEv present.
+- **createDianChi9V (@0x549c20, 2132 B)**: the battery-family template.
+  Type 25 (E_KEY_25); the attribute block ([40]=-4, [44]=-17, [48]=-4,
+  [52]=0, [104]=4, [108]=-17, [112]=4, [116]=0, [224]=20, [228]=10, the
+  {10,20} block [168..220] with the DianLing-style MID-BLOCK SWAP:
+  10,20,10,20,20,10,20,10,10,20,10,20,20,10); name 九伏电池 @0x5D1440;
+  the name-uniqueness loop + the store-phase rebuild as §38fh.
+- **THE TAIL — THE SHORTEST OF THE FAMILY**: jd tail [28]/[32]/[36] +
+  jie_dot_no=jd+3; [8]=1; [240]/[244] = 0.0f/2.53125f (the vendor loads
+  from [de+4000]/[de+4004] @0x5D0FA0/A4 — a DIFFERENT region from the
+  packs' shared 0x5CF230/234); [16]=0; just_obj_no=i;
+  make_fact_two_obj_pici(); dingyibl(i, creat_key) [STUB]; creat_key=0;
+  return 1. **NO [232]/[236], NO [256]/[260], NO [264]/[268]** (the
+  GDCZ/XDCZ extras), NO QImage, NO +580. The tail LENGTH varies per
+  component — transcribe each literally, never assume the family shape.
+- **THE FAIL PATH**: caption "", text 实验室中的九伏电池已经用完了。
+  @0x5D1420, warning(...) with the same NULL-global [gp-29988] quirk
+  (params 4-6; unreachable, gate-inert), return 0.
+- **THE PALETTE MAP (4 of ~16)**:
+  - DianLing (8fS): {21,22} mid-swap; -14/-19/-9/0, 15/-19/8/0;
+    +256/+260 = 0.0f/1.75f; +232/+236 = 0.0f/2.8125f; no +240/244,
+    no +264/268.
+  - GDCZ (8fT): {23,9,24}; -24/0/-24/0, 24/0/24/0; +240/+244 =
+    0.0f/2.375f; +256/+260 = 0.0f/2.25f; +232/236 = int 0; +264/268 = 0.
+  - XDCZ (8fU): {25,24} strict; -17/-13/-17/0, 15/-21/17/0;
+    +240/+244 = 0.0f/2.375f (shared w/ GDCZ); +256/+260 = 0.0f/2.125f;
+    +232/236 = int 0; +264/268 = 0.
+  - DianChi9V (8fV): {10,20} mid-swap; -4/-17/-4/0, 4/-17/4/0;
+    +240/+244 = 0.0f/2.53125f; NOTHING else (no 232-268 fields).
+- **REMAINING (VLECanvasView)**: ~13 create* stubs (createDianZhuShi
+  2164, createDengPao 2632, createBianZhuQi 2300, createBianZhuXiang
+  2140, createDianLiuJi 2492, createWeiAnBiao 2584, createShuZiOuMuBiao
+  2272, createXinHaoDeng 2160, createShuiWeiJi 2328, createWenDuJi
+  2324, createDanDanKaiGuan, createShuZiFuTeBiao, createPuTongFuTeBiao),
+  find/move + HLS (the FP cluster), deleteObject 9264, initPopupMenu
+  2824, do_creat_dianxian 5936. Plus the dingyibl decode (91 KB) if
+  ever required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
