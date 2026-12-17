@@ -13047,3 +13047,72 @@ documentation, then implement + build + gate + commit.
   do_creat_dianxian 5936. Plus the dingyibl decode (91 KB) + the
   two dialog classes if required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fu. createPuTongFuTeBiao DECODED — COMMENT-ONLY (8fg — the dialog-gated voltmeter 伏特表 — the fact_3_15vbiao 144-B array, the ONE-wire claim) + initPuTongFuTeBiaoJieXianZhu REAL (opie-vendor ff52218e9)
+- **8fg (opie-vendor ff52218e9)**: vlecanvasview.cpp. Gate green.
+  _Z28initPuTongFuTeBiaoJieXianZhui (EXACT vendor match — the 8fe
+  c++filt rule applied up front) + _ZN13VLECanvasView20
+  createPuTongFuTeBiaoEv present.
+- **createPuTongFuTeBiao (@0x54f740, 2336 B) COMMENT-ONLY** — the
+  dialog-gated FOURTH meter-family member (vleYiBiaoPan absent); the
+  full machine is documented in the stub:
+  - the prologue saves this at [sp+680]; the claim reads raw584/588
+    via it (the DianLiuJi pattern).
+  - **THE ARRAY — NOT fact_two_obj: fact_3_15vbiao** (200 × 144 B
+    entries — [gp-28992] = slot 0x6455A0 → 0x7EDAA8; a judge_name
+    scan array; i < 198): the flag @ **+32**; +4/+8 = raw584/588; NO
+    type, NO attribute block, NO floats in the claim.
+  - THE NAME LOOP: 伏特表 @0x5D21C0; the store operator= @+0.
+  - THE TAIL: jd refs +40=jd+1, +52=jd+2, +120=jd+3, +64=jd+4,
+    +76=jd+5, +124=jd+6; jie_dot_no=jd+6 (delay slot); THE DIANXIAN
+    SCAN (the BZQ shape: first free +820==0, limit 500, exhausted →
+    k=500 overrun — the vendor bug) then **ONE wire** claimed:
+    +820=2, +824=jd+7, +8=entry+52, +12=entry+64 (endpoints = the
+    entry's OWN jd refs — BZQ claimed THREE wires).
+  - THE DIALOG LEG: vleYiBiaoPan dlg(sp+80, YIBIAO_TYPE **1**,
+    [this+12], 0); exec().
+  - IF r==1: **entry+32 = getType()** (the TYPE-in-flag splinter —
+    the +32 slot for THIS array); **initPuTongFuTeBiaoJieXianZhu(i)**
+    (the 8fg-REAL free function); **entry+36 = 4** (the constant — no
+    other component writes it); dingyibl [STUB]; creat_key=0; ~dlg;
+    return 1.
+  - ELSE (cancel): **entry+32 = 0 (THE CLAIM UNDO — unique: no other
+    dialog-gated member resets its flag)**; adjust_key=0;
+    adjustObject(0); creat_key=0; ~dlg; return 1. **THE QUIRK: the
+    claimed wire is NOT unclaimed on cancel** (+820 stays 2 — the
+    wire leak; reproduced literally).
+  - THE FAIL PATH: caption "", text 实验室中的伏特表已经用完了。
+    @0x5D1564, the NULL-global quirk, return 0.
+- **initPuTongFuTeBiaoJieXianZhu REAL (@0x58BE80, 132 B)**: e =
+  &fact_3_15vbiao[i]; t = e[8] (+32); t==1 → +44=-18, +48=25, +68=3,
+  +72=25, +80=16, +84=25; else → +44=18, +48=25, +68=-3, +72=25,
+  +80=-18, +84=25. (The initWeiAnBiaoJieXianZhu shape for the 144-B
+  array.)
+- **THE 144-B ARRAY LAYOUT (fact_3_15vbiao, from the tail + init)**:
+  name@+0, raw584@+4, raw588@+8, flag@+32 (0 free / the TYPE claimed /
+  0 on cancel-undo), +36 = 4 (success), +40..124 = the six jd refs
+  (+40,+52,+64,+76,+120,+124), the init palette @+44..84. NO floats.
+- **THE DIALOG-GATED QUARTET**: DianLiuJi (YIBIAO_TYPE 2, fact_two_obj,
+  inline palettes, PLAIN QImage), WeiAnBiao (type 3, fact_two_obj, the
+  init fn + TWO bmp_ copies), DengPao (vleBulbChoice, fact_two_obj,
+  PRE-dialog QImage + free-on-cancel), PuTongFuTeBiao (type 1,
+  **fact_3_15vbiao**, ONE-wire claim, the claim-undo + wire-leak).
+  Common: the TYPE-in-flag splinter (the flag slot varies: +8 for the
+  312-B arrays, +32 for the 144-B), adjust_key=0 + adjustObject(0) on
+  cancel, creat_key=0 + ~dlg + return 1 on both paths, [this+12]
+  parent.
+- **THE createPuTongAnPeiBiao NOTE**: the vendor's neighbouring
+  createPuTongAnPeiBiao (@0x550060, the fact_06_3abiao sibling —
+  presumably the same machine on the other 144-B array) is NOT a
+  createObject dispatch target and NOT a skeleton method — out of
+  scope (the createGanDianChi situation).
+- **HOUSEKEEPING**: fact_3_15vbiao + fact_06_3abiao decls MOVED from
+  the judge_name block up to the globals area (8fa's fact_hdbzq
+  precedent); the judge_name block's comment adjusted.
+- **REMAINING (VLECanvasView)**: **2 create* stubs left to decode**
+  (createShuZiFuTeBiao @0x54cecc E_KEY_4, createDanDanKaiGuan
+  @0x52eaa4 E_KEY_7) + the 2 blocked (TuPian/ZhuShi) + the 4
+  dialog-gated, find/move + HLS (the FP cluster), deleteObject 9264,
+  initPopupMenu 2824, do_creat_dianxian 5936. Plus the dingyibl
+  decode (91 KB) + the two dialog classes if required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
