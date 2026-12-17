@@ -5,7 +5,7 @@
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
 status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15;
-**VLE reconstruction in progress — note 16, round 8eH 2026-12-17**: the +36
+**VLE reconstruction in progress — note 16, round 8eI 2026-12-17**: the +36
 secondary-vptr mystery SOLVED (Qt 2.3.10 `QWidget : QObject, QPaintDevice` —
 standard MI, MyToolBar unblocked) + NK2SkinButton decoded + MyToolBar /
 NK2LineEdit / VLPainter (COMPLETE 8eH — the FP arc trio + vlatan) / NK2Widget /
@@ -16,8 +16,10 @@ R_MIPS_REL32 loader-filled)** + **the NK2 framework bases COMPLETE**
 (NK2Dialog/Widget/Window) + **the cfc1-dance = this toolchain's trunc.w.d
 macro (plain C casts compile instruction-identically)** + **the arc-trio
 reachability CORRECTED post-8eH (the trio IS reachable — VLEDraw/makeFactImageSymbol;
-the original "dead code" claim was a scanner bug)**; ~981 vendor symbols
-remain — a complex multi-session front),
+the original "dead code" claim was a scanner bug)** + **vlColorLabel :
+QLabel reconstructed (8eI — the colour family's first class, LIVE; the +92
+mystery = QWidget::bg_col; the family is crash-if-run §9c — stubbed +
+documented)**; ~967 vendor symbols remain — a complex multi-session front),
 constraints, plan.
 
 Topic files:

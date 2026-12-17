@@ -1,9 +1,10 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eH (§38dr)** — this session reconstructed SEVEN
+Status 2026-12-17: **round 8eI (§38ds)** — this session reconstructed EIGHT
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + completed the NK2
-framework bases + **completed VLPainter**:
+framework bases + **completed VLPainter** + **started the colour family
+(vlColorLabel : QLabel)**:
 **8eB (§38dl)** THE +36 SECONDARY-VPTR MYSTERY SOLVED (Qt 2.3.10's `QWidget :
 QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the QPaintDevice
 sub-object, offset-to-top = -36 = 0xffffffdc — the old "-4 / vendor
@@ -41,18 +42,30 @@ instruction-identically** (verified; 420 vendor occurrences) + vlatan/
 vlatan2 = the atan pair → libm atan at the intent level (the shared .bss
 sign flag resolved: dead state of the vendor's hand-written trig family —
 vlsqrt/vlasin/vltan2 included, future free-function rounds).
+**8eI (§38ds)** vlColorLabel RECONSTRUCTED (the colour family's first class
+— **LIVE**: ctor ← VLNoteEdit::initUI + 7 more, getColor ← 10 sites;
+**vlColorLabel : QLabel**, sizeof 236 = 228 + one QColor @+228 — verified by
+the ctor-call site's `operator new(236)`; the base member map PROBED:
+fpos@68/crect@76/**bg_col@92**/pal@100/frect@156/ltext@188 — **the +92
+mystery SOLVED = QWidget::bg_col** (qwidget.h:582); the family is
+**crash-if-run §9c** — all five slots zero + no reloc, so the vendor's
+ctor/paint/mouseRelease crash if executed — stubbed + documented;
+mouseReleaseEvent stubbed pending vlColorDialog (8eK) with the full
+blueprint; the E-mangling + sret ABI rules verified by test compile; 14
+symbols matched, the moc family size-for-size).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~981** vendor symbols (skeleton 672→803 T/W this session): VLECanvasView
+**~967** vendor symbols (skeleton 672→821 T/W this session): VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
-vle* family, the colour-dialog family. **The remaining front is
+vle* family, the colour-dialog family (vlColorLabel done; ColorPanelButton
++ vlColorDialog remain). **The remaining front is
 complex/messy** — the colour-dialog family
 and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38dr lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38ds lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -9963,3 +9976,106 @@ test compile + a ctor-caller decode — the +232 = RGB_INVALID word and the
 sret rule are SOLVED, see above), the two ctor §9c calls' intent,
 paintEvent's full prologue (+76 rect member?) + the §9c stubs'
 documentation, then implement + build + gate + commit.
+
+
+### 38ds. vlColorLabel RECONSTRUCTED (8eI) — the colour family's first class (LIVE); the +92 mystery SOLVED (QWidget::bg_col — qwidget.h:582); the family is **crash-if-run §9c** (all five slots zero + no reloc); mouseReleaseEvent stubbed pending vlColorDialog (8eK)
+- **8eI (opie-vendor)**: NEW skeleton vlcolorlabel.{h,cpp} + Makefile
+  GROUPS/MOCGROUPS (Q_OBJECT). **vlColorLabel : QLabel** — sizeof = **236 =
+  QLabel(228) + EXACTLY ONE own member: QColor m_color @+228** (verified by
+  the ctor-call site: VLNoteEdit::initUI @0x4693bc does `operator new(236)`
+  + the 3-arg ctor call). The vtable @0x63f128 (524 B = 116 primary fns +
+  the QPD secondary @word 118; vptrs [this+0]=vtable+8 / [this+36]=vtable+
+  488 — standard MI §38dl).
+- **THE MEMBER MAP — PROBED (the round's enabler)**: a sizeof/offsetof test
+  compiled against the tree's qt-2.3.10 headers + run under qemu (the
+  -Dprivate=public probe hack) gave: QObject=36 QPaintDevice=12 QWidget=156
+  QFrame=188 **QLabel=228** QColor=8 QString=4 QRect=16; **fpos@68,
+  crect@76, bg_col@92, pal@100** (QPalette = 4 B PIMPL), frect@156,
+  ltext@188, lpixmap@192, lmovie@196, lbuddy@200. **THE +92 MYSTERY
+  SOLVED: +92 = QWidget::bg_col (qwidget.h:582 — the widget's BACKGROUND
+  colour, sitting between crect (76..92) and pal (100))** — getColor's raw
+  `*(QColor*)(this+92)` read = the private base member (the vendor's source
+  reached it via an offset cast / header hack — the machine is a raw read).
+- **Methods (all decoded; the §9c calls stubbed + documented)**:
+  - **ctor @0x46679c (248 B)**: QLabel(parent, name, 0) → the vptr pair →
+    the m_color default (the vendor writes [228]=0 (pix) + [232]=0x40000000
+    = **RGB_INVALID (qcolor.h:46)** — the invalid QColor() state,
+    qcolor.h:152 — then QColor::operator=(&m_color, color); our member
+    default-construction is the same semantics) → **TWO §9c zero-slot
+    calls** (this,&m_color) @0x6453EC + (this,36) @0x64631C (both zero +
+    no reloc — intent UNRESOLVABLE; candidates documented: a
+    setBackgroundColor-ish / emit-ish initialiser; a frame/flags-ish setter
+    (36 = 0x24 under QFrame's MShape=0xf)). Our ctor = 188 B (the §9c
+    sequences omitted).
+  - **getColor @0x4665ec (108 B — OUR SIZE IDENTICAL)**: sret (QColor has a
+    user-defined copy ctor → the hidden-pointer return rule); the vendor:
+    m_color = bg_col(+92); return copy(m_color). Reproduced with the PUBLIC
+    accessor: `m_color = backgroundColor(); return m_color;` (qwidget.h:224
+    — `const QColor&` = &bg_col — same value + side effect; the vendor's
+    raw private read is not reconstructable without the hack).
+  - **paintEvent @0x4664b8 (308 B; ours 284)**: the vendor: §9c call
+    (this,event) @0x6448A4 (intent: the base QWidget::paintEvent extend-
+    call — not reproduced) → QPainter p; p.begin((QPaintDevice*)(this+36))
+    (the implicit conversion ✓) → **§9c: setPen's colour = *[0x646F10] (a
+    permanently-zero DATA import → NULL deref if run)** → the rect math
+    w = [84]-[76]+1, h = [88]-[80]+1 = **crect's inlined PUBLIC
+    width()/height()** (the corners x1/y1/x2/y2 are PRIVATE — qrect.h:130-
+    133 — so the vendor's source used rect().width()/height(), inlined to
+    the raw corner reads ✓) → drawRect(0,0,w,h) → end + ~QPainter.
+    Ours: begin(this) + setPen(m_color) (the §9c colour semantically = the
+    label's colour — m_color, kept in sync by ctor/drawNewColor) +
+    drawRect(0,0,r.width(),r.height()) + end.
+  - **mouseReleaseEvent @0x466b5c (292 B) — STUBBED (ours 8 B) pending
+    vlColorDialog (8eK)** — the FULL blueprint is in the cpp: QColor tmp =
+    bg_col → stack vlColorDialog dlg(tmp, this, 0) (ctor @0x4681b0 1708 B)
+    → connect(&dlg, "selected(const QColor&)", this, "drawNewColor(const
+    QColor&)") (the vendor's strings "2selected (const QColor &)" /
+    "1drawNewColor(const QColor &)" — the digit+space artefact, nk2dialog
+    precedent) → **dlg.exec()** (NK2Dialog::exec @0x43a5f4 28 B — MODAL;
+    selected → drawNewColor updates the swatch) → §9c (this,event) @0x64651C
+    (intent: the base mouseReleaseEvent pass-down) → dlg dtor (normal +
+    exception paths).
+  - **drawNewColor @0x466658 (156 B — OUR SIZE IDENTICAL)**: m_color = arg;
+    vtable[20] = QWidget::setBackgroundColor(&m_color) (→ bg_col — the
+    swatch's background IS the colour); emit **retrnColor** — the vendor's
+    TYPO preserved ("retrn", not "return"): the moc signature string
+    @0x5d3680 = **'retrnColor(QColor)' — QColor BY VALUE** (the E-rule
+    hidden pointer: the emit copies m_color to a stack temp + passes its
+    address — matches the machine).
+- **THE ABI FINDINGS (verified by test compile)**: the **"E" mangling =
+  non-trivial-class-by-value (the o32 hidden-pointer ABI)** — our gcc 4.1.2
+  mangles `T(QColor, QWidget*, char*)` as _ZN1TC1E6QColorP7QWidgetPc —
+  IDENTICAL to the vendor's _ZN12vlColorLabelC1E6QColorP7QWidgetPc (the
+  vendor's own libqt carries the pattern: _ZN7QStringC1E5QChar). The sret
+  rule: an 8-byte class with a user-defined copy ctor → hidden dest ptr in
+  a0 + returned in v0 (verified; QColor has one → sret at 8 B). **Qt 2.3.10's
+  QColor = {uint pix; QRgb rgbVal;} = 8 B** (qcolor.h:146-147 — NOT a
+  {QColorData*, QString} pair; the earlier recollection corrected).
+- **THE §9c CRASH-IF-RUN FAMILY (the round's key context)**: ALL five slots
+  readelf-verified zero + no reloc (0x6453EC/0x64631C ctor, 0x6448A4/
+  0x646F10 paintEvent, 0x64651C mouseRelease) → the vendor's ctor/paint/
+  mouseRelease **crash if executed** (jump to 0 / NULL deref) → the family
+  never ran in a working shipped app (or the app crashes in those flows —
+  consistent with the family's quirk-riddled, §38dr-corrected-live-but-
+  crash-if-run nature). The gate never covers it (headless). Per the §9c
+  precedent: stub + document (intent where resolvable, blueprint where
+  not).
+- **THE SYMBOL SURFACE**: 14 vendor symbols matched (0 vlColorLabel remain
+  vendor-only). Sizes IDENTICAL: getColor 108, drawNewColor 156, D0 88, D1
+  40, the thunks 36/36, **retrnColor 528, staticMetaObject 396,
+  initMetaObject 176, className 24, metaObject 28** — the moc family
+  matches size-for-size. Different: ctor 188 vs 248, paintEvent 284 vs 308,
+  mouseRelease 8 vs 292 (the §9c stubs). Skeleton-only extras: D2,
+  _GLOBAL__I/D, tr×2 (the precedents).
+- **BUILD**: green (one fix: QRect's x1/y1/x2/y2 are PRIVATE — the paintEvent
+  uses the public width()/height() — which is what the vendor's inlined
+  accessors were anyway). No `*/`-in-comment trap. **Gate**: green (exit 2,
+  "decode bad" x1, sorted-match, content == 8eH). Skeleton 803→821 T/W,
+  vendor-only 981→967.
+- **Future**: ColorPanelButton : QFrame (8eJ — the setActive
+  [this+196]=(flags&~2)|b quirk + setFrameStyle(50) vtable[100] tail,
+  §38d-scoped), vlColorDialog : NK2Dialog (8eK — the 1708 B ctor + addColor
+  + clickOk + showChoiceColor + the iface secondary vtable ott=-168; wires
+  vlColorLabel::mouseReleaseEvent), then the queue (NK2SkinButton
+  pixmap/drawButton, setChildNo, NK2MultiLineEdit, the NK2 derived family,
+  VLECanvasView, VLEDraw, ...).
