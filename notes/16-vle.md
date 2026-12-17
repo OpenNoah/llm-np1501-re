@@ -12927,3 +12927,60 @@ documentation, then implement + build + gate + commit.
   5936. Plus the dingyibl decode (91 KB) + the vleYiBiaoPan class if
   required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fs. createWeiAnBiao DECODED — COMMENT-ONLY (8fe — the dialog-gated microammeter 微安表) + initWeiAnBiaoJieXianZhu REAL (opie-vendor faced80c8)
+- **8fe (opie-vendor faced80c8)**: vlecanvasview.cpp. Gate green.
+  _Z23initWeiAnBiaoJieXianZhui + _ZN13VLECanvasView15createWeiAnBiaoEv
+  present.
+- **createWeiAnBiao (@0x54e36c, 2584 B) COMMENT-ONLY** — the
+  dialog-gated SIBLING of createDianLiuJi (8fd); the full machine is
+  documented in the stub:
+  - THE CLAIM (i<198): [4]=55 (E_KEY_55); [20]/[24] = raw584/588 (via
+    s8 = this — no [sp+672] trick); the tiny block +168=30, +172=27,
+    +176=30, +180=27 (DianLiuJi's, IDENTICAL).
+  - THE NAME LOOP: 微安表 @0x5CE10C.
+  - THE TAIL: jd refs; +232/+236 = 0.0f/3.390625f — the words of
+    double **100.0** @0x5CDDC0; +256/+260 = the double-1.0 words
+    (0.0f/1.875f); **+240/+244 = INTEGER zeros** (the only
+    int-zero 240/244); +16=0.
+  - THE DIALOG LEG: vleYiBiaoPan dlg(sp+80, YIBIAO_TYPE **3**,
+    [this+12], 0) — DianLiuJi used type 2; exec() (the 680-B frame).
+  - IF r==1: t = getType(); entry+8 = t; **initWeiAnBiaoJieXianZhu(i)**
+    (the 8fe-REAL free function); bmp[i] = new QImage (the b's DELAY
+    SLOT — ALL t); t==1 → bmp[i] = bmp[i].copy(**bmp_haoanbiao** —
+    [gp-26868] = slot 0x645DEC → 0x648530, the milliammeter dial);
+    t==2 → copy(**bmp_haoanbiao2** — [gp-31416] = slot 0x644C28 →
+    0x648534); else no copy; dingyibl [STUB]; creat_key=0; ~dlg;
+    return 1.
+  - ELSE (cancel): entry+8=0; adjust_key=0; adjustObject(0);
+    creat_key=0; ~dlg; return 1 (BOTH paths return 1).
+  - THE FAIL PATH: **SHARED WITH DianLiuJi** — tr(0x5D1540) = 实验室中
+    的灵敏电流计已经用完了。(the 微安表's fail message says 灵敏电流计
+    — the vendor's MESSAGE REUSE), the NULL-global quirk, return 0.
+- **initWeiAnBiaoJieXianZhu REAL (@0x58BF88, 148 B)**: e =
+  &fact_two_obj[i]; t = e[2] (+8 — the type getType() wrote); t==2 →
+  +40=17,+44=25,+48=17,+52=25,+104=-18,+108=25,+112=-18,+116=25; else
+  → +40=-18,+44=25,+48=-18,+52=25,+104=17,+108=25,+112=17,+116=25.
+  (The DianLiuJi palette-A/B shape — DianLiuJi INLINES, WeiAnBiao
+  FACTORS OUT; the function READS the +8 type.)
+- **THE MANGLED-NAME PARSE FIX**: the vendor's _Z23initWeiAnBiaoJieXianZhui
+  = the 23-char name "initWeiAnBiaoJieXianZhu" (接线柱 — connection
+  POST, not 锥) + the int param "i" (c++filt-verified). The first
+  attempt mis-parsed the trailing i into the name (_Z24...Zhuii);
+  renamed — the symbol now matches the vendor EXACTLY. THE RULE: for
+  _ZNN<name><params>, count NN chars for the name — the params follow;
+  a trailing "i" before the end is often the int PARAM, not name.
+- **THE METERS SUBFAMILY (DianLiuJi + WeiAnBiao)**: both dialog-gated
+  (vleYiBiaoPan — the 仪表盘 class, absent), both write the TYPE into
+  +8, both return 1 on both paths, both have the {30,27} tiny block,
+  both cancel via adjust_key=0 + adjustObject(0); WeiAnBiao adds the
+  init free function + the TWO bmp_ copy legs (haoanbiao/haoanbiao2)
+  + the int-zero +240/244 + the shared fail message.
+- **REMAINING (VLECanvasView)**: ~4 create* stubs left to decode
+  (createDengPao 2632, createDanDanKaiGuan, createShuZiFuTeBiao,
+  createPuTongFuTeBiao) + the 2 blocked (TuPian/ZhuShi) + the 2
+  dialog-gated (DianLiuJi/WeiAnBiao), find/move + HLS (the FP
+  cluster), deleteObject 9264, initPopupMenu 2824, do_creat_dianxian
+  5936. Plus the dingyibl decode (91 KB) + the vleYiBiaoPan class if
+  required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
