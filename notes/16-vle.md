@@ -208,7 +208,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38eq lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38er lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11940,3 +11940,54 @@ documentation, then implement + build + gate + commit.
   the FP-heavy §38eg cluster + the HLS functions), the 12
   non-dispatched create*, deleteObject 9264, initPopupMenu 2824,
   do_creat_dianxian 5936.
+
+
+### 38er. VLECanvasView ROUND 7 (8fH) — createQuXian REAL (the fun_graph slot claim: 10×384 scan, flag@+68, i<8 → claim {+24 = -60.0f, +28 = +60.0f, +72/+76 = the raw584/588 words, new QImage → fun_graph_map[i], just_obj_no = i, make_fun_graph_bitmap(i), creat_key = 0, return 1}; else the NK2MessageBox::warning "你已经用完了实验中的函数对象。" GBK @0x5D11BC — the skeleton warning signature MATCHES the call (sel1 = 0, sel2 = -1 defaults)) + THE MORE GLOBALS NAMED (fun_graph/fun_graph_map/make_fun_graph_bitmap + adjust_huapian/moving_huapian/adjust_yemian/moving_yemian/adjust_citie/moving_citie/make_heihezi/heihezi_x1/heihezi_y1/ddszkg_station) + THE moveHuaPian FP PROBE (div-by-0.0 constants — the FP quagmire — deferred+blueprinted)
+- **8fH (opie-vendor)**: vlecanvasview.{h,cpp}. Gate green. Skeleton
+  1074→1076 T/W, vendor-only 747→**745** (−2: createQuXian +
+  make_fun_graph_bitmap), skeleton-only 156. **VLECanvasView: 23
+  remain.**
+- **createQuXian (@0x532004 804/1552 — REAL)**: the fun_graph slot
+  claim. { for (i = 0; i < 10; i++) if (fun_graph[i*384+68] == 0) →
+  { if (i < 8) → THE CLAIM: [entry+68] = 1; [entry+72] = word584 (the
+  raw m_coords576[2] — the type-confusion pattern); [entry+76] =
+  word588; [entry+28] = 60.0f (@0x5D1BE4); [entry+24] = -60.0f
+  (@0x5D1BE0); fun_graph_map[i] = new QImage (new(4) + placement
+  QImage() — QImage = 4 B in this tree); just_obj_no = i;
+  make_fun_graph_bitmap(i) (@0x58C01C 8 B — the stub name-matches);
+  creat_key = 0 (@0x532210 — the li v1,1 @0x532204 feeds the RETURN,
+  not the store); return 1; else → the warning } }; the loop exhausted
+  → the warning. THE WARNING (@0x532058): temp = QString("")
+  (@0x5CF380 — overwritten by the tr sret into the SAME slot sp+44 —
+  the vendor's slot reuse); NK2MessageBox::warning(this,
+  tr("你已经用完了实验中的函数对象。" GBK @0x5D11BC), <the uninit sp+40
+  — the vendor bug — approximated with QString()>, null-ref×3 (the
+  machine's 0s — approximated with empty QStrings), 0, -1). The
+  skeleton's NK2MessageBox::warning signature (nk2messagebox.h:329 —
+  caption/text/button/detail1/detail2/sel1 = 0/sel2 = -1) MATCHES the
+  call exactly. The warning path's RETURN untraced (the skeleton
+  returns 0 — documented).
+- **THE GLOBALS NAMED (the 0x6483xx-0x6489xx sweep)**: fun_graph
+  @0x7FBBA8 (3840 B — 10 × 384: {+24 float, +28 float, +68 flag, +72
+  int, +76 int}), fun_graph_map @0x6488E0 (40 B — 10 QImage* ptrs),
+  make_heihezi @0x648380, heihezi_x1 @0x648384, heihezi_y1 @0x648388,
+  moving_huapian @0x64838C, adjust_huapian @0x648390, moving_yemian
+  @0x648394, adjust_yemian @0x648398, moving_citie @0x64839C,
+  adjust_citie @0x6483A0, ddszkg_station @0x64835C, d_x @0x648370,
+  d_y @0x648374, moving @0x64837C (the move family declares the rest).
+- **THE moveHuaPian FP PROBE (deferred + blueprint)**: moveHuaPian
+  (@0x526448 456) = the FP coordinate transform — fact_hdbzq (11200 B
+  @0x779A68 — the stride jon*224 entries, the float @+4) + adjust_
+  huapian (the index @0x648390) + the .rodata float constants
+  (anchor+3832..3868 = 0x5D0EF8..0x5D0F1C: {0.0, 3.109375, 0.0,
+  -3.1015625, 0.0, 3.015625, 0.0, -2.796875, 0.0, 2.859375}) + the
+  mixed float/double/int conversions (cvt.s.w on lwc1-loaded bits —
+  the type confusion) + **div.d by 0.0** (the [anchor+3832] = 0.0
+  divisor — inf/nan propagation) — the FP quagmire → the move family
+  round (the constants + the layout recorded here).
+- **THE REMAINING 23**: find/move (findObject 1944, find_dianxian_xy
+  3216, find_obj_to_move 3836, moveCiTie 516, moveOther 2140,
+  moveHuaPian 456, moveWenDuJiYeMian 448, moveShuiWeiJiYeMian 416 —
+  the FP-heavy §38eg cluster + the HLS functions), the 11
+  non-dispatched create* (createQuXian DONE), deleteObject 9264,
+  initPopupMenu 2824, do_creat_dianxian 5936.
