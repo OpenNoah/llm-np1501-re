@@ -8889,3 +8889,50 @@ The engine-touching small methods (readelf sizes in B):
   loop pending — THE DRAW ENTRY — the last big function), the
   clipboardChanged symbol match (the vendor 8 B empty vs the skeleton
   inline {}).
+
+
+### 38de. drawContentsOffset COMPLETE DECODE (8dU) — **the o32 stack-arg convention SOLVED ([entry_sp+16] — empirically verified)** — **[sp+228] = formatter.m_yQuery84 via the frame offset** — clipboardChanged OUT-OF-LINE (the T match) — the implementation blueprint in the header
+- **drawContentsOffset @0x4ec6f4 — THE COMPLETE DECODE (commit
+  c97cd5bc0 — the blueprint in the ctextedit.h inventory comment; the
+  implementation = the future round)**:
+  - **THE o32 STACK-ARG CONVENTION SOLVED**: the gcc 4.1.2 test
+    (callee(int×6) reads p3 from [sp+16] + the caller writes [sp+16])
+    ' ' **the first stack arg is at [entry_sp+16]** NOT [entry_sp+4]
+    ' ' cx = s8 = [sp+320], cy = s4 = [sp+324], cw = [sp+328],
+    ch = s7 = [sp+332] — the clip rect passes through to
+    drawLine/drawFloatingItems VERBATIM (the 8dN arg-shuffle mystery
+    closed).
+  - **THE [sp+228] MYSTERY SOLVED**: never written in the function ' '
+    **[sp+228] = formatter+84 = m_yQuery84 VIA THE FRAME OFFSET** (the
+    formatter @sp+144 — 144+84 = 228 — the compiler's
+    direct-member shortcut) ' ' the gates are SEMANTIC: exit when
+    (cy+ch < formatter.y); draw the paragraph when (cy < y +
+    par->m_height100).
+  - THE PREP: **paper() — the result DISCARDED** (the 4th discarded
+    call artifact!) + the TWO QColor copies of m_color48 + m_flag56 ' '
+    [sp+108] + ox/oy ' ' [sp+112]/[sp+116] + the flag120&1 ' '
+    **the anchors B+C ' ' CTextOptions.selstart/selend @sp+120..140**.
+  - **THE CTextOptions @sp+96**: paper@0 = &QColor copy1, linkColor@4
+    = QColor copy2, linkUnderline@12 = m_flag56, offsetx@16 = ox,
+    offsety@20 = oy, selstart@24 = anchorB96, selend@36 = anchorC108.
+  - **THE QRegion @sp+56** = QRegion(cx-ox, cy-oy, cw, ch, 0).
+  - THE PARAGRAPH LOOP: **if (par->m_flag104) updateLayout(p, cy+ch)**
+    + gotoParagraph + **THE LINE LOOP**: makeLineLayout + lineGeometry
+    + **the gates (cy < geom.h) && (geom.y < cy+ch)** (gate 1 =
+    (cy < m_x48) — the anomaly — LITERAL) ' ' **drawLine(p, ox,
+    oy, cx, cy, cw, ch, QRegion&, paperColorGroup(), CTextOptions&)**
+    ' ' gotoNextLine.
+  - **THE EXIT**: selstart ← selend + **flow->drawFloatingItems(...)**
+    + setClipRegion + **the background**: [[brush+0]+16] = the pixmap
+    (the QBrush layout pending) ' ' **drawTiledPixmap(0,0,vw,vh,
+    pixmap,ox,oy)** else **fillRect(0,0,vw,vh,paper())** +
+    setClipping(FALSE) + ~QFontMetrics + ~formatter + ~QRegion.
+  - WHY STILL A STUB: the CTextOptions field types (paper = QColor* vs
+    the 8dC QBrush* model), the QBrush pixmap extraction, the
+    fontMetrics in-loop use (TBD) — the blueprint = the map.
+- **clipboardChanged MOVED OUT-OF-LINE** (the vendor T @0x4e5390 —
+  the 8 B empty — _ZN9CTextEdit16clipboardChangedEv T ✓ EXACT).
+- **the gate**: exit 2, "decode bad" x1, output identical.
+- **Future**: **the drawContentsOffset implementation** (the blueprint
+  — the 3 pending details), then the FULL symbol diff re-run (the
+  8dL const-aware version) for the final gap check.
