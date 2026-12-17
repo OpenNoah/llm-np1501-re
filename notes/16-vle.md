@@ -14793,3 +14793,61 @@ documentation, then implement + build + gate + commit.
   class, the dialog classes, allbl/allcx, new_all_data REAL, update_t,
   the image family, the 2 blocked create*, vleNoteEdit.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gy. 8gJ-fix (the fact_two_obj origin = +20/+24, NOT +12/+16) + find_dianxian_xy REAL (8gK — the 3216-B wire-endpoint geometry resolver → geoA/geoB) (opie-vendor f1bf0d4ec + 7e643f5d4)
+- **8gJ-fix (opie-vendor f1bf0d4ec)**: the 8gK decode exposed an
+  off-by-8 in 8gJ's fact_two_obj scan: the machine's record cursor is
+  **t2 = rec+8** (the +8 count field), so its [t2+12]/[t2+16] origin
+  loads = **+20/+24** — the **xf/yf pair** (the layout's known
+  "xf@+20/yf@+24"), NOT +12/+16. Fixed rec[3]/rec[4] → rec[5]/rec[6].
+  **Cross-confirmed**: find_dianxian_xy's two_obj handlers
+  (@0x523F28/2C — [v0+24]/[v0+20]) read the SAME origin pair — the
+  hitbox scan and the coordinate resolution share xf/yf. (The pA/pB
+  element pointers were already correct — rec+40+8k / rec+104+8k.)
+  **geoA/geoB DECLARED** (@0x6483A8/AC — the wire-anchor outputs).
+- **8gK (opie-vendor 7e643f5d4)**: vlecanvasview.cpp/.h. Gate green.
+  find_dianxian_xy (this, n, end) REAL — find_obj_to_move's phase-1
+  wire test calls it ×4 ((n,1)+(n,2) ×2 pairs).
+- **THE DISPATCH**: end == 1 → the b==1 chain (@0x523B3C — compares
+  **wire[+8]** = end1); end == 2 → the b==2 chain (@0x523800 —
+  **wire[+12]** = end2); else → **return 2** (the dead path — v0 = 2
+  from the 0x5237EC delay-slot li). **THE TWO CHAINS ARE THE SAME
+  CODE** with a different id source (handler-by-handler verified —
+  0x523F00 ≡ 0x523E7C; the tails: @0x523E64 / @0x523B24 — the two
+  copies).
+- **THE SIX STAGES** (the SAME terminated lists + id offsets as
+  do_creat_dianxian's chain — **the DCDTrip tables now SHARED** —
+  promoted to file scope, both scanners use them):
+  - **fact_two_obj** (the SPECIAL handler @0x523E7C/0x523F00): the
+    element = the **LAST** one (k = count−1 — **NO show_sign shift
+    here**, unlike the hitbox scan's k = count−1+t6); the A-id match
+    ([rec+28]) → the A-set delta (+40/+44); the B-id match ([rec+32])
+    → (+104/+108); the origin = **+20/+24** (xf/yf).
+  - ddszkg/dcjdq/hdbzq (guard +12, origins +4/+8) + the meters (guard
+    +32) — the (id,dx,dy) tables: the ids +24/36/56, +40/52/68/80,
+    +96/124/128/156, +40/64/76 — **the handler cluster's per-terminal
+    coordinate math = origin + the matched terminal's delta pair**
+    (24 handlers @0x523E7C-0x524454).
+- **THE OUTPUT**: the shared tail stores **geoA = x; geoB = y** (the
+  [gp-32344] slot → 0x6483A8 = geoA; [gp-24432] → 0x6483AC = geoB —
+  **the wire anchors**). find_obj_to_move's phase-1 test reads them
+  via the slots (0x52475C/0x524768).
+- **THE NO-MATCH leftover** (all six exhausted): geoA =
+  **&dianxian[n]** (the record POINTER as the anchor — the caller's
+  |(int)dist((x,y), geoA) − sum| ≤ 0.008566864 test fails on the
+  pointer garbage → **inert**), geoB = stage 6's loop counter (the
+  first zero-guard index, or 200). **Transcribed literally** (a
+  zero-fill would NOT be inert — dist((x,y),(0,0)) could pass).
+- **THE RETURN** (v0 = &geoA — the store-sequence leftover) is
+  **DEAD at ALL FOUR call sites** (0x524740/0x524860/0x524B10/
+  0x524B2C) — transcribed as (int)&geoA anyway.
+- **THE SLOT RESOLUTIONS**: [gp-32344] → &geoA; [gp-24432] → &geoB;
+  [gp-29872] → fact_two_obj; [gp-21532] → dianxian; the array slots
+  as 8gJ.
+- **REMAINING (the big ones)**: **deleteObject 9264** (the next —
+  @0x545250), update_v 12604, saveDataList 48964, dingyibl 91592,
+  readDataList 19644, loadOriginalImage 15512, the HLS cluster REAL,
+  the VLEDraw class, the dialog classes, allbl/allcx, new_all_data
+  REAL, update_t, the image family, the 2 blocked create*,
+  vleNoteEdit.
+- **the gate**: exit 2, "decode bad" x1, output identical.
