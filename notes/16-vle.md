@@ -8936,3 +8936,42 @@ The engine-touching small methods (readelf sizes in B):
 - **Future**: **the drawContentsOffset implementation** (the blueprint
   — the 3 pending details), then the FULL symbol diff re-run (the
   8dL const-aware version) for the final gap check.
+
+
+### 38df. drawContentsOffset IMPLEMENTED (8dV) — **THE CTextEdit CLASS SYMBOL COMPLETE** (vendor 42 = skeleton 42 — the vendor-only list EMPTY) — the paper = m_color48.pix copy-ctor-v0 artifact resolved (lazy-0 ' ' 0)
+- **drawContentsOffset @0x4ec6f4 — IMPLEMENTED (commit
+  2af2c165d — the 8dU blueprint realized — **THE DRAW ENTRY**, vtable
+  slot [130])**: the entry/sync (flag120&8 ' ' the m_cg24/m_paper
+  operator== sync) + the prep (the CTextOptions: linkColor =
+  m_color48, linkUnderline = m_flag56, offsets = ox/oy, selstart/
+  selend = the anchors B+C under flag120&1 — **the uninitialized
+  selstart/selend when the bit clears ' ' the machine's stack garbage
+  ' ' documented**) + **THE PAPER DEVIATION RESOLVED: the machine's
+  [sp+96] = the QColor copy-ctor#1's v0 = m_color48.pix** (libqte's
+  copy-ctor returns src.pix in v0 — verified: the tail `lw v1,4
+  (s0); sw v0,0(s1); sw v1,4(s1); jr ra`) — **the pix field is
+  LAZY (0 until pixel() — qcolor.cpp) ' ' 0 in practice ' ' the
+  skeleton's paper = 0 ' ' (the erase() null-path identical)** + the
+  QRegion(cx-ox, cy-oy, cw, ch) + the prep paper() DISCARDED (the 4th
+  artifact). The formatter @sp+144 + getParBefore(cy) + gotoParagraph
+  + **the QFontMetrics dead construction kept literal**. THE PARAGRAPH
+  LOOP: **the exit gate (cy+ch < fmt.m_yQuery84)** (the [sp+228] =
+  the frame-offset m_yQuery84 — the 8dU find) + **the m_flag104 ' '
+  updateLayout(p, cy+ch)** + the draw gate (cy < y +
+  cur->m_height100) + **THE LINE LOOP**: makeLineLayout + lineGeometry
+  + **the (cy < geom.height()) && (geom.y() < cy+ch) — gate 1 the
+  ANOMALY — LITERAL** ' ' drawLine 10-arg (paperColorGroup() =
+  the CTextEdit method — the 8dV engine' ' mis-call fix) ' '
+  gotoNextLine ' ' nextInDocument + the second gate. THE EXIT:
+  selstart ' ' selend + drawFloatingItems + setClipRegion + **the
+  background: brushVal.pixmap() (the machine's [[brush+0]+16] =
+  QBrushData.pixmap@16 — qbrush.h) ' ' drawTiledPixmap(0,0,vw,vh,
+  pixmap,ox,oy) else fillRect(0,0,vw,vh,brush)** + setClipping(FALSE).
+- **THE CTextEdit CLASS SYMBOL COMPLETE**: the full const-aware diff ' '
+  **vendor 42 = skeleton 42 — THE VENDOR-ONLY LIST EMPTY** (the 4
+  skeleton-only = the harmless tr/C2/D2 artifacts). The mangled name
+  EXACT (drawContentsOffsetEP8QPainteriiiiii).
+- **the gate**: exit 2, "decode bad" x1, output identical.
+- **Future**: the full-project stub audit (the other app classes —
+  the notes' remaining clusters), the image-cache store leg —
+  **MOOT** (the 38cu type-boundary).
