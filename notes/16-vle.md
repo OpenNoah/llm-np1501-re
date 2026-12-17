@@ -5631,3 +5631,42 @@ The engine-touching small methods (readelf sizes in B):
   CTextParagraph margins (bottomMargin/topMargin full trace), the
   formatter bodies, the parse family, the CTextEdit selection/draw
   cluster.
+
+### 38br. CTextCharFormat is now a REAL class — the 52-B layout COMPILE-TIME VERIFIED; the virtual dtor ({D1,D0}) + the member-wise ctor/copy-ctor implemented (8cs; opie-vendor 4a3d3ce2b)
+- **the QGDict-path prerequisite landed**: CTextCharFormat goes from an
+  empty opaque class to the REAL 52-B layout (the 8cr map made concrete):
+  `int m_ref4 (+4); QFont m_font8 (+8); QColor m_color12 (+12); QString
+  m_key20 (+20); int m_field24 (+24); int m_pointSize28 (+28); QString
+  m_str32 (+32); QString m_str36 (+36); CTextFormatCollection*
+  m_backptr40 (+40); int m_field44 (+44); int m_flags48 (+48)` + the
+  vptr @+0 (the VIRTUAL dtor).
+- **the COMPILE-TIME layout verification** (C++98 — gcc 4.1.2 has no
+  static_assert; a negative array size = a compile error): the typedef
+  checks sizeof(QFont)==4, sizeof(QColor)==8, sizeof(QString)==4,
+  **sizeof(CTextCharFormat)==52**, offsetof(m_key20)==20,
+  offsetof(m_backptr40)==40, offsetof(m_flags48)==48 — ALL PASS. The
+  mechanism is sanity-verified (a deliberately wrong size fails with
+  "size of array is negative"). The skeleton class matches the vendor's
+  52-B layout EXACTLY (== the CTextParagraph m_opaque8[52]).
+- **the virtual dtor** — `virtual ~CTextCharFormat()` → the compiler
+  emits D1+D0 = the {D1 @0x4f99d0, D0 @0x4f9708} vtable (the -fno-rtti
+  build → the typeinfo slot = 0, matching the vendor).
+- **the ctor IMPLEMENTED** (member-wise): refcount=1, font=f, color=c,
+  key/str32/str36 default (shared_null, ref++), field24=3,
+  pointSize=f.pointSize(), backptr=0, field44=0, flags=1. createKey()
+  stays a STUB (the key remains shared_null).
+- **the copy ctor IMPLEMENTED** (member-wise): refcount=**1** (the vendor
+  `li v1,1` + `sw v1,4(a0)` @0x4fa524/538 — a FRESH object, NOT the
+  source's), font/color/QString/fields copied, **backptr=0** (the vendor
+  `sw zero,40(s0)` @0x4fa5c4 — the copy is unregistered).
+- The fwd-decl `class CTextFormatCollection;` + `#include <stddef.h>`
+  (offsetof) added. The gate blast radius is nil (CTextCharFormat is
+  never constructed — CTextParagraph stores fmt as the raw m_opaque8[52];
+  QDict<CTextCharFormat> is only a pointer type — m_dict4, never
+  instantiated/deleted).
+- **Future**: the CTextFormatCollection real-class + the QGDict model
+  (→ the real registerFormat/unregisterFormat/insert bodies — UNBLOCKED
+  by the real CTextCharFormat), the CTextCustomItem DERIVED layouts
+  (CTextTable/CTextImage geometry), the [format+32] gate meaning, the
+  remaining CTextParagraph margins, the formatter bodies, the parse
+  family, the CTextEdit selection/draw cluster.
