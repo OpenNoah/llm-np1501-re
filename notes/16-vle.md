@@ -13228,3 +13228,44 @@ documentation, then implement + build + gate + commit.
   createObject, the run-family. Plus the dingyibl decode (91 KB) +
   the two dialog classes if required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fx. turnObject IMPLEMENTED (8fj — the object-image rotation — the jump-table paths A/B + the state swap/cycle) (opie-vendor 0fc4058df)
+- **8fj (opie-vendor 0fc4058df)**: vlecanvasview.cpp/.h. Gate green.
+  _ZN13VLECanvasView10turnObjectEv + the two turn stubs present.
+- **turnObject (@0x526610, 492 B — REAL)**: the gp-relative JUMP TABLE
+  at de+7152 @0x5D1BF0 (84 entries; word + gp — read programmatically,
+  the histogram verified): adjust_key >= 84 → the plain return; keys
+  {22, 24} → PATH A; the 14 keys {1, 2, 6, 7, 8, 13, 14, 21, 23, 25,
+  61, 62, 82, 83} → PATH B; the other 68 keys → the plain return.
+- **BOTH paths**: &just_obj_no first, then auto_make_dotxy() [STUB],
+  then jon = just_obj_no **RE-READ** (after the call — the machine's
+  order), entry = &fact_two_obj[jon*312], state = entry[2] (+8).
+- **PATH A**: state 1 → 3, state 3 → 1 (THE SWAP); then the TURN
+  TRIPLE turn_90 + turn_180 + turn_90 [STUBS].
+- **PATH B**: state 1 → 3, 3 → 5, 5 → 7, 7 → 1 (THE CYCLE); then the
+  TURN PAIR turn_90 + turn_180 [STUBS].
+- The default states: NO state write, the turn sequence still runs.
+  The state writes happen BEFORE the turns (the machine's b +
+  branch-delay-slot sw pairs @0x5267cc-0x5267f8). BOTH paths converge:
+  redraw() [STUB] + m_bgFlag (this+212) = 1; the plain-return paths
+  skip both.
+- **makeFactImageTurn_90 (@0x5905B8, 632 B) + makeFactImageTurn_180
+  (@0x59031C, 668 B)**: NEW name-matched STUBS added (the
+  image-rotation round will fill them) — _Z20makeFactImageTurn_90i /
+  _Z21makeFactImageTurn_180i present.
+- **THE STATE FIELD (+8) SEMANTICS**: for fact_two_obj the +8 field is
+  the claim flag (0 free / 1 claimed) AND the rotation state (1/3/5/7
+  cycle) — the same word plays both roles (the vendor's overloaded
+  field; the create* family claims with 1, turnObject cycles 1→3→5→7).
+- **REMAINING (VLECanvasView)**: the small stubs (update_t 508 §38eo,
+  newProject 436, setKey 252, redraw 208, procLongPress 884,
+  openHeiHeZi 304 (vleInputPassword dep), toCreateHeiHeZi 1120,
+  haveAdjustedObject 908, turnObject DONE), then the big ones (
+  initPopupMenu 2824, do_creat_dianxian 5936, deleteObject 9264,
+  update_v 12604, loadOriginalImage 15512, readDataList 19644,
+  saveDataList 48964), the find/move + HLS cluster, the mouse
+  virtuals, initUI, the run-family. Plus the free functions
+  (free_all_data 284, new_all_data 2976, auto_make_dotxy 348,
+  make_fact_two_obj_pici 360, the turn pair, dingyibl 91592) + the
+  two dialog classes + the 2 blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
