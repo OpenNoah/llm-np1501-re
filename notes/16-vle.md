@@ -5789,3 +5789,40 @@ The engine-touching small methods (readelf sizes in B):
   remaining CTextParagraph margins (bottomMargin/topMargin), the
   formatter bodies, the parse family, the CTextEdit selection/draw
   cluster.
+
+### 38bv. CTextFormatCollection::unregisterFormat IMPLEMENTED — the rich-text format registry cluster COMPLETE (registerFormat + unregisterFormat + insert all real) (8cw; opie-vendor 46090d07f)
+- **unregisterFormat(CTextCharFormat const&) @0x4f182c (320 B) —
+  IMPLEMENTED** (round 8cw; the 8cf/38bt decode). The mirror of
+  registerFormat — the [[format+32]+12] gate (= m_str32.length(),
+  qstring.h:671 — the SAME gate as registerFormat's path 3, @0x4fa75c)
+  selects:
+  - **PATH A** (+32 NON-EMPTY — NOT dict-managed, @0x4f1864): f =
+    const_cast(&format) (the vendor decrements + deletes THROUGH the
+    const&); if (--f->m_ref4 != 0) return (the vendor stores ref-1 in
+    the delay slot @0x4f1878); if (m_current28 == f) m_current28 = 0
+    (@0x4f195c-60); delete f (the TAIL vtable[1] = D0 @0x4f188c-ac).
+  - **PATH B** (+32 EMPTY — dict-managed, @0x4f18b0): entry =
+    (format.m_backptr40 == this) ? const_cast(&format) (@0x4f1954-58) :
+    find(format.m_key20) (look_string mode 0); if (entry == 0) return;
+    if (--entry->m_ref4 != 0) return; if (m_current28 == entry)
+    m_current28 = 0; remove(format.m_key20) (QGDict::remove_string
+    @0x4f1900-10); delete entry (the TAIL vtable[1] = D0 @0x4f1914-38).
+  - **the path selection is CONSISTENT with registerFormat**: path 3
+    (+32 non-empty) returns a heap copy (backptr 0) → unregister path A
+    deletes it; path 5 (+32 empty) inserts a heap copy (backptr this) →
+    unregister path B finds+removes+deletes it.
+  - **the [format+32] MEANING** (what makes +32 non-empty — makeText
+    Format for style-derived formats?) is still pending, but the gate
+    CHECK (m_str32.length() != 0) is all the impl needed.
+- **MILESTONE — the QGDict path (user-greenlit) is COMPLETE**: the
+  rich-text format registry cluster is REAL code — CTextCharFormat
+  (8cs real class, 52-B layout verified), CTextFormatCollection (8ct
+  QDict<CTextCharFormat> base + 8cu m_current28), registerFormat (8cv),
+  unregisterFormat (8cw), insert (8ch) — all implemented. The QGDict
+  path is DONE.
+- **Future**: the [format+32] MEANING (makeTextFormat @0x4fb578 4968 B —
+  what makes +32 non-empty), the CTextCustomItem DERIVED layouts
+  (CTextTable/CTextImage geometry — the CTextFlow margin family), the
+  remaining CTextParagraph margins (bottomMargin/topMargin full trace),
+  the formatter bodies (gotoParagraph/makeLineLayout), the parse family,
+  the CTextEdit selection/draw cluster.
