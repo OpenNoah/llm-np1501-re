@@ -8657,3 +8657,45 @@ The engine-touching small methods (readelf sizes in B):
   keyPressEvent / viewportMousePress 0x4ec100 / viewportMouseRelease
   0x4ea384 / copy / paper / clipboardChanged-impl) + the doSelection
   implementation (the 38cv deferred round).
+
+
+### 38cy. paper() SIGNATURE FIXED (8dN) — drawContentsOffset PARTIAL DECODE — **the flag120 bits 1/3 gates + the anchors B+C stack save in the draw path**
+- **paper() SIGNATURE FIXED (commit 52f7c9c71)**: the skeleton's const
+  ' ' **NON-const** (the vendor _ZN9CTextEdit5paperEv — the 8??
+  const form was a MISMATCH; paperColorGroup() stays const ✓ matched).
+  The body unchanged (the tail (engine+32).brush(**Base=9** —
+  ColorRole 9 = Base per qpalette.h:70-72)). NOW EXACT. The 8dL gap
+  list shrinks to 8.
+- **drawContentsOffset @0x4ec6f4 — THE PARTIAL DECODE** (the 950-inst
+  region — the function = 0x4ec6f4..~0x4ecc64 + the 4ecc68 entry-
+  sync block; the LOCAL helpers at 0x4eccd0+ — the range-dump bleed
+  pattern again):
+  - ARG MAPPING: a0 = this (s5), a1 = **the painter** (s3 — the
+    fillRect a0 leg @0x4ecd24), a2 = ox ([sp+312]), a3 = oy ([sp+316]),
+    the stack args cx/cy/cw/ch.
+  - ENTRY GATE: **flag120 & 8** (bit 3 — beqz ' ' 4ecc68): set ' '
+    SKIP the sync (the manual-paper protection); clear ' '
+    **QColorGroup::operator==(m_cg24@24, m_paper@32)**; EQUAL ' ' the
+    prep; else **m_cg24 = colorGroup(); m_paper = m_cg24** (the two
+    operator= legs) ' ' the prep. BOTH paths reach the prep @4ec760.
+  - PREP: paper() + **the TWO QColor copy ctors of engine->m_color48**
+    + **m_flag56 ' ' [sp+108]** + the ox/oy stores + **the flag120 & 1
+    gate (the selection-active bit — the doSelection companion!)**:
+    if set ' ' **the anchors B+C stack save ([sp+120..140] ←
+    engine+96..119 — the 8dK m_anchorB96/C108 pair!)**.
+  - THE QRegion setup + richText() + **the CRichTextFormatter ctor
+    @sp+144** (the STACK formatter — the 8bl doLayout pattern) +
+    **richText()->getParBefore(cy?)** + **gotoParagraph(painter,
+    getParBefore-result)** + **QPainter::fontMetrics()** (the sp+68
+    SRET) + the draw loop (TBD).
+  - THE EARLY EXIT @0x4ecd00: visibleWidth/Height + paper() +
+    **fillRect(0, 0, vw, vh, paper)** (the paper-colored background).
+  - WHY THE PARTIAL: the 304 B frame + the arg shuffle + the
+    multi-path structure + the 6 _ZdlPv/11 deleteSelf teardowns —
+    the full decode + implementation = a future round.
+- **the gate**: exit 2, "decode bad" x1, output identical.
+- **Future**: the drawContentsOffset full decode (the 8dN progress in
+  the header), the CTextEdit cluster (clearSelection 852 B / selectAll
+  540 B / keyPressEvent / viewportMousePress 0x4ec100 /
+  viewportMouseRelease 0x4ea384 / copy / the clipboardChanged-impl),
+  the doSelection implementation (the 38cv deferred round).
