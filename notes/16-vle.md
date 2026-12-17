@@ -13312,3 +13312,35 @@ documentation, then implement + build + gate + commit.
   348, make_fact_two_obj_pici 360, the turn pair, dingyibl 91592) +
   the two dialog classes + the 2 blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fz. redraw IMPLEMENTED (8fl — the 208 B fill+draw+repaint trio) + the VLEDraw::redraw STUB (opie-vendor 6091a891d)
+- **8fl (opie-vendor 6091a891d)**: vlecanvasview.cpp/.h + vledraw.cpp/.h.
+  Gate green. _ZN13VLECanvasView6redrawEv + _ZN7VLEDraw6redrawER7QPixmap
+  present.
+- **redraw (@0x525e14, 208 B — REAL)**: QColor c = backgroundColor()
+  (the BY-VALUE hider @0x5255d0 — the sret buffer, a1 = this) →
+  m_screen.fill(c) (QPixmap::fill @0x525e5c) → m_draw.redraw(m_screen)
+  (VLEDraw::redraw @0x588FE8 688 B — a0 = this+216 in the jalr's DELAY
+  SLOT) → repaint(0, 0, w, h, false) (QWidget::repaint(int,int,int,
+  int,bool) @0x525ea8 — the rect = the +76..+88 {left, top, right,
+  bottom}: w = [+84]-[+76]+1, h = [+88]-[+80]+1 — the SAME rect math as
+  newProject's).
+- **VLEDraw::redraw(QPixmap&)**: NEW name-matched STUB in the
+  placeholder class (the drawing family's hub; the VLEDraw round will
+  fill it). The layout undisturbed (methods add no members; the 304-B
+  lock holds).
+- **THE RECT MATH RECURS**: the +76..+88 rect appears in newProject's
+  m_screen.resize AND redraw's repaint — the canvas's working rect
+  (the QWidget base region's offset cast).
+- **REMAINING (VLECanvasView)**: the small stubs (setKey 252, update_t
+  508 §38eo, openHeiHeZi 304 (vleInputPassword dep), procLongPress
+  884, haveAdjustedObject 908, toCreateHeiHeZi 1120), then the big
+  ones (initPopupMenu 2824, do_creat_dianxian 5936, deleteObject 9264,
+  update_v 12604, loadOriginalImage 15512, readDataList 19644,
+  saveDataList 48964), the find/move + HLS cluster, the mouse
+  virtuals, initUI, the run-family. Plus the free functions (free_all_
+  data 284, new_all_data 2976, auto_make_dotxy 348,
+  make_fact_two_obj_pici 360, the turn pair 632/668, VLEDraw::redraw
+  688, dingyibl 91592) + the two dialog classes + the 2 blocked
+  create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
