@@ -22,7 +22,9 @@ hidden built-in arrows + TWO NK2SkinButtons + 4 connects + setWrapping;
 six methods ALL SIZE-EXACT; vtable 580 + staticMetaObject 384 EXACT —
 textChanged = the second slot) + **NK2Config COMPLETE** (groupIsEmpty —
 the empty-name TRUE path + the groups-map lookup; the HLS cluster
-scoped to the canvas round) + completed the NK2
+scoped to the canvas round) + **NK2InputDialog COMPLETE** (NK2Dialog
+base; the hub; setType/tryAccept/accessors/vtable 528 EXACT; the
+确定/撤销 ctor; getText stubbed+blueprinted) + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
 family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
 setChildNo** + **COMPLETED NK2SkinButton** + **NK2MultiLineEdit** (the
@@ -193,7 +195,7 @@ receivers-count-as-list nonsense) + NK2Config::groupIsEmpty deferred
 (2800 B — next round).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~857** vendor symbols (skeleton 672→950 T/W this session) — **the NK2 family: 33 remain (NK2InputDialog 17 + NK2Mp3 12 + the HLS cluster 3 + isSelected 1 — all blueprinted §38eh)**: VLECanvasView
+**~837** vendor symbols (skeleton 672→973 T/W this session) — **the NK2 family: 16 remain (NK2Mp3 12 + the HLS cluster 3 + isSelected 1)**: VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
 vle* family. **The remaining front is
@@ -202,7 +204,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38eh lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38ei lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11334,3 +11336,68 @@ documentation, then implement + build + gate + commit.
   the canvas round, 8eW/§38eg), NK2TabBar::isSelected (1 — dead +
   opaque, 8eR/§38eb). Everything else in the NK2 family: **0
   vendor-only**.
+
+
+### 38ei. NK2InputDialog RECONSTRUCTED (8eY) — NK2Dialog base (the modal param flows through); the HUB (new(32)@+236: frame/lineEdit/spinBox/comboBox/editableComboBox/okButton/QWidgetStack/type); setType 480=480 + tryAccept 188=188 + the 4 accessors 20=20 + vtable 528=528 + s_pPixmap 4=4 + the 2×36/2×168 thunks ALL EXACT; the ctor = QFrame+setCentralWidget+QVBoxLayout+caption QLabel+QWidgetStack(s_pPixmap-guarded backgrounds)+4 input widgets+确定/撤销 buttons (the max-width setFixedSize pair, ok->move(246,32) — vtable[49] = MOVE not setGeometry, cancel->hide() quirk)+4 connects+the sizeHint<401→resize(400,h) pair (§9c: QDialog::sizeHint/resize)+setType+the parent-icon copy (icon() returns const QPixmap* in Qt 2.3); getText STUBBED+blueprinted (the register mapping unreliable)
+- **8eY (opie-vendor)**: NEW skeleton nk2inputdialog.{h,cpp} + Makefile
+  GROUPS/MOCGROUPS (Q_OBJECT). Gate green. Skeleton 950→973 T/W,
+  vendor-only 857→**837** (−20 — ALL NK2InputDialog symbols incl. the
+  getText stub — name-matched), skeleton-only 145.
+  **NK2InputDialog: 0 vendor-only.**
+- **THE CLASS**: NK2InputDialog : NK2Dialog — the ctor @0x44390c calls
+  NK2Dialog::C2(parent, name, 0, **modal**, 0) — the ctor's bool param =
+  the NK2Dialog modal; sizeof = 240 (the getText new(240) — NK2Dialog
+  ends at +236 + the hub pointer). The HUB (new(32) @0x443a54 →
+  [this+236]): {+0 QFrame*, +4 QLineEdit*, +8 QSpinBox*, +12 QComboBox*,
+  +16 QComboBox*, +20 QPushButton* (确定), +24 QWidgetStack*, +28 int
+  type}. The accessors (20 B each — **EXACT**): return the hub fields.
+- **setType @0x4434c0 (480 — EXACT)**: the Type switch (0=Line/1=Spin/
+  2=Combo/3=EditCombo) → QWidgetStack::raiseWidget + the widget's
+  setFocus → store hub+28 (ALL paths; out-of-range stores only).
+- **tryAccept @0x4436a0 (188 — EXACT)**: lineEdit->text() into a temp
+  (dropped — s1 = len@+12) → if (!empty) accept() (vtable[103] =
+  QDialog::accept).
+- **textChanged @0x44375c (432 — OURS 464)**: the validator gate —
+  WITH: okButton->setEnabled(validate(text, &pos) == Acceptable) (the
+  State: Invalid=0/Intermediate=1/Acceptable=2 — qvalidator.h:56 — the
+  result^2<1 ≡ Acceptable-only); WITHOUT: setEnabled(!param.isEmpty())
+  — the param IS used on this path (the with-validator path drops it).
+- **THE ctor (2944 — OURS 2664)**: the widget_flags@60 &= ~0x4001 RMW
+  (parent path only — literal) → hub → new(188) QFrame(this,0,0,TRUE) →
+  **setCentralWidget(frame)** (NK2Dialog's own @0x439e94) → new(88)
+  QVBoxLayout(frame,15,10,0) → new(228) QLabel(caption,frame,0,0) +
+  addWidget → new(208) QWidgetStack(frame,0) + addWidget → the
+  s_pPixmap-guarded frame/stack setBackgroundPixmap +
+  stack->setBackgroundOrigin(1) → new(204) QLineEdit(frame,0) +
+  setDefInputMethods(31,8) + QPEApplication::setInputMethodHint(this,0)
+  + the 16-pt font (its own fnt@104) + setFrame(FALSE) (vtable[103] —
+  QLineEdit's virtuals: setMaxLength@102, setFrame@103) + setGeometry
+  (18,32,218,25) → new(256) QSpinBox(stack,0) → new(160) QComboBox
+  (FALSE/TRUE,stack,0) ×2 → new(88) QHBoxLayout(6,0) + addLayout(hbox,2)
+  → new(176) QPushButton(tr("确定"),frame,0) (hub+20) + tr("撤销") →
+  the max-width setFixedSize pair → **ok->move(246,32)** (vtable[49] =
+  QWidget::move — NOT setGeometry — the 2-arg move; the a3/[sp+16]
+  leftovers irrelevant) → cancel->hide() (vtable[42] — the literal
+  quirk — the reject connect stays dead) → hbox->addStretch(1) +
+  layout->addStretch(1) → the 4 connects (returnPressed→tryAccept
+  @0x5ccd14/28; textChanged(QString&)→textChanged @0x5ccd38/58; ok
+  clicked→accept @0x5ccd78; cancel clicked→reject @0x5ccd84) →
+  **sizeHint().width() < 401 → resize(400, sizeHint().height())**
+  (§9c-resolved: 0x645214 → dynsym[625] = QDialog::sizeHint; 0x644e84
+  → dynsym[397] = QDialog::resize — the plain calls resolve to
+  QDialog's — qdialog.h:72/83) → setType(type) → the parent-icon copy
+  (**icon() returns const QPixmap\* — qwidget.h:260** — setIcon(*icon)
+  guarded by !isNull() — the §9c-resolved 0x646844 slot). The GBK
+  strings: 确定 = \xc8\xb7\xb6\xa8 @0x5ccd04, 撤销 = \xb3\xb7\xcf\xfa
+  @0x5ccd0c (the skeleton's \x-escape style).
+- **getText @0x444e4c (904) — STUB + BLUEPRINT**: new(240) + the ctor +
+  setCaption (vtable[32]) + lineEdit()->setText (vtable[108]) +
+  setEchoMode (vtable[104]) + the len checks → the exec/return tail
+  @0x44508c — the register mapping UNRELIABLE (the ctor call passes s0
+  = the echoMode param as the caption?! — vendor weirdness or a
+  filtered-region reload) — returns QString::null (the symbol
+  name-matched; the behaviour pending the decode). The caller = the
+  local fn @0x445200.
+- **THE FAMILY LEDGER**: NK2Mp3 (12 — play 5464 B), the HLS cluster (3
+  — the canvas round), isSelected (1 — dead) = the 16 remaining
+  vendor-only NK2 symbols.
