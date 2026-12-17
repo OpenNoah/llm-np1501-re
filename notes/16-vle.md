@@ -6213,3 +6213,56 @@ The engine-touching small methods (readelf sizes in B):
   the [format+32] MEANING (makeTextFormat @0x4fb578),
   bottomMargin/topMargin, the parse family, the CTextEdit
   selection/draw cluster.
+
+### 38bu. gotoNextLine IMPLEMENTED + CTextFlow::adjustFlow IMPLEMENTED (the div-zero-trap SKIP CORRECTED — the break 0x7 is dead) + the formatter member split (8dc; opie-vendor 1d4ce78b5)
+- **CTextFlow::adjustFlow(int& y, int limit, int diff, bool b)
+  @0x4efef8 (172 B) — IMPLEMENTED**: the earlier "div-zero trap
+  SKIP" decision CORRECTED — the `break 0x7` @0x4eff3c is DEAD
+  (`blez a2` @0x4eff24 + `bnez a2` @0x4eff34 guard the div+break).
+  The decode: t1 = diff (entry delay-slot); if (m_x4 < limit) m_x4 =
+  limit; if (b && m_x12 > 0): rem = y % m_x12 (signed div+mfhi == C++
+  %); rem < 3 → y = (y %rem) + 2; else if (m_x12 − 2 < t1 + rem)
+  → y = (m_x12 − rem) + (y + 2); tail: m_x8 = max(m_x8, t1 + y).
+  The y-grid snap (the m_x12 line-grid) + the m_x4/m_x8 accumulators.
+- **CRichTextFormatter::gotoNextLine(QPainter*) @0x4f2464 (972 B)
+  — IMPLEMENTED** — TWO paths on atEnd():
+  - COMMON: pos = m_x12; m_x16 = pos (BEFORE atEnd reads [f+16]!).
+  - **atEnd TRUE (@0x4f24b4 — the margin-collapse path, returns 0)**:
+    m_x16 = pos+1; the yQuery update ([f+84] = m_x48 + [f+84] + 1);
+    s3 = rt->m_item76->margin(MarginBottom=3) (−1 → 0 — the
+    vendor calls margin() TWICE — reproduced); if
+    (!rt->m_nextSibling92): s3 += rt->m_parent0->bottomMargin()
+    (@0x4f2804-2c — the 8cn family); next = nextInDocument(); if
+    (next): s2 = next's margin(MarginTop=2) (−1 → 0, twice-call);
+    if (!next->m_prevSibling88): s2 += next->m_parent0->topMargin();
+    s3 = s3 − s2 (the COLLAPSE); if (s3 > 0):
+    adjustFlow(m_yQuery84, m_x44, s3, TRUE) THEN m_yQuery84 += s3;
+    the L/R pair → m_leftResult40 = L, m_leftMargin60 = L +
+    m_leftIndent76 (the DELAY-slot store before the R callee),
+    m_rightMargin64 = R; m_height100 = m_yQuery84 − m_origin96;
+    m_flag104 = 0; return 0.
+  - **atEnd FALSE (@0x4f269c — the plain advance, returns 1)**: the
+    yQuery update; the L/R pair; m_x20 = m_leftMargin60; m_x16 += 1;
+    m_x48 = 0; updateCharFormat(painter) (@0x4f1f80 828 B — STUB);
+    return 1.
+  - The bottomMargin/topMargin STUBS (0-return, 8cn) make the collapse
+    approximate (the parent-chain legs contribute 0); the full 1100-B
+    traces pending.
+- **the member remodel**: the formatter +20/+40/+44/+48 TYPED (the
+  m_op20[40] split): m_x20@+20 (= m_leftMargin60 on the plain path),
+  **m_leftResult40@+40 (the L-margin result — written on BOTH
+  paths)**, m_x44@+44 (adjustFlow's a2 — PENDING), m_x48@+48 (the
+  line-height component of the yQuery update; zeroed by the plain
+  path), m_op24[16]/m_op52[8] the opaque spans. sizeof == 112
+  unchanged. **m_opaque96 → int m_origin96** (the CTextParagraph
+  +96 Y-origin — gotoNextLine: m_height100 = yQuery84 −
+  m_origin96; initParagraph propagates it (8bv); the 8db "never
+  touched" note CORRECTED).
+- **the layout checks PASS**: sizeof 112 + offsetof 20/40/44/48 (+ the
+  8db nine).
+- **Future**: updateCharFormat @0x4f1f80 (828 B), makeLineLayout
+  @0x4ff8f4 (2912 B), gotoParagraph @0x4faadc (1632 B), the +104
+  double reader, bottomMargin/topMargin full traces (the 8cn
+  completion — gotoNextLine now calls them), the table ctor's
+  attribute mapping, the image-cache entry type, the [format+32]
+  MEANING, the parse family, the CTextEdit selection/draw cluster.
