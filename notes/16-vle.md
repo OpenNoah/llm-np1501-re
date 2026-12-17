@@ -12574,3 +12574,43 @@ documentation, then implement + build + gate + commit.
   cluster), deleteObject 9264, initPopupMenu 2824, do_creat_dianxian
   5936. Plus the dingyibl decode (91 KB) if ever required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fl. createDianZhuShi IMPLEMENTED (8fX — the resistance wire 电阻丝 — type 13 NOT key 1 + the NEW +272/+276 fields) (opie-vendor ec8cb42bb)
+- **8fX (opie-vendor ec8cb42bb)**: vlecanvasview.cpp only. Gate green.
+  _ZN13VLECanvasView16createDianZhuShiEv present.
+- **createDianZhuShi (@0x5479f4, 2164 B)**: the family template. TYPE
+  13 — **NOT the dispatcher's key 1** (the type ≠ key mapping is NOT
+  universal: DianLing 62/key 62, GDCZ 23/23, XDCZ 24/24, 9V 25/25,
+  XHD 61/61 all matched; DianZhuShi 13/1 does NOT). The attribute block
+  ([40]=-14, [48]=-14, [44]=1, [52]=1, [104]=13, [108]=1, [112]=13,
+  [116]=1 — **THE ONES that use 1 where every other component used
+  0**; [224]=5, [228]=17, the {17,5} mid-block-swap block [168..220] —
+  the DianLing SHAPE: 17,5,17,5,5,17,5,17,17,5,17,5,5,17); name 电阻丝
+  @0x5CEB28.
+- **THE TAIL**: jd tail [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1;
+  [16]=0; just_obj_no=i; pici; dingyibl [STUB]; creat_key=0; return 1.
+  NO +240/+244. THE FLOAT FIELDS (§38fk): **+256/+260 = +272/+276
+  (THE NEW FIELDS — no other component writes them)** = the words of
+  double 1e-6 @0x5CD200 (0xa0b5ed8d = -3.081979e-19f, 0x3eb0c6f7 =
+  0.34526798f — DIRTY, union bit-casts); +232/+236 = +264/+268 = the
+  words of double 1.0 @0x5CD3B0 (0.0f / 1.875f — clean). SIX float
+  fields total (the most of any component so far).
+- **THE FAIL PATH**: caption "", text 实验室中的电阻丝已经用完了。
+  @0x5D1398, warning(...) with the same NULL-global [gp-29988] quirk,
+  return 0.
+- **THE DOUBLE-WORD TABLE (updated, §38fk)**: 0.1 @0x5CD208 (XHD
+  256/260), 1e-6 @0x5CD200 (DZS 256/260=272/276), 1.0 @0x5CD3B0 (XHD +
+  DZS 232/236=264/268), 0.5 @0x5CD250 (DL 256/260), 20.0 @0x5CF240 (DL
+  232/236), 6.0 @0x5CF230 (GDCZ/XDCZ 240/244), 4.0 @0x5CFF70 (GDCZ
+  256/260), 3.0 @0x5CE1C8 (XDCZ 256/260), 9.0 @0x5D0FA0 (9V 240/244).
+- **THE PALETTE MAP (6 of ~16)**: DianLing {21,22} mid-swap; GDCZ
+  {23,9,24}; XDCZ {25,24} strict; DianChi9V {10,20} mid-swap;
+  XinHaoDeng {20,9} mid-swap; DianZhuShi {17,5} mid-swap.
+- **REMAINING (VLECanvasView)**: ~11 create* stubs (createDengPao
+  2632, createBianZhuQi 2300, createBianZhuXiang 2140, createDianLiuJi
+  2492, createWeiAnBiao 2584, createShuZiOuMuBiao 2272, createShuiWeiJi
+  2328, createWenDuJi 2324, createDanDanKaiGuan, createShuZiFuTeBiao,
+  createPuTongFuTeBiao), find/move + HLS (the FP cluster), deleteObject
+  9264, initPopupMenu 2824, do_creat_dianxian 5936. Plus the dingyibl
+  decode (91 KB) if ever required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
