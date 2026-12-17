@@ -5,7 +5,10 @@
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
 status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15;
-**VLE reconstruction in progress — note 16, round 8dZ 2026-12-17**),
+**VLE reconstruction in progress — note 16, round 8eB 2026-12-17**: the +36
+secondary-vptr mystery SOLVED (Qt 2.3.10 `QWidget : QObject, QPaintDevice` —
+standard MI, MyToolBar unblocked) + NK2SkinButton structure decoded + the
+{func,0} pair table = the member-fn-ptr constants, reproduced),
 constraints, plan.
 
 Topic files:

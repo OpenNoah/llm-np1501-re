@@ -1,22 +1,24 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8dZ (§38dk)** — deep reconstruction: the
-**rich-text cluster COMPLETE** (16/16 classes — symbols + behaviour: parse
-family, formatter draw side, table cluster, item draws, iterator, DPI,
-~CTextParagraph child loop) + **CTextEdit COMPLETE** (42/42 symbols — the
-selection→clipboard→keyboard→draw stack: updateLayout/doResize/doAutoScroll/
-showEvent/clearSelection/mouse press+release/keyPressEvent/selectedText/copy/
-doSelection/selectAll/drawContentsOffset + the flag120 protocol map) + the
-**moc Q_OBJECT wiring** (MyToolBar/NK2SkinButton — the meta machinery + the
-MyToolBar four signals — the moc bodies 500 B = the vendor's EXACT size).
-The project-wide symbol audit (§38dg) maps the remaining ~1000 vendor symbols:
-VLECanvasView (96), VLEDraw (53), NK2Widget/Window (71), the MyToolBar class
-(the +36 secondary-vptr mystery — §38dk), NK2SkinButton stage-2 (13),
-VLEMainWindow (32), the vle* family. The integrity gate (exit 2 + "decode
-bad" ×1 + identical output) green every round. Round log: §9 onward + the
-§38aa-§38dk lettered sections. Everything in §1-§8 is from the vendor binary,
-the firmware resources and the help HTML (verification level: read-only
-inspection unless marked otherwise).
+Status 2026-12-17: **round 8eB (§38dl)** — **THE +36 SECONDARY-VPTR MYSTERY
+SOLVED** (Qt 2.3.10's `QWidget : QObject, QPaintDevice` — qwidget.h:61; the
+[+36] vptr = the QPaintDevice sub-object, offset-to-top = -36 = 0xffffffdc,
+the old "-4 / vendor contradiction" was a MISREAD — standard MI, our build
+emits the identical structure; **MyToolBar UNBLOCKED**) + **NK2SkinButton
+structure DECODED** (base chain QPushButton : QButton : QWidget; the 117-slot
+primary vtable; the +176..+254 member map; 11 methods implemented, drawButton/
+setIconSet/pixmap stubbed) + **THE {func,0} PAIR TABLE RESOLVED** (the static
+member-function-pointer constants {code,adj=0} for the signals/slots — 8 B
+because the MI member-fn-ptr type — loaded by staticMetaObject; standard gcc/
+Qt 2.3, our build reproduces it EXACTLY — NOT a vendor artifact). Prior round
+8dZ (§38dk): the rich-text cluster + CTextEdit COMPLETE, the moc Q_OBJECT
+wiring. The project-wide symbol audit (§38dg) maps the remaining ~1000 vendor
+symbols: VLECanvasView (96), VLEDraw (53), NK2Widget/Window (71), the MyToolBar
+class (now unblocked), VLEMainWindow (32), the vle* family. The integrity gate
+(exit 2 + "decode bad" ×1 + identical output) green every round. Round log: §9
+onward + the §38aa-§38dl lettered sections. Everything in §1-§8 is from the
+vendor binary, the firmware resources and the help HTML (verification level:
+read-only inspection unless marked otherwise).
 
 ## 1. Identity and suite context
 
@@ -9128,3 +9130,99 @@ The engine-touching small methods (readelf sizes in B):
   interface (nk2dialog.h @59-63 overrides; DefaultWindowDecoration :
   WDI @library/qpedecoration_qws.cpp:606).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38dl. THE +36 SECONDARY-VPTR MYSTERY SOLVED + NK2SkinButton structure decoded + THE {func,0} PAIR TABLE = the member-fn-ptr constants (8eB)
+- **8eB**: the round that unblocks MyToolBar/NK2SkinButton. Three resolutions,
+  all vendor-binary-derived + build-verified.
+
+- **THE +36 MYSTERY = Qt 2.3.10's OWN QWidget MI (NOT a vendor contradiction)**.
+  `qwidget.h:61`: **`class Q_EXPORT QWidget : public QObject, public QPaintDevice`**.
+  QObject = 36 B (the opie notes' verified figure) → the **QPaintDevice
+  sub-object's vptr sits at [this+36]**, and its vtable's **offset-to-top =
+  -36 = 0xffffffdc**. This is STANDARD Itanium multiple inheritance — every
+  QWidget-derived object carries the two vptrs. **The 8dZ/8dk note's
+  "offset-to-top = -4 / fits NO simple secondary base / vendor-internal
+  contradiction (overlapping subobjects, not producible in standard C++)" was
+  a MISREAD of 0xffffffdc (-36) plus a wrong verdict** — there is no
+  contradiction; the "secondary base at +36" is the QPaintDevice base Qt itself
+  declares. **Build-verified**: our own gcc 4.1.2 + the tree Qt emit the
+  IDENTICAL structure — our _ZTV13NK2SkinButton / _ZTV9MyToolBar carry the
+  ott=-36 secondary at the same position (the probe objects + the linked VLE).
+  → **the MyToolBar class reconstruction is UNBLOCKED** (the +36 dependency
+  that 8dk deferred is resolved); the same resolves the opie notes' NMQ*/
+  ChargeWidget "2nd vptr at 36" (the QPaintDevice base, not a hack). The
+  secondary vtable's slots 2-8 = the QPaintDevice virtuals with QWidget's
+  overrides as Thn36 thunks (scanLine/bytesPerLine/graphicsContext/metric) and
+  the non-overridden ones imported direct (cmd/fontMet/fontInf) — exactly the
+  tree's qpaintdevice.h/qwidget.h layout.
+
+- **NK2SkinButton : QPushButton : QButton : QWidget** (the ctor @0x43d534 calls
+  `QPushButton::QPushButton(QWidget*, char const*)` @0x43d57c — the 3a "QWidget
+  is a documented approximation" is superseded). **PRIMARY VTABLE = 117 slots**
+  (_ZTV @0x63d270): QWidget 0-99 + QButton 100-111 (setText/setPixmap/setAccel/
+  setDown/setAutoResize/setAutoRepeat/setToggleType/setState/hitButton/
+  drawButton/drawButtonLabel/setGroup — qbutton.h:73-156) + QPushButton 112-116
+  (setToggleButton/setAutoDefault/setDefault/setIsMenuButton/setOn —
+  qpushbutton.h:78-98). NK2SkinButton OVERRIDES (no new primary virtuals):
+  **setText@100, drawButton@109, drawButtonLabel@110**. **MEMBER MAP** (the ctor
+  + initVar @0x43c060 + the accessors): +176 m_pmNormal (ctor pm1; initVar/
+  slotReleased/enabledChange(false)), +192 m_pmPressed (ctor pm2; slotPressed),
+  +208 m_pmState2 (ctor pm3; enabledChange(true); pixmap(ES_State2)), +224
+  m_pmFallback (ctor: QPixmap()), +240 m_caption (QString), +244 m_ctorFlag
+  (ctor bool), +248 m_margin (setMargin; initVar=2), +252 m_captionButton
+  (setCaptionButton; gates hide/show/enabledChange/click), +253/+254 flags.
+
+- **THE METHODS DECODED + IMPLEMENTED (8eB)**: initVar (setPixmap(pmNormal) +
+  margin=2 + flag252/253/254=0); setMargin/setCaptionButton (tail-store);
+  slotPressed/slotReleased (tail-call vtable[101] QButton::setPixmap with
+  this+192/this+176); setText (**m_caption = s — the BASE QButton::setText is
+  NOT called**; the skin button draws its own label); text (returns m_caption);
+  click(QPoint) (`if (captionButton) { menu = popup(); if (menu)
+  menu->exec(p,0); }` then tail QButton::clicked()); drawButtonLabel (**an 8-B
+  PURE TAIL-CALL FORWARDER to QPushButton::drawButtonLabel** — the redundant-
+  override pattern of the app-side NK2 headers, cf. NK2Dialog's "5 redundant
+  primary slots"); hide/show (a **permanently-zero GOT slot** call [0x646230/
+  0x647400] — the §9c zero-slot artifact, would trap if reached, dead behind
+  the gate — inferred = the base QWidget::hide/show — + the machine-confirmed
+  `if (captionButton) repaintTitleBar()`); enabledChange(bool) (setPixmap(e ?
+  pmState2 : pmNormal) + a zero-slot X2(this,bool) [0x644f24] — target
+  UNRESOLVED, omitted — + the conditional repaintTitleBar); **repaintTitleBar =
+  the SIGNAL** (the vendor's 32 B @0x5af0e4 = `QObject::activate_signal(this,
+  "repaintTitleBar()")` — moc now generates the identical body). **STUBBED
+  (decoded-documented, future rounds)**: drawButton (@0x43dc1c, 1564 B — the
+  renderer; the local helper @0x43c2e8 = the QPalette label-colour path),
+  setIconSet (@0x43c5a0 — extracts the state pixmaps from a QIconSet via
+  QIconSet::pixmap(Size,Mode)), pixmap/pixmap(E_STATE) (@0x43c720/0x43cad0 —
+  the vendor returns a **QPixmap*** (the member address); the state selection
+  reads [this+56]&2 / [this+164]&4 / hasFocus() / [this+236] — the member
+  identities PENDING; kept by-value in the skeleton, behaviour-equivalent).
+
+- **THE {func,0} PAIR TABLE RESOLVED — NOT a vendor artifact (the 8eB prep
+  hypothesis CORRECTED)**. The secondary (QPaintDevice) vtable carries, past
+  its 9 standard slots, one 8-byte {code, adj} entry per SIGNAL/Slot
+  (NK2SkinButton: repaintTitleBar/slotReleased/slotPressed; MyToolBar:
+  widgetChild*; NK2LineEdit/NK2MessageBox: their signals). These are the
+  **STATIC MEMBER-FUNCTION-POINTER CONSTANTS** the moc-generated
+  staticMetaObject() takes (`signal_tbl[i].ptr = (QMember)&Class::signal`). The
+  member-fn-ptr TYPE is **8 bytes {code_ptr, this-adjustment} for an MI class**
+  (QWidget : QObject, QPaintDevice) — adjustment 0 for most-derived members — so
+  gcc emits a {func,0} constant per signal/slot in .data.rel.ro after the
+  vtable, and staticMetaObject loads them. **Build-verified end-to-end**: our
+  NK2SkinButton::staticMetaObject @0x41f27c loads base 0x4c0000 + {28304/
+  28312/28320} = 0x4c6e90/98/a0 = the constants {0x41f1e4=repaintTitleBar,0}/
+  {0x41f118=slotReleased,0}/{0x41f100=slotPressed,0}. **STANDARD gcc 4.1.2 +
+  Qt 2.3.10 — our build reproduces the vendor's pattern EXACTLY.** The earlier
+  probes missed it (no Q_OBJECT → no staticMetaObject → no constants; and the
+  region past the vtable was never dumped; the virtual-signal probe put the
+  signals in the PRIMARY vtable as virtuals). The 8dZ "signals are NON-virtual
+  — no vtable impact" note STANDS (the table is member-fn-ptr data, not vtable
+  slots). The pair table is 8-byte aligned (the leading zero = the alignment
+  pad when the 9-slot vtable ends mid-quad).
+
+- **the gate**: exit 2, "decode bad" x1, output identical to the vendor; NEEDED
+  identical; nk2skinbutton.o references NONE of the 9 pre-existing ours-only
+  imports (the base-class change is import-clean).
+- **Future**: the MyToolBar class (init/childEvent/childButton/buttonChildNum/
+  setChildNo + the +153/+156/+160 members — now UNBLOCKED), NK2SkinButton
+  drawButton/setIconSet/pixmap (the state-bit member identity), then the §38dg
+  frontiers (VLECanvasView/VLEDraw/NK2Widget-Window/VLEMainWindow/vle*).
