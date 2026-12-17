@@ -15827,3 +15827,63 @@ documentation, then implement + build + gate + commit.
   the remaining work is the file-I/O monsters, the blocked classes,
   and the peripheral functions.**
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38is. THE deal_* FAMILY (8gAE — the array-compaction subsystem: deal_fact_dcjdq_data REAL + the 8ft heihezi SCAN FIX + the f = QString::operator= resolution) (opie-vendor 1af672ffa)
+- **8gAE (opie-vendor 1af672ffa)**: vlecanvasview.cpp — the deal_*
+  family documentation + **deal_fact_dcjdq_data REAL** + **THE 8ft
+  BUG FIX**. BUILD OK + gate green.
+- **THE FAMILY (the dynsym discovery — the binary keeps its .dynsym!)**:
+  TEN deal_* functions — the ARRAY-COMPACTION SUBSYSTEM (the
+  deleteObject family's record removers): dcjdq @0x5C5AF4 (456 B),
+  heihezi @0x5C5CBC (232 B), dianxian @0x5C6678 (536 B — the 8gL
+  stub), 06_3abiao @0x5C6890 (568 B), 3_15vbiao @0x5C6AC8 (568 B),
+  hdbzq @0x5C6D00 (792 B), ddszkg @0x5C7018 (528 B), pic @0x58D2FC
+  (292 B), two_obj @0x58D958 (744 B), zhu_shi_s @0x5C82A8 (704 B).
+  The range scan: **ALL load the f slot** ([gp−26524]) — the
+  family-wide dependency.
+- **THE f MECHANISM**: f = [0x645F44] (.got) = 0x5C9E50 = a
+  .MIPS.stubs stub (696 stubs, ALL reading the SAME GOT slot
+  [gp−32752] = [0x6446F0] = GOT[0]): `lw t9,[GOT0]; move t7,ra;
+  jalr t9; li t8,N` — the callee gets the **return address in t7** +
+  the **selector in t8** (= **1469** for the whole deal family —
+  dcjdq AND heuhezi share the slot). GOT[0] = 0 in the file, ZERO
+  relocations over the whole .got, NO code stores → runtime-resolved
+  externally (the **.rld_map** @0x6446E0 — a run-time linker hint).
+  **THE TARGET — ALREADY RESOLVED BY 8ft**: f = **QString::operator=**
+  (the direct Qt assignment in 8ft's heuhezi REAL). The selectors span
+  23..3177.
+- **THE 8ft HEIHEZI SCAN FIX**: `heihezi[i]` indexed the WORD i (byte
+  4i), NOT the entry — the flag = byte 28i = **word 7i** (the flat
+  int[700]) → `heihezi[i * 7]`. (The compaction loop was correct —
+  the char* arithmetic.) **The 8th function-level error the session
+  caught — the re-derivation discipline at work again (this time on MY
+  OWN earlier REAL).**
+- **deal_fact_dcjdq_data REAL**: the dcjdq compaction — the scan
+  (walker @+12, flag = [rec+12], the 50/49 gates) → the loop (recs
+  k..48 ← recs k+1..49): **f(rec_j, rec_{j+1}) FIRST** (dcjdq's
+  +0..+3 = the QString field — excluded from the word copy), then the
+  33 words +4..+132 (the 19 ints + the 7 doubles — the word copies,
+  bit-exact); **rec_49 STALE** (never cleared — the vendor quirk).
+  **THE ORDER ASYMMETRY**: dcjdq = call-then-copy; heuhezi =
+  copy-then-call.
+- **THE CALLERS**: dcjdq ← **deleteObject @0x547614** (the GOT-slot
+  indirect call; **the delay slot clears dcjdq[just_obj_no]+12
+  FIRST** — [gp−26912] = [0x645DC0] = 0x7656F4 = just_obj_no ✓);
+  heuhezi ← **vleInputPassword::clieckOk @0x49C614** (the typo'd
+  "clieckOk" — the openHeiHeZi BLOCKER's class!) + **openHeiHeZi
+  @0x525448**.
+- **THE 8gR REFINEMENT**: the 8gR "operator= sites belong to
+  deal_fact_dcjdq_data" — those sites ARE the f-stub calls (=
+  QString::operator= via the runtime dispatcher).
+- **THE LAYOUT NOTES**: the dcjdq record's +0..+3 = the QString (the
+  newProject zero list skips it ✓ consistent); the heihezi layout
+  (28 B): flag@+0, x@+4, y@+8, w@+12, h@+16, ?@+20, QString@+24.
+- **REMAINING (the family)**: the 8 undecoded deal_* (dianxian — the
+  QString blocker; ddszkg/hdbzq/meters/two_obj/pic/zhu_shi — likely
+  the same compaction shape, each ~500-800 B). + the usual: update_v,
+  saveDataList, dingyibl, readDataList, loadOriginalImage, the VLEDraw
+  class, the dialogs, allbl/allcx, new_all_data REAL, update_t, runcx
+  + VLEProgramWnd, the image family, the 2 blocked create*,
+  vleNoteEdit, deleteObject REAL, procTiming REAL, auto_make_dotxy
+  (ALREADY REAL 8fg — the round's initial plan was moot).
+- **the gate**: exit 2, "decode bad" x1, output identical.
