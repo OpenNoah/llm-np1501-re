@@ -208,7 +208,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38er lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38es lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11991,3 +11991,34 @@ documentation, then implement + build + gate + commit.
   the FP-heavy §38eg cluster + the HLS functions), the 11
   non-dispatched create* (createQuXian DONE), deleteObject 9264,
   initPopupMenu 2824, do_creat_dianxian 5936.
+
+
+### 38es. VLECanvasView ROUND 8 (8fI — fidelity) — createHeiHeZi REAL (the heihezi[] slot probe: first free flag@+0 → make_heihezi = 1 + old_x/old_y/heihezi_x1/heihezi_y1 = the raw584/588 words + return 1; the full array → the NK2MessageBox::warning "实验中的黑盒子已经使用完了。" GBK @0x5D11E0) + THE WARNING-SLOT-PAIR CORRECTION (the caption = "" + the text = tr(msg) — the TWO destructor runs @0x532428/0x532470 prove both QString slots constructed — createQuXian's warning call fixed to match) + the globals make_heihezi/heihezi_x1/heihezi_y1
+- **8fI (opie-vendor)**: vlecanvasview.cpp. Gate green. Counts
+  UNCHANGED (745 — createHeiHeZi was name-matched since 8fD; this
+  round is behavioral fidelity — the 8fA pattern). Skeleton 1076 T/W.
+- **createHeiHeZi (@0x532328 628/1372 — REAL)**: { for (i = 0; i <
+  100; i++) if (heihezi[i].flag(@+0) == 0) { make_heihezi = 1; old_x
+  = word584; old_y = word588; heihezi_x1 = old_x; heihezi_y1 = old_y;
+  return 1; } — the raw m_coords576 words (the type-confusion pattern
+  again); the full array → NK2MessageBox::warning(this, "",
+  tr("实验中的黑盒子已经使用完了。"), null×3, 0, -1); return 0
+  (untraced — approximation) }. The machine's loop: v1 = heihezi;
+  the end check (beq v1, heihezi+2800) rides the bnez delay path —
+  the normalized for-loop ≡.
+- **THE WARNING-SLOT-PAIR CORRECTION (§38es)**: createQuXian's warning
+  call had caption = msg + text = "" — WRONG: the machine's TWO
+  destructor runs (@0x532428 [sp+40] + @0x532470 [sp+44]) prove BOTH
+  QString slots constructed — "" → sp+44 (the ctor) + tr(msg) → sp+40
+  (the sret) — so caption (a1 = sp+44) = **""** and text (a2 = sp+40)
+  = **msg**. createQuXian fixed to warning(this, QString(), msg,
+  QString(), QString(), QString(), 0, -1). (The earlier "tr sret
+  overwrites the ctor slot" theory — retracted: the destructors
+  settle it.)
+- **THE GLOBALS**: make_heihezi @0x648380, heihezi_x1 @0x648384,
+  heihezi_y1 @0x648388 (declared). The GBK string @0x5D11E0 =
+  实验中的黑盒子已经使用完了。 (\x-escapes — the skeleton style).
+- **THE REMAINING 23** (unchanged): find/move + HLS (the FP cluster —
+  §38er's moveHuaPian blueprint), the 10 non-dispatched create*
+  (createHeiHeZi done), deleteObject 9264, initPopupMenu 2824,
+  do_creat_dianxian 5936.
