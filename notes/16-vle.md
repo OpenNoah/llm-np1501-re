@@ -14969,3 +14969,49 @@ documentation, then implement + build + gate + commit.
   blocked create*, vleNoteEdit, deleteObject REAL, find_obj_to_move
   REAL, procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38hb. found_first_jie REAL (8gN — the 864-B recursive endpoint-reachability DFS — the four-block wire chain + the visited-marked recursion) (opie-vendor d5ac588bc)
+- **8gN (opie-vendor d5ac588bc)**: vlecanvasview.cpp. Gate green.
+  found_first_jie(int n) REAL — make_dlk_link's gate.
+- **THE GATES**: anon[entry0].+0 == 0 → 0; **anon[n].+4 == 1 → 0**
+  (the VISITED guard); then **anon[n].+4 = 1** (the 0x5C47E8
+  delay-slot mark — the recursion guard: each entry visited ≤ once
+  per tree; make_dlk_link's inner clear resets between k's).
+- **X = anon[n].+24, Y = anon[n].+28** (the entry's TWO endpoint
+  fields — **the +24/+28 pair the 8gM wire creation reads**);
+  A24/A28 = anon[entry0].+24/+28 (the target pair).
+- **THE WIRE SCAN** (all 500; the **mode == 0 → return 0**
+  terminated-list style; the s2 bound = dianxian+0x67B74 =
+  &dianxian[500].+820 — the lui-0x6 + 31604 = 0x67B74 split): per
+  wire (e1 = +8, e2 = +12) **THE FOUR BLOCKS** in the machine's
+  fall-through DAG:
+  - **A (e1 == X, @0x5C4850)**: e2 ∈ {A24,A28} → 1; else ffj_scan(e2);
+    then e2 == X → B; else the C-chain.
+  - **B (e2 == X, @0x5C48EC)**: e1 ∈ {A24,A28} → 1; else ffj_scan(e1);
+    then e1 == Y → C'; else the D-check.
+  - **C' (e1 == Y, @0x5C4984)**: e2 ∈ {A24,A28} → 1; else ffj_scan(e2);
+    then e2 == Y → D; else the next wire.
+  - **D (e2 == Y, @0x5C4A18)**: e1 ∈ {A24,A28} → 1; else ffj_scan(e1);
+    then the next wire (the s0+=848 delay @0x5C4A98).
+- **ffj_scan** (the 4 copies — 0x5C487C/0x5C4914/0x5C49AC/0x5C4A44):
+  j = 0..499 (the anon[j].+0 == 0 terminator / the 500 bound); the
+  FIRST j with anon[j].+28 or +24 == otherEnd → **found_first_jie(j)**
+  — **the RECURSION; its 0 → the scan STOPS (the block's exit — NOT
+  j+1)**; its 1 → return 1. (The a0 = j at the 4 jalrs.)
+- **THE RETURNS**: 1 = "found/connects" (the 0x5C4AAC li v0,1); 0 =
+  the 0x5C4AB8 epilogue. **THE SEMANTICS: "does entry n reach
+  entry0's endpoints via the wires + the anon endpoint graph?"** —
+  make_dlk_link creates a mode-3 wire ONLY where this says NO (the
+  link = the missing connection).
+- **THE goto STRUCTURE** mirrors the machine's block DAG exactly (the
+  A-exit/B-exit/C'-exit merges @0x5C48D4/0x5C496C/0x5C4A10 — the
+  B-exit's e1==Y → C' direct, the C'-exit's e2==Y → D direct).
+- **REMAINING (the big ones)**: update_v 12604, saveDataList 48964,
+  dingyibl 91592, readDataList 19644, loadOriginalImage 15512,
+  **the HLS cluster REAL** (write_hls 1664 — **the next** / fact_to_obj
+  2260 / write_answer 2108 / NK2_HLS_fun 1168 — link+apart+ffj DONE),
+  the VLEDraw class, the dialog classes, allbl/allcx, new_all_data
+  REAL, update_t, the image family, the 2 blocked create*,
+  vleNoteEdit, deleteObject REAL, find_obj_to_move REAL, procTiming
+  REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
