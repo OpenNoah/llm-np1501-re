@@ -14516,3 +14516,58 @@ documentation, then implement + build + gate + commit.
   fromUnicode; [gp-29276]→NK2Mp3::play; [gp-30128]→NK2Mp3::stop;
   [gp-28776]→atexit; [gp-20856]→__cxa_guard_abort.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gt. procObjectAttribute DECODED — COMMENT-ONLY (8gF — the attribute dialog factory — the TWELVE missing dialog classes) + toCreateObject VERIFIED + THE SESSION TOTAL (8fu→8gF — 14 rounds) (opie-vendor 4c487883b)
+- **8gF (opie-vendor 4c487883b)**: vlecanvasview.cpp/.h, comment-only.
+  Gate green.
+- **procObjectAttribute (@0x528188, 2816 B)** — THE ATTRIBUTE DIALOG
+  FACTORY:
+  - **THE TWELVE MISSING DIALOG CLASSES**: vleYiBiao(YIBIAO_TYPE) ×7,
+    vleCellSet(CELLTYPE) ×6, vleDianZu(DIANZU_TYPE, uint) ×4,
+    vleOutWin(OUT_TYPE) ×3, vleFaDianJi(FADIANJI_TYPE) ×2,
+    vleBaoXianSi, vleXianQuanCiTie, vleQieGeCiLiXian, vleJiDianQi,
+    vleNoteEdit (NK2Dialog::exec ×11).
+  - Entry: qDebug('pp' @0x5CE528, 1303, **'ute' @0x5D21A8 — THE TAIL
+    of "procObjectAttribute"** (0x5D21A0 = the full literal — the
+    tail-sharing quirk), 'vlecanvasview.cpp' @0x5D1014); stop().
+  - **THE LEVEL-1 DISPATCH** (adjust_key — the DEAD delay-slot li
+    12/52/81 quirk): ==25 → 0x528328; <26 → 0x5282B8 (LEVEL 2: ==1 →
+    0x5285CC vleDianZu region; <13 → 0x5284F0; ...); ==62 (电铃) →
+    vleOutWin; <63 → 0x528488; ==92 (qiege) → vleQieGeCiLiXian; <93 →
+    0x5286A8 (vleCellSet/vleXianQuanCiTie); ==95 → vleFaDianJi;
+    ==1000 → **vleNoteEdit**; ==93 → vleFaDianJi(TYPE 0, **[this+12]**
+    (the QWidget-base parent field — identity TBD), 0); else → run()
+    → epilogue.
+  - **THE DIALOG-PATH PATTERN**: stack object (sret sp+840) →
+    ctor(type, parent, 0) → exec() → dtor → **if (result == 1) →
+    0x52856C (the apply path — undecoded)**; else run() → epilogue.
+- **toCreateObject (@0x554380, 264 B) VERIFIED** against the 8fD REAL
+  — the body matches the independent 8gF decode exactly (the m_bgFlag
+  store = the auto_make_dotxy delay slot ✓; the shared tail run() ✓).
+- **THE SESSION TOTAL (8fu→8gF — 14 rounds, all committed, all
+  gate-green)**:
+  - **REAL**: make_fun_graph_bitmap (no-op), initPopupMenu,
+    initPuTongAnPeiBiaoJieXianZhu, initUI, mousePressEvent,
+    mouseReleaseEvent, mouseMoveEvent, findObject.
+  - **COMMENT-ONLY (documented)**: VLEDraw::redraw, doing, new_all_data,
+    procTiming, procObjectAttribute.
+  - **KEY DISCOVERIES**: the jalr-t9 register-decode rule (8fx);
+    m_ptr208 = QPopupMenu*, m_ptr204 = QTimer* (8fx/8fz); QPopupMenu :
+    QFrame, QMenuData (+188 secondary base); the '1'/'2' connect-string
+    convention + normalizeSignalSlot = NO-OP (8fz); **the gcc 4.1.2
+    -MMD silent-skip of missing includes** (the phantom qmouseevent.h/
+    qpaintevent.h — 8gA); the double convention (C-LE, .rodata LSW-
+    first — verified by test compile — 8gB); **g_color_ptr — the dead
+    null color slot** (0x646F10 = 0 — Draw_wenduji included — all
+    dead-in-practice — 8gC); myallbl = allbl, myallcx, myallcaltree
+    (8fy); the type↔name map (8gE); the tail-sharing qDebug quirk (8gF).
+  - **REMAINING (the big ones)**: saveDataList 48964, dingyibl 91592,
+    readDataList 19644, loadOriginalImage 15512, update_v 12604,
+    deleteObject 9264, do_creat_dianxian 5936, find_obj_to_move 3836,
+    the HLS cluster (fact_to_obj/make_dlk_*/NK2_*/write_answer/runcx),
+    the VLEDraw class (53 symbols), allbl/allcx/vleNoteEdit/vleYiBiao/
+    vleCellSet/vleDianZu/vleOutWin/vleFaDianJi/vleBaoXianSi/
+    vleXianQuanCiTie/vleQieGeCiLiXian/vleJiDianQi/vleInputPassword/
+    vleYiBiaoPan/vleBulbChoice classes, new_all_data REAL, update_t,
+    the image family, the 2 blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
