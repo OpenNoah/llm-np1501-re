@@ -15015,3 +15015,61 @@ documentation, then implement + build + gate + commit.
   vleNoteEdit, deleteObject REAL, find_obj_to_move REAL, procTiming
   REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38hc. write_hls DECODED — COMMENT-ONLY (8gO — the 1664-B model-array painter — the nine-phase map + the three constant doubles + the b/answer/a slot resolutions) (opie-vendor 13d687ac9)
+- **8gO (opie-vendor 13d687ac9)**: vlecanvasview.cpp. Gate green.
+  write_hls comment-only (the phase 6-9 constant-paint register flow
+  needs one more pass). (The write_answer stub accidentally consumed
+  by the first edit — RESTORED same round.)
+- **SLOTS**: T4 = 0x7FCAA8 (the 24-B-entry builder); **U0 = b
+  (0x9E7E20 — the [gp-20368] slot); U1 = answer (0x9E95A0 — the
+  [gp-28412] slot); U2 = a (0x7FDA58 — the [gp-30516] slot — the
+  2000008-B model array)**; I/J = hls_I/hls_J (0x7FDA50/54).
+- **PHASE 1**: hls_J = 0; hls_I = 0 (the 0x5C4B0C delay); the
+  terminated-wire scan: per active wire clear **+832/+836/+840/+844**.
+- **PHASE 2**: the anon scan (all 500 — the [+0] != 0 gate): per
+  active entry clear **+36/+40/+48..+76** (**SKIP +44** — the quirk).
+- **PHASE 3 — THE T4 BUILDER**: the terminated anon scan: per active
+  entry the 24-B T4 entry = **{id, anon+24, id+1, anon+28, id+2,
+  anon+32}** (id = a3 = 1, 4, 7... += 3 — the 1501 cap = 500×3+1);
+  **the ids written BACK to anon +36/+40/+44** (found_first_jie's
+  +24/+28 read — the same fields).
+- **PHASE 4**: the terminated-wire scan: **wire.+8 = a3 (END1
+  REWRITTEN!)**; the T4 wire region (the 8-B entries after the anon
+  region — the cursor = T4 + 8·a3): **{counter, wire.+4}** (the
+  sentinel); a3++.
+- **PHASE 5 (a3 > 0) — THE RESET**: for a0 = 0..a3−1: zero **8·a3
+  bytes at a + 4008·a0** (the row stride = 4008 = the answer size!);
+  zero b[a0] (8 B); zero answer[a0] (8 B).
+- **PHASES 6-9 — THE CONSTANT PAINT** into `a` at **((row + id) << 3)
+  + a** (the row = 501 words = 4008 B stride; the id = the T4
+  counter — the anon +36/+40/+44 or the wire +8):
+  - **THE THREE CONSTANT DOUBLES** (the §38fk double-word pairs —
+    the lwc1/swc1 WORD-wise copies preserve the patterns):
+    **0.1585732123388423** (de−11344 = 0x5CD350 —
+    {0x84822CC6, 0x3FC44C20}), **−1.0** (de+16416 = 0x5D4020 —
+    {0, 0xBFF00000}), **−1e-08** (de+9520 = 0x5D2530 —
+    {0xE2308C3A, 0xBE45798E} — the epsilon).
+  - Phase 6: the anon scan — the 0.15857/−1.0/−1e-08 pairs +
+    neg.d(anon+8)/anon+12 + anon+16/+20; **hls_I = the entry counter**.
+  - Phase 7: the wire scan — the T4+12/+8 region SEARCH by wire.+8/
+    +12 (the 501-bound walks → t7/t6); the `a` stores; **hls_I = the
+    wire counter**.
+  - Phase 8: the anon×wire matrix — per active anon (the row a0 +=
+    501): the terminated-wire scan: **wire.+8 == anon+24 OR wire.+12
+    == anon+24 → a[(a0 + wire[828])·2] = the −1.0 pair** (the
+    0x5C5104); the entry's own row: a[(a0 + anon[44])·2] = the pair;
+    **hls_I = the counter**.
+  - Phase 9: the MIRROR (the anon.+28 key — the 0x5C5124) + THE TAIL
+    (0x5C5090): the final 0.15857 store at ((hls_I·501) << 3) + a +
+    8/+12; **if (hls_I < 2)**: zero 2×8 bytes at a+16; return 0.
+- **THE wire[+828] FIELD** — the index between the +824 counter and
+  the +832..844 cleared zone (the phase 8/9 row index).
+- **REMAINING (the big ones)**: update_v 12604, saveDataList 48964,
+  dingyibl 91592, readDataList 19644, loadOriginalImage 15512,
+  **the HLS cluster REAL** (fact_to_obj 2260 / write_answer 2108 /
+  NK2_HLS_fun 1168 / **write_hls REAL — the phase 6-9 pass**), the
+  VLEDraw class, the dialog classes, allbl/allcx, new_all_data REAL,
+  update_t, the image family, the 2 blocked create*, vleNoteEdit,
+  deleteObject REAL, find_obj_to_move REAL, procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
