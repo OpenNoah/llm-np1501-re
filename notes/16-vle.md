@@ -5304,6 +5304,38 @@ The engine-touching small methods (readelf sizes in B):
   formatter bodies (gotoParagraph/makeLineLayout), the parse family,
   the CTextEdit selection/draw cluster.
 
+### 38bi. the CTextParagraph navigation methods IMPLEMENTED (lastChild / nextInDocument / prevInDocument — the 8ca stubs → real code on the 8ci tree model) (8cj; opie-vendor 0f4b500c6)
+- **lastChild() const @0x4efbf0 (84 B)** — the deepest last descendant:
+  a0 = firstChild; if none → this (@0x4efc08 bnez + the delay-slot
+  `b 4efc3c` @0x4efc10 serve the a0 == 0 fall-through); else walk the
+  +92 (nextSibling) chain to the LAST sibling (@0x4efc1c-24) and
+  TAIL-recurse lastChild(a0) (@0x4efc2c-34, the -29036(gp) slot).
+- **nextInDocument() const @0x4ef9bc (96 B)** — the inorder SUCCESSOR:
+  v0 = nextSibling (@0x4ef9c8); if present → descend the +84
+  (firstChild) chain to the LEFTMOST descendant (@0x4ef9e4) and return;
+  else if (parent) TAIL nextInDocument(parent) (@0x4efa0c, the
+  -28228(gp) slot); else 0 (@0x4ef9f4).
+- **prevInDocument() const @0x4efa1c (128 B)** — the inorder
+  PREDECESSOR: v0 = prevSibling (@0x4efa28); if none → the parent path
+  (TAIL prevInDocument(parent) @0x4efa84-8c, the -23264(gp) slot; else
+  return 0 @0x4efa94); else v1 = [v0+84] (its firstChild); if none →
+  return v0 (@0x4efa40 → 0x4efa94); else the RIGHTMOST-descendant loop
+  (@0x4efa48-64): v0 = v1; while ([v0+92]) v0 = [v0+92] (walk to the
+  last sibling); if ([v0+84]) v0 = [v0+84] (descend) and repeat;
+  return v0.
+- Unused in the gate (parse is a stub) — but the tree model (8ci) +
+  the control flow (8ca) are both fully decoded → direct
+  transcriptions. The CTextParagraph set now: ctor/init/dtor/flow()/
+  navigation done; the margins (labelMargin 508 / totalLabelMargin
+  528 / alignment 636 / numberOfSubParagraph 756 / totalMargin 940 /
+  bottomMargin 1100 / topMargin 1100 / listStyle 1852) remain
+  stubs/pending.
+- **Future**: the [format+32] gate meaning, the QDict/QGDict +28 layout
+  (registerFormat/unregisterFormat bodies), the CTextParagraph margins,
+  CTextFlow::adjustFlow, the formatter bodies (gotoParagraph/
+  makeLineLayout), the parse family, the CTextEdit selection/draw
+  cluster.
+
 ### 38bf. createKey DECODED — the key format "pointSize_weight_underlineitalic[+32]_[+36]_color_family_[+44]" (the +32/+36/+44 fields are PART OF THE KEY) (8cg; opie-vendor d556e6977)
 - **CTextCharFormat::createKey() @0x4f938c (892 B, 186 inst) —
   investigated** (STUB — the skeleton's CTextCharFormat is opaque; the
