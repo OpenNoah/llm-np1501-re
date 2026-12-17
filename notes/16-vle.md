@@ -14571,3 +14571,58 @@ documentation, then implement + build + gate + commit.
     vleYiBiaoPan/vleBulbChoice classes, new_all_data REAL, update_t,
     the image family, the 2 blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gu. find_obj_to_move DECODED — COMMENT-ONLY (8gG — the big multi-array hit-test dispatcher — the 5-phase map; phase 1 FULLY decoded) + find_dianxian_xy stub (opie-vendor 005374b10)
+- **8gG (opie-vendor 005374b10)**: vlecanvasview.cpp/.h, comment-only.
+  Gate green.
+- **find_obj_to_move (@0x5244E4, 3836 B)** — findObject's tail target.
+  ≥5 phases of geometry (sqrt ×12 + find_dianxian_xy ×4):
+  - **PHASE 1 (FULLY DECODED) — THE DIANXIAN POINT SCAN**: walker =
+    dianxian+820, 500 records, stride 848 (the 847+1 split): [+820] ∈
+    {1,4} → the point count [+816]; each point (walker @+16, +8
+    stride): **the ±9 box: point.x−9 < x < point.x+9 && point.y−9 < y
+    < point.y+9** → HIT: move_prep_4c8 = n; moving = 1; **adjust_key =
+    −1** (the wire mode); just_obj_no = the point index (the net-zero
+    a2++/a2-- artifact — the findObject family pattern); move_prep_4c4
+    = 1; return 1.
+  - **PHASE 2 — THE WIRE GEOMETRY** (the [+820]==1 && [+816]!=0
+    records; the 847n/n/105n counter triple at [24/28/32(sp)]):
+    find_dianxian_xy(this, n, 1) + the THREE sqrt distances ((x,y)↔
+    geoA/geoB — **the anonymous wire anchors @0x6483A8/AC**, (x,y)↔
+    point 1 = (rec+16, rec+20), geoA↔point 1) — **the test: |(int)
+    dist((x,y),geoA) − (the sum of the other two)| <= 0.008566864**
+    (the SAME dirty double pair as mouseRelease's K — {0x054FD1AC,
+    0x3F818B81} @0x5CD2B0/B4 — **the collinearity check**); then
+    find_dianxian_xy(this, n, 2) + the same triple on the (106n +
+    count − 1)-indexed point → the hits: move_prep_4c4 = the [+820]
+    value, move_prep_4c8 = n, adjust_key = −1, return 1. PLUS the
+    segment loop (i → i+1 while i < count−1 — the same tolerance).
+  - **PHASE 3 — THE NOTE-ARRAY BOX SCAN** (0x7661E8, 100×56): flag@0
+    gate; **the box: rec+4 (x1), rec+8 (y1), rec+12 (w), rec+16 (h)**
+    — **consistent with new_all_data's partial reset (+4..+16 NOT
+    zeroed!)** — the note records DO carry x/y/w/h.
+  - **PHASE 4 — fact_two_obj** (200×312, walker @+8): **type ∈ {93,
+    94, 95}** (the v0−93 < 3 test — JLFDJ/ZLDDJ/ZLFDJ) + the per-type
+    boxes → the results writing **adjust_key = 41/51/1000/71/4000/81/
+    12/1** + just_obj_no + ddszkg_station (@0x64835C — the [gp-20668]
+    slot ×3) + the drag start.
+  - **PHASE 5 — fact_06_3abiao** (walker @+32, 200 records, [a1−28] =
+    rec+4) + further phases — DEFERRED to the impl round.
+  - **THE RESULT BLOCKS**: 0x525204 = **THE DRAG START**: d_x = a1,
+    d_y = a2 (the declared drag deltas @0x648370/74), moving = 1,
+    old_x = x, old_y = y → return; 0x525380: adjust_key = 81 +
+    just_obj_no = a3 + a1 = x−?, a2 = y−? → falls into 0x525204.
+- **find_dianxian_xy (@0x5237D8, 3216 B) STUB** added (the find/move
+  round will fill; the signature (int a, int b) — called (this, n,
+  1|2)).
+- **THE ADJUST_KEY RESULT SET (this round's adds)**: 41 (PuTongFuTe
+  Biao), 51 (?), 71 (ddszkg), 12 (BianZhuQi), 1000 (note), −1 (wire),
+  4000/81 (?), 1 (?) — the multi-array dispatcher writes the FOUND
+  object's type.
+- **REMAINING**: the move* family (mouseMove's targets — 456/516/
+  2140/416/448), do_creat_dianxian 5936, deleteObject 9264, update_v
+  12604, find_dianxian_xy 3216, loadOriginalImage 15512, readDataList
+  19644, saveDataList 48964, the HLS cluster, the VLEDraw class, the
+  dialog classes, allbl/allcx, new_all_data REAL, update_t, the image
+  family, dingyibl, the 2 blocked create*, vleNoteEdit.
+- **the gate**: exit 2, "decode bad" x1, output identical.
