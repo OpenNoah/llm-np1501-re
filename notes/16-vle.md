@@ -1,10 +1,22 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-16: **round 1 done** — baseline + main-TU reconstruction skeleton
-(noah-apps/VLE: Makefile + main.cpp, build green, integrity gate verified
-instruction-identical + behaviourally identical under qemu). See §9. Everything
-in §1-§8 is from the vendor binary, the firmware resources and the help HTML
-(verification level: read-only inspection unless marked otherwise).
+Status 2026-12-17: **round 8dZ (§38dk)** — deep reconstruction: the
+**rich-text cluster COMPLETE** (16/16 classes — symbols + behaviour: parse
+family, formatter draw side, table cluster, item draws, iterator, DPI,
+~CTextParagraph child loop) + **CTextEdit COMPLETE** (42/42 symbols — the
+selection→clipboard→keyboard→draw stack: updateLayout/doResize/doAutoScroll/
+showEvent/clearSelection/mouse press+release/keyPressEvent/selectedText/copy/
+doSelection/selectAll/drawContentsOffset + the flag120 protocol map) + the
+**moc Q_OBJECT wiring** (MyToolBar/NK2SkinButton — the meta machinery + the
+MyToolBar four signals — the moc bodies 500 B = the vendor's EXACT size).
+The project-wide symbol audit (§38dg) maps the remaining ~1000 vendor symbols:
+VLECanvasView (96), VLEDraw (53), NK2Widget/Window (71), the MyToolBar class
+(the +36 secondary-vptr mystery — §38dk), NK2SkinButton stage-2 (13),
+VLEMainWindow (32), the vle* family. The integrity gate (exit 2 + "decode
+bad" ×1 + identical output) green every round. Round log: §9 onward + the
+§38aa-§38dk lettered sections. Everything in §1-§8 is from the vendor binary,
+the firmware resources and the help HTML (verification level: read-only
+inspection unless marked otherwise).
 
 ## 1. Identity and suite context
 

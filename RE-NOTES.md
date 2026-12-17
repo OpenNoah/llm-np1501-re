@@ -4,7 +4,8 @@
 (was: 561-line session log; full history preserved in git @5dc9566).
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
-status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15),
+status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15;
+**VLE reconstruction in progress — note 16, round 8dZ 2026-12-17**),
 constraints, plan.
 
 Topic files:

@@ -24,7 +24,7 @@ compiled output matches byte-for-byte.
 | [13-libmadplayer.md](13-libmadplayer.md) | libmadplayer = upstream libmad 0.15.1b + libid3tag 0.15.1b + madplay 0.15.2b + vendor mp3wrap.c; audit |
 | [14-scical-libs.md](14-scical-libs.md) | libsciparser + libscical + scical app: parser/formatter/state-machine RE, difftest harness, audit rounds 2-8 |
 | [15-rmanager.md](15-rmanager.md) | rmanager file manager (11 classes + main) reconstruction + approximation audit |
-| [16-vle.md](16-vle.md) | VLE 电学实验室 (virtuallab suite): **baseline only** — binary inventory, family breakdown (VLE*/vle*/VL*/NK2*/CRichText*), import map, courseware-format clues, reconstruction plan |
+| [16-vle.md](16-vle.md) | VLE 电学实验室 (virtuallab suite): baseline + **reconstruction in progress (round 8dZ/§38dk, 2026-12-17)** — the rich-text cluster (16/16 classes) + CTextEdit (42/42) COMPLETE (symbols + behaviour), the moc Q_OBJECT wiring + the MyToolBar signals; the remaining ~1000 symbols mapped by class (the §38dg audit) |
 | [../audit/README.md](../audit/README.md) | **audit log** (separate): independent audits of the work and these notes; findings, corrections applied, open fixes |
 
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
@@ -70,6 +70,7 @@ dynamically (14-scical-libs round 6).
 | libscical.so | C level difftest fully green (18 cases x 2000 x 3 seeds); Qt classes read-verified (note 14) | 14/2/11 | 4 medium + 3 low LOGIC (Qt side) | QWS/device; vendor-UB deviations kept |
 | scical app | done (shim, note 14) | 1 N/A | `make check` imports FAIL (needs `<qglist.h>`) | device |
 | rmanager | 11 classes + main reconstructed, links over vendor libs (note 15) | 0/0/41 (+6 N/A) | many LOGIC (moc tables, file ops) | QWS/product Qt/device |
+| VLE app | rich-text cluster + CTextEdit COMPLETE (note 16, rounds 8aa-8dZ); the moc Q_OBJECT wiring + the MyToolBar signals (the moc bodies = the vendor's exact 500 B); the gate green every round | — | (post-audit work — note 16 §38dg onward) | the MyToolBar class (the +36 secondary-vptr mystery — offset-to-top = -4), NK2SkinButton stage-2 (13), VLECanvasView (96), VLEDraw (53), NK2Widget/Window (71), VLEMainWindow (32), the vle* family |
 
 Most recent rounds (2026-12-15, note 14): **round 7** took libsciparser to
 UNRESOLVED 0 (UI-globals types/meanings verified against the vendor symbol
