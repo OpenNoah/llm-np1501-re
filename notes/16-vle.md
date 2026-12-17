@@ -8054,3 +8054,79 @@ The engine-touching small methods (readelf sizes in B):
   (8dh), the image-cache entry type, the CRichTextIterator cluster
   (qrichtext_p.h:541+ @AR+ the source), the CTextEdit selection/draw
   cluster.
+
+
+### 38cn. CRichText::draw IMPLEMENTED + CTextOptions/CQtTriple completed (8dC) @AR+ the draw-cluster core @AR+ **QtTriple ' ' CQtTriple (the app-build rename confirmed by the machine symbols)** @AR+ the CQtTriple default ctor {-1,-1,-1} (the selstart/selend init @AR+ NOT garbage) @AR+ drawLine/drawLabel DECLARED+STUBBED (the sources FOUND @AR+ 8dD/8dE)
+- **CRichText::draw @0x50e2d0 (584 B, 146 inst) — IMPLEMENTED (commit
+  df78602d5)**: **THE SOURCE = vendor-src qrichtext.cpp:1321-1340** @
+    transcribed verbatim (non-virtual; the formatter's paragraph ' '
+    tc.m_rt0). **The machine matches call-for-call**: the formatter ctor
+    @0x50e310 + gotoParagraph @0x50e358 + makeLineLayout @0x50e390 +
+    lineGeometry @0x50e3a8 (const) + the geom clip test + drawLine
+    @0x50e41c + gotoNextLine @0x50e374 (the do-while) + nextInDocument
+    @0x50e440 + flow() @0x50e45c (_ZNK) + drawFloatingItems @0x50e4bc.
+- **CQtTriple COMPLETED**: the 8de minimal struct **MOVED UP** (the
+  CTextOptions needs it first) + **EXTENDED with the vendor's default
+  ctor {-1,-1,-1}** (qrichtext_p.h:80 ' ' selstart/selend default-init
+  to {-1,-1,-1} ' ' **NOT garbage** @AR+ the earlier "uninitialized"
+  note CORRECTED; position()'s `CQtTriple t;` + member assigns stay
+  compatible). **THE RENAME CONFIRMED: QtTriple ' ' CQtTriple** @AR+
+  the machine symbols (_ZgeRK9CQtTripleS1_ / _Zlt... / _ZNK12CText-
+  Options11inSelectionERK9CQtTriple). The operators != @0x4ef7a4 (72 B)
+  / < @0x4ef7ec (76 B) / >= @0x4ef838 (76 B) IMPLEMENTED externally
+  (the mangled-name match ' ' **the lexicographic a' 'b' 'c order
+  MACHINE-VERIFIED** @AR+ the @0x4ef7ec dump shows the a-then-b chain
+  ' ' the source :1384-1408; the ==/> inlined/eliminated @AR+ no
+  machine symbols).
+- **CTextOptions COMPLETED** (qrichtext_p.h:151-168): paper@+0
+  (const QBrush*), linkColor@+4 (QColor 8 B), linkUnderline@+12,
+  offsetx@+16, offsety@+20, selstart@+24 (a/b/c), selend@+36 @AR+
+  **sizeof 48** (the machine's inSelection reads confirm: [this+24]/
+  [this+28] + the `sw zero,32(sp)` delay = the t.c := 0 + &selend =
+  this+36). **erase IMPLEMENTED** (:125-137 @AR+ the !paper guard +
+  the devType == Printer guard via the 8dp devFlags byte-cast idiom
+  ((devBytes[8]|devBytes[9]<<8)&0xf) == 3 (QInternal::Printer = 0x03
+  @AR+ NOT in the public include tree) + the paper->pixmap() ' '
+  drawTiledPixmap(r, pixmap, QPoint(x+offsetx, y+offsety)) / fillRect
+  (r, *paper) legs; QBrush::pixmap() = the public inline qbrush.h:63).
+  **inSelection IMPLEMENTED** (@0x4ef884 @AR+ :139-143 @AR+ t =
+  selstart; t.m_c = 0; (pos >= t) && (pos < selend) @AR+ the machine's
+  stack-build + the operator>= then < short-circuit ' ' the v1 = 0
+  delay @0x4ef8e4 ' ' ≡).
+- **drawLine + drawLabel DECLARED + STUBBED** @AR+ **THE SOURCES
+  FOUND**: drawLine @0x50c93c (6548 B) = qrichtext.cpp:2120-2400+ @AR+
+  the line renderer (the gotoLineStart/pastEndOfLine gates, the
+  lmargin/rmargin/height clip rect, the format()->customItem()->
+  noErase() clip mode, the isPrint devType, to.erase, the first==0
+  label-margin walk (drawLabel chain + labelMargin + margin(MarginLeft)),
+  the per-char loop (current <= last && (fmt = format())) with the
+  anchor/link-color pens (depth() > 1 || Printer), the selection
+  highlight (to.inSelection(position()) + the selstart.c/selend.c
+  partial widths + the custom placeInline realize/width), the custom
+  draws (xpos/ypos = gx+currentx / gy+base-h), the char draws);
+  drawLabel @0x50c020 (2332 B) = :2044-2118 @AR+ the list-item label
+  renderer (the parent/DisplayListItem gates, to.erase + region
+  subtract, the listStyle switch (the decimal/lower-alpha/upper-alpha
+  labels @AR+ numberOfSubParagraph(par, TRUE) + setNum/fromLatin1(".
+  ") @AR+ the SQUARE/CIRCLE/DISC bullets @AR+ size = lineSpacing()/3
+  capped at 12*xscale), the font swap (parent->format.font())). The
+  full decodes = **8dD/8dE** @AR+ the dependency inventories in the
+  header comments (the formatter cursor members first/current/last/
+  currentx/xpos + position() + the RichString items / the **xscale+base
+  members** + **listStyle/numberOfSubParagraph** + the ListStyle enum
+  + the CTextCharFormat accessors @AR+ all PENDING in the skeleton).
+- The draw family symbols all present + mangled-matched: CRichText::
+  draw, CRichTextFormatter::drawLine/drawLabel, CTextTable::draw,
+  **CTextTableCell::draw (the QPainter-LESS form ' ' the cell's
+  painter() member)** @ ' ' CTextImage::draw, **CTextLineBreak::draw
+  (W ' ' WEAK ' ' ≡ the vendor's W)**.
+- **the gate**: exit 2, "decode bad" x1, output identical.
+- **Future**: **8dD: drawLine** (the 6548 B line renderer @AR+ the
+  formatter cursor member map + position() integration + the RichString
+  item access), **8dE: drawLabel** (+ the xscale/base members +
+  listStyle/numberOfSubParagraph + the ListStyle enum), then the cell/
+  table/image/hline draws (the sources: QTextTableCell::draw,
+  QTextTable::draw, QTextImageControl, the hline @0x4f125c), the
+  gotoParagraph DPI retrofit, the image-cache entry type, the
+  CRichTextIterator cluster (goTo @0x501e1c ' ' the CQtTriple family
+  mapped), the CTextEdit selection/draw cluster.
