@@ -14368,3 +14368,83 @@ documentation, then implement + build + gate + commit.
   class, the dialog classes, update_t, the 2 blocked create*,
   vleNoteEdit.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gr. findObject REAL (8gD — the hit-test hub — the hdbzq show_sign branch + the type 84/85/91 scans + the creat_key==−1 wire tail with the RETURN-50 quirk) (opie-vendor 644fe0b2f)
+- **8gD (opie-vendor 644fe0b2f)**: vlecanvasview.cpp/.h. Gate green.
+- **findObject (@0x530D90, 1944 B)** — FOUR SCAN SECTIONS + THE TAIL:
+  1. **THE HDBZQ SCAN** (fact_hdbzq, 50×224, walker = &rec+12 the
+     flag): flag == 0 → section 2. **THE SHOW_SIGN BRANCH** (ss =
+     show_sign @0x7656E4 via the [gp-21516] double-deref): ss == 0 →
+     TEST A: a0 = (int)(float)(*(double*)(rec+40) * **93.0**) ({0,
+     0x40574000} @0x5D0F70); hit when rx+(a0−53)/2 < x < rx+(a0−39)/2
+     && ry−17 < y < ry−2 (rx = rec+4, ry = rec+8). ss == 1 → TEST B:
+     a0 = (int)(float)(d * **60.0**) ({0, 0x404E0000} @0x5D0EE8); hit
+     when rx+(a0−37)/2 < x < rx+(a0−25)/2 && ry−11 < y < ry+2.
+     ss ∉ {0,1} → NO test (the entries pass). Hit → move_flag_38c = 1;
+     **adjust_key = 12** (the 变阻器 key — E_KEY_12 consistency!);
+     just_obj_no = hdbzq_idx = cnt; return 1. **THE DIV-2 = the
+     srl-31/addu/sra TRUNCATING idiom** (toward zero — plain C / 2 —
+     the first "rounding (v+(v>>31))>>1" reading was WRONG: srl 31
+     yields 0/1, NOT −1).
+  2. **THE TYPE-84 SCAN** (fact_two_obj walker @+8): type@+4 == 84 &&
+     xf−25 < x < xf+25 (xf = rec+20) && (val − 22.523) < y < (val +
+     22.523) — **val = (double)(float)rec+16 + *(double*)(rec+256)**;
+     K = {0x53F7CED9, 0x403685E3} = **22.523 — the SAME constant as
+     mouseMove's threshold!** Hit → move_flag_394 = 1; adjust_key = 84;
+     just_obj_no = move_obj_idx = cnt; return 1. **THE COUNTER QUIRK:
+     the second-comparison miss (0x53106C → 0x530FE0) SKIPS the cnt
+     increment — cnt can LAG the walker index** (the hit uses cnt
+     as-is; the net-zero cnt++/cnt-- @0x531070 is a no-op).
+  3. **THE TYPE-85 SCAN**: K = **4.0** ({0, 0x40100000} @0x5CFF70);
+     **the ASYMMETRIC x-box: xf−11 < x < xf−2** (84's is ±25 — the
+     quirk); (val−4) < y < (val+4). Hit → the same outputs, adjust_key
+     = 85. (The clean loop — all misses increment.)
+  4. **THE TYPE-91 SCAN** (线圈与磁铁): x-box **xf−16 < x < xf+4**;
+     **val91 = (double)(rec+16 int) − *(double*)(rec+248)** (the
+     SUBTRACTION; +248 inside new_all_data's +232..+308 zero-run);
+     hit when val91 < y && y < (rec+16)−22. Hit → move_flag_39c = 1;
+     **citie_y = y**; adjust_key = 91; just_obj_no = citie_idx = cnt;
+     return 1. (**The second-comparison miss skips the increment AGAIN
+     — 0x531200 → 0x531180.**)
+  5. **THE TAIL (@0x531240)**: creat_key != −1 → **return
+     find_obj_to_move(x, y)**. creat_key == −1 → **do_creat_dianxian
+     (x, y)**: **ret == 1 → RETURN 50** (**THE PROLOGUE t1 QUIRK** —
+     the li t1,50 hdbzq limit @0x530DFC, never overwritten on this
+     path!); ret == 2 → **need_redo = 1; return 50**; ret == −1 →
+     **THE WIRE-CLEANUP**: creat_key = 0; dianxian_lian1 = 0;
+     **dianxian[just_obj_no].+816 = 0** (the delay-slot store — BEFORE
+     auto_make_dotxy, whose a0 = just_obj_no setup is DEAD);
+     m_original.resize(0, 0); redraw(); NK2MessageBox::message("",
+     tr('已超过最大节点数，电线创建无效' @0x5D1138 —
+     GBK_D2D1.. extracted), the **[gp-29988]→0 NULL-button quirk**
+     (the skeleton's QString() precedent), 0, 0); → find_obj_to_move.
+     ret other → find_obj_to_move (the li t1,1 @0x5312C0 DEAD —
+     overwritten).
+- **find_obj_to_move (@0x5244E4, 3836 B) + do_creat_dianxian (@0x52F660,
+  5936 B) STUBS** (return 0 = miss/other — documented; the find/move +
+  wire rounds will fill).
+- **THE 3 SCAN-OUTPUT GLOBALS**: hdbzq_idx (@0x648390), citie_idx
+  (@0x6483A0), citie_y (@0x6483A4) — declared.
+- **THE ADJUST_KEY ↔ TYPE MAP (growing)**: 12 = 变阻器 (hdbzq), 54 =
+  万用表 (mouseRelease's double op), 84 = 水位计 (moveShuiWeiJiYeMian),
+  85 = 温度计 (moveWenDuJiYeMian), 91 = 线圈与磁铁 (moveCiTie),
+  −1 = the wire-create mode (creat_key).
+- **THE SLOT MAP (this round)**: [gp-21516]→show_sign; [gp-31480]→
+  fact_hdbzq; [gp-29872]→fact_two_obj; [gp-24820]→move_flag_38c;
+  [gp-28580]→move_flag_394; [gp-25772]→move_flag_39c; [gp-29680]→
+  adjust_key; [gp-26912]→just_obj_no; [gp-30384]→move_obj_idx;
+  [gp-28152]→hdbzq_idx; [gp-21724]→citie_idx; [gp-26884]→citie_y;
+  [gp-28396]→creat_key; [gp-32036]→dianxian_lian1; [gp-31264]→
+  need_redo; [gp-29988]→0 (the NULL-button quirk slot); [gp-21532]→
+  dianxian; [gp-31692]→do_creat_dianxian; [gp-30080]→
+  find_obj_to_move; [gp-26456]→QPixmap::resize; [gp-27176]→
+  auto_make_dotxy; [gp-30240]→redraw; [gp-26888]→NK2MessageBox::
+  message; [gp-24688]→tr; [gp-29820]→QString::C1; [gp-25424]→
+  QStringData::deleteSelf.
+- **REMAINING (VLECanvasView)**: procTiming 3008, do_creat_dianxian
+  5936, find_obj_to_move 3836, deleteObject 9264, update_v 12604,
+  loadOriginalImage 15512, readDataList 19644, saveDataList 48964,
+  procObjectAttribute 2816, the HLS cluster. Plus the new_all_data
+  REAL, the image family, dingyibl, the VLEDraw class, the dialog
+  classes, update_t, the 2 blocked create*, vleNoteEdit.
+- **the gate**: exit 2, "decode bad" x1, output identical.
