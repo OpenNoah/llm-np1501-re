@@ -8781,3 +8781,50 @@ The engine-touching small methods (readelf sizes in B):
   drawContentsOffset full decode (the 8dN progress), the doSelection
   implementation (the 38cv deferred round — **the m_cachePt76
   conversion simplifies it** — the goTo(&cache) is now clean).
+
+
+### 38db. selectedText + copy IMPLEMENTED (8dR) — **the QChar by-reference passing VERIFIED** — **the QStringData layout (unicode@4) + the 2-byte append scan** — the 80-char cap — the B==C same-element substring — **the const-method comm GAP caught (selectedText was never in the 8dL list!)**
+- **selectedText @0x4eb2d8 (const, QString SRET) — IMPLEMENTED
+  (commit 42c893fea)**: the flag120&1 gate + goTo(anchorB) + **the
+  B==C same-element special case (text.mid(B.c, C.c-B.c))** + the
+  general walk (mid = text().mid(B.c); while pos<C: **the 80-char
+  cap** — wsm = it.m_fc8.m_rt0->m_item76->whiteSpaceMode() —
+  **the CURRENT PARAGRAPH's style** ([sp+120] = fc.m_rt0 — the 8dR
+  re-read) — WhiteSpaceNormal(0) ' ' result += '\n' + acc=0;
+  **the 2-byte append scan**: v0 = mid.d->unicode+1 — [v0] =
+  u0.high, [v0+1] = u1.low — u1.low=='\n' && u0.high==0 ' '
+  acc=0 (all paths append — the scan only resets the cap counter);
+  result += mid; acc += len) + the advance (right(FALSE) + the
+  paragraph-change '\n' + acc=0 + mid = text() + **the C-reached
+  mid.left(C.c) truncation**). The iterator teardown: the [0x644d9c]
+  artifact — the automatic dtor = the intent. The len==1 over-read
+  guard + the DEAD QChar::null leg ([64743c] unresolved — never
+  taken) — documented.
+- **copy @0x4ebb98 — IMPLEMENTED**: selected = selectedText() +
+  **pattern = QString(QChar(0x00A0)) — NBSP** + **QRegExp rx
+  (pattern, TRUE, FALSE)** + **selected.replace(rx, QString(" ")) —
+  the NBSP' 'space conversion** + **QApplication::clipboard()-
+  >setText(selected)**.
+- **THE QChar BY-REFERENCE PASSING VERIFIED**: the machine's
+  QString(QChar) call (li -96 / sb 25 / sb zero 24 / **addiu a1,sp,24**
+  — the ADDRESS in a1) + libqte's ctor **dereferences** a1 (lbu
+  0(s1)/1(s1)) — **gcc 4.1.2 emits the IDENTICAL pattern** (the
+  qctest compile verified) — the 2-byte struct by-ref convention
+  is toolchain-consistent ' ' the skeleton's QString(QChar(0x00A0)) =
+  the machine's exact bytes.
+- **THE QStringData LAYOUT (public qstring.h:337!)**: {ref@0,
+  **unicode@4** (QChar*), ascii@8, **len@12**, maxl:30/dirtyascii:1
+  @16} — the 2-byte scan reads u0.high ([unicode+1]) + u1.low
+  ([unicode+2]).
+- **THE CONST-METHOD COMM GAP CAUGHT**: the 8dL comparison used
+  " T _ZN9CTextEdit" — **missing all _ZNK (const) methods** —
+  selectedText was never in the list! The redone diff (both patterns):
+  the vendor-only remainder = clipboardChanged (the symbol-only —
+  the vendor 8 B empty vs the skeleton inline {}), drawContentsOffset
+  (the 8dN partial), selectAll, **selectedText (now IMPLEMENTED)**.
+- **the gate**: exit 2, "decode bad" x1, output identical. The
+  mangled names EXACT (_ZNK...12selectedTextEv const + 4copyEv).
+- **Future**: selectAll @0x4ea794 (the 540-vs-2884 range question),
+  drawContentsOffset (the 8dN partial), the doSelection implementation
+  (the 38cv deferred — **the m_cachePt76 conversion simplifies
+  it**), the clipboardChanged symbol match.
