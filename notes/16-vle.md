@@ -9007,3 +9007,45 @@ The engine-touching small methods (readelf sizes in B):
 - **Future**: the remaining ~1000 symbols — the class map above —
   the VLECanvasView/VLEDraw/NK2 clusters are the next frontiers
   (disassembly-driven — no vendor sources for the app classes).
+
+
+### 38dh. THE RICH-TEXT CLUSTER SYMBOL COMPLETE (8dW) — ~CTextParagraph THE CHILD LOOP (the real leak fix — the 8bt "no children" note obsolete) — the four out-of-line moves — the ~CRichText ownership ambiguity documented
+- **8dW (commit 742ece627)**: the post-8dV audit's cluster gaps
+  (CTextFlow 2 / CTextParagraph 2 / CTextRichString 2) closed:
+  - **THE FOUR OUT-OF-LINE MOVES** (the vendor T symbols — the
+    skeleton's inline forms emitted none/weak): CTextRichString
+    C1(coll)/D1 (the source qrichtext.cpp:1720/1728 — D1 = clear()),
+    CTextFlow C1/D1 (qrichtext.cpp:2730 — the machine's 244/308 B =
+    the two QList member ctor/dtor stub calls + the field inits ' '
+    the skeleton's implicit member ctors/dtors ' ' documented),
+    CTextParagraph::flow() const (qrichtext_p.h:323 declares + the cpp
+    defines).
+  - **~CTextParagraph — THE CHILD LOOP IMPLEMENTED** (the BEHAVIOR
+    fix): the machine's D1 @0x502a94 leg 1 (the 944 B dtor —
+    dumped): `while (child) { tmp = child; child = child->next;
+    delete tmp; }` — the RECURSIVE tree teardown (the source
+    :1656-1662 — machine-verified). **The 8bt "no children exist
+    anyway (parse is a stub)" note OBSOLETE — parse IS implemented**
+    (the children heap @994/1043/1083/1098 — the empty dtor LEAKED
+    the tree). **The double-free check VERIFIED**: the DisplayNone
+    deletes @1157 happen BEFORE the linking (the if/else @1155-1168)
+    → deleted subparagraphs never enter the chain ' ' the loop only
+    sees linked children ' ' safe. Legs 2/3/5 = the automatic member
+    dtors ' ' leg 4 (fmt+8 opaque) = the documented gap.
+  - **THE ~CRichText LEGS — PENDING (documented)**: the machine's
+    ~CRichText D1 @0x5031f4 (396 B) deletes [this+132] (the
+    QStyleSheetItem*) + [this+120] (the flow) + the [+128] leg + tails
+    D2 — **the ownership ambiguity blocks the safe fix**: the
+    skeleton's m_flow120 = 0/borrowed (@625/627: m_parent0->flow())
+    vs new (@866) — deleting a borrowed flow would double-free ' '
+    the [132]-member identity unresolved.
+- **THE RICH-TEXT CLUSTER SYMBOL COMPLETE**: the post-move audit ' '
+  CTextFlow/CTextParagraph/CTextRichString vendor-only = **EMPTY**
+  (the other 13 classes already ' ' 8dV) — **ALL 16 CLASSES
+  symbol-complete**. The six new T symbols EXACT.
+- **the gate**: exit 2, "decode bad" x1, output identical.
+- **Future**: the ~CRichText flow/+132 legs (the ownership resolution
+  — the machine ctor check), then the next frontiers: VLECanvasView
+  (96), VLEDraw (53), NK2Widget/Window (71), NK2SkinButton (16 gap),
+  VLEMainWindow (32 gap), the NK2 widget family + the vle* family
+  (the 38dg map).
