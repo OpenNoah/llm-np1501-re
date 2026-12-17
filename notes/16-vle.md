@@ -8253,3 +8253,62 @@ The engine-touching small methods (readelf sizes in B):
     then the gotoParagraph DPI retrofit (8dh), the image-cache entry
     type, the CRichTextIterator cluster (goTo @0x501e1c @AR+ the
     CQtTriple family mapped), the CTextEdit selection/draw cluster.
+
+
+### 38cq. the table DRAW cluster COMPLETE (8dF) @AR+ cell draw + table draw + table resize @AR+ **the CTextOptions COPY + the bgcolor paper override** (the cell draw's o(to) + o.paper = background) @AR+ the qDrawPlainRect/qDrawShadePanel dual-path border rendering (Printer vs screen) @AR+ the "play it again, Sam" double-pass (resize)
+- **CTextTableCell::draw @0x50e518 (1192 B, the QPainter-LESS form) —
+  IMPLEMENTED (commit d5f83f688)**: **THE SOURCE = qrichtext.cpp:3133-
+  3158** @AR+ the flow-width gate (m_rich28->flow()->m_width0 !=
+  m_rect8.width() ' ' doLayout(painter(), width)), **the CTextOptions
+  COPY (o(to) @AR+ the implicit memberwise copy @AR+ QTextOptions has
+  NO explicit copy ctor) + the bgcolor paper override (o.paper =
+  m_brush32 @AR+ the 8dB 'bgcolor' brush)**, **the CRichText::draw
+  recursion (8dC @AR+ the cell's rich text draws itself)**, the
+  erase-under-clip leg (the region copy + worldMatrix translate +
+  setClipRegion + o.erase @AR+ the devType != Printer 8dp idiom), the
+  region subtract tail. painter() = [table+60] (the 8cy mapping @AR+
+  implemented: m_table24->m_painter60).
+- **CTextTable::draw @0x50e9c0 (2396 B) — IMPLEMENTED**: qrichtext
+  .cpp:2919-2964 @AR+ painter = m_painter60 (the FIRST store) + the
+  cell walk (m_cells28 first/next) with the Y-clip gate ' ' cell->draw
+  (the 8dF QPainter-less form) + the per-cell border rect (the geometry
+  ± innerborder + 2*innerborder): **Printer ' ' qDrawPlainRect(p, r,
+  cg.text(), innerborder) / else the 4 fillRect strips (cg.button()) +
+  qDrawShadePanel(p, r, cg, TRUE, innerborder)** (the s = QMAX
+  (cellspacing-2*innerborder, 0) gap strips); the table-outer border
+  block (the dual path + **qDrawShadePanel(..., FALSE, border)** @AR+
+  sunken=FALSE vs TRUE per-cell) + the region subtract. The member map:
+  outerborder' 'm_x84, cellspacing' 'm_cellspacing76, border' '
+  m_border80, innerborder' 'm_x92, width' 'm_w16, height' 'm_h20 (all
+  the 8dB identifications). qdrawutil.h included (the signatures:
+  qDrawPlainRect(QPainter*, const QRect&, const QColor&, int) +
+  qDrawShadePanel(QPainter*, const QRect&, const QColorGroup&, bool,
+  int) @AR+ qdrawutil.h:80/105-110).
+- **CTextTable::resize @0x4f15cc (608 B) — IMPLEMENTED**: qrichtext
+  .cpp:2966-2996 @AR+ the cachewidth gate (m_x64 @AR+ **the 8dB
+  identification @AR+ the GATE**), the stretch scaling (m_x88 @AR+ the
+  8dB % path), width = nwidth+2*outerborder, the layout
+  invalidate/sizeHint/minimumSize pass, the stretch/fixwidth (m_x68)
+  width selection, **the "play it again, Sam" double-pass** (the
+  vendor's own comment @AR+ the second invalidate/minimumSize fixes
+  the stretches), the heightForWidth + setGeometry + the height tail.
+- **BONUS (the read's collateral)**: the QTextCharFormat ctor sources
+  @qrichtext.cpp:3160-3190 @AR+ **linkColor(TRUE) CONFIRMED** (the 8dD
+  bit-0 identification @AR+ logicalFontSize(3)/stdPointSize(12) ' '
+  the +24/+28 map) + the copy ctor's **custom->ref()** + the dtor's
+  **custom deref-delete** (the skeleton's copy/dtor approximations
+  documented @AR+ the custom refcounting pending-fidelity item).
+- **THE TABLE CLUSTER DRAW SIDE COMPLETE**: ctor (8dB) + realize
+  (8dn/8dB) + adjustCells (8dn) + verticalBreak (8dm) + draw/resize
+  (8dF) + the cell integration (8cy-8dz).
+- **the gate**: exit 2, "decode bad" x1, output identical. **5 stubs
+  remain** (the image draw @0x4f1ac0 1216 B, the hline draw @0x4f125c
+  632 B, the **LineBreak ctor @0x4f6dbc 1116 B** @AR+ the sources at
+  qrichtext.cpp:263/318/335 @AR+ + the iterator/CTextEdit clusters
+  beyond).
+- **Future**: **8dG: the image draw + the hline draw + the LineBreak
+  ctor** (the sources :263/:318/:335 @AR+ the hline's qDrawShadeLine
+  dependency @qdrawutil.h:53 @AR+ the LineBreak ctor's 'clear' attr
+  parse), then the gotoParagraph DPI retrofit, the image-cache entry
+  type, the CRichTextIterator cluster (goTo @0x501e1c), the CTextEdit
+  selection/draw cluster.
