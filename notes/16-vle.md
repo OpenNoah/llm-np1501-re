@@ -8130,3 +8130,74 @@ The engine-touching small methods (readelf sizes in B):
   gotoParagraph DPI retrofit, the image-cache entry type, the
   CRichTextIterator cluster (goTo @0x501e1c ' ' the CQtTriple family
   mapped), the CTextEdit selection/draw cluster.
+
+
+### 38co. drawLine IMPLEMENTED (8dD) @AR+ **m_flag4 = the QShared count RESOLVED** (the custom-item layout {vptr@0, count@4, xpos@8, ypos@12, width@16, height@20} ' ' the machine's table-ctor +16 = **-1** ' ' width(-1) @AR+ qrichtext_p.h:172-174) @AR+ **format() = formatAt(current) NOT formatinuse** @AR+ **PdmDepth = 6 corroborated** (the metric(6) call) @AR+ the useLinkColor = m_flags48 bit 0 (the 8dt &= -2 CLEARS linkColor)
+- **CRichTextFormatter::drawLine @0x50c93c (6548 B, 1637 inst) —
+  IMPLEMENTED (commit c35e1effb)**: **THE SOURCE = vendor-src
+  qrichtext.cpp:2120-2312** @AR+ transcribed verbatim (the inactive
+  #ifdef blocks KEPT @AR+ QT_KEYPAD_MODE's selection-API refs left as
+  documented placeholders). The member map: paragraph' 'm_rt0,
+  first' 'm_x8, last' 'm_x12, current' 'm_x16, currentx' 'm_x20,
+  width' 'm_x40, widthUsed' 'm_x44, height' 'm_x48, base' 'm_x52,
+  lmargin' 'm_leftMargin60, rmargin' 'm_rightMargin64, y()' '
+  m_yQuery84, format()' 'm_rich60.formatAt(m_x16), items[current].
+  width' 'm_rich60.widthAt(m_x16) (the 30-bit signed bitfield ' '
+  (word<<2)>>2 ' ' the 8ch shift math), **the custom members xpos' '
+  m_x8, ypos' 'm_y12, width' 'm_w16, height' 'm_h20**.
+- **THE m_flag4 MEANING RESOLVED (the 8cy "PENDING")**: +4 = **the
+  QShared count** @AR+ the source: QTextCustomItem : QShared +
+  QShared() {count = 1} (qshared.h:46-52) ' ' the machine's table-ctor
+  `li v0,1; sw v0,4(a0)` @0x4fcf74 ' ' **the layout {vptr@0, count@4,
+  xpos@8, ypos@12, width@16, height@20}** @AR+ the machine's
+  table-ctor stores +8=0/+12=0/**+16=-1**/+20=0 ' ' xpos(0)/ypos(0)/
+  **width(-1)**/height(0) ' ' qrichtext_p.h:172-174 (QTextCustomItem's
+  ctor init list) @AR+ **the +16 = -1 IS width = -1** (the "no width"
+  sentinel ' ' the realize's `width = 0` + the drawLine's `if
+  (custom->m_w16 < 0) custom->realize(p)` ' ' the 8cy m_w16 comments
+  corroborate).
+- **format() = paragraph->text.formatAt(current)** (qrichtext_p.h:
+  748-751 @AR+ **NOT formatinuse** @AR+ the 8dD discovery @AR+
+  implemented; the +88 m_format88 = formatinuse @AR+ drawLabel's/
+  other rounds' business).
+- **THE NEW ACCESSORS** (the vendor inlines @AR+ qrichtext_p.h:678-700
+  + 325-330 + 743-767): CTextCharFormat **color()/font()/anchorHref()/
+  anchorName()/useLinkColor()/customItem()** @AR+ **useLinkColor =
+  m_flags48 bit 0** @AR+ **the 8dt color leg's `&= -2` CLEARS
+  linkColor** @AR+ the bitfield semantics IDENTIFIED (the ctor's
+  flags48 = 1 = linkColor default TRUE ' ' the QColor(linkColor...)
+  default-arg family); CTextParagraph **margin(Margin)** (style->
+  margin(m) != Undefined ? style->margin(m) : 0 ' ' drawLine's
+  label-margin walk); CTextRichString **charAt()** (the +12
+  QString-OBJECT reinterpret @AR+ insert's `*(QString*)(e+12) = text`
+  pattern ' ' the m_text12 "QStringData*" view reads the same 4 B)/
+  **formatAt()/haveSameFormat()** (the format-pointer equality)/
+  **widthAt()** (the skeleton helper for items[i].width).
+- **THE MACHINE SPOT-CHECKS**: gotoLineStart @0x50c978 +
+  pastEndOfLine @0x50c998 + the [f+16] current read @0x50c9ec +
+  displayMode ×3 + **margin(Margin) @0x50cb50** (the label walk) +
+  the QPaintDeviceMetrics ctor + **metric(6) = depth** (@0x50ccec ' '
+  `lw t9,24(v0)` = the device vtable metric slot + `li a1,6` ' '
+  **PdmDepth = 6 @AR+ the 8dp DpiX=7/DpiY=8 CORROBORATED** @AR+ the
+  slti <2 = depth > 1) + setPen(QColor) + the QColor copy @0x50cdf0
+  (a1 = fmt+12 = color_ ' ' the skeleton m_color12@+12 ✓) +
+  gotoNextItem @0x50ce70. The isPrint: the 8dp devFlags byte-cast
+  idiom (== 3 = QInternal::Printer).
+- The includes: qpalette.h (QColorGroup ' ' cg.text()/highlight()/
+  highlightedText()) + qregion.h (QRegion ' ' the copy/translate/
+  subtract); QPainter/QWMatrix via crichtext.h's qpainter.h (8dg).
+- **the gate**: exit 2, "decode bad" x1, output identical. **9 stubs
+  remain** (drawLabel, the cell/table/image/hline draws, the image/
+  table resize, the 0x4f6dbc clear, + the iterator/CTextEdit clusters
+  beyond).
+- **Future**: **8dE: drawLabel** (the source qrichtext.cpp:2044-2118 @
+    the list-item label renderer ' ' the xscale/base formatter members
+    (@+96 m_scale96 = xscale! the 8db double 1.0 ' ' **the vendor's
+    `size > 12 * xscale` cap** ' ' base = m_x52) + listStyle/
+    numberOfSubParagraph (CTextParagraph ' ' the sources) + the
+    ListStyle enum + the parent->format.font() accessor ' '
+    m_fmt8.font() ✓ 8dD), then the cell/table/image/hline draws (the
+    sources: QTextTableCell::draw, QTextTable::draw, the image
+    control), the gotoParagraph DPI retrofit, the image-cache entry
+    type, the CRichTextIterator cluster (goTo @0x501e1c ' ' the
+    CQtTriple family mapped), the CTextEdit selection/draw cluster.
