@@ -1,11 +1,12 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eM (§38dw)** — this session reconstructed TEN
+Status 2026-12-17: **round 8eN (§38dx)** — this session reconstructed TEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
 family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
-setChildNo** (all the 8eC pending QGList items resolved):
+setChildNo** + **COMPLETED NK2SkinButton** (drawButton — the clut paths /
+flag253/254 / geometry / §9c disabled-setPen all resolved):
 **8eB (§38dl)** THE +36 SECONDARY-VPTR MYSTERY SOLVED (Qt 2.3.10's `QWidget :
 QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the QPaintDevice
 sub-object, offset-to-top = -36 = 0xffffffdc — the old "-4 / vendor
@@ -102,6 +103,17 @@ child's **FINAL INDEX** (the corner appends at count==no, the final-append
 at the end otherwise); the !isWidget children neither appended nor
 removed; **the vendor's temp-list LEAK reproduced literally** (no delete
 on the normal/autoDelete paths — only the exception path deletes)).
+**8eN (§38dx)** drawButton IMPLEMENTED — **NK2SkinButton COMPLETE** (1628 B
+vs 1564): the §38dv remainder resolved — the geometry (drawText(0, yOff,
+w, h-yOff, **AlignCenter = 36** — AlignVCenter|AlignHCenter), **yOff =
+isDown()*2 ALWAYS** (the sll is the beqz's delay slot — both paths)),
+QStringData+12 = **len** (isEmpty EXACT), **parentWidget ≡ parentObj**
+EXACT, fpos PRIVATE → offset reads, the clut SIZE path's **vendor NONSENSE**
+(w = (int)clut + 2·margin — an off-by-8 offsets bug — reproduced literally),
+the clut DRAW path (smoothScale + drawImage — ctorFlag-path-only), **flag253
+= the bottom-edge line** drawLine(0, h-1, w-1, h-1) (the hidden sw s3,16(sp)
+reloads the 4th arg), **flag254 = the border rect**, the §9c disabled-setPen
+(0x647160 — crash-if-disabled) documented + skipped, the pen restore.
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
 **~933** vendor symbols (skeleton 672→862 T/W this session): VLECanvasView
@@ -113,7 +125,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38dw lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38dx lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -10473,3 +10485,82 @@ documentation, then implement + build + gate + commit.
   NK2MultiLineEdit, the NK2 derived family, the vle* component family,
   VLECanvasView (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve (42),
   the 243 free functions (the trig family included).
+
+
+### 38dx. drawButton IMPLEMENTED (8eN) — NK2SkinButton COMPLETE (all methods); the §38dv remainder resolved: the clut SIZE path's vendor NONSENSE (w = (int)clut + 2·margin — an off-by-8 offsets bug, reproduced literally), the clut DRAW path (smoothScale + drawImage — ctorFlag-path-only), flag253 = the bottom-edge line, flag254 = the border rect, yOff = isDown()*2 ALWAYS (the sll is the beqz's delay slot), QStringData+12 = len (isEmpty EXACT), AlignCenter = 36, parentWidget ≡ parentObj EXACT, the fpos offset reads, the §9c disabled-setPen (0x647160) documented + skipped
+- **8eN (opie-vendor)**: nk2skinbutton.{h,cpp} — drawButton stub →
+  IMPLEMENTED (**1628 B — the vendor 1564 B**; the diff = the §9c setPen
+  sequence omitted + codegen — the semantics identical). **NK2SkinButton
+  is now COMPLETE** (every method implemented). The symbol surface
+  unchanged (existing symbol). Gate green (exit 2, "decode bad" x1,
+  sorted-match, content == 8eM). Audit unchanged (862/933).
+- **THE §38dv REMAINDER, RESOLVED**:
+  - **The geometry (the s3/s4/s5/s7 tracking — the filtered dumps had
+    hidden the `lw s7,8(s0)`-form loads @0x43df30-3c)**: s7 = crect.x2,
+    s5 = crect.x1, s4 = crect.y2, s3 = crect.y1 → **drawText(x=0,
+    y=yOff, w=x2-x1+1, h=(y2-y1)-yOff+1, align=36, &m_caption, -1, 0, 0)**
+    — the centered label with the pressed offset. **36 = AlignCenter =
+    AlignVCenter(0x20)|AlignHCenter(0x04)** (qnamespace.h:98-102 — my
+    §38dv AlignTop guess was WRONG — Qt 2.3.10's AlignTop = 0x08).
+  - **yOff = isDown()*2 ALWAYS** — the `sll s1,s1,1` @0x43df58 is the
+    beqz's DELAY SLOT → executes on BOTH paths (the source's
+    `yOff = isDown()*2` before the disabled-if — gcc scheduled the shift
+    into the delay slot). The disabled branch's ONLY other effect = the
+    §9c setPen.
+  - **The §9c disabled-setPen**: slot **0x647160** (0x64C6E0-21056) —
+    permanently zero (zero + no reloc — the family's broken import; the
+    disabled pen colour, unresolvable) → CRASH-IF-DISABLED — **documented
+    + skipped** (§38ds precedent — the yOff doubling IS reproduced).
+  - **The text-path entry check**: [caption.data+12] = **QStringData::len**
+    (qstring.h:337-354: {QShared ref@0, unicode@4, ascii@8, len@12,
+    maxl:30/dirtyascii:1@16}) — `if (len == 0) return` ≡
+    **m_caption.isEmpty()** (qstring.h:674: `length() == 0` — EXACT; the
+    vendor's missing d-null check is safe — Qt 2.3's null QString shares
+    the static empty data, d never 0).
+  - **The parent blend**: **parentWidget() = (QWidget*)QObject::parent() =
+    (QWidget*)parentObj** (qobject.h:131 + qwidget.h:792-793 — inline —
+    EXACT vs the vendor's raw [this+12] read); **fpos PRIVATE** (qwidget.h:
+    565/579 — fpos@68) → the offset reads (+68/+72) — the established
+    pattern; QPixmap bg(QSize(w,h), -1, DefaultOptim); **bg.fill(parent,
+    fpos.x, fpos.y)** (qpixmap.h:88 — fill(const QWidget*, int, int) ✓);
+    p->drawPixmap(QPoint(0,0), bg).
+  - **THE CLUT SIZE PATH @0x43e04c (!ctorFlag + clut pixmap) — THE VENDOR'S
+    NONSENSE (reproduced literally + documented)**: w = **(int)clut +
+    2·margin** (the POINTER as the width!), h = **numcols + 2·margin** —
+    the size check (rectW != w) ALWAYS mismatches → setFixedSize(garbage)
+    + return. Suspected intent: **rw/rh ([data+12]/[data+16]) + 2·margin**
+    — an **off-by-8 offsets bug** (the author read clut/numcols instead of
+    rw/rh). The QWS data struct: {id@0, clut@4, numcols@8, rw@12, rh@16,
+    hasAlpha@20, optim@24} (qpixmap.h:204-212).
+  - **THE CLUT DRAW PATH @0x43e090** — reached ONLY via the ctorFlag path
+    (the !ctorFlag+clut case diverted to the size path): `QImage img; img
+    = *pm;` (QImage::operator=(QPixmap const&) — qimage.h:90 ✓) `img =
+    img.smoothScale(w-2·margin, h-2·margin);` (qimage.h:147 ✓) `p->
+    drawImage(m_margin, m_margin, img);` (drawImage(int,int,const QImage&,
+    int sx=0,int sy=0,int sw=-1,int sh=-1) — qpainter.h:205-206 — the
+    machine's 0,0,-1,-1 = the defaults ✓) + return — the clut pixmap
+    replaces the text entirely.
+  - **flag253 = the BOTTOM EDGE LINE** @0x43e16c: the hidden `sw s3,16(sp)`
+    (the branch target's first instruction — the filtered dump hid it)
+    reloads the 4th arg → **drawLine(0, h-1, w-1, h-1)** (h-1 = y2-y1, w-1
+    = x2-x1 — the client rect's bottom edge). **flag254 = drawRect(0, 0,
+    w, h)** (the border @0x43e000). Then **p->setPen(penTemp)** (the
+    restore @0x43e018 + ~QPen — penTemp = p->pen() — the const QPen& —
+    qpainter.h:90/398 inline — the QPen copy from the painter's pen@+32).
+  - **The font size-to-fit**: w = fm.width(m_caption, -1) + 2·margin; h =
+    fm2.height() + 2·margin — two QFont+QFontMetrics pairs (font() — the
+    inline `return fnt;` — qwidget.h:732 — EXACT vs the machine's copy
+    ctor from fnt@104). The merge @0x43dddc: dims differ →
+    setFixedSize(QSize(w,h)) + return (the size-to-fit resize — the
+    repaint re-enters).
+  - **The pm null checks are DEAD** (the vendor's pixmap() never returns
+    null — the member address) — our by-value pixmap() (the 8eB signature —
+    the copy shares the data pointer, refcounted) drops them
+    (equivalent — the checks never fired).
+- **NK2SkinButton IS COMPLETE** — every method implemented (the ctor/dtor,
+  setCaptionButton/setMargin/initVar/setText/text/click/drawButtonLabel/
+  hide/show/enabledChange — 8eB; setIconSet/pixmap/pixmap(E_STATE) — 8eL;
+  drawButton — 8eN). All dead behind the integrity gate.
+- **Future**: NK2MultiLineEdit, the NK2 derived family, the vle* component
+  family, VLECanvasView (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve
+  (42), the 243 free functions (the trig family included).
