@@ -1,6 +1,6 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eU (§38ee)** — this session reconstructed ELEVEN
+Status 2026-12-17: **round 8eV (§38ef)** — this session reconstructed ELEVEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + **THE §9c MYSTERY
 (the zero-slot calls = UND dynsym symbols without stubs — the GOT→dynsym
@@ -16,7 +16,11 @@ old Qt 2.x table; the vtable 836 + ctor 96 + signals 324/32 EXACT) +
 **NK2WaitDialog COMPLETE** (QLabel : the 50-ms "..."-accumulation timer
 + the 180-s timeout; the §9c setPalette/Qt::white/setText resolutions;
 procOneStep/stop/paintEvent/vtable 524 EXACT; the dead OPIEDIR fn →
-setGeometry(0,0,1,1)) + completed the NK2
+setGeometry(0,0,1,1)) + **NK2SpinBox COMPLETE** (QSpinBox : QFrame,
+QRangeControl — the three-vptr layout; the INLINE ctor; initUI = the
+hidden built-in arrows + TWO NK2SkinButtons + 4 connects + setWrapping;
+six methods ALL SIZE-EXACT; vtable 580 + staticMetaObject 384 EXACT —
+textChanged = the second slot) + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
 family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
 setChildNo** + **COMPLETED NK2SkinButton** + **NK2MultiLineEdit** (the
@@ -187,7 +191,7 @@ receivers-count-as-list nonsense) + NK2Config::groupIsEmpty deferred
 (2800 B — next round).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~873** vendor symbols (skeleton 672→931 T/W this session): VLECanvasView
+**~858** vendor symbols (skeleton 672→949 T/W this session): VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
 vle* family. **The remaining front is
@@ -196,7 +200,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38ee lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38ef lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11174,3 +11178,54 @@ documentation, then implement + build + gate + commit.
   editor), NO ctor symbol in the vendor (inline or dead — check the
   callers)), NK2Mp3 (12 — play 5464!), NK2InputDialog (17 — C1 2944),
   NK2Config::groupIsEmpty (2800), NK2_HLS_fun/NK2_Write_hls (1168+28).
+
+
+### 38ef. NK2SpinBox RECONSTRUCTED (8eV) — NK2SpinBox : QSpinBox : QFrame, QRangeControl (the THREE-vptr layout — the QRangeControl secondary @+188, offset-to-top −188 — all compiler-generated); the INLINE ctor (no vendor symbol — the five inlined clones are dead copies); initUI = editor AlignCenter + hide the built-in arrows + TWO NK2SkinButtons ("left"/"left_clk"/"left_gry" + "right"/"right_clk"/"right_gry") + 4 connects + setWrapping(true); keyPressEvent/resizeEvent/updateDisplay/enableFocus/focusOutEvent/textChanged ALL SIZE-EXACT; vtable 580 + staticMetaObject 384 EXACT (textChanged = the vendor's SECOND slot — the metaobject string table proved it)
+- **8eV (opie-vendor)**: NEW skeleton nk2spinbox.{h,cpp} + Makefile
+  GROUPS/MOCGROUPS (Q_OBJECT). Gate green. Skeleton 931→949 T/W,
+  vendor-only 873→**858** (−15 — ALL NK2SpinBox symbols), skeleton-only
+  142. **NK2SpinBox: 0 vendor-only — COMPLETE.**
+- **THE CLASS**: NK2SpinBox : QSpinBox : **QFrame, QRangeControl**
+  (qspinbox.h:55) — the three-vptr layout: the primary @+0, the QPD
+  @+36, the QRangeControl secondary @+188 (vtable slot 140 = offset-to-
+  top −188 — the ctor clones store its vptr at [this+188] = vtable+568 —
+  ALL compiler-generated from the plain `: QSpinBox(parent, name)`).
+  sizeof(QSpinBox) = 256 (probed) → the members: +256 NK2SkinButton*
+  m_btnLeft, +260 NK2SkinButton* m_btnRight. **THE ctor IS INLINE** (no
+  vendor symbol — the five inlined ctor clones @0x451fb0/0x452c34/
+  0x452ce8/0x452d90/0x452e38 — base + vptr trio + initUI — are ALL
+  UNREFERENCED dead copies).
+- **initUI @0x452134 (2748 B — OURS 2648)**: editor()->setAlignment
+  (36 = AlignCenter) → upButton()->hide() + downButton()->hide() (the
+  built-in arrows HIDDEN) → m_btnLeft = new(256) NK2SkinButton(this,
+  nk2LoadPixmap("left"/"left_clk"/"left_gry" @0x5ccf28-3c), QString("")
+  @0x5cf380, 1, 0) + the right twin ("right"/"right_clk"/"right_gry"
+  @0x5ccee0-ec) → the four connects (the "2clicked()" @0x5cb764 =
+  QButton's inherited signal → SLOT(enableFocus()) @0x5ccf00 +
+  SLOT(stepDown()) @0x5ccf10 for the left; SLOT(enableFocus()) +
+  SLOT(stepUp()) @0x5ccf1c for the right) → setWrapping(true) (the
+  vtable[116] tail).
+- **THE METHODS — ALL SIZE-EXACT**: updateDisplay @0x452070 (196 ✓) =
+  the QSpinBox VIRTUAL (vtable slot 125 — qspinbox.h): the base FIRST →
+  m_btnLeft->setEnabled(downButton()->isEnabled()) →
+  m_btnRight->setEnabled(upButton()->isEnabled()) (the (state>>1)&1^1
+  bit ops ≡ isEnabled EXACT — 8eN — the skin buttons FOLLOW the hidden
+  arrows' state). keyPressEvent @0x451c48 (168 ✓): the null guard →
+  Key_Enter → updateDisplay() → the QWidget::keyPressEvent tail
+  (§9c-resolved 0x646fc0 → dynsym[2524]). resizeEvent @0x451cf0 (204
+  ✓): w = x2-x1 (**NO +1 — the vendor quirk** ≡ r.width()-1 — the
+  corners PRIVATE) + h = height → editor->setGeometry(15, 0, w-29, h) +
+  m_btnRight->setGeometry(w-14, 1, 15, h) + m_btnLeft->setGeometry
+  (0, 1, 15, h) (the 15-px edge arrows). enableFocus @0x451c00 (24 ✓) =
+  the setFocus vtable[36] tail + the SLOT. focusOutEvent @0x451c18 (24
+  ✓) + textChanged @0x451c30 (24 ✓) = the updateDisplay vtable[125]
+  TAILS (no base calls).
+- **THE staticMetaObject 316→384 = THE textChanged SLOT**: the vendor's
+  metaobject string table (extracted from the staticMetaObject code:
+  "NK2SpinBox" @0x5d3434 + "enableFocus()" @0x5d3440 + **"textChanged()"
+  @0x5d3450** + the superclass "QSpinBox" @0x5d3460) — textChanged is
+  the vendor's SECOND slot (the 68-B delta) — moving it to the slots
+  section → **384 = 384 EXACT**. The vtable **580 = 580 EXACT**.
+- **Future**: NK2Mp3 (12 — play 5464 B! timerEvent 1696),
+  NK2InputDialog (17 — C1 2944, getText 904), NK2Config::groupIsEmpty
+  (2800), NK2_HLS_fun/NK2_Write_hls (1168+28).
