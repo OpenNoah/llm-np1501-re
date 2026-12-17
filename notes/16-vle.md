@@ -14215,3 +14215,66 @@ documentation, then implement + build + gate + commit.
   the image family, dingyibl, the VLEDraw class, the dialog classes,
   update_t, the 2 blocked create*, vleNoteEdit.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gp. mouseReleaseEvent REAL (8gB — the release hub) + **THE DOUBLE CONVENTION SETTLED EMPIRICALLY** (the toolchain stores .rodata.cst8 LSW-FIRST — K/K2/CLAMP are CLEAN: 0.008566864 / −0.5 / 7.0) (opie-vendor 772e05a6a)
+- **8gB (opie-vendor 772e05a6a)**: vlecanvasview.cpp/.h. Gate green.
+- **mouseReleaseEvent (@0x554488, 696 B)** — THE MACHINE:
+  1. QWidget::mouseReleaseEvent(e) FIRST (e == 0 → return BEFORE the
+     stop); **((QTimer*)m_ptr204)->stop()** (every release — the
+     procTiming timer).
+  2. raw584/raw588 = e->x()/e->y(); ck = creat_key; move_flag_38c/39c/
+     394 = 0 (the 0x554514 store = **the beqz's DELAY SLOT** — both
+     paths; the move_prep_4c4/4c8 NOT touched — press zeroes them).
+  3. THE ck DISPATCH: **ck == 2000 && make_heihezi (@0x648380) == 1 →
+     toCreateHeiHeZi() + the +600 BYTE = 0 (delay slot) +
+     adjustObject(adjust_key)**; ck == 2000 && flag != 1 → the A path;
+     ck == 0 → the A path (via 0x554664 — the **li v0,2000 + bne
+     recheck is VESTIGIAL** — never taken); else → toCreateObject() +
+     the C path.
+  4. THE A PATH (@0x554688): (adjust_key != 0 && +600 == 1 && moving
+     == 1) → **haveAdjustedObject()** (8fm) + adjustObject — **WITHOUT
+     the +600 clear**; else C: +600 = 0; adjustObject(adjust_key) (the
+     SIGNAL emit — the moc activate @0x5c2b48, 36 B).
+  5. REST: dianxian_lian1 == 0 → redraw() (the 0x5546e4 → 0x55456c
+     merge); then **adjust_key == 54** (万用表): e5 =
+     &fact_two_obj[just_obj_no] (**NO bounds check** — the quirk);
+     xf = e5[5] (+20), yf = e5[6] (+24); **the hit test: xf−26 <
+     raw584 < xf+14 && yf+18 < raw588 < yf+58** (strict); on hit:
+     **the +256 DOUBLE op** (below) + **moving = 0** (before the
+     bc1t) + **TAIL doing()**.
+- **THE DOUBLE CONVENTION SETTLED EMPIRICALLY (THE RULE)**: the
+  vendor's lwc1 pattern (f2 = [obj+256] lower-word→EVEN register) —
+  the test compile of `if (v < -0.5) v = 7.0;` with the SAME toolchain
+  generates the IDENTICAL pattern (lwc1 f0,0 / lwc1 f1,4 / c.lt.d) —
+  and the toolchain's **.rodata.cst8 stores doubles LSW-FIRST**
+  ({0x00000000, 0xBFE00000} = −0.5, {0, 0x401C0000} = 7.0). So:
+  the +256 field is a **NORMAL C-LE double** (LSW@256, MSW@260) and
+  the constants are CLEAN: **K2 = −0.5** ({0, 0xBFE00000} @0x5CD5E0/
+  E4), **CLAMP = 7.0** ({0, 0x401C0000} @0x5D0FD8/DC), **K =
+  {0x054FD1AC@0x5CD2B0 (LSW), 0x3F818B81@0x5CD2B4 (MSW)} ≈
+  0.008566864** — **the SAME words as new_all_data's fun_graph f4/f5**
+  (the §38fk double-pair reuse — the vendor's .rodata words serve
+  BOTH readings). The MSW-first reading (denormal garbage 4e-283 /
+  1.6e-314) was the **TRAP** — the §38fk "transcribe the words" rule
+  stands, but the WORD ORDER for doubles = C-LE (LSW at the lower
+  address), verified by the test compile.
+  Semantics: pd -= 0.008566864; if (pd < −0.5) pd = 7.0 (the 0x554618
+  intermediate store is overwritten on both paths — harmless).
+- **THE +256 FIELD**: a double in the 312-B record @+256..263 — inside
+  new_all_data's +232..+308 zero-run ✓ (0.0 at reset). The type-54
+  (万用表) drag-adjust value.
+- **make_heihezi (@0x648380)** — already declared (createHeiHeZi's
+  claim flag) — the B-path gate; its other users: mouseMoveEvent,
+  toCreateHeiHeZi (@0x531580), createHeiHeZi (@0x532328).
+- **FIX-NOTE (next round)**: the 8gB code comment says "(+256 =
+  MSW-result)" for the 0x554618 store — under the settled convention
+  it's the LSW slot; wording fix only (semantics documented correctly
+  in §38gp).
+- **REMAINING (VLECanvasView)**: mouseMoveEvent 1764 (@0x527700 — the
+  next), findObject 1944 + find_obj_to_move, do_creat_dianxian 5936,
+  deleteObject 9264, update_v 12604, loadOriginalImage 15512,
+  readDataList 19644, saveDataList 48964, procTiming 3008,
+  procObjectAttribute, the HLS cluster. Plus the new_all_data REAL,
+  the image family, dingyibl, the VLEDraw class, the dialog classes,
+  update_t, the 2 blocked create*, vleNoteEdit.
+- **the gate**: exit 2, "decode bad" x1, output identical.
