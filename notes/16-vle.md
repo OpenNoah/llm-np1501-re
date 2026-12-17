@@ -27,7 +27,8 @@ base; the hub; setType/tryAccept/accessors/vtable 528 EXACT; the
 确定/撤销 ctor; getText stubbed+blueprinted) + **NK2Mp3 COMPLETE
 (the +40 block = QValueList<QString>; stop's teardown = clear()
 inlined; the delay-slot/stub-trampoline mechanism; playMp3 STATIC;
-play stubbed+blueprinted)** + completed the NK2
+play gate EXACT + the unreachability proof — the body deferred as
+dead code)** + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
 family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
 setChildNo** + **COMPLETED NK2SkinButton** + **NK2MultiLineEdit** (the
@@ -198,7 +199,7 @@ receivers-count-as-list nonsense) + NK2Config::groupIsEmpty deferred
 (2800 B — next round).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~825** vendor symbols (skeleton 672→989 T/W this session) — **the NK2 family: 7 remain (the 3 QValueList play-only symbols → 8fA + the HLS cluster 3 + isSelected 1)**: VLECanvasView
+**~825** vendor symbols (skeleton 672→989 T/W this session) — **the NK2 CLASSES COMPLETE — the 7 remaining NK2-adjacent vendor-only = the 3 QValueList play-body-only symbols (dead code) + the HLS cluster 3 (canvas round) + isSelected 1 (dead)**: VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
 vle* family. **The remaining front is
@@ -207,7 +208,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38ej lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38ek lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11511,3 +11512,43 @@ documentation, then implement + build + gate + commit.
   template symbols (play-only — 8fA) + the HLS cluster (3 — the canvas
   round, scoped §38eg) + isSelected (1 — dead/scoped §38ed)**. NK2Mp3
   itself: 0 vendor-only (play stubbed — name-matched).
+
+
+### 38ek. NK2Mp3::play ENTRY GATE EXACT + THE UNREACHABILITY PROOF (8fA) — play = { if (m_state == 1) → the body @0x4be6c8; else return m_state } — and m_state == 1 is NEVER legitimately set (C1 leaves it UNINITIALIZED on InitMp3() success — the beq @0x4bcde8 skips both stores; stop's wait loop stores the usleep result but only runs when m_state == 1 — circular; no other writer; no setter) → the 5300-B body requires heap coincidence; the gate's early return is the ONLY observable behavior. The body is mode-dispatched on a2 (= mode — play is a MEMBER: a0 = this, a1 = file, a2 = mode): case 1 → 0x4becb4; case 0 → 0x4bed68; case 2 → 0x4be9d4; case 3 → 0x4bef10; default → codecForName("GBK" @0x5CCDF0 = anchor 0x5D0000-12816) + toUnicode (the GBK char*→QString conversion — the 5 sites) + the list COW rebuild
+- **8fA (opie-vendor)**: nk2mp3.{h,cpp} play stub → the EXACT gate +
+  the enriched blueprint (the body stubbed). Gate green. Counts
+  UNCHANGED (825 — play was name-matched since 8eZ; this round is
+  behavioral fidelity: play 8→12 B = the gate + return m_state).
+- **THE SIGNATURE READING**: play is a member — a0 = this, a1 = file
+  (const char*), **a2 = mode** (the 8eZ blueprint's "play(file, 0)"
+  reading stands for the playMp3 call site; the body's switch reads a2 =
+  mode — the earlier "switch on a2 = stale register" confusion resolved:
+  a2 IS the third argument slot = mode). playMp3's play(&temp, file, 0)
+  → mode 0 → 0x4bed68.
+- **THE UNREACHABILITY PROOF** (the §38ek finding — NK2Mp3 is DOUBLY
+  dead): (1) NK2Mp3 is never even constructed in the vendor binary (the
+  callers are the dead VLEDraw::Draw_baoxiansi path + playMp3); (2) even
+  constructed, play's body requires m_state == 1 — which no method ever
+  sets: C1 stores NOTHING on InitMp3() success (the beq @0x4bcde8 jumps
+  past both stores — the machine's m_state = r @0x4bcdec is the FAILURE
+  path only) / stores 2 on failure; stop's wait loop (m_state =
+  usleep(...) = 0) runs only when m_state == 1 (circular); timerEvent/
+  playMp3/PlayFile don't touch +36; m_state is private — no setter. The
+  body executes only on heap coincidence at construction.
+- **THE BODY MAP** (the blueprint — decode deferred as unreachable):
+  the mode switch (1/0/2/3/default → 0x4becb4/0x4bed68/0x4be9d4/
+  0x4bef10/0x4be6e8); the default path: codecForName("GBK") + toUnicode
+  (the GBK filename conversion) + the list COW rebuild (4be71c- — the
+  same QValueListPrivate copy-ctor pattern as timerEvent's) + the
+  call-graph inventory (8eZ §38ej: append/detach×5/operator[] — the
+  3 body-ONLY QValueList template symbols (vendor-only); stop×2;
+  startTimer×1 (id → m_timerId); PauseMp3Play×1; IsMp3OnIdle×1;
+  new/delete ×27/29; QString copy-ctor ×14; deleteSelf ×9;
+  makeSharedNull ×7).
+- **THE FAMILY LEDGER (FINAL for the NK2 round block)**: the NK2 CLASSES
+  are COMPLETE — every NK2* symbol name-matched (NK2Mp3: 0
+  vendor-only). The remaining vendor-only NK2-adjacent symbols = **3
+  QValueList<QString> template symbols (the play-body-only instantiations
+  — deferred as unreachable dead code) + the HLS cluster (3 — the canvas
+  round, scoped §38eg) + isSelected (1 — dead/scoped §38ed)** = 7 of the
+  825. The VLE campaign continues with VLECanvasView (94).
