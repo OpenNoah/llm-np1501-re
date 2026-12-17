@@ -15549,3 +15549,47 @@ documentation, then implement + build + gate + commit.
   update_t, runcx + VLEProgramWnd, the image family, the 2 blocked
   create*, vleNoteEdit, deleteObject REAL, procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38in. fact_to_obj decode-COMPLETION (8gZ — the type-54 multimeter jump table DECODED + ALL the constants RESOLVED — the REAL is now a pure transcription) (opie-vendor 48f1be922)
+- **8gZ (opie-vendor 48f1be922)**: vlecanvasview.cpp, comment-only
+  (the decode-completion). BUILD OK + gate green.
+- **THE TYPE-54 (MULTIMETER) 8-CASE JUMP TABLE DECODED** (@0x5D4040,
+  the (int)(dbl@256 + 0.5) < 8 index → jr a0):
+  - case 0 → 0x5C662C: +232/236 = **148.0**, +240/244 = **0.15857**
+  - case 1 → 0x5C65F0: +232/236 = **14.8**, +240/244 = 0.15857
+  - case 2 → 0x5C65CC: +232/236 = **1e-12**, +240/244 = 0
+  - cases 3/4/5 → 0x5C62D4: +232/236 = **1e8**, +240/244 = 0
+  - case 6 → 0x5C6648: anon+16 = 1, +240/244 = 0
+  - case 7 → 0x5C665C: +232/236 = **1480.0**, +240/244 = 0.15857
+  - index ≥ 8 → 0x5C5FB4 (the default continuation).
+  **The ranges 148.0/14.8/1e-12/1e8/1480.0 = THE MULTIMETER'S DECADES**
+  — the reading dbl@256 selects the range.
+- **THE CONSTANTS RESOLVED**: de+16432 = 1e-12; de+9312 = 14.8;
+  de+9304 = 148.0; de+9328 = 1480.0; de−7728 = 1e8 (the dcjdq +232/
+  236 double); de−11344 = 0.15857; de+16424 = 1e+30 (the ddszkg
+  sentinel).
+- **PHASE 4 (dcjdq)**: [rec+232/236] = the 1e8 double, [rec+240/244]
+  = 0.
+- **THE DECODE IS COMPLETE** (the type-54 table + the constants + the
+  phase-3 dispatch + the convention). **The fact_to_obj REAL is now a
+  pure mechanical transcription** (~270 lines: the 6 conversions' field
+  maps + the type dispatch — the field offsets re-derived from the
+  disasm per the decode-first discipline).
+- **THE HLS CLUSTER = THE SIMULATION CORE — A MULTI-ROUND ARC**: fact_to_obj
+  is step 1 of 4 (write_hls/NK2_HLS_fun/write_answer also stubbed).
+  **The fact_to_obj REAL alone does NOT complete the simulation** — the
+  cluster needs all 4. The decode-first discipline (8gX/8gY/8gZ) has
+  completed the fact_to_obj decode; the REAL + the other 3 are the arc.
+- **THE SESSION STATE (21 rounds)**: gate GREEN; mouse interaction
+  COMPLETE (8gW); the wire family + move* + found_first_jie REAL; the
+  fact_to_obj decode complete. **The remaining work (the HLS cluster
+  simulation, the file-I/O monsters, the blocked classes) is all
+  multi-round arcs** — no quick executable wins remain.
+- **REMAINING**: fact_to_obj REAL (pure transcription — unblocked);
+  the HLS cluster (write_hls/NK2_HLS_fun/write_answer decode + REAL);
+  update_v 12604, saveDataList 48964, dingyibl 91592, readDataList
+  19644, loadOriginalImage 15512, the VLEDraw class, the dialog
+  classes, allbl/allcx, new_all_data REAL, update_t, runcx +
+  VLEProgramWnd, the image family, the 2 blocked create*, vleNoteEdit,
+  deleteObject REAL, procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
