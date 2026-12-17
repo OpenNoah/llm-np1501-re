@@ -15165,3 +15165,64 @@ documentation, then implement + build + gate + commit.
   vleNoteEdit, deleteObject REAL, find_obj_to_move REAL, procTiming
   REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38hf. write_answer DECODED — COMMENT-ONLY (8gR — the 2108-B answer writer — THE INVERSE of fact_to_obj) + **THE lwc1 CONVENTION EMPIRICALLY RESOLVED** (opie-vendor ff6320a3f)
+- **8gR (opie-vendor ff6320a3f)**: vlecanvasview.cpp. Gate green.
+  write_answer comment-only (the 8-phase anon→facts rebuild).
+- **THE lwc1 CONVENTION — RESOLVED (the 8gP/8gQ open question)**:
+  the toolchain test (gcc 4.1.2 mipsel + qemu, the 8gR probes):
+  the double 0.1585732123388423 ({0x84822CC6, 0x3FC44C20})
+  **ROUND-TRIPS EXACTLY** through the lwc1-pair load + sub.d/mul.d/
+  add.d (x−0.0 and x×1.0 preserve the bits; x+x doubles the
+  exponent correctly: {0x3FD44C20, 0x84822CC6}). **The vendor's asm
+  pattern (lwc1 lo + lwc1 hi + .d ops) = my toolchain's C-double
+  codegen = behaviorally identical** — the "upper-bits ambiguity"
+  is the toolchain's standard self-consistent convention (gcc's own
+  `double x = *a - *b` emits the SAME lwc1-pair + sub.d). **The
+  NK2_HLS_fun/fact_to_obj/write_answer REAL rounds proceed with
+  plain C doubles** — the pair registers are the convention, not a
+  bug. (The f19 "dead load" = the pair's high word — consumed
+  implicitly by the .d ops.)
+- **write_answer (@0x5C515C, 2108 B) — THE INVERSE OF fact_to_obj**:
+  it REBUILDS the six fact arrays FROM anon40000 (+ the answer-
+  derived values). Single return @0x5C5990; **NO QString** (the
+  operator= sites @0x5C5B6C/0x5C5D48 belong to deal_fact_dcjdq_data
+  @0x5C5AF4 — the next symbol).
+- **PHASE 1**: the terminated-wire scan: **wire.+832/+836 =
+  answer[wire.+8]** (end1 = the write_hls phase-4 counter — **the
+  +832/+836 pair write_hls phase 1 CLEARED** — the pair!).
+- **PHASE 2**: the anon scan (the [+0] != 0 gate, all 500):
+  **anon.+48..+63 = the THREE pairs at answer[anon.+36/+40/+44]**
+  (the write_hls phase-3 ids); **anon.+64..+71 = pair3;
+  anon.+72/+76 = sub.d(pair1, pair3)** (the convention-resolved
+  double subtraction).
+- **PHASE 3 — fact_two_obj ← anon** (the cursor a1 = rec+8): the id
+  matches **[rec+28]/[rec+32]/[rec+36] vs anon.+24/+28/+32** →
+  **rec.+288/+292 = anon.+48/+52; rec.+296/+300 = anon.+56/+60;
+  rec.+304/+308 = anon.+64/+68** — **THE +304/+308 = THE
+  SHORT-CIRCUIT DOUBLE GROUP** (the findObject threshold pair's
+  home — the summary's "+304/308 dbl" field!). The match-chain bne
+  fall-throughs (multiple stores can fire).
+- **PHASE 4 — fact_ddszkg ← anon** (the cursor rec+12): rec.+72..
+  +100 = the anon.+48..+60 pairs (the 3 terminals' answer values).
+- **PHASE 5 — fact_dcjdq ← anon** (the cursor rec+12): rec.+96..
+  +132 = the anon.+48..+68 pairs (the 4-5 terminals).
+- **PHASES 6-8**: fact_hdbzq/fact_3_15vbiao/fact_06_3abiao ← anon
+  (the same shape; phase 8's cursor a0 = **rec+32** — the meter
+  guard offset; the rec.+112/+116 stores @0x5C5978/0x5C5980).
+- **THE SEMANTICS**: **"rebuild the six fact arrays' terminal-point
+  answer-values from anon40000's +48..+76 zone (the answer[3-id]
+  triple + the sub.d) + the wires' +832/+836 = answer[end1]"** —
+  the prelude's state-writeback step (fact_to_obj: facts→anon;
+  write_answer: anon→facts). **THE HLS CLUSTER IS NOW FULLY MAPPED**
+  (6 functions + found_first_jie; 3 REAL — make_dlk_apart/make_dlk_
+  link/found_first_jie; 4 comment-only — write_hls/NK2_HLS_fun/
+  fact_to_obj/write_answer; NK2_Write_hls = the write_hls tail-call
+  doc).
+- **REMAINING (the big ones)**: update_v 12604, saveDataList 48964,
+  dingyibl 91592, readDataList 19644, loadOriginalImage 15512, the
+  HLS REAL passes (the convention resolved — plain C doubles), the
+  VLEDraw class, the dialog classes, allbl/allcx, new_all_data REAL,
+  update_t, the image family, the 2 blocked create*, vleNoteEdit,
+  deleteObject REAL, find_obj_to_move REAL, procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
