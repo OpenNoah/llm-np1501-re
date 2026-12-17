@@ -208,7 +208,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38en lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38eo lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11813,3 +11813,46 @@ documentation, then implement + build + gate + commit.
   48964, readDataList 19644, saveToFile 1668, openFromFile 1572),
   procTiming 3008, update_t 508, haveAdjustedObject 908,
   changePictureOrSymbol, initPopupMenu 2824, do_creat_dianxian 5936.
+
+
+### 38eo. VLECanvasView ROUND 4 (8fE — compact) — changePictureOrSymbol REAL (the show_sign TOGGLE + the pici loop + the redraw tail — the normalized for-loop; make_fact_two_obj_pici = VOID(void) — the a0 = i setup DEAD) + the FLOAT-coordinate discovery (the +576..+607 reserved = the FLOAT set — moveHuaPian's lwc1 $f6,584; update_t's +612 clock base) + update_t/haveAdjustedObject STUBS (the clock/elapsed FP blueprint) + the move-family feasibility probe (FP-heavy — the model round)
+- **8fE (opie-vendor)**: vlecanvasview.{h,cpp}. Gate green. Skeleton
+  1065→1069 T/W, vendor-only 755→**752** (−3: changePictureOrSymbol/
+  update_t/haveAdjustedObject; + make_fact_two_obj_pici), skeleton-only
+  156. **VLECanvasView: 29 remain.**
+- **changePictureOrSymbol (@0x5267fc 180/B — REAL)**: { if (show_sign)
+  show_sign = 0 (the path-B delay-slot store @0x5268ac — the b @0x5268a8
+  merges into the loop); else show_sign = 1; for (i = 0; i < 200; i++) {
+  if (fact_two_obj[i].field8(@+8 = int 2 — the stride-312 entries) == 0)
+  break; make_fact_two_obj_pici(); } redraw() (tail) }. The machine's
+  rotated loop (the s1 +312 advance = the bnez delay — always; the a0 = i
+  setup DEAD — **pici = VOID(void)** — the mangling _Z21make_fact_two_obj_pici
+  carries no param suffix — the dead-setup pattern again) normalized to
+  the for-loop above (the traces equivalent).
+- **THE FLOAT-COORDINATE DISCOVERY**: the +576..+607 "reserved" region =
+  **float[8]** (moveHuaPian's lwc1 $f6,584(a0) @0x526470 — the picture
+  coordinate; +612 = the FLOAT clock base — update_t's lwc1 $f20,612) —
+  re-declared m_coords576[8] + m_reserved612 float (the newProject int/
+  byte stores land via casts). The animation coordinate set — the move/
+  proc rounds will name the fields.
+- **update_t (@0x52f464 508 — PARTIAL, STUB — blueprint)**: clock() →
+  int→float → sub.s with [this+612] (the elapsed) → div.s by the float
+  constant @0x5D1BD4 (anchor+7132 — the normalize factor) → the
+  [0x6498F0] global → +64 QString → toDouble(bool*) — the FP-heavy
+  timing math — the proc/timing round.
+- **THE MOVE-FAMILY PROBE (the §38eg HLS callers — deferred)**:
+  moveHuaPian (@0x526448 456) = the FP coordinate transform (the
+  fact_hdbzq[11200] @0x779A68 arrays — the stride jon*224; the .rodata
+  float constants @0x5D1AF8..0x5D1B1C (anchor+3832..3868); the double
+  intermediate math; the [0x648390] global → the index). The family:
+  moveCiTie 516, moveWenDuJiYeMian 448, moveShuiWeiJiYeMian 416,
+  moveOther **2140** + the HLS cluster (NK2_Write_hls 28 / NK2_HLS_fun
+  1168 — the memset(2004) = **over** / write_hls 1664) — FP+model-heavy
+  → the model round (the fact_* arrays' typing first).
+- **THE REMAINING 29**: find/move (findObject 1944, find_dianxian_xy
+  3216, find_obj_to_move 3836, do_found_lian1 780, moveCiTie/moveOther/
+  moveHuaPian/moveWenDuJiYeMian/moveShuiWeiJiYeMian — the §38eg HLS
+  cluster), the 12 non-dispatched create*, deleteObject 9264, the
+  save/load monsters (saveDataList 48964, readDataList 19644, saveToFile
+  1668, openFromFile 1572), procTiming 3008, update_t 508,
+  haveAdjustedObject 908, initPopupMenu 2824, do_creat_dianxian 5936.
