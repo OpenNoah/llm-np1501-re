@@ -9049,3 +9049,34 @@ The engine-touching small methods (readelf sizes in B):
   (96), VLEDraw (53), NK2Widget/Window (71), NK2SkinButton (16 gap),
   VLEMainWindow (32 gap), the NK2 widget family + the vle* family
   (the 38dg map).
+
+
+### 38dj. Q_OBJECT ADDED — the moc/meta-object gap ROOT-CAUSED (8dY) — **the "Q_OBJECT" grep hits were COMMENTS** — the MOCGROUPS/.moc wiring — VTABLE-SAFE (no virtuals in Qt 2.3.10's Q_OBJECT)
+- **8dY (commit 7b0ef2adb)**: the systematic moc find — the
+  MyToolBar/NK2SkinButton headers **LACKED the Q_OBJECT macro**
+  (every grep hit was a COMMENT — moc: "No relevant classes
+  found" — the empty .moc files) ' ' **Q_OBJECT ADDED** (Qt
+  convention — right after the class opening) ' ' **VTABLE-SAFE**:
+  Qt 2.3.10's Q_OBJECT (qobjectdefs.h:79-92) adds **NO virtual
+  functions** (metaObject() INLINE + className/staticMetaObject/
+  initMetaObject NON-virtual + the metaObj static + QT_TR_FUNCTION).
+- **THE MOC WIRING**: MOCGROUPS += mytoolbar nk2skinbutton + the
+  .moc includes at the cpp tails (the house pattern) ' ' moc generates
+  REAL content ' ' **the new T symbols**: initMetaObject/
+  staticMetaObject/className (+ the W metaObject inlines + tr helpers
+  + the QMetaObject data) for BOTH classes.
+- **THE VLDEPS REVERT**: vldeps.h has NO Q_OBJECT class (the @516
+  comment = NK2MessageBox — moved to nk2messagebox.h with its own
+  .moc ' ' MOCGROUPS/include reverted; the tagRubric C1Ev gap = the
+  separate ctor-out-of-line kind — a future round).
+- **THE STAGE-2 GAPS (future rounds)**: MyToolBar: childEvent/init/
+  widgetChildHide/Show/Inserted/Removed (6); NK2SkinButton:
+  drawButton/drawButtonLabel/setIconSet/slotPressed/slotReleased/
+  enabledChange/repaintTitleBar/hide/show/initVar/setText/setMargin/
+  pixmap (13).
+- **the gate**: exit 2, "decode bad" x1, output identical.
+- **The session total (8dO-8dY — 12 rounds)**: the selection/
+  clipboard/keyboard/draw stack (8dO-8dV) + the cluster symbol
+  completion (8dW-8dX) + the moc gap (8dY). **The rich-text cluster
+  + CTextEdit: 100% (symbols + behavior). The moc machinery: fixed
+  for the two Q_OBJECT classes.**
