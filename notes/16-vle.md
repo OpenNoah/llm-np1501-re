@@ -9287,3 +9287,36 @@ The engine-touching small methods (readelf sizes in B):
   drawButton/setIconSet/pixmap, then the new-class front (NK2Widget 27 /
   NK2Window 26 / VLEToolBox 20 / the vle* family / VLECanvasView 94 /
   VLEDraw 53 / the 243 free functions incl. dingyiblii 91 KB).
+
+
+### 38dn. NK2LineEdit RECONSTRUCTED (8eD) — the five event overrides = base + signal; NK2MultiLineEdit deferred (the paintEvent→QTableView quirk)
+- **8eD (opie-vendor)**: the VLE NK2LineEdit (bin/VLE @0x442e60-0x4431ec +
+  the moc @0x5af7d0-0x5afe90) — **DISTINCT from libscical's NK2LineEdit**
+  (that one: one signalLineEditkeyPressEvent, no mouse/focus overrides; VLE's
+  adds clicked/doubleClicked/focusIn/focusOut/keyPressed + the five overrides).
+  The two live in separate binaries (VLE does NOT link libscical — no clash).
+  NEW skeleton file nk2lineedit.{h,cpp} + the Makefile GROUPS/MOCGROUPS.
+- **THE CLASS**: a plain **QLineEdit subclass with NO data members** — the ctors
+  @0x4430d8 (QString&,QWidget*,char*) / @0x443190 (QWidget*,char*) are just the
+  QLineEdit base ctor + the two vptrs; the dtor @0x442fd4 = ~QLineEdit +
+  operator delete. The +36 secondary vptr = the QPaintDevice sub-object
+  (§38dl — QLineEdit : QWidget : QObject, QPaintDevice).
+- **THE FIVE OVERRIDES** — all the same shape (decode @0x442e60-0x442fd4):
+  **the QLineEdit base handler FIRST, then the tail-emitted signal**:
+  keyPressEvent→keyPressed(e), mousePressEvent→clicked(),
+  mouseDoubleClickEvent→doubleClicked(), focusInEvent→focusIn(),
+  focusOutEvent→focusOut(). The five signals (clicked/doubleClicked/focusIn/
+  focusOut = the 32 B emitters; keyPressed(QKeyEvent*) = the 500 B signal) are
+  moc-generated. IMPLEMENTED; the vendor-only list is **EMPTY** (symbol-
+  complete).
+- **NK2MultiLineEdit DEFERRED** (the sibling, @0x457770-0x457b48): two quirks
+  block a clean same-round reconstruction — (1) its **paintEvent @0x457770
+  tail-calls QTableView::paintEvent** (the stub @0x5c9910 → the vendor imports
+  QTableView::paintEvent for a QMultiLineEdit subclass — a vendor bug/copy-paste
+  artefact, type-confused); (2) **no ctor in the dynsym** (inline or unused).
+  The other four handlers + the signals mirror NK2LineEdit (keyPressEvent →
+  QMultiLineEdit::keyPressEvent + keyPressed confirmed @0x45778c). Future round.
+- **the gate**: exit 2, "decode bad" x1, output identical. Skeleton 681→706
+  T/W; vendor-only 1086→1065.
+- **Future**: NK2MultiLineEdit (the paintEvent quirk), setChildNo (the QGList
+  pass), NK2SkinButton drawButton/setIconSet/pixmap, then the new-class front.
