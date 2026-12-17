@@ -8201,3 +8201,55 @@ The engine-touching small methods (readelf sizes in B):
     control), the gotoParagraph DPI retrofit, the image-cache entry
     type, the CRichTextIterator cluster (goTo @0x501e1c ' ' the
     CQtTriple family mapped), the CTextEdit selection/draw cluster.
+
+
+### 38cp. drawLabel IMPLEMENTED + the listStyle trio (8dE) @AR+ the formatter draw side COMPLETE (draw 8dC + drawLine 8dD + drawLabel 8dE) @AR+ **xscale = m_scale96 (the 8db double) CONFIRMED by the source's `12 * xscale` cap** @AR+ the LowerAlpha→UpperAlpha switch FALLTHROUGH quirk (n >= 27) transcribed literally @AR+ attributes() RETURNS-BY-VALUE (the temporary absorbs the operator[] insert-if-missing)
+- **drawLabel @0x50c020 (2332 B) — IMPLEMENTED (commit 18673df3a)**:
+  **THE SOURCE = vendor-src qrichtext.cpp:2044-2118** @AR+ transcribed
+  verbatim. The member map: parent' 'm_parent0, style' 'm_item76,
+  format' 'm_fmt8 (8dD's font()), **xscale' 'm_scale96** (the +96
+  double @AR+ **the 8db identification CONFIRMED** @AR+ the source's
+  `size > 12 * xscale` cap is DOUBLE math ✓), **base' 'm_x52**,
+  listStyle()/numberOfSubParagraph() ' ' the 8dE paragraph methods,
+  the ListStyle enum (qstylesheet.h:130-137: ListDisc=0/ListCircle/
+  ListSquare/ListDecimal/ListLowerAlpha/ListUpperAlpha). The
+  structure: the parent/DisplayListItem gates ' ' to.erase + region
+  subtract ' ' the listStyle switch (the decimal/lower-alpha/upper-
+  alpha number labels @AR+ numberOfSubParagraph(par, TRUE) + setNum +
+  fromLatin1(". ") + drawText at r.right()-fm.width / r.top()+base;
+  the SQUARE fillRect / CIRCLE drawEllipse / DISC drawEllipse+brush
+  bullets @AR+ size = lineSpacing()/3 capped at 12*xscale) ' ' the
+  font restore. **The source's LowerAlpha' 'UpperAlpha switch
+  FALLTHROUGH (the n >= 27 leg) transcribed literally** @AR+ the
+  vendor's own quirk (the `if (n < 27) {...break;}` with no else).
+- **listStyle() @0x50b8e4 (1852 B) — IMPLEMENTED** @AR+ the source
+  qrichtext.cpp:1563-1587. THE MACHINE: the 'type' temp (str@5cfaec)
+  @0x50b930 + **the QMap::operator[] on the TEMPORARY map** (@0x50b94c
+  @AR+ _ZN4QMapI7QStringS0_EixERKS0_ @AR+ a0 = sp+28 @AR+ the
+  non-const operator[] = detach + insert-if-missing ON THE TEMPORARY @
+    **the attributes() by-value return absorbs it @AR+ the real
+    m_attr80 untouched** @AR+ qrichtext_p.h:310-313 `inline QMap
+    <QString,QString> attributes() const { return attributes_; }`
+    @EM+ RETURNS BY VALUE) + the **QString::operator!** (qstring.h:
+    512/668 @AR+ the `if (!s)` gate compiles as-is) + the
+    latin1()/QCString chain ("1"/"a"/"A" exact + the lower()'d
+    square/disc/circle) + the style->listStyle() fallbacks ×2.
+- **numberOfSubParagraph() @0x50b5f0 (756 B) — IMPLEMENTED** @AR+
+  the source qrichtext.cpp:1589-1602 (the child walk counting the
+  list items OR all up to subparagraph; the attributes_["start"]
+  initial value; child/next' 'm_firstChild84/m_nextSibling92).
+- **THE FORMATTER DRAW SIDE COMPLETE**: CRichText::draw (8dC) +
+  drawLine (8dD) + drawLabel (8dE) @AR+ the drawFloatingItems tail
+  (8dk) @AR+ the layout engine (makeLineLayout 8dl / gotoNextLine /
+  gotoLineStart / gotoNextItem / right / left / lineGeometry /
+  position 8de/8dk-8dm).
+- **the gate**: exit 2, "decode bad" x1, output identical. **8 stubs
+  remain** (the cell draw @0x50e518 1192 B, the table draw @0x50e9c0
+  2396 B, the image draw @0x4f1ac0 1216 B, the table resize @0x4f15cc
+  608 B, the hline draw @0x4f125c 632 B, the 0x4f6dbc clear 1116 B,
+  + the iterator/CTextEdit clusters beyond).
+- **Future**: **the item draws** @AR+ **the sources exist** (QText-
+  TableCell::draw, QTextTable::draw, the image control, the hline) @
+    then the gotoParagraph DPI retrofit (8dh), the image-cache entry
+    type, the CRichTextIterator cluster (goTo @0x501e1c @AR+ the
+    CQtTriple family mapped), the CTextEdit selection/draw cluster.
