@@ -12209,3 +12209,34 @@ documentation, then implement + build + gate + commit.
   createXianQuanChiTie 1336, ...), find/move + HLS (the FP cluster),
   deleteObject 9264, initPopupMenu 2824, do_creat_dianxian 5936.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fc. VLECanvasView ROUND 14 (8fQ) - createXianQuanChiTie REAL (the coil-and-magnet 线圈与磁铁 — the rich float layout, the bmp_xianquan0 copy deferred)
+- **8fQ (opie-vendor 2cb57432e)**: vlecanvasview.cpp only. Gate green.
+  T symbol (skeleton 1848 B vs vendor 1336 B). Both GBK macros verified
+  to match the vendor strings byte-for-byte.
+- **createXianQuanChiTie (@0x534ff0, 1336 B)**: the JiuLiu template.
+  Type 91; [52]/[44] = -15; [228]=22; [112]=20/[116]=11; the 22 block
+  [168..224] (15 slots); [40]/[104]/[48]=20, [108]=11; name 线圈与磁铁
+  @0x5CE6C0.
+- **THE TAIL**: jd tail [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1;
+  [232]/[236] = 0.0f/1.875f ('de'-11344); [256]/[260] = 0.0f/3.3828125f
+  ('de'+3976/3980); [264]/[268] and [272]/[276] = 0.0f/2.375f (the
+  'de'-3536/3532 pair stored TWICE); [16]/[240]/[244]=0;
+  bmp_fact_two_obj[i] = new QImage — the machine additionally assigns it
+  a COPY of the bmp_xianquan0 global (the same copy shape as
+  createWanYongBiao's bmp_wanyongbiao). NO +580 increment. The bitmap
+  copy is deferred with the resource round (the skeleton uses the sibling
+  (int)new QImage pattern).
+- **THE FAIL MESSAGE WORDING**: "实验室中线圈和磁铁已经用完了。" @0x5D12CC
+  — the vendor's literal wording: 实验室中 (NO 的) and 和 (not 与). A
+  wording variant worth noting (the other component messages use
+  实验室中的X).
+- **bmp_xianquan0**: a vendor global (the QImage the machine copies into
+  the slot) — NOT declared in the skeleton yet (deferred with the resource
+  round, like bmp_wanyongbiao).
+- **REMAINING (VLECanvasView)**: ~15 create* stubs (createTuPian 1572,
+  createDianZhuShi 2164, createDengPao 2632, createBianZhuQi 2300,
+  createBianZhuXiang 2140, createDianLiuJi 2492, createWeiAnBiao 2584,
+  ...), find/move + HLS (the FP cluster), deleteObject 9264,
+  initPopupMenu 2824, do_creat_dianxian 5936.
+- **the gate**: exit 2, "decode bad" x1, output identical.
