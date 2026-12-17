@@ -12025,3 +12025,57 @@ documentation, then implement + build + gate + commit.
   moveCiTie probe), deleteObject 9264, initPopupMenu 2824,
   do_creat_dianxian 5936.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38ex. VLECanvasView ROUND 12 (8fM) - createZhiLiuFaDianJi + createZhiLiuDianDongJi REAL (the DC generator / DC motor — the JiuLiu template) + the createZhuShi BLUEPRINT (the note-list family — deferred)
+- **8fM (opie-vendor c4b5d834d)**: vlecanvasview.cpp only. Gate green.
+  Both symbols now T (vendor 1260 B each; skeleton 1872 B unoptimized).
+- **THE TEMPLATE CONFIRMED**: both are the createJiuLiuFaDianJi claim
+  (fact_two_obj @+8 flag, i < 198, the 41/28 block [168..220],
+  [224]/[228] = 41/28, [112]/[116] = -6/47, [104]/[108] = -6/47, the
+  jd tail [28]/[32]/[36] + jie_dot_no = jd+3, [8] = 1, the 'de'+3960
+  pair [264]/[268]/[272]/[276] = (0.0, 2.3125) VERIFIED by read at
+  0x5D0F78/0x5D0F7C, the -11344 pair [232]/[236] = (0.0, 1.875), QImage
+  per slot, +580 += 1).
+- **THE DIFFERENCES (read from the machine)**: type 95 (DC generator,
+  名 直流发电机 @0x5CE904) / 94 (DC motor, 直流电动机 @0x5D12AC);
+  [40]/[48] = 1 (the JiuLiu template: 3); [44]/[52] = 36 (JiuLiu: 33).
+- **THE FAIL PATH (TRACED — both)**: caption = QString("") (the literal
+  empty string @0x5CF380, not the null QString()); text = the GENERIC
+  device-full message @0x5D1290 (= GBK_JIULIUFADIJI_FULL's bytes); the
+  return = 0 (the move v0,zero before the epilogue — the same traced
+  shape as createJiDianQi 8fL).
+- **OPEN CHECK (the JiuLiu/ErJiGuan siblings)**: createJiuLiuFaDianJi
+  and createErJiGuan (8fJ/8fK) use QString() as the caption and an
+  UNTRACED return 0. The 8fL/8fM traces show QString("") + return 0 for
+  the same family — the JiuLiu/ErJiGuan caption/return need the same
+  re-verification (dump their fail paths; not done this round).
+- **createJiDianQi (8fL) cross-check**: fact_dcjdq is the 50-slot
+  (136-B) relay array — NOT the fact_two_obj 200-slot family; the claim
+  is flag @+12 with the i<49 bound.
+- **createZhuShi BLUEPRINT (@0x53259c, 1196 B — DEFERRED, a new class)**:
+  - the global zhu_shi_s (stride 56; the flag @+0 (entry+0 == 0 = free),
+    i < 98 claim bound — the scan is 100). The slot pointer
+    s4 = zhu_shi_s + i*56 + 48 (a pointer to a 12-B LIST HEAD); if the
+    head count == 1 (@0x53275c) → the teardown path (walks and frees the
+    12-B nodes, the QString @+8 deleteSelf), else the head is ALLOCATED
+    (new(12) x2 — the head + the sentinel node — with the sentinel
+    self-linked @+0/+4, the count @0). The list is a hand-rolled
+    doubly-linked list (node: next@0, prev@4, payload@8).
+  - the entry claim: [4] = raw584 (x) → +4? — the subu/addu/sw @0x5326b8-0x5326c0
+    stores x at entry+4; y = raw588 → +8 (@0x5326dc).
+  - THE DIALOG: a STACK vleNoteEdit (C1(this=sp+48, parent = [this+12],
+    name = "" @0x5cf380) @0x5326e8 → NK2Dialog::exec() @0x5326f8 (the
+    virtual-free direct call) → vleNoteEdit::~vleNoteEdit (D1 @0x532714).
+    just_obj_no = i (@0x5326ec via the v0 return slot — the NOTE: the
+    store is through v0 = the C1 return?? — VERIFY before implementing);
+    creat_key = 0; return 1.
+  - THE FAIL PATH: the 100-note limit warning "您已经使用完了100个注释"
+    (@0x5d1200) via NK2MessageBox::warning(this, "", msg, null x3, 0, -1).
+  - THE BLOCKER: vleNoteEdit has NO skeleton class (grep: zero hits) —
+    its header/ctor/exec must be decoded first (a new class — own round).
+- **REMAINING (VLECanvasView)**: ~18 create* stubs (createZhuShi (above),
+  createTuPian 1572, createDianLing 2160, createWenDuJi 2324,
+  createShuiWeiJi 2328, createDianZhuShi 2164, createDengPao 2632, ...),
+  find/move + HLS (the FP cluster), deleteObject 9264, initPopupMenu 2824,
+  do_creat_dianxian 5936.
+- **the gate**: exit 2, "decode bad" x1, output identical.
