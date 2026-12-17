@@ -6158,3 +6158,58 @@ The engine-touching small methods (readelf sizes in B):
   correction), bottomMargin/topMargin, the parse family (parseTable +
   the image alloc site + the CTextImage ctor signature + the LB/HR
   ctor callers), the CTextEdit selection/draw cluster.
+
+### 38bs. CRichTextFormatter::adjustHorizontalMargins IMPLEMENTED — the margin fixpoint on the remodeled typed members; the +96 DOUBLE CORRECTION (the 8bv "float 1.875" = the bit-copy of two DOUBLE 1.0) (8db; opie-vendor e63f6077d)
+- **adjustHorizontalMargins(CTextCustomItem::Clear) @0x4f0520 (812 B)
+  — IMPLEMENTED** (the full 8cx decode):
+  - Phase 1 (@0x4f055c-0x4f05c8): extra = (int)(m_scale96 * 4.0);
+    L = flow—adjustLMargin(m_yQuery84, m_leftBase68, extra);
+    m_leftMargin60 = L (@0x4f05c4).
+  - clear → {1,3} (@0x4f05cc-d4): if (m_leftBase68 >= L) → Phase
+    L directly (the s1 = 0 reset @0x4f05dc); else the **L FIXPOINT**
+    (LOOP_L2 @0x4f06bc): step = (scale > 1.0) ? (int)scale : 1 (the
+    c.lt.d 1.0-vs-scale + the bc1f/li v0,1 delay @0x4f06cc-0x4f0704);
+    s1 += step; L = adjustLMargin(m_yQuery84 + s1, ...); m_leftMargin60
+    = L; loop while (m_leftBase68 < L). Stable → Phase L WITHOUT the
+    s1 reset (the fixpoint s1 carries — the 0x4f0768 → 0x4f05e0
+    jump).
+  - Phase L (@0x4f05e0): m_leftMargin60 += m_leftIndent76 (BEFORE the
+    R call @0x4f063c); m_rightMargin64 = flow—adjustRMargin(s1 +
+    m_yQuery84, m_rightBase72, extra).
+  - clear → {2,3} ((clear-2) < 2 unsigned @0x4f064c-58): if
+    (m_rightBase72 < R) → the **R FIXPOINT** (LOOP_R2 @0x4f0798):
+    the same step/accumulate on adjustRMargin while (m_rightBase72 <
+    result).
+  - return s1 (@0x4f0668) — the callers: gotoParagraph @0x4faeac /
+    makeLineLayout @0x4ffe5c/0x5002ac. With m_scale96 = 1.0: extra = 4,
+    the step = 1 — the fixpoint walks the y query down in 1-px steps
+    while the margin keeps growing.
+- **the member remodel** (the header's 8db block): +4 m_flow4 (CTextFlow*
+  — the vendor leaves it UNINITIALIZED → zeroed defensively),
+  +60 m_leftMargin60 / +64 m_rightMargin64 (the L/R accumulators),
+  +68 m_leftBase68 / +72 m_rightBase72 (the margin args + the fixpoint
+  conditions), +76 m_leftIndent76 (Phase L adds it; vendor-
+  uninitialized), +84 m_yQuery84 (the y query — the item-span gate
+  coordinate), +96 m_scale96 / +104 m_x104 (**DOUBLES**). The pads
+  split; sizeof == 112 UNCHANGED; the member block went PUBLIC (the
+  file-scope offsetof checks; the skeleton convention).
+- **the +96 DOUBLE CORRECTION** (resolves the 8cx note): the ctor's
+  four FLOAT stores ($f0 = 0.0f @[0x5CD3B0] → +96/+104; $f1 =
+  1.875f @[0x5CD3B4] → +100/+108; swc1 @0x4efd48-4c/0x4efd9c-a4) =
+  the **BIT-COPY of two DOUBLE 1.0 values** (0x3FF00000_00000000)
+  — the compiler moves the 8-B constants through the FPU as two
+  32-B float transfers. The 8bv float model was BYTE-identical but
+  couldn't express the mul.d math; the ctor now sets m_scale96 =
+  m_x104 = 1.0 (double).
+- **the 11 layout checks PASS**: sizeof == 112 + offsetof 4/60/64/68/
+  72/76/84/96/104.
+- **the Clear arg semantics CONFIRMED** by the 8da mapping (ClearLeft
+  = 1 → the L fixpoint; ClearRight = 2 → the R fixpoint;
+  ClearBoth = 3 → both).
+- **Future**: the formatter bodies (gotoNextLine @0x4f2464 972 B →
+  the other adjustLM-RMargin caller pair / makeLineLayout @0x4ff8f4
+  2912 B / gotoParagraph @0x4faadc 1632 B / the +104 double reader),
+  the table ctor's full attribute mapping, the image-cache entry type,
+  the [format+32] MEANING (makeTextFormat @0x4fb578),
+  bottomMargin/topMargin, the parse family, the CTextEdit
+  selection/draw cluster.
