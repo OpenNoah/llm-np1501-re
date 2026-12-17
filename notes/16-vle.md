@@ -1,11 +1,11 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eK (§38du)** — this session reconstructed TEN
+Status 2026-12-17: **round 8eL (§38dv)** — this session reconstructed TEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
-family** (vlColorLabel + ColorPanelButton + vlColorDialog + the label's
-mouseReleaseEvent wiring):
+family** + **implemented NK2SkinButton's deferred trio** (setIconSet +
+pixmap×2 — the state-bit identities resolved):
 **8eB (§38dl)** THE +36 SECONDARY-VPTR MYSTERY SOLVED (Qt 2.3.10's `QWidget :
 QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the QPaintDevice
 sub-object, offset-to-top = -36 = 0xffffffdc — the old "-4 / vendor
@@ -77,7 +77,19 @@ confirm the iface MI structure**; the colour flow complete: grid click →
 selected → preview → clickOk → emit selected + accept; **vlColorLabel::
 mouseReleaseEvent WIRED** (288 B vs 292 — bg_col → stack dlg → connect →
 exec); the two symbol-less dead artifacts @0x468860/0x468980 documented
-unreachable).
+unreachable). **8eL (§38dv)** NK2SkinButton's TRIO IMPLEMENTED (setIconSet:
+the three QIconSet::pixmap(Automatic, Mode) extractions — Normal→m_pmNormal,
+Active→m_pmPressed, Disabled→m_pmState2 + repaintTitleBar if captionButton;
+pixmap(E_STATE)/pixmap(): the state selection with the **member identities
+resolved** — [this+56]&2 = widget_state & WState_Disabled ≡ !isEnabled()
+(EXACT), [this+164]&4 = QButton::buttonDown ≡ isDown() (EXACT), the fallback
+.data/.clut check (QPixmap::data PROTECTED — offset cast) DEAD — the
+fallback never set; the 8eB stub comment's polarity was REVERSED — the
+delay-slot decode authoritative); **drawButton DECODED-SHAPED + deferred**
+(size-to-fit via setFixedSize + the parent-background blend via
+QObject::parentObj@+12/fpos + the buttonDown text offset + a NEW §9c
+disabled-setPen instance — crash-if-disabled; the clut paths/flag253/
+geometry scoped in the cpp).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
 **~933** vendor symbols (skeleton 672→862 T/W this session): VLECanvasView
@@ -89,7 +101,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38du lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38dv lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -10299,3 +10311,95 @@ documentation, then implement + build + gate + commit.
   setChildNo, NK2MultiLineEdit, the NK2 derived family, the vle* component
   family, VLECanvasView (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve
   (42), the 243 free functions (the trig family included).
+
+
+### 38dv. NK2SkinButton's trio IMPLEMENTED (8eL) — setIconSet + pixmap(E_STATE) + pixmap(); the state-bit member identities RESOLVED (widget_state&WState_Disabled ≡ !isEnabled(), QButton::buttonDown ≡ isDown(), the fallback .data/.clut check DEAD); drawButton DECODED-SHAPED + deferred with scoping (a new §9c disabled-setPen instance found)
+- **8eL (opie-vendor)**: nk2skinbutton.{h,cpp} — the three deferred stubs
+  from 8eB IMPLEMENTED; drawButton stays stubbed (the scoping in the cpp +
+  this note — the quality-first deferral). The symbol surface is UNCHANGED
+  (the trio were existing stub symbols — skeleton 862, vendor-only 933).
+  Gate green (exit 2, "decode bad" x1, sorted-match, content == 8eK).
+- **setIconSet @0x43c5a0 (384 B)**: the three QIconSet::pixmap(Size, Mode)
+  extractions (each via a stack QPixmap temp + operator= + ~QPixmap — the
+  sret materialisation): **m_pmNormal = pixmap(Automatic, Normal);
+  m_pmPressed = pixmap(Automatic, Active); m_pmState2 = pixmap(Automatic,
+  Disabled)** (QIconSet::Size {Automatic=0, Small=1, Large=2} / Mode {Normal
+  =0, Disabled=1, Active=2} — qiconset.h:52-54; Size = 0 = Automatic in all
+  three) → then **if (m_captionButton) emit repaintTitleBar()** (the moc
+  body @0x5af0e4 — 8eB). The Mode mapping is consistent with pixmap():
+  Disabled-mode → m_pmState2 = the WState_Disabled pixmap. The m_pmFallback
+  (+224) is NOT touched (stays null).
+- **pixmap(E_STATE) @0x43cad0 (136 B) / pixmap() @0x43c720** — kept
+  by-value (the 8eB decision — behaviour-equivalent for the NK2Dialog
+  caller; the vendor's QPixmap* return is an optimisation). The state
+  selection (the beqz/bnez delay-slot preloading — the delay slots set the
+  return register v1 on BOTH paths):
+  - **pixmap(E_STATE s)**: s==ES_State2 → m_pmState2 (+208); s==ES_State1
+    → m_pmPressed (+192); !hasFocus() → m_pmNormal (+176); the fallback
+    check → m_pmFallback (+224); else m_pmNormal.
+  - **pixmap()** — the LIVE-state selector: **!isEnabled() → m_pmState2**;
+    **isDown() → m_pmPressed**; !hasFocus() → m_pmNormal; the fallback
+    check; else m_pmNormal.
+- **THE STATE-BIT IDENTITIES RESOLVED (the 8eB pending items)**:
+  - **[this+56]&2 = widget_state & WState_Disabled** (0x2 — qnamespace.h:
+    115; widget_state@56 probed — the 8eK probe) ≡ **!isEnabled()**
+    (qwidget.h:673: `inline bool isEnabled() const { return
+    !testWState(WState_Disabled); }` — EXACT public equivalent, local state
+    only in 2.3.10 — no parent chain).
+  - **[this+164]&4 = QButton::buttonDown** — the bitfield word@164
+    (toggleTyp:2 / **buttonDown:1 (bit 2)** / stat:2 / mlbDown:1 /
+    autoresize:1 / animation:1 / repeat:1 — qbutton.h:144-150; probed:
+    QButton=172, QPushButton=176, btext@156, bpixmap@160, d@168 → the
+    bitfield@164 ✓) ≡ **isDown()** (qbutton.h:183: `inline bool isDown()
+    const { return buttonDown; }` — EXACT).
+  - **THE FALLBACK CHECK**: [this+236] = m_pmFallback.**data** (QPixmap::
+    data — PROTECTED (qpixmap.h:171/213 — the vendor's source reached it
+    via an offset hack); +236 = +224+12 — **data@12 verified: sizeof
+    (QPixmap) = 16 = QPaintDevice(12) + data(4), probed**) and [data+4] =
+    the QWS data struct's **clut** (QRgb* — the colour table — qpixmap.h:
+    204-212: {int id; QRgb* clut; int numcols; int rw; int rh; bool
+    hasAlpha; Optimization optim;}). **data && clut → m_pmFallback, else
+    m_pmNormal** — and the check is **DEAD**: the m_pmFallback is
+    default-constructed (data = 0) and NOTHING in NK2SkinButton ever sets
+    it (the ctor + setIconSet don't touch +224) → the vendor's fallback
+    path never fires. Reproduced literally via the offset cast (the same
+    memory the vendor reads) + documented.
+  - **THE 8eB STUB COMMENT'S FALLBACK POLARITY WAS REVERSED** (an early
+    guess — "hasFocus && ... → &m_pmNormal else &m_pmFallback"); the
+    delay-slot decode is authoritative (bnez clut → the delay v1=224 →
+    FALLBACK; fall-through → v1=176 → NORMAL — verified in BOTH pixmap
+    functions with the nop delay slots at 0x43cb24/2c/34 + 0x43c7a0/a8).
+- **drawButton @0x43dc1c (1564 B) — DECODED-SHAPED, DEFERRED** (the
+  quality-first policy — the remainder is intricate). The decoded shape (in
+  the cpp comment): if (!p) return → pixmap() (the direct call) → the
+  crect dims (w/h = x2-x1+1/y2-y1+1 → [sp+76]/[sp+80]) → if (!m_ctorFlag):
+  the clut pixmap → 0x43e04c (the clut size path — NOT decoded) else the
+  font size-to-fit (w = fm.width(m_caption, -1) + 2·m_margin; h =
+  fm2.height() + 2·m_margin — two QFont+QFontMetrics pairs) → the merge
+  0x43dddc: **if the dims differ → setFixedSize(QSize(w,h)) + return** (the
+  size-to-fit resize — the repaint re-enters) → the draw: **if
+  (parentObj)** (QObject::parentObj@+12 — qobject.h:178) { QPixmap bg
+  (QSize(w,h), -1, 0); **bg.fill(parentObj, fpos.x@+68, fpos.y@+72)** (the
+  parent-background blend at the button's position — fpos PRIVATE, the
+  offset reads); p->drawPixmap(QPoint(0,0), bg) } → if (pm->data->clut) →
+  0x43e090 (the clut draw path — NOT decoded) → the text path: the caption
+  .data check ([caption.data+12] — NOT decoded) → the QPen copy (the
+  painter's pen@+32) → s1 = isDown(); **if (!isEnabled()) { §9c: setPen(*
+  [zero slot]) — A NEW §9c INSTANCE — CRASH-IF-DISABLED (the family's
+  broken import — the disabled pen colour, unresolvable); s1 *= 2 }** →
+  the offset math (s3/s4/s5/s7 — NOT fully tracked) → **drawText(0, s1,
+  s4+1, (s3-s1)+1, 36, m_caption, -1, 0, 0)** (the buttonDown y-offset —
+  the pressed text shift; align 36) → if (m_flag253) → 0x43e16c (NOT
+  decoded); if (m_flag254) drawRect(0, 0, crect dims) (the border) → the
+  pen restore + ~QPen. REMAINING: 0x43e04c/0x43e090 (the clut paths),
+  0x43e16c (flag253), the s3/s4/s5/s7 geometry, QStringData+12, the §9c
+  disabled-setPen documentation.
+- **THE `*/` TRAP — AGAIN (the 4th occurrence)**: the drawButton scoping
+  comment's nested `/* +NNN */` markers + a `qobject.h:178 */` sequence
+  terminated the comment early — fixed to the `(+NNN)` form (no comment
+  markers inside comments). **The durable rule: block comments must contain
+  NO `*/`-like sequence — offsets go in `(+N)` form.**
+- **Future**: the drawButton remainder, setChildNo (MyToolBar),
+  NK2MultiLineEdit, the NK2 derived family, the vle* component family,
+  VLECanvasView (94), VLEDraw (53), VLEMainWindow (32), VLEVarbCurve (42),
+  the 243 free functions (the trig family included).

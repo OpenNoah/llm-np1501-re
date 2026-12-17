@@ -5,7 +5,7 @@
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
 status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15;
-**VLE reconstruction in progress — note 16, round 8eK 2026-12-17**: the +36
+**VLE reconstruction in progress — note 16, round 8eL 2026-12-17**: the +36
 secondary-vptr mystery SOLVED (Qt 2.3.10 `QWidget : QObject, QPaintDevice` —
 standard MI, MyToolBar unblocked) + NK2SkinButton decoded + MyToolBar /
 NK2LineEdit / VLPainter (COMPLETE 8eH — the FP arc trio + vlatan) / NK2Widget /
@@ -21,8 +21,11 @@ NK2Dialog reconstructed (8eI/8eJ/8eK — THE COLOUR-DIALOG FAMILY COMPLETE,
 LIVE; the +92 mystery = QWidget::bg_col; the family is crash-if-run §9c —
 stubbed + documented; the 1708 B dialog ctor fully decoded — the 30-colour
 grid + preview + OK/Cancel + QAccel; our vtable 528 B = the vendor's; the
-label's mouseReleaseEvent wired)**; ~933 vendor symbols remain — a complex
-multi-session front),
+label's mouseReleaseEvent wired)** + **NK2SkinButton's deferred trio
+implemented (8eL — setIconSet + pixmap×2; the state-bit identities resolved:
+widget_state&WState_Disabled ≡ !isEnabled(), buttonDown ≡ isDown(); the
+fallback check DEAD; drawButton decoded-shaped + deferred with scoping)**;
+~933 vendor symbols remain — a complex multi-session front),
 constraints, plan.
 
 Topic files:
