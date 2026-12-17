@@ -12984,3 +12984,66 @@ documentation, then implement + build + gate + commit.
   5936. Plus the dingyibl decode (91 KB) + the vleYiBiaoPan class if
   required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38ft. createDengPao DECODED — COMMENT-ONLY (8ff — the dialog-gated light 电灯 — the uniform 10-block, the PRE-dialog QImage leg with the bmp_deng copy, the free-on-cancel path) (opie-vendor d126286e5)
+- **8ff (opie-vendor d126286e5)**: vlecanvasview.cpp, COMMENT-ONLY
+  (the stub body unchanged). Gate green.
+- **createDengPao (@0x5534e4, 2632 B)** — THE MACHINE (documented in
+  the stub; the implement round after the 灯泡选择 dialog is a pure
+  transcription):
+  - the prologue saves this at [sp+552] (the **552-B frame — the
+    biggest**; the dialog at sp+76, the QImage temp at sp+40); the
+    claim reads raw584/588 via [sp+552] (the DianLiuJi pattern).
+  - THE CLAIM (i<198): [4]=6 (E_KEY_6); the attribute block
+    ([40]=-7, [44]=4, [48]=-12, [52]=0, [104]=9, [108]=4, [112]=12,
+    [116]=0, [224]=10, [228]=10, the **UNIFORM 10 BLOCK** [168..220]
+    — all 14 slots = 10, the only uniform block in the family);
+    name 电灯 @0x5D167C.
+  - THE TAIL (pre-dialog): jd refs + jie_dot_no=jd+3; [8]=1; [16]=0;
+    the floats (§38fk): +232/+236 = +256/+260 = +272/+276 = the words
+    of double 10.0 @0x5CDDC8 (0.0f/2.5625f — SZOMB's pair, stored
+    **THREE TIMES**); +248/+252 = the words of double **1.5**
+    @0x5CE040 (0.0f/1.9375f — **NEW fields +248/+252**); +264/+268 =
+    the words of double **8.0** @0x5D0FD0 (0.0f/2.5f). All bit-clean.
+  - THE QImage LEG (**BEFORE the dialog — unique!**): bmp[i] = new
+    QImage (the bmp store is the copy jalr's **DELAY SLOT**) then
+    bmp[i] = bmp[i].copy(**bmp_deng** — [gp-31052] = slot 0x644D94 →
+    0x648908 = bmp_deng, the dynsym OBJECT, the 44-B "size" misreport;
+    null-until-resource-loaded → harmless).
+  - THE DIALOG LEG: vleBulbChoice dlg(sp+76, [this+12], 0) — TWO
+    params (NO YIBIAO_TYPE — the bulb choice is INSIDE the dialog);
+    exec() (MODAL).
+  - IF r==1: **make_fact_two_obj_pici(i)** (THE pici — success path
+    only); dingyibl [STUB]; creat_key=0; ~dlg; return 1. The
+    pre-dialog QImage SURVIVES.
+  - ELSE (cancel): **THE QImage IS FREED** — ~QImage(bmp[i]) +
+    operator delete(bmp[i]) + bmp[i]=0 (THE ONLY free-the-bitmap
+    cancel path in the family); entry+8=0; adjust_key=0;
+    adjustObject(0); creat_key=0; ~dlg; return 1 (BOTH paths return 1).
+  - THE FAIL PATH: caption "", text 实验室中的电灯已经用完了。
+    @0x5D1660, the NULL-global quirk, return 0.
+- **WHY COMMENT-ONLY**: vleBulbChoice absent (the 8fd/8fe situation —
+  ctor @0x488338 2812 B, drawPic 1312 B, choiceBulb 168 B,
+  keyPressEvent, vtable @0x640640 528 B; the exec() return drives
+  the paths — a fabricated stub would invent semantics).
+- **THE DIALOG-GATED TRIO (the 8fd/8fe/8ff pattern)**: DianLiuJi
+  (vleYiBiaoPan type 2, inline palettes, PLAIN QImage), WeiAnBiao
+  (vleYiBiaoPan type 3, the init free function + the TWO bmp_ copy
+  legs, int-zero 240/244), DengPao (vleBulbChoice, the PRE-dialog
+  QImage + free-on-cancel, the uniform 10-block, pici-on-success).
+  Common: the +8 = TYPE splinter, adjust_key=0 + adjustObject(0) on
+  cancel, creat_key=0 + ~dlg + return 1 on both paths, the [this+12]
+  parent member.
+- **THE DOUBLE-POOL (updated — 20 entries)**: + 1.5 @0x5CE040, 8.0
+  @0x5D0FD0, 100.0 @0x5CDDC0, 95.0 @0x5D0FB0, 50.0 @0x5D0F98, 2.0
+  @0x5CE1C0, 1e-80 @0x5D0F68, -15.0 @0x5D0FC0 (…the pool is a
+  compiler-generated constant pile — each create* picks its doubles
+  and the machine stores their WORDS).
+- **REMAINING (VLECanvasView)**: ~3 create* stubs left to decode
+  (createDanDanKaiGuan @0x52eaa4, createShuZiFuTeBiao @0x54cecc,
+  createPuTongFuTeBiao @0x54f740) + the 2 blocked (TuPian/ZhuShi) +
+  the 3 dialog-gated (DianLiuJi/WeiAnBiao/DengPao), find/move + HLS
+  (the FP cluster), deleteObject 9264, initPopupMenu 2824,
+  do_creat_dianxian 5936. Plus the dingyibl decode (91 KB) + the
+  two dialog classes if required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
