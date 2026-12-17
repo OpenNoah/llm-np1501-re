@@ -1,7 +1,8 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eE (§38do)** — this session reconstructed FOUR
-classes + solved the long-standing +36 blocker:
+Status 2026-12-17: **round 8eF (§38dp)** — this session reconstructed FIVE
+classes + solved the long-standing +36 blocker + **the vendor vtable-encoding
+mystery**:
 **8eB (§38dl)** THE +36 SECONDARY-VPTR MYSTERY SOLVED (Qt 2.3.10's `QWidget :
 QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the QPaintDevice
 sub-object, offset-to-top = -36 = 0xffffffdc — the old "-4 / vendor
@@ -14,19 +15,25 @@ QButton : QWidget; the 117-slot vtable; the +176..+254 members; 11 methods)
 buttonChildNum/init/ctor/dtor; setChildNo stubbed). **8eD (§38dn)**
 NK2LineEdit RECONSTRUCTED (symbol-complete). **8eE (§38do)** VLPainter
 RECONSTRUCTED (the QPainter helper; the FP arc trio stubbed — needs vlatan).
-Prior: the rich-text cluster + CTextEdit COMPLETE (8dZ). The project-wide
-symbol audit (§38dg) maps the remaining **~1053** vendor symbols (skeleton
-672→720 T/W this session): VLECanvasView (94), VLEDraw (53), NK2Widget/Window
-(53), VLEVarbCurve (42), VLEMainWindow (32), the 243 free functions
-(dingyiblii 91 KB), the vle* family. **The remaining front is complex/messy**
-— the NK2 framework bases (NK2Widget/NK2Window), the colour-dialog family and
-the canvas/draw classes are pervaded by the vendor's permanently-zero GOT-slot
-calls (§9c) + vtable-tail dispatch + large geometry/FP renderers; several are
-enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION campaign.
-The integrity gate (exit 2 + "decode bad" ×1 + identical output) green every
-round. Round log: §9 onward + the §38aa-§38do lettered sections. Everything
-in §1-§8 is from the vendor binary, the firmware resources and the help HTML
-(verification level: read-only inspection unless marked otherwise).
+**8eF (§38dp)** NK2Widget RECONSTRUCTED (the QWidget-based window base :
+NMQWidget — the NK2Dialog titlebar machinery + the dialog protocol
+done/accept/reject re-implemented on a widget base; **THE VTABLE-ENCODING
+MYSTERY SOLVED — the vendor vtables are COMPLETE: locals baked as raw
+addresses (no reloc), imports R_MIPS_REL32 (zero in the file, loader-filled);
+a relocation-only view misreads both as "holes"**; NK2Window resolved as a
+never-instantiated SIBLING class). Prior: the rich-text cluster + CTextEdit
+COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
+**~1018** vendor symbols (skeleton 672→761 T/W this session): VLECanvasView
+(94), VLEDraw (53), NK2Window (26), VLEVarbCurve (42), VLEMainWindow (32),
+the 243 free functions (dingyiblii 91 KB), the vle* family, the colour-dialog
+family. **The remaining front is complex/messy** — the colour-dialog family
+and the canvas/draw classes are pervaded by the vendor's permanently-zero
+GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
+several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
+campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
+green every round. Round log: §9 onward + the §38aa-§38dp lettered sections.
+Everything in §1-§8 is from the vendor binary, the firmware resources and the
+help HTML (verification level: read-only inspection unless marked otherwise).
 
 ## 1. Identity and suite context
 
@@ -9417,3 +9424,179 @@ findings, so a future round does not re-derive them:
   zero-slot calls reproduced-as-intent + documented. NK2Window's missing ctor
   needs one more probe (inline? a base? — check the vtable's secondary + any
   caller).
+  **(RESOLVED in §38dp/8eF: NK2Widget landed alone; NK2Window probed — it is
+  a never-instantiated SIBLING class (: NMQWidget, own method copies +
+  taskbarIsVisible), not a NK2Widget subclass; the "missing ctor" = the
+  implicit inline ctor, emitted only at use sites — there are none. The
+  vtable-encoding question above is also settled: the vendor vtables are
+  COMPLETE — locals baked raw, imports R_MIPS_REL32 (loader-filled). See
+  §38dp.)**
+
+
+### 38dp. NK2Widget RECONSTRUCTED (8eF) — the QWidget-based window base; **THE VTABLE-ENCODING MYSTERY SOLVED (locals baked, imports relocated — the vtables are COMPLETE)** — the dialog protocol re-implemented on a widget base — NK2Window resolved as never-instantiated
+- **8eF (opie-vendor)**: NK2Widget (bin/VLE @0x4554a4-0x457740 + the moc
+  family @0x5b1530-0x5b1c90+0x765410) — NEW skeleton nk2widget.{h,cpp} +
+  Makefile GROUPS/MOCGROUPS (Q_OBJECT). **NK2Widget : NMQWidget** (libqpe:
+  QWidget + NMTitleButtonsInterface @+156 — the Thn156 thunks; NK2Dialog's
+  sat @+168). The QWidget-based twin of NK2Dialog: the titlebar machinery is
+  NK2Dialog's (byte-size-identical vendor copies: resetCaption 1392,
+  repaintTitleBar 360, buttonNo 152, setCaption 72, titleBarChild* 268/248,
+  GetButtonWidth 288, GetButtonTip 240, ButtonClicked 196 — the bodies mirror
+  nk2dialog.cpp) PLUS **the dialog protocol (done/accept/reject) re-implemented
+  on the widget base** — NMQWidget has no QDialog.
+- **THE VTABLE-ENCODING MYSTERY SOLVED (the round's key finding — corrects
+  the reading in progress at the time of writing)**: _ZTV9NK2Widget @0x63e460
+  (524 B = 131 entries) is **COMPLETE, not holey**. The vendor's vtables mix
+  TWO encodings: (1) **local** (statically linked) implementations are baked
+  as RAW addresses with NO relocation (D0/D1, metaObject, className,
+  initMetaObject, setCaption, hide, keyPressEvent, resizeEvent, closeEvent,
+  done, accept, reject, the five GetButton*/ButtonClicked overrides, the
+  Thn36/Thn156 thunks...); (2) **imports** (libqte/libqpe: event,
+  eventFilter, setName, the QWidget setters, NMQWidget::event,
+  GetButtonImageSrc...) carry R_MIPS_REL32 relocations and are ZERO in the
+  file — the vendor's loader fills them at load time (the §9c mechanism).
+  A relocation-only view shows the import slots as "zero holes" and the local
+  slots as absent — BOTH WRONG. The truly-zero §9c artifacts are the GOT DATA
+  slots the code references (below), never the vtables. Verified by raw-byte
+  dump: [2]=D1 0x4564a0, [3]=D0 0x456300, [42]=hide 0x45550c,
+  [102/103/104]=done/accept/reject 0x455588/0x4554dc/0x4554f4, [110]=
+  offset-to-top -36 BAKED (0xffffffdc), [121]=-156 BAKED (0xffffff64).
+- **THE VTABLE LAYOUT (131 entries)**: primary [0..109] = 2 header + 108
+  virtuals = the 100 QWidget-chain slots (event overridden by NMQWidget @slot
+  2; setCaption @slot 30 = qwidget.h:269 — a REAL QWidget virtual; hide @40;
+  keyPressEvent @67; resizeEvent @75; closeEvent @76; setWFlags @94) +
+  **done(100)/accept(101)/reject(102)** + **FIVE REDUNDANT primary slots
+  [105-109] duplicating the interface overrides** (the same build artefact
+  NK2Dialog's vtable has — nk2dialog.h: the app-side header exposed the
+  interface virtuals differently than libqpe's; inert). QPD secondary
+  [110..120] (offset -36 baked; ~D1/~D0 thunks + the 7 QPaintDevice fns via
+  relocs). Interface secondary [121..130] (offset -156 baked; ~D1/~D0 thunks +
+  GetButtonImageSrc via reloc + the five overrides as Thn156 thunks — the
+  nmtitlebuttonsinterface.h order verified: ~dtor, GetButtonImageSrc,
+  GetButtonImage, ButtonClicked, GetButtonWidth, GetButtonIntervalWidth,
+  GetButtonTip). A standard build emits 504 B (126 entries — no redundant
+  primary slots); dispatch identical (nk2dialog.h precedent). **vptr
+  convention verified from the ctor**: [this+0] = vtable+8, [this+36] =
+  QPD-secvt+8, [this+156] = iface-secvt+8 (the +36 solve, §38dl, holds).
+- **THE MEMBER MAP (vendor)**: +200 m_flags, +204 m_btnBase, +208 m_customBar,
+  +212 m_centralLayout, +216 m_state, +220 m_caption, +224 m_execResult.
+  (NK2Dialog's map differs: flags +212, layout +224, state +228, caption
+  +232, execResult +156 — the classes are independent copies, not a hierarchy.)
+- **THE CTOR @0x45690c**: NMQWidget(parent, name, f, !(flags & 1)) — the 3rd
+  param's bit0 inverts into hasTaskBar, the 4th param f → NMQWidget's WFlags
+  (the NK2Dialog ctor pattern). Then the three vptr stores + m_flags +
+  m_centralLayout=0 + m_caption = the lazily shared-null QString (via zero
+  slot [0x6467D4] — §9c; NK2Dialog's code used the RESOLVED slot) + initUI().
+  **m_state is NOT initialised by the ctor** — initUI clears bit1 of the
+  uninitialised member (NK2Dialog does the &= ~2 in its CTOR instead — the
+  two classes differ here; both kept verbatim).
+- **initUI @0x456074 (652 B)**: m_execResult=0 first (the hoisted
+  `sw zero,224` delay slot — NK2Dialog's initUI lacks this), then the wFlags
+  shaping (the bit tests are WType_Popup=0x4 / WType_Desktop=0x8 EXACTLY —
+  qnamespace.h:163-164; setWFlags(512)/clearWFlags(&~513), setWFlags(16384)/
+  clearWFlags(&~16385) via vtable[94]), m_state &= ~2, the qApp aboutToQuit→
+  close connect, m_btnBase=0, the font pointSize 12, new MyToolBar(0,0) +
+  hide (vtable[40]) + the widgetChild*→titleBarChild* connects +
+  setCanAddCustom(0) + singleShot(50,"repaintTitleBar()"). NK2Dialog's initUI
+  shape exactly.
+- **THE DIALOG PROTOCOL**: **done(int) @0x455588 (184 B)** = hide() via
+  **vtable[40] (VIRTUAL — reaches the hide override)**, m_execResult = r,
+  then the unresolvable quit condition (§9c: `if ([[0x645F60]] == this)
+  qApp->quit()` — the slot is zero in the file, no relocs, no stores anywhere;
+  dead behind the gate — OMITTED, documented), then **`if (wFlags &
+  WDestructiveClose) delete this`** — 0x10000 = WDestructiveClose
+  (qnamespace.h:182); the vendor's vtable[1] tail-call = **D0, the DELETING
+  dtor** (our build's D0 = 416 B — the SAME size as the vendor's, same shape:
+  body + NMQWidget dtor + operator delete; gcc 4.12's D0 = deleting, D1 =
+  complete, D2 = base-object — verified against our nk2dialog.o: vtable[2]=D1,
+  vtable[3]=D0). **accept() @0x4554dc / reject() @0x4554f4 (24 B each)** =
+  tail-call vtable[100] = done(1)/done(0). m_execResult is written but never
+  read in-class (NK2Widget has NO exec() — NK2Dialog's exec machinery absent).
+- **THE §9c ZERO-SLOT CAST (NK2Widget's code references ZERO slots where
+  NK2Dialog's code used RESOLVED ones — the vendor's inconsistency)**: the
+  base chains hide()→[0x646230], closeEvent()→[0x646AD8],
+  keyPressEvent()→[0x646FC0], resizeEvent()→[0x64530C]; the qApp references
+  →[0x645720] (NK2Dialog used the resolved [0x645710]); the sharedNull
+  global→[0x6467D4] (NK2Dialog used the resolved slot). All zero in the file,
+  no relocs, no stores — dead behind the gate. Reproduced-as-intent: the named
+  base calls (NMQWidget::hide/closeEvent/keyPressEvent/resizeEvent — qualified,
+  resolving to the inherited QWidget implementations) + qApp directly.
+- **THE EVENT OVERRIDES**: **closeEvent @0x455738 (196 B)** = **qDebug FIRST
+  (the vendor's quirk — "NK2Widget::closeEvent(QCloseEvent *ev)" @0x5CCF8C;
+  NK2Dialog's closeEvent has no log)**, then the zero-slot base chain, then
+  the disconnect(qApp, aboutToQuit, close) mirror, then the state/exit_loop
+  (**m_state &= ~2 executes ONLY inside the bit0 branch** — the vendor quirk,
+  same structure as NK2Dialog::hide). **keyPressEvent @0x4557fc (228 B)** =
+  the 4096/4100 key checks (the NP1000/QWS hardware codes — same as
+  NK2Dialog), close(false) via vtable[51] (= QWidget::close(bool)),
+  qApp->quit() if m_flags bit6 (0x40 = quit-on-Esc), then the zero-slot base
+  chain. **resizeEvent @0x456fd0 (84 B)** = resetCaption() + the zero-slot
+  base chain. **hide @0x45550c (124 B)** = the zero-slot base chain + the
+  state/exit_loop (the &= ~2 only inside the bit0 branch).
+- **THE TWO GetButton DIFFS vs NK2Dialog**: **GetButtonIntervalWidth
+  @0x4554a4 (8 B) = HARDCODED `return 2`** (jr ra; li v0,2) — the same value
+  libqpe's base returns (VERIFIED: libqpe.so @0x13e25c = li v0,2; jr ra —
+  NK2Dialog's version delegates instead; we delegate — behaviourally
+  identical). **GetButtonImage @0x455ba8 (500 B vs NK2Dialog's 436)** = the
+  Dialog version PLUS a validity guard: the vendor's NK2SkinButton::pixmap()
+  returns QPixmap*, and the assign happens only when pm && pm->data &&
+  pm->data->width ([[pm+12]+4] — the width field confirmed via
+  NK2Dialog::GetButtonWidth @0x43a2a4's identical read), and the vendor calls
+  pixmap() TWICE (check + assign). Approximated: single by-value fetch +
+  isNull()/width() guard.
+- **THE MOC FAMILY**: staticMetaObject @0x5b1548 (692 B) — super =
+  NMQWidget::staticMetaObject ✓; **SIX slots in moc order: repaintTitleBar,
+  done(int), accept(), reject(), titleBarChildInserted(QWidget*),
+  titleBarChildRemoved(QWidget*)** (the strings @0x5D3238-0x5D329C — done/
+  accept/reject ARE slots here; NK2Dialog inherits them from QDialog's moc —
+  declared accordingly in the header's public slots:). initMetaObject
+  @0x5b18b4 checks the superclass name 'NMQWidget' (0x5D32B0) ✓. **THE
+  VENDOR'S className()/staticMetaObject REFERENCE THE STRING 'NK2TabBar'
+  (0x5D3524) INSTEAD OF 'NK2Widget'** — a vendor string-table offset bug (the
+  packed blob serves NK2MultiLineEdit/NK2SkinLabel/NK2TabBar adjacently;
+  0x5D3524 = 'NK2TabBar'). Our build emits 'NK2Widget' (standard moc). No
+  observable effect (className() on NK2Widget instances is unused in the app).
+- **THE CONNECT STRINGS CARRY A DIGIT PREFIX** ("2aboutToQuit()", "1close()",
+  "2widgetChildInserted(QWidget *)", "1titleBarChildInserted...",
+  "2widgetChildRemoved...", "1titleBarChildRemoved...", "1repaintTitleBar()")
+  — a vendor string-table encoding artefact (the SAME blob serves NK2Dialog/
+  NK2Window — NK2Dialog::closeEvent @0x439f8c uses the identical -19624/-19608
+  offsets). nk2dialog.cpp's reconstruction used the plain names; we do the
+  same (a digit-prefixed name would not match libqte's moc data anyway).
+- **THE FOUR UNSYMBOLIZED METHODS** (no dynsym entry — the vendor's linker
+  dropped them; referenced ONLY from the .pdr loader descriptors @0x27e0-
+  0x2ba0): **setCentralWidget @0x455640 (248 B)** — lazy QHBoxLayout(this, 0,
+  -1, 0) into +212 + addWidget(w,0,0) (NK2Dialog's setCentralWidget verbatim;
+  NK2Window's unsymbolized copy @0x4378e0 is the same size) — IMPLEMENTED.
+  **customBar() @0x4554d0 (8 B)** — return [+208] — IMPLEMENTED. **the flag
+  setter @0x4554ac (36 B)** — `if (!(m_flags & 0x40)) m_flags |= 0x40` (the
+  quit-on-Esc bit keyPressEvent checks) — SKIPPED (dead: no callers). **the
+  setChildNo wrapper @0x4558e0 (28 B)** — m_customBar->setChildNo(o, no)
+  tail-call — SKIPPED (dead: no callers). (The earlier "keyPressEvent tail →
+  0x45fc3c" reading was a misread — 0x4558e0 is the setChildNo wrapper, a
+  SEPARATE function; keyPressEvent tails to the zero slot.)
+- **NK2Window RESOLVED (the investigation note's open question)**:
+  _ZTV9NK2Window @0x63ce20 — the SAME 131-entry shape with NK2Window's OWN
+  done/accept/reject/GetButton*/thunks baked at [102-109]/[112-113]/[123-130]
+  (its own copies, not NK2Widget's) + taskbarIsVisible (NK2Widget lacks it) —
+  a SIBLING class (both : NMQWidget), NOT a NK2Widget subclass. **NEVER
+  INSTANTIATED in the vendor binary**: no ctor symbol (the implicit inline
+  ctor is emitted only at use sites — there are none) and its vtable's GOT
+  slot 0x647340 (baked 0x63ce20) has NO .text reader (the only file refs are
+  the dynsym entry + the slot itself). The vtable/methods exist because the
+  key function forces emission. → a future NK2Window round reconstructs the
+  symbol surface (26 syms + taskbarIsVisible) as a dead class; no ctor needed.
+- **BUILD**: two fixes — (1) the header's big comment contained `GetButton*/`
+  and `titleBarChild*/` — the `*/` TERMINATED THE COMMENT EARLY (moc: "syntax
+  error" @line 65); rephrased to `GetButton-x/`. (2) `int which` →
+  `NK2SkinButton::E_STATE which` (gcc 4.12 rejects the implicit int→enum at
+  the pixmap() call). Then green first try.
+- **the gate**: exit 2, "decode bad" x1, content identical (sorted-match vs
+  the vendor oracle; the umount/losetup child-stderr interleave differs —
+  PRE-SEXISTING noise present since the original gate_ours.txt, all rounds
+  8eC-8eF identical; content == 8eE exactly, no regression). Skeleton
+  720→761 T/W; vendor-only 1053→1018 (-35: the NK2Widget surface).
+- **Future**: NK2Window (the dead sibling — symbol surface only), then the
+  colour-dialog family (ColorPanelButton/vlColorLabel/vlColorDialog — 40
+  syms), vlatan + the VLPainter arcs, setChildNo, NK2SkinButton
+  drawButton/setIconSet/pixmap.
