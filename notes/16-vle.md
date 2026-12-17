@@ -208,7 +208,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38ep lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38eq lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11905,5 +11905,38 @@ documentation, then implement + build + gate + commit.
   3216, find_obj_to_move 3836, do_found_lian1 780, moveCiTie 516,
   moveOther 2140, moveHuaPian 456, moveWenDuJiYeMian 448,
   moveShuiWeiJiYeMian 416 — the §38eg HLS cluster), the 12
+  non-dispatched create*, deleteObject 9264, initPopupMenu 2824,
+  do_creat_dianxian 5936.
+
+
+### 38eq. VLECanvasView ROUND 6 (8fG) — do_found_lian1 REAL (the wire-connection dot placer): first call = the point store + the conditional screen adoption; second call (dianxian_lian1 == 1) = the WIRE SEGMENT (VLPainter(&m_screen) + QPen(setRgb(150,150,250), 2, SolidLine) + drawLine(dot_x, dot_y, word584, word588) — THE TYPE CONFUSION: +584/+588 read as FLOAT by moveHuaPian but as RAW WORDS by drawLine — kept literally via the int* casts) + THE WIRE GLOBALS NAMED (dot_x/dot_y/old_x/old_y/d_x/d_y/moving) + the CFG merge @0x526c04 (both paths → the data/w check → the adopt → the store)
+- **8fG (opie-vendor)**: vlecanvasview.{h,cpp}. Gate green. Skeleton
+  1073→1074 T/W, vendor-only 748→**747** (−1), skeleton-only 156.
+  **VLECanvasView: 24 remain.**
+- **do_found_lian1 (@0x526b98 780/804 — REAL)**: { if (dianxian_lian1
+  == 1) { the second call — the wire segment: m_back = m_screen;
+  VLPainter painter(&m_screen) (@0x4633EC — VLPainter : QPainter —
+  vlpainter.h ✓); QColor::setRgb(150, 150, 250) (the light-blue);
+  QPen(color, 2, Qt::SolidLine); setPen; ~pen; drawLine(dot_x, dot_y,
+  *(int*)&m_coords576[2], *(int*)&m_coords576[3]) — the type confusion
+  kept literally; old_x/old_y = the words; painter.end(); m_original =
+  m_screen; } THE MERGE (@0x526c04): data = [m_original+12] (the
+  QPixmap data — the offset cast — the paintEvent back-buffer check's
+  offset); if (data) { dianxian_lian1 = 1; if ([data+4] (w)) { the
+  adopt: m_screen = m_original; m_back = m_screen; m_original.resize
+  (0,0); repaint(0, 0, r[2]-r[0]+1, r[3]-r[1]+1, FALSE) — the +76
+  rect } }. THE STORE (@0x526c24): old_x = x; old_y = y; dot_x = x;
+  dot_y = y. }
+- **THE WIRE GLOBALS NAMED**: dot_x @0x648360, dot_y @0x648364,
+  old_x @0x648368, old_y @0x64836C (the four declared — do_found_lian1
+  uses them) + ddszkg_station @0x64835C, d_x @0x648370, d_y @0x648374,
+  moving @0x64837C (the move family declares the rest). The first
+  call's flow: data NULL → store only (no flag); data + w → flag +
+  adopt + repaint + store; data + !w → flag + store (the s0 = &m_screen
+  delay-slot leftover — dead).
+- **THE REMAINING 24**: find/move (findObject 1944, find_dianxian_xy
+  3216, find_obj_to_move 3836, moveCiTie 516, moveOther 2140,
+  moveHuaPian 456, moveWenDuJiYeMian 448, moveShuiWeiJiYeMian 416 —
+  the FP-heavy §38eg cluster + the HLS functions), the 12
   non-dispatched create*, deleteObject 9264, initPopupMenu 2824,
   do_creat_dianxian 5936.
