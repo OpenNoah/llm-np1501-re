@@ -14679,3 +14679,40 @@ documentation, then implement + build + gate + commit.
   REAL, update_t, the image family, dingyibl, the 2 blocked create*,
   vleNoteEdit.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gw. moveOther DECODED — COMMENT-ONLY (8gI — the generic drag renderer — the 14-Rectangle dispatch tree + the PIC ghost path fully decoded) — THE MOVE FAMILY COMPLETE (4 REAL + 1 documented) (opie-vendor 123ef13e9)
+- **8gI (opie-vendor 123ef13e9)**: vlecanvasview.cpp/.h, comment-only.
+  Gate green. **THE MOVE FAMILY: moveCiTie/moveWenDuJiYeMian/
+  moveShuiWeiJiYeMian/moveHuaPian REAL (8gH) + moveOther documented —
+  mouseMove's dispatch set COMPLETE.**
+- **moveOther (@0x526EA4, 2140 B)** — THE GENERIC DRAG RENDERER:
+  - WHY COMMENT-ONLY: the 504-line branch tree with **14 VLPainter::
+    Rectangle call sites** (527024/527094/527128/52719c/5273f4/527430/
+    527490/5274cc/52753c/527590/5275e8/527624/52767c/5276b8) — purely
+    the math volume; NOTHING blocks it (VLPainter 8eE REAL, QColor,
+    QPixmap, repaint, pic/old_x/old_y/d_x/d_y all declared).
+  - adjust_key == −1 → THE WIRE-POINT PATH (0x527260): move_prep_4c4
+    == 1 → 0x527338; else the wire-point draw (dianxian base +
+    move_prep_4c8 + just_obj_no).
+  - THE SETUP: **m_back = m_screen** (the ghost base); VLPainter(&
+    m_screen); **c.setRgb(0, 255, 255) — CYAN**; setPen(**the QColor
+    overload — not QPen**); setBrush(NoBrush).
+  - THE DISPATCH (the slti-52 DEAD quirk): ==−1 → wire; <56 → 0x5270AC
+    (bnez → 0x5272FC ALWAYS); <86 → 0x5272CC; ==1000 → 0x5274E4 (note);
+    <1001 → 0x5273A0; ==4000 → THE PIC PATH; else → 0x5271C4.
+  - **THE PIC PATH (4000 — FULLY DECODED)**: j = just_obj_no; pic[j]
+    (16-B → image struct +4 = w, +8 = h); the rounding centering
+    halves; **THE AXES TRANSPOSED (the quirk): x-span ± h/2, y-span ±
+    w/2**; **TWO RECTANGLES — the drag GHOST**: the OLD position
+    ((old_x−d_x)±h/2, (old_y−d_y)±w/2) + the CURRENT ((raw584−d_x)±
+    h/2, (raw588−d_y)±w/2).
+  - THE TAILS: repaint(0, 0, crect.w, crect.h, FALSE); redraw(); the
+    QPainter dtor ×2.
+- **REMAINING (the big ones)**: update_v 12604, saveDataList 48964,
+  dingyibl 91592, readDataList 19644, loadOriginalImage 15512,
+  deleteObject 9264, do_creat_dianxian 5936, find_dianxian_xy 3216,
+  procTiming REAL (needs update_t/update_v), the HLS cluster REAL
+  (7 functions + runcx), the VLEDraw class (53 symbols), the dialog
+  classes (12+), allbl/allcx, new_all_data REAL, update_t, the image
+  family, the 2 blocked create*, vleNoteEdit.
+- **the gate**: exit 2, "decode bad" x1, output identical.
