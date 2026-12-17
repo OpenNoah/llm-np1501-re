@@ -24,7 +24,10 @@ textChanged = the second slot) + **NK2Config COMPLETE** (groupIsEmpty —
 the empty-name TRUE path + the groups-map lookup; the HLS cluster
 scoped to the canvas round) + **NK2InputDialog COMPLETE** (NK2Dialog
 base; the hub; setType/tryAccept/accessors/vtable 528 EXACT; the
-确定/撤销 ctor; getText stubbed+blueprinted) + completed the NK2
+确定/撤销 ctor; getText stubbed+blueprinted) + **NK2Mp3 COMPLETE
+(the +40 block = QValueList<QString>; stop's teardown = clear()
+inlined; the delay-slot/stub-trampoline mechanism; playMp3 STATIC;
+play stubbed+blueprinted)** + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
 family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
 setChildNo** + **COMPLETED NK2SkinButton** + **NK2MultiLineEdit** (the
@@ -195,7 +198,7 @@ receivers-count-as-list nonsense) + NK2Config::groupIsEmpty deferred
 (2800 B — next round).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~837** vendor symbols (skeleton 672→973 T/W this session) — **the NK2 family: 16 remain (NK2Mp3 12 + the HLS cluster 3 + isSelected 1)**: VLECanvasView
+**~825** vendor symbols (skeleton 672→989 T/W this session) — **the NK2 family: 7 remain (the 3 QValueList play-only symbols → 8fA + the HLS cluster 3 + isSelected 1)**: VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
 vle* family. **The remaining front is
@@ -204,7 +207,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38ei lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38ej lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11401,3 +11404,110 @@ documentation, then implement + build + gate + commit.
 - **THE FAMILY LEDGER**: NK2Mp3 (12 — play 5464 B), the HLS cluster (3
   — the canvas round), isSelected (1 — dead) = the 16 remaining
   vendor-only NK2 symbols.
+
+
+### 38ej. NK2Mp3 RECONSTRUCTED (8eZ) — the +40 block DECODED = QValueList<QString> (QValueListPrivate {count, sentinel, nodes} + QValueListNode {next, prev, data} — 12 B nodes); C1 = the default ctor, D1 = the member dtor, stop()'s teardown = QValueListPrivate::clear() INLINED (byte-for-byte), timerEvent's rebuild = the copy-ctor INLINED (WITH the a0=12 vendor codegen bug — dead-path proof); THE DELAY-SLOT/STUB-TRAMPOLINE MECHANISM (the import slots hold stub addresses that preserve a0-a3 → the vendor's JALR-delay-slot arg setups are VALID); playMp3 = STATIC (the caller Draw_baoxiansi sets a0 only); play STUBBED+blueprinted (5464 B)
+- **8eZ (opie-vendor)**: NEW skeleton nk2mp3.{h,cpp} + Makefile
+  GROUPS/MOCGROUPS (Q_OBJECT). Gate green. Skeleton 973→989 T/W,
+  vendor-only 837→**825** (−12 — ALL NK2Mp3 T/W symbols), skeleton-only
+  149 (+tr×2 +the static-init guards). **NK2Mp3: 0 vendor-only.**
+- **THE LAYOUT**: +0 vptr, +4 d_ptr, +8..+35 = 28 B m_reserved (UNTOUCHED
+  by C1/D1/stop/timerEvent — play's use undecoded), +36 int m_state, +40
+  QValueList<QString> m_list, +44 QString m_str, +48 int m_timerId.
+- **THE +40 BLOCK = QValueList<QString>** (the 8eZ decode): the vendor's
+  "12-B header" = QValueListPrivate<QString> {count@0 (QShared),
+  node(sentinel)@4, nodes@8}; the "12-B node" = QValueListNode<QString>
+  {next@0, prev@4, data@8} (no vtable — Q_TEMPLATEDLL undefined). C1 =
+  `sh = new QValueListPrivate` + sentinel self-link + nodes = 0 (the
+  vendor's libqt ALSO inits sentinel.data = shared_null data (ref++) —
+  our tree's QValueListPrivate() leaves it uninitialized — VENDOR-QT
+  PATCH DIFFERENCE, unobservable: nodes == 0 ⇒ data never read except
+  first() — needs a non-empty list — needs play() — never run). D1 = the
+  member dtor (~QValueList → derefAndDelete → walk+delete nodes + delete
+  sentinel + delete sh — matches 4bd4f0-4bd620). **stop()'s count==1
+  teardown = QValueListPrivate::clear() INLINED** (nodes = 0; walk
+  node->next deleting each node — the ~QString(data) gives EXACTLY the
+  vendor's ref--/shared_null-zero/deleteSelf per node — qstring.h:651
+  inline == the machine; sentinel self-relink — byte-for-byte the same
+  as 4bca60-4bcaf4). stop()'s count>1 rebuild = a FRESH EMPTY private
+  (count--, install — NOT a copy; unlike timerEvent's).
+- **THE DELAY-SLOT/STUB-TRAMPOLINE MECHANISM** (§9c synergy): the import
+  slots hold STUB addresses (the §9c stub {lw t9,[PLTGOT[0]]; move t7,ra;
+  jalr t9; li t8,IDX} preserves a0-a3) → the vendor's JALR-delay-slot
+  argument setups are VALID (the callee sees the delay-slot-adjusted
+  regs): C1's operator=(m_str, "") (the delay move a0,s0 @0x4bcdc4 —
+  a0 = &m_str) + InitMp3(&m_str) (the same move persists); PlayFile's
+  playmp3(file) (the delay move a0,s1 @0x4bcc68); stop()'s operator=
+  (the delay addiu a1,-3200 @0x4bcb6c). Direct local calls (C1/play in
+  playMp3) — the delay slot executes before the target ✓ same.
+- **THE ANCHOR SLOT**: gp-32736 = **0x644700** (a .got DATA slot — the
+  first 88 .got entries are non-imports; §9c's sym = got_idx-88 gives
+  -84 → not an import) holds 0x5D0000 (the "de" string — an embedded-
+  data anchor); the code recovers the targets by addiu: C1/stop/timerEvent
+  → 0x5D0000-3200 = **0x5CF380 = ""**; PlayFile's printf → 0x5D0000-3232
+  = **0x5CF360 = "ERROR: PlayMp3File result is %d\n"** (the addiu @0x4bcc80
+  = the BEQZ @0x4bcc7c's delay slot — executes on both paths — valid).
+  (The hex-math lesson: -32736 = -0x7FE0 → 0x644700 — my mental 0x8010
+  gave 0x6446D0 = 0 — vdis's annotation was RIGHT; and a python negative-
+  slice bug (0x5CFF0 < .rodata base) once hallucinated an "embedded ELF"
+  — the raw od cross-check settled it.)
+- **playMp3 @0x4bfb9c (180) = STATIC**: the mangling is
+  static/non-static-identical, but the ONLY caller (VLEDraw::
+  Draw_baoxiansi @0x584390 — the VLEDraw round) sets a0 = the file and
+  NOTHING else; the codegen (s0 = a0; C1(&temp) via the delay slot;
+  play(&temp, s0, 0); D1(&temp); return) reads exactly as
+  { NK2Mp3 temp; return temp.play(file, 0); } with a0 = file. As a
+  non-static member the flow would be nonsensical (play's a1 = this).
+- **C1 (928/892)**: members → m_timerId = 0 (@0x4bcdb0) → m_str = ""
+  (no-op — d == shared_null) → InitMp3() (the vendor passes &m_str —
+  InitMp3(void) ignores) → if (r != 1) m_state = 2 (the machine's
+  intermediate m_state = r store @0x4bcdec is overwritten by = 2
+  @0x4bcdf4 — dead — literal). **D1 (992/1000)**: vptr re-store →
+  stop() → DestroyMp3() → the member dtors (m_str/m_list — automatic,
+  order matches) → ~QObject tail. D0 (1020/1012) automatic.
+- **stop (664/636)**: { if (count == 1) { clear() (inlined); if (m_state
+  != 1) return m_state; } else { count--; install a fresh empty private; }
+  if (m_state != 1) return m_state; while (!IsMp3OnIdle()) { StopMp3();
+  m_state = usleep(...); } m_str = ""; return m_state; } — the usleep arg
+  = the STALE s0 | 0x86A0 (@0x4bcb24 ori) — the lui s0,0x1 @0x4bcb0c that
+  would make it 100000 is **DEAD CODE** (unreachable — the beqz @0x4bcb54
+  lands at 0x4bcb10 past it; nothing branches to 0x4bcb0c) — a vendor
+  codegen bug on the dead-class path; the intent = usleep(100000).
+- **PlayFile (176/176 EXACT)**: { if (!IsMp3OnIdle()) stop(); r =
+  playmp3(file); if (r) printf("ERROR: PlayMp3File result is %d\n", r);
+  qApp->processEvents() (tail jr) }.
+- **timerEvent (1696/748)**: { if (e->timerId() != m_timerId) {
+  QObject::timerEvent(e) (dynsym[874] — the zero GOT slot gp-28904,
+  loader-filled); return; } if (m_list.isEmpty()) { if (!IsMp3OnIdle())
+  return; killTimer(m_timerId); m_str = ""; m_timerId = 0 (the JALR
+  delay-slot store @0x4be0a0); } else { if (!IsMp3OnIdle()) return;
+  m_str = m_list.first() — the vendor's count<2/rebuild dance == first()'s
+  detach+read; THEN THE DEAD THICKET — two more COW cycles (4be208/
+  4be310 — the inlined copy-ctor WITH the a0 = 12 codegen bug (the stale
+  li a0,12 @0x4be178's delay slot feeds the QString copy-ctor @0x4be190 —
+  would crash — proof the path never ran) + QTextCodec::codecForName/
+  fromUnicode + QGArray + qWarning (4be480-4be534) — OMITTED, blueprint
+  here) } }.
+- **play @0x4be644 (5464) — STUB + BLUEPRINT**: reads m_state @entry
+  (@0x4be680); 5× QTextCodec::codecForName + 5× toUnicode (the char*/
+  QString conversion sites); QValueList<QString>::append (the 944-B
+  symbol — the list build), detach ×5 (0x4bfc50 — the 472-B symbol — COW
+  copies), operator[] (the 600-B symbol — reads); stop ×2;
+  QObject::startTimer ×1 (id → m_timerId); PauseMp3Play ×1; IsMp3OnIdle
+  ×1; new(12)×27/delete×29 (inlined node ops); QString copy-ctor ×14;
+  deleteSelf ×9; makeSharedNull ×7; anchor "" ×5. → **The three
+  QValueList<QString> template symbols (append/detach/operator[]) are
+  play-ONLY — they stay vendor-only (3 of the 825) until the play decode
+  (round 8fA).** The stub returns 0.
+- **THE libmadplayer API**: InitMp3/DestroyMp3/StopMp3/PauseMp3Play/
+  IsMp3OnIdle = (void)→int; playmp3(const char*)→int — the vendor
+  imports them unmangled (dynsym); our reconstruction (noah-libs/
+  libmadplayer/mp3wrap.c) defines them; the rootfs libmadplayer.so
+  exports all six (-lmadplayer already in LIBS — the gate unaffected).
+  The vendor's junk a0/a1 at the call sites = the functions take void
+  (libAbstractLayer's IsMp3OnIdle/InitMp3 confirmed: they read globals
+  [gp-32740]→[-2656], ignoring a0/a1).
+- **THE FAMILY LEDGER**: the NK2 family after 8eZ = **the 3 QValueList
+  template symbols (play-only — 8fA) + the HLS cluster (3 — the canvas
+  round, scoped §38eg) + isSelected (1 — dead/scoped §38ed)**. NK2Mp3
+  itself: 0 vendor-only (play stubbed — name-matched).
