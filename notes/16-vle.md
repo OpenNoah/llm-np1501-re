@@ -12284,3 +12284,36 @@ documentation, then implement + build + gate + commit.
   [256]/[260] swc1 @0x552818-55284c; the QImage/+580 status; the fail
   path return).
 - **the gate**: (no code change — notes only).
+
+### 38fe. VLECanvasView 8fR — judge_name IMPLEMENTED (the createDianLing prerequisite — the six-array name-availability scan + the entry[0]-flag gate) (opie-vendor 22612ca49)
+- **8fR (opie-vendor 22612ca49)**: vlecanvasview.cpp only. Gate green.
+  The symbol _Z10judge_nameRK7QString matches the vendor EXACTLY.
+- **judge_name (@0x5900d0, 588 B vendor)** — a free function (not a
+  VLECanvasView member). THE MACHINE: it scans SIX object arrays; for
+  each it GATES on the FIRST entry's scan-flag, then compares `name`
+  against every entry's @+0 name via QString::operator==
+  (_ZeqRK7QStringS1_). Returns 1 if any entry matches (the name is
+  taken — the `li v0,1` @0x5902f8), 0 if not (the `move v0,zero` @
+  0x5902f4).
+- **THE GATE QUIRK (the s0-stuck)**: the scan's s0 pointer (the flag
+  cursor) is advanced ONLY on the flag==0 path — which EXITS the array.
+  So on the flag!=0 path s0 stays put at entry[0]'s flag, and the gate
+  re-checks entry[0]'s flag every iteration. Since entry[0]'s flag is
+  constant during a scan, this ≡ checking entry[0]'s flag ONCE per array
+  (the skeleton's table-driven form does exactly that — behaviourally
+  identical). entry[0]'s flag is set iff the array holds any object (the
+  create* family fills slots contiguously from 0), so the gate is
+  "does this array have any object at all".
+- **THE SIX ARRAYS (count, stride, flag-offset)** — verified from the six
+  unrolled loops: fact_two_obj (200, 312, +8), fact_ddszkg (50, 104,
+  +12), fact_dcjdq (50, 136, +12), fact_hdbzq (50, 224, +12),
+  fact_3_15vbiao (200, 144, +32), fact_06_3abiao (200, 144, +32). The
+  name is at @+0 for all six.
+- **THE FOUR NEW ARRAYS declared**: fact_ddszkg[1300] (5200 B = 50 × 104),
+  fact_hdbzq[2800] (11200 B = 50 × 224), fact_3_15vbiao[7200] (28800 B =
+  200 × 144), fact_06_3abiao[7200] (28800 B = 200 × 144). fact_two_obj +
+  fact_dcjdq already existed. Sizes verified against the vendor .bss.
+- **createDianLing STILL A STUB** — the next round (8fS): the
+  name-uniqueness loop (§38fd) + the ~70-store attribute block + the
+  tail. judge_name was the blocker; it is now unblocked.
+- **the gate**: exit 2, "decode bad" x1, output identical.
