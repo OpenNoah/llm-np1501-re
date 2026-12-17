@@ -13442,3 +13442,54 @@ documentation, then implement + build + gate + commit.
   run-family. Plus the free functions + the two dialog classes +
   update_t (myallbl) + the 2 blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gc. toCreateHeiHeZi DECODED — COMMENT-ONLY (8fo — the black-box create — the heihezi min-claim + the abs w/h + the h<5 warning + the vleHeiHeZi dialog) (opie-vendor 90bbba594)
+- **8fo (opie-vendor 90bbba594)**: vlecanvasview.cpp/.h, COMMENT-ONLY.
+  Gate green.
+- **toCreateHeiHeZi (@0x531580, 1120 B)** — THE MACHINE (documented in
+  the stub):
+  - THE EARLY RETURNS: raw584 == heihezi_x1 → return; raw588 ==
+    heihezi_y1 → return (the plain epilogue).
+  - THE heihezi SCAN: first free slot (flag@+0 == 0) among **100 ×
+    28 B** (heihezi @0x7656F8 ✓); exhausted → make_heihezi = 0;
+    creat_key = 0; return.
+  - THE CLAIM: flag = 1; **x = min(heihezi_x1, raw584)** (+4); y =
+    min(heihezi_y1, raw588) (+8); **w = (int)abs(raw584 -
+    heihezi_x1)** (+12 — the mtc1/cvt.d.w/abs.d/cvt.w.d INT-ABS-VIA-
+    DOUBLES chain); h = (int)abs(raw588 - heihezi_y1) (+16). The
+    +20/+24 (name) untouched.
+  - THE h < 5 CHECK: warning("", tr(**您创建的黑盒子太小,创建无效**
+    @0x5D1158 — "the black box too small, creation invalid"), the
+    NULL-global quirk, 0, -1); THE UNDO: just_obj_no = -1; flag = 0;
+    make_heihezi = 0; creat_key = 0; return.
+  - THE DIALOG LEG (h >= 5): just_obj_no = i; vleHeiHeZi dlg(sp+48,
+    [this+12], 0); r = exec(). **r == 0 (cancel) → just_obj_no = -1;
+    flag = 0. r != 0 (OK) → the claim SURVIVES** (the dialog's
+    clieckOk commits into the pre-claimed slot). BOTH: make_heihezi
+    = 0; creat_key = 0; ~dlg; return (VOID).
+  - THE SLOT RESOLUTIONS: [gp-28772] → heihezi_x1 @0x648384;
+    [gp-31192] → heihezi_y1 @0x648388; [gp-24232] → heihezi
+    @0x7656F8; [gp-25912] → make_heihezi @0x648380 (all skeleton
+    decls ✓).
+  - WHY STUBBED: vleHeiHeZi absent (the 13-symbol vendor dialog — the
+    openHeiHeZi sibling; the exec() return drives the undo-vs-keep
+    choice — a fabricated stub would invent semantics).
+- **THE heihezi ENTRY (28 B, confirmed)**: flag@+0, x@+4, y@+8,
+  w@+12, h@+16, (?)+20, QString name@+24 — the skeleton's layout
+  comment ✓ (the x/y/w/h filled by toCreateHeiHeZi, the name by the
+  dialog/openHeiHeZi path).
+- **THE BLACK-BOX FLOW (the 2000 family)**: setKey(2000) →
+  createHeiHeZi (the claim, 8fC-era) → ... → toCreateHeiHeZi (the
+  min-claim + the dialog) → openHeiHeZi (the password gate +
+  deal_heihezi_data). The three stubs (toCreateHeiHeZi/openHeiHeZi +
+  deal_heihezi_data) land with the vleHeiHeZi/vleInputPassword
+  rounds.
+- **REMAINING (VLECanvasView)**: the small stubs (setKey 252,
+  procLongPress 884), then the big ones (initPopupMenu 2824,
+  do_creat_dianxian 5936, deleteObject 9264, update_v 12604,
+  loadOriginalImage 15512, readDataList 19644, saveDataList 48964),
+  the find/move + HLS cluster, the mouse virtuals, initUI, the
+  run-family. Plus the free functions + the three dialog classes
+  (vleYiBiaoPan/vleBulbChoice/vleHeiHeZi/vleInputPassword) + update_t
+  (myallbl) + the 2 blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
