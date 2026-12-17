@@ -8402,3 +8402,63 @@ The engine-touching small methods (readelf sizes in B):
   @0x4ea420 828 B @AR+ the app-specific source availability TBD
   @AR+ vendor-src = Qt only), the image-cache store leg (the ctor
   miss path @AR+ fidelity-only).
+
+
+### 38ct. the ITERATOR cluster COMPLETE (8dI) — CRichTextIterator declared + implemented — **the LAYOUT exactly reproduced + checked** (doc@0 + pad@4 + fc@8 + stack@120 (QList = 32 B) + dirty@152) — **the lazyRightOneItem signature FIX** (the 8df (QPainter*) form was a MISMATCH — the machine Ev) — **m_x32 = currentoffset + m_x36 = currentoffsetx RESOLVED** — the default args (rightOneItem/update)
+- **CRichTextIterator declared + implemented (commit 0b227ccdc)**:
+  **THE SOURCE = qrichtext.cpp:1409-1560** (QRichTextIterator renamed
+  in the app build) — **all nine methods transcribed**: ctor +
+  position + right + text + format + lineGeometry + goTo(QPoint) +
+  goTo(CQtTriple) + update — **all nine mangled symbols match the
+  vendor byte-for-byte** (ctor @0x4fb264 / position @0x4efe6c / right
+  @0x5019f4 / text @0x4f22f0 / format @0x4ef910 / lineGeometry
+  @0x501798 / goTo(QPoint) @0x50227c / goTo(CQtTriple) @0x501e1c /
+  update @0x5016f0; the C2 alias = the uniform gcc emission artifact
+  — the vendor dynsym lists C1 only). The structure: the dirty
+  management + the top-of-stack f selection + **the inline-table
+  descent** (isTable && placeInline → Item push + cell formatter init
+  + gotoParagraph) + **the stack-pop loop** (right) + the geometry
+  accumulation (lineGeometry: currentx+outerborder+r.x()+cell.x() /
+  base-height+outerborder+r.y()+cell.y()) + **the two goTo forms**
+  (the QPoint table-descent loop with the coord transforms; the
+  CQtTriple walk loop + the currentoffset restore) + the update stack
+  walk.
+- **THE LAYOUT — EXACTLY REPRODUCED + CHECKED**: doc@0 (sw a1,0(s0)
+  @0x4fb2a4) + **4 B padding** (the formatter doubles' 8-alignment) +
+  fc@8 (112 B — crFmtSizeChk; the formatter ctor a0 = this+8
+  @0x4fb29c) + stack@120 (**QList<Item> = 32 B** — QGList =
+  qcollection.h {vptr, del_item} + qglist.h:138-144 {firstNode,
+  lastNode, curNode, **curIndex**, numNodes, **iterators**}) +
+  **dirty@152** (the BYTE accesses: the ctor sb @0x4fb2fc AFTER
+  gotoParagraph + update sb zero @0x501780 + right sb @0x501a38 +
+  lineGeometry lbu @0x5017d4). **crIterStackChk/crIterDirtyChk PROVE
+  120/152**. The format() getLast() leg reads [this+132] =
+  stack.lastNode (120+12). **The ctor's sb@124 = the INLINED
+  setAutoDelete (del_item), NOT dirty** (the misread corrected).
+- **lazyRightOneItem SIGNATURE FIXED**: the QPainter* param REMOVED
+  (the source qrichtext_p.h:461 + the machine **Ev** — the 8df
+  (QPainter*) form was a mangled-name MISMATCH; the body never used
+  p; the (void)p leftover removed). NOW EXACT.
+- **Default args** (qrichtext_p.h:416/460): rightOneItem(QPainter* =
+  0) + update(QPainter* = 0) — the iterator's no-arg call sites.
+- **THE MEMBER NAMING RESOLVED**: **m_x32 = currentoffset + m_x36 =
+  currentoffsetx** (**THE SOURCE FOUND**: position() = QtTriple
+  (paragraph->id, current, currentoffset) qrichtext.cpp:2725-2728 ≡
+  the 8de m_c map; the gotoLineStart (:2008) + lazyRightOneItem
+  (:2352) pair-zero; the 8dt writer m_x36 = metrics.width(text,
+  m_x32)). goTo(CQtTriple) tail: f.m_x32 = pos.m_c.
+- **The machine format() FULLY INLINED to raw data**: [this+132] →
+  getLast leg; [f+0] = paragraph / [f+16] = current / [paragraph+60]
+  = text / elem*16+8 = the formatAt element's QStringData*.
+- The free operator>(iterator) (qrichtext_p.h:569) — NOT exported
+  → dead, NOT reproduced. The members PUBLIC (the house style —
+  the cross-object accesses + the offsetof checks; the source private
+  — documented). The QListIterator/Item{fc, it}: the QGListIterator
+  family (qlist.h:108-138) + QLNode {data, prev, next}.
+- **the gate**: exit 2, "decode bad" x1, output identical.
+- **Future**: **the CTextEdit 3 stubs** (doResize/doAutoScroll/
+  showEvent @0x4ea420 828 B — app-specific — vendor-src = Qt
+  only — disassembly-driven) + **the CTextEdit selection/draw
+  cluster** (the iterator's companion — the machine CTextEdit
+  layout will reveal whether the iterator embeds cleanly) + the
+  image-cache store leg (the ctor miss path — fidelity-only).
