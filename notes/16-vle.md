@@ -13661,3 +13661,43 @@ documentation, then implement + build + gate + commit.
   232, VLEDraw::redraw 688, dingyibl 91592) + the image family +
   the dialog classes + update_t (myallbl) + the 2 blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gg. auto_make_dotxy IMPLEMENTED (8fg — the dot symmetry generator — the flag-ends-scan walk + the type 22/24 copy block + the 3-iteration negu cascade) (opie-vendor 0a3adf29f)
+- **8fg (opie-vendor 0a3adf29f)**: vlecanvasview.cpp. Gate green.
+  _Z15auto_make_dotxyv present (the 15-char name + void ✓).
+- **auto_make_dotxy (@0x5C5998, 348 B — REAL)**:
+  - THE WALK: fact_two_obj from entry 0; **the flag (+8) == 0 ENDS THE
+    SCAN** (the contiguous-claim assumption — the first FREE entry =
+    the end of the used region → epilogue). Per entry: type = +4.
+  - type 22/24 (the GDCZ/XDCZ battery packs) → **THE SPECIAL BLOCK**
+    (the PURE copies — no negation; the 8 sources read BEFORE the
+    writes): +56=+104, +60=+44, +120=+40, +124=+108, +64=+112,
+    +68=+52, +128=+48, +132=+116.
+  - type 4/5/52 → SKIP (the (type-4) <u 2 test + the == 52 test).
+  - else → **THE NEGU CASCADE**: 3 iterations of 16-byte chunks (base =
+    entry+44+16c; the machine's t4 = 2→8 loop); per iteration the 8
+    fields load FIRST, then: base+12 = base; base+16 = -(base-4);
+    base+76 = base+64; base+80 = -(base+60); base+20 = base+8;
+    base+24 = -(base+4); base+84 = base+72; base+88 = -(base+68).
+    **THE ITERATIONS CHAIN** (iteration 2's reads include iteration
+    1's writes — the cascade feeds +72..+100/+136..+164 from
+    +56..+132). The generator builds the symmetric dot positions for
+    the wire geometry.
+  - THE CALLERS (all REAL/documented now): turnObject (both paths),
+    newProject's tail (8fk), procLongPress's ID 3 (8fp), setKey's -1
+    path (8fq), toCreateObject's doing-path (8fD).
+- **THE HOUSEKEEPING**: the stub's old location (pre-globals) couldn't
+  reference fact_two_obj — the REAL implementation lives in the
+  post-globals block; the old site carries a pointer comment (the
+  make_fact_two_obj_pic 8fr pattern).
+- **REMAINING (VLECanvasView)**: doing 932 (§38eg HLS caller),
+  initUI 1136 (partial), the mouse virtuals (624/696/1764),
+  initPopupMenu 2824 [stub], do_creat_dianxian 5936, deleteObject
+  9264 [stub], update_v 12604, loadOriginalImage 15512, readDataList
+  19644, saveDataList 48964, the find/move + HLS cluster. Plus the
+  free functions (free_all_data 284, deal_heihezi_data 232, new_all_
+  data 2976, VLEDraw::redraw 688, dingyibl 91592) + the image family
+  (loadFactImage 2044, makeFactImageSymbol 6880, the turn pair,
+  makeFactImageTurn2 508) + the dialog classes + update_t (myallbl)
+  + the 2 blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
