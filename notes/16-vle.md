@@ -15452,3 +15452,53 @@ documentation, then implement + build + gate + commit.
   VLEProgramWnd (unblocks doing()), the image family, the 2 blocked
   create*, vleNoteEdit, deleteObject REAL, procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38hl. fact_to_obj decode-completion (8gX — **THE SIN CONSTANT CORRECTED (π/2)** + **THE lwc1 CONVENTION RESOLVED (plain C doubles)** + the type-dispatch decoded) — the HLS groundwork (opie-vendor 064dffea4)
+- **8gX (opie-vendor 064dffea4)**: vlecanvasview.cpp, comment-only
+  (the decode-completion — the HLS groundwork). BUILD OK + gate green.
+- **THE lwc1 CONVENTION RESOLVED (the 8gP/8gQ open question)**: the
+  toolchain's lwc1-pair + .d convention is **gcc's STANDARD double
+  codegen** — the 8gX empirical test (the lwtest probes under qemu):
+  **sin/sub/mul/div round-trip EXACTLY**; **gcc compiles `sin(x − C)`
+  to the vendor's EXACT pattern** (the lwc1-pair loads + the sub.d in
+  sin's delay slot — verified by compiling `sin(x-1.5)*p[1]/p[2]` and
+  matching the vendor's instruction sequence). **Plain C doubles
+  reproduce the vendor** — the HLS REALs are pure C transcriptions.
+  (The f19 "dead load" = the pair's high word — consumed implicitly
+  by the .d ops. The sinconv test: sin(0.7−C)×3/1.5 = 1.287746 = the
+  independent ref, match=1.)
+- **THE SIN CONSTANT CORRECTED**: the fact_to_obj phase-3 sin const
+  (de−11800/−11796) = **π/2 (1.5707963267948966 — {0x54442D18,
+  0x3FF921FB})**, NOT the 8gQ map's "0.00045083818272095844"
+  ({0x4025A800, 0x3F3D8BCF} — WRONG). sin(x − π/2) = −cos(x). (**The
+  8gS collinearity constant was ALSO wrong (0.15857 not K) — the maps
+  need the decode-completion before the REALs. The pattern: the
+  checkpoint maps have errors; the REAL rounds re-derive.**)
+- **THE OTHER CONSTANTS**: de−8760/−8756 = **10.0** (the type-93/95
+  divisor); de−11696/−11692 = **0.5** (the type-54 const).
+- **THE TYPE DISPATCH DECODED (phase 3 — the citie force)**: s1 =
+  [rec+4] = the TYPE; the fall-through chain (0x5C6040/0x5F94/0x5F9C/
+  0x5FA8):
+  - **type 92**: force = −dbl@264 × dbl@272 × dbl@280.
+  - **type 93**: force = sin(dbl@256 − π/2) × dbl@264 × dbl@272 ÷ 10.0.
+  - **type 95**: the abs.d/neg.d variant of 93.
+  - **type 54** (the multimeter): (dbl@256 + 0.5) → cvt.w.d → int →
+    sltiu <8 (the integer-range shape).
+  - **default**: dbl@240/244 unchanged.
+  THE DEFAULT CONTINUATION (0x5FB4 — every type falls through):
+  anon+8 = dbl@232, anon+12 = dbl@236, **anon+16 = −dbl@240,
+  anon+20 = dbl@244** (the force), anon+24/28/32 = [rec+28/32/36];
+  anon+0 = 1; **[rec+304] = [rec+308] = 0** (the short-circuit clear).
+- **THE FIELD LAYOUT**: the doubles at +232/+240/+256/+264/+272/+280
+  (rec_dbl[29/30/32/33/34/35]).
+- **THE fact_to_obj REAL is now unblocked** (the convention + constants
+  + the type dispatch + the conversions all decoded — a pure C
+  transcription). The fact_to_obj + NK2_HLS_fun map comments UPDATED.
+- **REMAINING**: fact_to_obj REAL (unblocked — the pure C
+  transcription); the HLS cluster (write_hls/NK2_HLS_fun/write_answer
+  REALs — the convention resolved); update_v 12604, saveDataList
+  48964, dingyibl 91592, readDataList 19644, loadOriginalImage 15512,
+  the VLEDraw class, the dialog classes, allbl/allcx, new_all_data
+  REAL, update_t, runcx + VLEProgramWnd, the image family, the 2
+  blocked create*, vleNoteEdit, deleteObject REAL, procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
