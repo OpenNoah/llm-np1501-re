@@ -12521,3 +12521,56 @@ documentation, then implement + build + gate + commit.
   2824, do_creat_dianxian 5936. Plus the dingyibl decode (91 KB) if
   ever required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fk. createXinHaoDeng IMPLEMENTED (8fW — the signal lamp 信号灯) + THE TYPE-CONFUSED DOUBLE TABLE FINDING (opie-vendor b4f36defb)
+- **8fW (opie-vendor b4f36defb)**: vlecanvasview.cpp only. Gate green.
+  _ZN13VLECanvasView16createXinHaoDengEv present.
+- **createXinHaoDeng (@0x552c74, 2160 B)**: the family template. Type
+  61 (E_KEY_61); the attribute block ([40]=-20, [44]=0, [48]=-12,
+  [52]=0, [104]=20, [108]=0, [112]=10, [116]=0, [224]=9, [228]=20, the
+  {20,9} mid-block-swap block [168..220] — the DianLing SHAPE:
+  20,9,20,9,9,20,9,20,20,9,20,9,9,20); name 信号灯 @0x5D1658. Tail:
+  jd tail + jie_dot_no=jd+3; [8]=1; [16]=0; just_obj_no=i; pici;
+  dingyibl [STUB]; creat_key=0; return 1. NO +240/+244. Fail path:
+  实验室中的信号灯已经用完了。 @0x5D1638, the NULL-global quirk, return 0.
+- **THE FINDING — THE FLOAT SOURCES ARE DOUBLE TABLE WORDS**: the
+  per-component "float pairs" are NOT floats — they are the two 32-bit
+  WORDS of DOUBLE constants in the vendor's .rodata constant pool
+  (the pool at 0x5CD1F0+ starts π, 3π/2, 1e-6, 0.1, … — a compiler-
+  generated double-constant pool), and the machine lwc1's the words and
+  swc1's them into the entry. The complete map (verified by reading the
+  doubles):
+  - XinHaoDeng +256/+260 = the words of double **0.1** @0x5CD208 →
+    0x9999999a (-1.588187e-23f) / 0x3fb99999 (1.4499999f — NOT 1.45f!
+    the FIRST DIRTY pair — needs a union bit-cast, not a literal).
+  - XinHaoDeng +232/+236 = +264/+268 = the words of double **1.0**
+    @0x5CD3B0 → 0.0f / 1.875f (bit-clean).
+  - DianLing +256/+260 = the words of double **0.5** @0x5CD250 →
+    0.0f / 1.75f; DianLing +232/+236 = the words of double **20.0**
+    @0x5CF240 → 0.0f / 2.8125f. (8fS's literals were BIT-EXACT as
+    stored — the finding changes the WHY, not the WHAT.)
+  - GDCZ/XDCZ +240/+244 = the words of double **6.0** @0x5CF230 →
+    0.0f / 2.375f (shared). GDCZ +256/+260 = double **4.0** @0x5CFF70
+    → 0.0f / 2.25f. XDCZ +256/+260 = double **3.0** @0x5CE1C8 →
+    0.0f / 2.125f. DianChi9V +240/+244 = double **9.0** @0x5D0FA0 →
+    0.0f / 2.53125f (the 9-volt battery — the constant matches the
+    component!).
+  - THE PATTERN: for the small whole-number doubles (0.5..20.0) the low
+    word is 0x0 (= 0.0f) and the high word is an exact binary fraction
+    (deceptively clean); only 0.1 (non-terminating mantissa) yields the
+    dirty words. RECONSTRUCTION RULE: transcribe the STORED WORDS
+    bit-exactly (union cast when not a clean literal); the double is
+    the vendor's source-level truth but the words are the behaviour.
+- **THE PALETTE MAP (5 of ~16)**: DianLing {21,22} mid-swap; GDCZ
+  {23,9,24}; XDCZ {25,24} strict; DianChi9V {10,20} mid-swap;
+  XinHaoDeng {20,9} mid-swap. The tail field SET varies per component
+  (232-268 present/absent, int-zero vs float) — transcribe each
+  literally, never assume the family shape (§38fj).
+- **REMAINING (VLECanvasView)**: ~12 create* stubs (createDianZhuShi
+  2164, createDengPao 2632, createBianZhuQi 2300, createBianZhuXiang
+  2140, createDianLiuJi 2492, createWeiAnBiao 2584, createShuZiOuMuBiao
+  2272, createShuiWeiJi 2328, createWenDuJi 2324, createDanDanKaiGuan,
+  createShuZiFuTeBiao, createPuTongFuTeBiao), find/move + HLS (the FP
+  cluster), deleteObject 9264, initPopupMenu 2824, do_creat_dianxian
+  5936. Plus the dingyibl decode (91 KB) if ever required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
