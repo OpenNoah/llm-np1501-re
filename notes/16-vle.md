@@ -11982,3 +11982,46 @@ documentation, then implement + build + gate + commit.
   createShuZiAnPeiBiao/createPuTongAnPeiBiao — hmm 9 listed, 21 = 8+…
   the audit's count), deleteObject 9264, initPopupMenu 2824,
   do_creat_dianxian 5936.
+
+### 38ew. VLECanvasView ROUND 11 (8fL) - createJiDianQi REAL (the relay 电磁继电器 creation - the fact_dcjdq claim; the 0.1 double as two LWC1 halves; the i<49 off-by-one; the warning return TRACED = 0)
+- **8fL (opie-vendor e11c293bd)**: vlecanvasview.cpp only. Gate green
+  (exit 2, "decode bad" x1, output identical). fact_dcjdq[1700] added
+  (BSS 0x1a90 = 6800 B = the vendor's exact size). Function 1720 B vs
+  vendor 996 B (unoptimized skeleton - expected).
+- **THE MACHINE (@0x532f44, 996 B)**: a 50-slot array of 136-B entries
+  (fact_dcjdq @0x777FD8 — the 6800-B global). Scan i = 0..49 on the
+  flag @+12 (== 0 = free). The claim test is slti(i, 49): index 49 is
+  REJECTED (the off-by-one — the loop bound 50 and the claim bound 49
+  disagree; transcribed literally).
+- **THE CLAIM**: [4] = raw584, [8] = raw588 (the type-confusion pattern
+  again), name = tr("电磁继电器" @0x5CE9FC) -> QString @+0, [12] = 1,
+  [20] = 0, [24] = 0.0f, [28] = 1.875f, the jd tail [40]/[52]/[64]/[68]/
+  [80]/[92] = jd+1..jd+6, jie_dot_no = jd+6, creat_key = 0,
+  just_obj_no = i, return 1. NO bmp_fact_two_obj QImage (the 200-slot
+  family only).
+- **THE 0.1 QUIRK (literal)**: [32]/[36] are stored from TWO lwc1 loads
+  at 0x5CD208/0x5CD20C = the words 0x9999999A / 0x3FB99999 = the double
+  0.1 (0x3FB999999999999A) split into halves. The machine stores the RAW
+  WORDS; their float views (-1.588e-23 / 1.45) are not the intent. The
+  skeleton stores the bit patterns as unsigned ints (not floats) - the
+  same discipline as the rest of the literal transcriptions.
+- **THE FLOAT PAIR 1**: [24]/[28] = [0x5CD3B0] = 0.0f and [0x5CD3B4] =
+  1.875f (rodata, verified by read) - the 'de'-base (0x5D0000) relative
+  loads at -11344/-11340.
+- **THE FULL PATH (TRACED, not approximated)**: caption = QString("")
+  (the literal empty string at 0x5CF380 - not the null QString()),
+  text = tr("实验室中的电磁继电器已经用完了。" @0x5D1244, 32 B), NK2MessageBox::
+  warning(this, "", text, null x3, 0, -1), and the epilogue's
+  `move v0,zero` (@0x5331c8) makes the return 0. This corrects the
+  "warning RETURN untraced" approximation of the 8fJ/8fK siblings: the
+  same epilogue shape applies there (to be re-verified before relying
+  on it).
+- **THE JIDIANQI TAIL CHECK**: jd is read AFTER the tr() call (the
+  machine's order: tr @0x532fd0, jd @0x533034..) - the skeleton keeps
+  that order.
+- **REMAINING (VLECanvasView)**: ~20 create* stubs (the 1-2.5 KB
+  family: createZhuShi 1196, createTuPian 1572, createDianLing 2160,
+  createWenDuJi 2324, ...), find/move + HLS (the FP cluster - the 8fJ
+  moveCiTie probe), deleteObject 9264, initPopupMenu 2824,
+  do_creat_dianxian 5936.
+- **the gate**: exit 2, "decode bad" x1, output identical.
