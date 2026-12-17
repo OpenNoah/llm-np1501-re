@@ -12079,3 +12079,32 @@ documentation, then implement + build + gate + commit.
   find/move + HLS (the FP cluster), deleteObject 9264, initPopupMenu 2824,
   do_creat_dianxian 5936.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38ey. VLECanvasView 8fN - the fail-path CHECK (createErJiGuan + createJiuLiuFaDianJi) VERIFIED — caption QString("") + the return 0 TRACED (opie-vendor b2ae01a6e)
+- **THE OPEN CHECK (38ex) RESOLVED**: both functions' fail paths use the
+  literal empty caption QString("") (from 'de'-3200 = 0x5CF380, the same
+  string as the 8fM DC pair) and return 0 via `move v0,zero`
+  (createErJiGuan @0x533610, createJiuLiuFaDianJi @0x533f90). The
+  skeleton had QString() — changed to QString("") + the TRACED comments.
+- **Scope discipline**: the "untraced (approximation)" comment sat on
+  three functions (createHeiHeZi, createQuXian, createErJiGuan); only
+  createErJiGuan and createJiuLiuFaDianJi were traced — the other two
+  keep the old comment (a global replace had touched them; reverted).
+- **JiuLiu claim re-read (verified)**: [40]/[48] = 3, [44]/[52] = 33 —
+  the skeleton's JiuLiu values are CORRECT (the 8fM DC pair differs:
+  1/1 and 36/36 — documented there).
+- **GATE BASELINE REGENERATED**: the original r.out and the
+  /tmp/opencode scratch tools (dumpfn.py, the vle-safe dir) were LOST
+  when the server restarted. The gate baseline is now HEAD (c4b5d834d)
+  built in a private copy-and-swap (the working-tree file swapped out,
+  rebuilt, run, restored). Worktree output == HEAD output (exit 2,
+  "decode bad" x1). Note: the VENDOR binary's output ORDERS the
+  "decode bad" block earlier than the skeleton does (vendor line 4,
+  skeleton line 14) — same lines, different position — so the gate
+  baseline is the skeleton's own output, not the vendor's.
+- **Disassembly tooling (restart-safe)**: the toolchain's
+  `mipsel-linux-objdump -d --start-address=VA --stop-address=VA` works
+  on the stripped VLE (VA = the readelf symbol address; the plain host
+  objdump does NOT know MIPS). Scratch output goes under the scratchpad
+  dir, not /tmp.
+- **the gate**: exit 2, "decode bad" x1, output identical to HEAD.
