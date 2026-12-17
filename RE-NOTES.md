@@ -5,7 +5,7 @@
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
 status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15;
-**VLE reconstruction in progress — note 16, round 8eQ 2026-12-17**: the +36
+**VLE reconstruction in progress — note 16, round 8eR 2026-12-17**: the +36
 secondary-vptr mystery SOLVED (Qt 2.3.10 `QWidget : QObject, QPaintDevice` —
 standard MI, MyToolBar unblocked) + NK2SkinButton decoded + MyToolBar /
 NK2LineEdit / VLPainter (COMPLETE 8eH — the FP arc trio + vlatan) / NK2Widget /
@@ -44,8 +44,11 @@ QLabel : QFrame discovered; the vtable 524 B size-identical)** +
 four EXACT size matches; the drawButton disabled pen = Qt::gray (the 8eN
 slot address was a transcription error); the QMultiLineEdit : QTableView
 CORRECTION — the 8eO type-confusion claim was WRONG; the crash-if-run
-theory retracted — 15 slots resolved campaign-wide)**;
-~905 vendor symbols remain — a complex multi-session front),
+theory retracted — 15 slots resolved campaign-wide)** +
+**NK2 finishing cluster (8eR — NK2TabItem::paintEvent implemented (the
+active-gated pixmap + the noah font + the AlignCenter text); count()/
+NK2Widget-ctor mangling fixes; isSelected scoped (never called))**;
+~902 vendor symbols remain — a complex multi-session front),
 constraints, plan.
 
 Topic files:

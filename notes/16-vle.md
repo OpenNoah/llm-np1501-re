@@ -1,6 +1,6 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eQ (§38ea)** — this session reconstructed ELEVEN
+Status 2026-12-17: **round 8eR (§38eb)** — this session reconstructed ELEVEN
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + **THE §9c MYSTERY
 (the zero-slot calls = UND dynsym symbols without stubs — the GOT→dynsym
@@ -8,7 +8,9 @@ mapping sym = got_idx − 88 + the PLTGOT[0]/t8-index import-dispatcher
 scheme decoded; all NK2SkinLabel ctor calls + the retro-map RESOLVED) +
 **the §9c FORWARD-FIX round APPLIED** (9 sites across 5 classes — four
 EXACT size matches: the 28-B tail calls + vlColorLabel::paintEvent 308;
-the QMultiLineEdit : QTableView CORRECTION) + completed the NK2
+the QMultiLineEdit : QTableView CORRECTION) + **the NK2 finishing
+cluster** (NK2TabItem::paintEvent + the count()/NK2Widget-ctor mangling
+fixes) + completed the NK2
 framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
 family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
 setChildNo** + **COMPLETED NK2SkinButton** + **NK2MultiLineEdit** (the
@@ -168,9 +170,18 @@ Qt 2.3 AlignmentFlags (AlignCenter=36; 17 = AlignBottom|AlignLeft — the
 8eP comment corrected); the "crash-if-run" theory RETRACTED (the zero
 slots = the vendor-linker's missing stubs — the app shipped; 15 slots
 now resolved campaign-wide).
+**8eR (§38eb)** the **NK2 finishing cluster**: NK2TabItem::paintEvent
+IMPLEMENTED (684 vs 708 — the active-gated pixmap (priv+36 = **active**,
+not pressed!) + the "noah" font (12/50/italic-FALSE-via-stack-arg) + the
+AlignCenter(36) text from priv+40; the vtable 452=452) + NK2TabBar::
+count() const-fix (the `_ZN9NK2TabBar5countEv` mangling — 12=12 EXACT) +
+NK2Widget ctor signature fix (param 3 = unsigned long — the `...PKcmj`
+match) + NK2TabBar::isSelected SCOPED (never called — opaque — the
+receivers-count-as-list nonsense) + NK2Config::groupIsEmpty deferred
+(2800 B — next round).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~905** vendor symbols (skeleton 672→896 T/W this session): VLECanvasView
+**~902** vendor symbols (skeleton 672→897 T/W this session): VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
 vle* family. **The remaining front is
@@ -179,7 +190,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38ea lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38eb lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -10954,3 +10965,73 @@ documentation, then implement + build + gate + commit.
   vle* component family, VLECanvasView (94), VLEDraw (53), VLEMainWindow
   (32), VLEVarbCurve (42), the 243 free functions (the trig family
   included).
+
+
+### 38eb. NK2 finishing cluster (8eR) — NK2TabItem::paintEvent IMPLEMENTED (684 vs 708 — the active-gated pixmap + the "noah" font + the AlignCenter text from priv+40; the priv+36 = **active** correction — NOT pressed); NK2TabBar::count() const-fix (the mangling `_ZN9NK2TabBar5countEv` — 12=12 EXACT); NK2Widget ctor signature fix (param 3 = **unsigned long** — the `...PKcmj` mangling match); NK2TabBar::isSelected SCOPED (never called — opaque); NK2Config::groupIsEmpty deferred (2800 B — the next round)
+- **8eR (opie-vendor)**: nk2tabbar.{h,cpp} (paintEvent + the count const-
+  fix + qfont.h) + nk2widget.{h,cpp} (the ctor signature). Gate green
+  (exit 2, "decode bad" x1, sorted-match, content == 8eQ). Skeleton
+  896→897 T/W, vendor-only 905→**902** (−3), skeleton-only 136→134 (−2:
+  the old `_ZNK...5countEv` + the old `...PKcjj` C2).
+- **NK2TabItem::paintEvent @0x45ea5c (708 B — OURS 684)** — IMPLEMENTED
+  (the last vendor-only NK2TabItem method): QPainter p; p.begin(this)
+  (the machine: begin((QPaintDevice*)(this+36)) — the implicit
+  conversion ✓) → **drawPixmap(0, 0, m_priv->active ? pxClicked :
+  pxNormal)** — the guard = lbu[priv+36] @0x45eab8 = **ACTIVE** (NOT
+  pressed — pressed is @+37! the 8k map's active@+36/pressed@+37
+  confirmed by the consumer) — the active path a3 = priv+0 (pxClicked),
+  the guard==0 path @0x45ec54: a3 += 16 (pxNormal) — and the `li v0,-1`
+  @0x45eac4 RIDES THE beqz's DELAY SLOT → BOTH paths get the full-size
+  stack args (0,0,-1,-1 = the drawPixmap defaults — qpainter.h:200-201)
+  → **QFont("noah", 12, 50, italic=FALSE)** — the family = "noah"
+  @0x5cd080 (the VLE's custom font — the copyright line's "NOAH"),
+  pointSize=12, weight=50 (Normal=75 — 50 is custom), italic = the
+  [sp+16]=0 **STACK arg** (the 5th value — the QFont ctor's 4th param,
+  qfont.h:118-119) → setFont → **drawText(0, 0, r.width(), r.height(),
+  36 = AlignCenter, *(QString*)(priv+40), -1, 0, 0)** @0x45ebf0 (the
+  crect corner reads ≡ geometry() EXACT; qpainter.h:231-233 — the
+  defaults materialized) → end(). The inlined QString dtor of the "noah"
+  temporary reads a ZERO slot for the shared-null check (the
+  vendor-linker artifact — the §9c family — the same shape as initUI's
+  @0x4c91d0) — our C++ handles it. The vtable **452 B = the vendor's**
+  (already — the slot existed with the base impl; the override changes
+  the entry, not the count).
+- **NK2TabBar::count() — the const-fix**: the vendor's mangling
+  `_ZN9NK2TabBar5countEv` — **NON-const** (no K) — the 8k skeleton's
+  `int count() const` mangled `_ZNK...` — a mismatch (vendor-only).
+  Fixed (the decl + the def) — **OURS 12 B = VENDOR 12 B — EXACT**.
+  The call site (appendItem's `new NK2TabItem(text, count(), ...)`) —
+  non-const context ✓.
+- **NK2Widget ctor — the signature fix**: the vendor's mangling
+  `_ZN9NK2WidgetC2EP7QWidgetPKcmj` — param 3 = **unsigned long** (`m`),
+  param 4 = unsigned int (`j`) — the 8eF skeleton's `uint flags` mangled
+  `...PKcjj` — a mismatch (vendor-only). Fixed (the decl + the def) —
+  the o32 ABI identical (both 4-byte args) — the body unchanged (the
+  m_flags truncation + !(flags & 1)). OURS C2 344 vs vendor 340 (codegen;
+  the vendor has C2-only — our C1 remains skeleton-only, the established
+  MI-class alias noise).
+- **NK2TabBar::isSelected SCOPED (the §38dg list item — committed
+  scoping, quality-first)**: the 500 B @0x5b2be8 (the NK2TabBar moc
+  region — between initMetaObject and metaObject) is **NEVER CALLED**
+  (no .text reference to its call slot 0x645a60 — whole-.text scan; no
+  direct j/jal) — and its semantics are OPAQUE as written: it calls
+  QObject::receivers("isSelected(NK2TabItem*)") on ITSELF (the signature
+  string @0x5d3594 — referenced ONLY by the function itself — NOT in the
+  metaObject tables → neither a signal nor a slot), gates on
+  [this+4]&0x10, then runs a QGListIterator loop **passing the receivers
+  COUNT as the QGList& argument** (the a1 = v0 leftover — nonsensical as
+  written — the loop would fault on deref); the loop body dispatches
+  through [data+4] with a bit0-tagged pointer (a0 = [data+0] +
+  ([data+8]>>1)) — a {base, func, tagged, type@16} record shape. It IS
+  a member of the {func,0} pair table @0x63ed38 (with selected(i),
+  0x4589c0/0x458a34/0x45c004/0x45c194/0x45b3ac — the table itself has
+  NO direct references). Verdict: dead-or-broken vendor code — scoped
+  + documented (the §38ds precedent); the symbol stays vendor-only.
+- **NK2Config::groupIsEmpty DEFERRED (the next round)**: 2800 B
+  @0x4499cc — the big one (the NK2Config family's load-time sibling —
+  the vldeps.h notes mention the "inlined QMap cluster" — a dedicated
+  round).
+- **Future**: NK2Config::groupIsEmpty (2800 B), the NK2 derived family
+  (NK2InputDialog/NK2WaitDialog/NK2SpinBox/NK2Mp3/NK2MessageBox statics),
+  the vle* component family, VLECanvasView (94), VLEDraw (53),
+  VLEMainWindow (32), VLEVarbCurve (42), the 243 free functions.
