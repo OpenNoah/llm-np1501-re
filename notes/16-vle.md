@@ -5748,3 +5748,44 @@ The engine-touching small methods (readelf sizes in B):
   [format+32] gate meaning (→ unregisterFormat), the CTextCustomItem
   DERIVED layouts, the remaining CTextParagraph margins, the formatter
   bodies, the parse family, the CTextEdit selection/draw cluster.
+
+### 38bu. CTextFormatCollection::registerFormat IMPLEMENTED — the format INTERN's 5 paths on the real QDict + m_current28 + the real CTextCharFormat fields (8cv; opie-vendor 09cba6c44)
+- **registerFormat(CTextCharFormat const&) @0x4fa6f8 (560 B, 126 inst)
+  — IMPLEMENTED** (round 8cv; the 8cu/38bt decode). The format INTERN —
+  the 5 paths:
+  1. **backptr early** (@0x4fa720-28 → @0x4fa854): if
+     (format.m_backptr40 == this) → m_current28 = format;
+     format.m_ref4++ (the vendor increments THROUGH the const& — the
+     const_cast reproduces it); return format.
+  2. **cache key match** (@0x4fa730-54 → @0x4fa81c): if (m_current28 !=
+     0 AND m_current28->m_key20 == format.m_key20, operator== @0x4fa740)
+     → m_current28->m_ref4++; return m_current28.
+  3. **+32 NON-EMPTY** (@0x4fa75c-76: the gate [[format+32]+12] =
+     m_str32.length() != 0 — **QString::length() = d->len (qstring.h:
+     671) == the vendor's [d+12] read**) → @0x4fa770: new(52)
+     CTextCharFormat(format) (the 8cs copy ctor); m_current28 = new;
+     return new. **NOT dict-managed** (the copy's backptr stays 0).
+  4. **+32 EMPTY, dict HIT** (@0x4fa7c8: find(format.m_key20) =
+     look_string mode 0) → if found: m_current28 = entry;
+     entry->m_ref4++; return entry.
+  5. **+32 EMPTY, dict MISS** (@0x4fa888) → new(52) CTextCharFormat
+     (format); **new->m_backptr40 = this** (@0x4fa8c0);
+     insert(new->m_key20, new) (look_string mode 1 @0x4fa8bc-cc);
+     m_current28 = new; return new.
+- **the [[format+32]+12] GATE** (path 3 vs 4/5) is the SAME as
+  unregisterFormat's (@0x4f1850) — +32 non-empty → NOT dict-managed;
+  +32 empty → dict-managed. The gate's MEANING (what makes +32 non-
+  empty) is still pending.
+- **the QDict API** (qdict.h:59-68): find(k) → look_string(k,0,0) mode
+  0; insert(k,d) → look_string(k,d,1) mode 1. The impl uses them
+  directly.
+- **MILESTONE**: insert() (8ch) calls this → **insert is now FULLY real**
+  on a real registerFormat. The rich-text format registry cluster
+  (registerFormat + the QDict base + the real CTextCharFormat + insert)
+  is REAL code. unregisterFormat remains a stub (blocked on the
+  [format+32] gate meaning — its path selection).
+- **Future**: the [format+32] gate meaning (find what writes +32 non-
+  empty → unregisterFormat), the CTextCustomItem DERIVED layouts, the
+  remaining CTextParagraph margins (bottomMargin/topMargin), the
+  formatter bodies, the parse family, the CTextEdit selection/draw
+  cluster.
