@@ -7682,3 +7682,79 @@ The engine-touching small methods (readelf sizes in B):
   table ctor→s attribute mapping, the image-cache entry type, the
   CRichTextIterator cluster (the source: qrichtext_p.h:541+), the
   CTextEdit selection/draw cluster.
+
+
+### 38ci. parseTable IMPLEMENTED (8dx) @AR+ the source-driven round #2 (vendor-src qrichtext.cpp:721-793 verbatim) @AR+ the Qt2 type-erased QList resolution @AR+ the cell accessors added @AR+ the item() const-overload binding
+- **parseTable @0x50f31c (5568 B, 1392 inst) — IMPLEMENTED (commit
+  5962ad0e0)**: **THE SOURCE = vendor-src qrichtext.cpp:721-793** ' '
+  transcribed VERBATIM (doc' 'source, valid' 'm_flag124, contxt' '
+  m_context128, factory_' 'm_factory140, sheet_' 'm_ss136). The
+  mangled signature matches the vendor BYTE-FOR-BYTE
+  (_ZN9CRichText10parseTableERK4QMapI7QStringS1_ERK15CTextCharFormat
+  RKS1_Ri). The machine matches at every spot-checked leg: the
+  attr["bgcolor"] const-operator[] descent + copy; the eatSpace
+  **a3 = zero delay slot @0x50f534** (includeNbsp = FALSE @AR+ the
+  8dw declaration default); the hasPrefix '<'/'/' checks; the
+  parseCloseTag + the "table" compare (str@5d0894) ' ' **pos =
+  beforePos + return table** (the rewind); the parseOpenTag
+  @0x50f8c0; the "tr"/"td"/"th" compares (str@5d089c/a0/a4); the
+  **qt_is_cell_in_use INLINED** (the QGList first/next walk
+  @0x50fbe4/50fc58 + the RAW [cell+36] row / [cell+40] column /
+  [cell+44] rowspan / [cell+48] colspan reads @0x50fbfc-50fc50); the
+  **sheet_->item CONST overload @0x50fc8c** (_ZNK @AR+ the
+  skeleton's m_ss136 is NON-const ' ' the call-site cast binds the
+  const overload @AR+ the two overloads behaviorally identical ' '
+  qstylesheet.cpp:1140-1152: the name.isNull() ' ' 0 guard + the
+  styles[name]); the **makeTextFormat call @50fedc** (8dt ' ' the
+  sret local + the CTextCharFormat D1 @50ff68 after the cell-ctor);
+  the **new(68) + the 11-arg cell-ctor call @50ff04-0x50ff48** (the
+  STUB ' ' the chain gate-dead via parse()); the colspan<2 slti +
+  the QGList::append @50ff8c; the **col += colspan-1** @50ffa0-ffb8
+  ([sp+212] arithmetic); the valid lbu loop guard @50f540.
+- **THE Qt2 TYPE-ERASED QList RESOLVED**: the source's
+  `QList<QTextTableCell> multicells` + `multicells.append(cell)`
+  (a POINTER) + `QTextTableCell* c = cells.first()` ' ' the repo
+  qlist.h: `QList<type> : public QGList` with **`type* first()` /
+  `type* next()` / `append(const type*)`** @AR+ the Qt2 QList is
+  TYPE-ERASED (the template type only casts the void* items) @AR+
+  the source's QList<T> holds POINTERS (T = the pointee) @EM+ the
+  skeleton compiles the source verbatim (QList<CTextTableCell> ' '
+  append(cell) ' ' const CTextTableCell* ✓; first() ' '
+  CTextTableCell* ✓).
+- **THE CELL ACCESSORS ADDED** (qrichtext_p.h:511-514 ' ' PUBLIC
+  inline): row()/column()/rowspan()/colspan() ' ' m_row36/
+  m_col40/m_rowSpan44/m_colSpan48 @AR+ the machine's raw-read offsets
+  [cell+36/40/44/48] ' ' the skeleton's field map ≡ (the 8cy cell
+  layout). qt_is_cell_in_use (qrichtext.cpp:711-719) transcribed as
+  the file-static helper.
+- **THE DEPENDENCY STUBS (documented in the code)**: the CTextTable
+  1-arg ctor (the 8cy field-init stub ' ' the attr parse pending =
+  the "table ctor attribute mapping" item) + the **cell-ctor STUB**
+  (the m_rich28 = 0 ' ' the vendor's new(156) + **the CRichText
+  9-arg ctor @0x515188** pending). The parseTable source's cell-ctor
+  call = the 11-arg mangled ctor (the header's 2091 "li a0,68"
+  note ' ' **the cell = 68 bytes**).
+- **THE eatSpace includeNbsp corner**: the source's condition
+  `(includeNbsp || doc.unicode()[pos] != QChar(0x00a0U))` + **QChar::
+  isSpace() = TRUE for NBSP** (qstring.cpp:11006: the cell 9-13 fast
+  path + the category check ' ' U+00A0 = Zs ' ' Separator_Space) ' '
+  the b=FALSE path: the source STOPS at NBSP; the skeleton consumes
+  (the 8bg dominant-behavior choice); the machine uses the STALE s3
+  (the dead li s3,160 @0x4f0c88 ' ' a THIRD behavior @AR+ the
+  non-reproducible one) ' ' the corner stays documented-deviation
+  (the '=' branch's eatSpace(FALSE) + an NBSP right after '=' ' '
+  pathological input).
+- **the gate**: exit 2, "decode bad" x1, output identical. **11 stubs
+  remain** (parseTable was never declared ' ' a new implementation,
+  not a stub removal).
+- **Future**: **the CRichText 9-arg ctor @0x515188** (the source:
+  QRichText's 9-arg ctor ' ' the cell-ctor's inner rich text ' '
+  the m_clear112 writer?) @ ' ' **the cell-ctor @0x51548c** (the
+  source: QTextTableCell ctor @qrichtext.cpp:3005+ @AR+ the
+  attribute scan (colspan/rowspan/width%) + the new(156)) @ ' '
+  **parse @0x5108dc** (16040 B @AR+ the source qrichtext.cpp:522-
+  720 @AR+ the last parse family member), then the draw cluster
+  (the source: QRichText::draw @qrichtext.cpp:1323+ @AR+ the
+  CTextOptions::erase + the QColorGroup), drawLabel/drawLine, the
+  DPI retrofit, the CRichTextIterator cluster (qrichtext_p.h:541+),
+  the CTextEdit selection/draw cluster.
