@@ -14626,3 +14626,56 @@ documentation, then implement + build + gate + commit.
   dialog classes, allbl/allcx, new_all_data REAL, update_t, the image
   family, dingyibl, the 2 blocked create*, vleNoteEdit.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gv. moveCiTie/moveWenDuJiYeMian/moveShuiWeiJiYeMian/moveHuaPian REAL (8gH — the drag family — the clamps + the hdbzq slider driver) + the HLS cluster declarations + hls_I/hls_J (opie-vendor b0de97359)
+- **8gH (opie-vendor b0de97359)**: vlecanvasview.cpp/.h. Gate green.
+  4 of the 5 move* REAL (moveOther 2140 B — stub, the next).
+- **moveCiTie (@0x525EE4, 516 B — 磁贴/type-91)**: rec =
+  &fact_two_obj[citie_idx]; dy = raw588 − citie_y; **d2 = dbl@256 −
+  (double)dy**; THE CLAMP (**THE HALF-STORE QUIRK**): w256[0] = d2's
+  LSW UNCONDITIONALLY; if (97.5 < d2) → dbl256 = **97.0** ({0,
+  0x40584000} @0x5D0EE0); else if (d2 < 60.0) → 60.0; ELSE (60 <= d2
+  <= 97.5) → **the half-store state** (d2 LSW @256 + OLD MSW @260 —
+  the compiler's split FP-pair stores around the branches —
+  transcribed via the word-level union). Then frac = newdbl256 −
+  (double)(int)olddbl256; **dbl@240 = ((−frac) × dbl@264 × dbl@272)
+  / 200.0**; citie_y = raw588; HLS prelude. (**dbl@240 — procTiming
+  phase 7's auto-clear field** — the drag feeds it.)
+- **moveWenDuJiYeMian (@0x5260E8, 448 B — 温度计/type-85)**: d =
+  (double)(raw588 − rec[6] @+24); **dbl@264 = clamp(d, −45.0, 46.0)**
+  (@0x5D0F00/EF8); **rec+16 (INT) = (dbl@256 < dbl@264) ? 1 : 0**;
+  HLS prelude.
+- **moveShuiWeiJiYeMian (@0x5262A8, 416 B — 水位计/type-84)**: the
+  same clamp with **−19.0/34.0** (@0x5D0F10/F08); **rec+16 = ((dbl@
+  256 + 0.008566864) < dbl@264) ? 1 : 0** — **the K pair
+  ({0x054FD1AC, 0x3F818B81} @0x5CD2B0/B4 — the mouseRelease/
+  find_obj_to_move pair — the add.d BEFORE the compare)**; HLS
+  prelude.
+- **moveHuaPian (@0x526448, 456 B — hdbzq slider/type-12)**: rec =
+  &fact_hdbzq[hdbzq_idx] (224); **t = ((double)(float)raw584 −
+  ((double)(float)rec[1] − 23.0)) / 46.0 × 100.0**; i = (int)t;
+  **f = (float)i / 100.0f** (@0x5D1BD4); the TRIPLE FLOAT CLAMP on
+  **dbl@rec+40 — findObject's hdbzq HITBOX DRIVER** (the a0 = (int)
+  (float)(d × 93.0/60.0) slider scale — **the drag moves the hitbox**):
+  f < 0 → **0.0**; f > **1.0f** (@0x5CD9F8) → **0.008566864 (the K
+  pair — the ODD upper clamp)**; else (double)f; HLS prelude.
+- **THE HLS PRELUDE (all four)**: fact_to_obj() → make_dlk_link() →
+  NK2_Write_hls() → **hls_J = hls_I (the 0x526064 DELAY-SLOT store —
+  BEFORE NK2_HLS_fun)** → NK2_HLS_fun() → write_answer() →
+  make_dlk_apart() → redraw() (tail).
+- **THE HLS CLUSTER DECLARED + STUBBED (6)**: fact_to_obj (@0x5C5DA4 —
+  **2260 B — the 8fw "176?" was a GUESS, CORRECTED**), make_dlk_link
+  (504), NK2_Write_hls (28), NK2_HLS_fun (1168), write_answer (2108),
+  make_dlk_apart (176). runcx (3672) NOT declared (doing-only).
+  **hls_I (@0x7FDA50) / hls_J (@0x7FDA54)** declared.
+- **THE CONSTANT TABLE (this round — ALL CLEAN)**: 97.5/97.0/60.0/
+  200.0 (ciTie), 46.0/−45.0 (wenDuJi), 34.0/−19.0 (shuiWeiJi), 23.0/
+  46.0/100.0-double/100.0-float/1.0f (huaPian), K = 0.008566864 (the
+  dirty pair — the 3rd reuse!).
+- **REMAINING**: moveOther 2140, do_creat_dianxian 5936, deleteObject
+  9264, update_v 12604, find_dianxian_xy 3216, loadOriginalImage
+  15512, readDataList 19644, saveDataList 48964, the HLS cluster REAL,
+  the VLEDraw class, the dialog classes, allbl/allcx, new_all_data
+  REAL, update_t, the image family, dingyibl, the 2 blocked create*,
+  vleNoteEdit.
+- **the gate**: exit 2, "decode bad" x1, output identical.
