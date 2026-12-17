@@ -13701,3 +13701,31 @@ documentation, then implement + build + gate + commit.
   makeFactImageTurn2 508) + the dialog classes + update_t (myallbl)
   + the 2 blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gh. free_all_data IMPLEMENTED (8fs — the image cleanup — the fun_graph_map 10-slot loop + the fused bmp/pic 200-loop) (opie-vendor 123fda90c)
+- **8fs (opie-vendor 123fda90c)**: vlecanvasview.cpp. Gate green.
+  _Z13free_all_datav present.
+- **free_all_data (@0x58D420, 284 B — REAL)**: TWO free loops.
+  - LOOP 1: the 10 **fun_graph_map** slots ([gp-31260] = slot 0x644CC4
+    → 0x6488E0 — 40 B = 10 ptrs ✓): for i in 0..9: if (fun_graph_map[i])
+    → ~QImage + operator delete + slot = 0.
+  - LOOP 2 (**FUSED**): **bmp_fact_two_obj[200]** ([gp-23524] →
+    0x6485C0, the 800-B end) AND **pic[200]** (the 16-B stride —
+    [gp-21540] → 0x648934, s2 += 16/iter): for i in 0..199: if (bmp[i])
+    → ~QImage + delete + bmp[i] = 0; THEN if (pic[i]+0) → ~QImage +
+    delete + pic[i]+0 = 0 (the pic entry's +0 field — the QImage* —
+    freed; the +12 field untouched here — saveToFile's domain).
+  - The delete = ~QImage(s0) then operator delete(s0) — the C++ delete
+    does both. D1 + newProject call this (newProject's REAL 8fC/8fk
+    head now calls a REAL cleanup).
+- **THE SLOT**: [gp-31260] → fun_graph_map @0x6488E0 (40 B); the
+  [gp-21540] → pic resolution re-confirms §38ga's.
+- **REMAINING (VLECanvasView)**: doing 932 (§38eg HLS caller),
+  initUI 1136 (partial), the mouse virtuals (624/696/1764),
+  initPopupMenu 2824 [stub], do_creat_dianxian 5936, deleteObject
+  9264 [stub], update_v 12604, loadOriginalImage 15512, readDataList
+  19644, saveDataList 48964, the find/move + HLS cluster. Plus the
+  free functions (deal_heihezi_data 232, new_all_data 2976,
+  VLEDraw::redraw 688, dingyibl 91592) + the image family + the
+  dialog classes + update_t (myallbl) + the 2 blocked create*.
+- **the gate**: exit 2, "decode bad" x1, output identical.
