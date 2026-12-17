@@ -1,216 +1,93 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eX (§38eh)** — this session reconstructed ELEVEN
-classes/method-groups + solved the long-standing +36 blocker + **the vendor
-vtable-encoding mystery** + **the cfc1-dance mystery** + **THE §9c MYSTERY
-(the zero-slot calls = UND dynsym symbols without stubs — the GOT→dynsym
-mapping sym = got_idx − 88 + the PLTGOT[0]/t8-index import-dispatcher
-scheme decoded; all NK2SkinLabel ctor calls + the retro-map RESOLVED) +
-**the §9c FORWARD-FIX round APPLIED** (9 sites across 5 classes — four
-EXACT size matches: the 28-B tail calls + vlColorLabel::paintEvent 308;
-the QMultiLineEdit : QTableView CORRECTION) + **the NK2 finishing
-cluster** (NK2TabItem::paintEvent + the count()/NK2Widget-ctor mangling
-fixes) + **NK2MessageBox COMPLETE** (the detail2 prototype fix +
-setIcon(QPixmap)) + **NK2Table COMPLETE** (QTable : QScrollView — the
-old Qt 2.x table; the vtable 836 + ctor 96 + signals 324/32 EXACT) +
-**NK2WaitDialog COMPLETE** (QLabel : the 50-ms "..."-accumulation timer
-+ the 180-s timeout; the §9c setPalette/Qt::white/setText resolutions;
-procOneStep/stop/paintEvent/vtable 524 EXACT; the dead OPIEDIR fn →
-setGeometry(0,0,1,1)) + **NK2SpinBox COMPLETE** (QSpinBox : QFrame,
-QRangeControl — the three-vptr layout; the INLINE ctor; initUI = the
-hidden built-in arrows + TWO NK2SkinButtons + 4 connects + setWrapping;
-six methods ALL SIZE-EXACT; vtable 580 + staticMetaObject 384 EXACT —
-textChanged = the second slot) + **NK2Config COMPLETE** (groupIsEmpty —
-the empty-name TRUE path + the groups-map lookup; the HLS cluster
-scoped to the canvas round) + **NK2InputDialog COMPLETE** (NK2Dialog
-base; the hub; setType/tryAccept/accessors/vtable 528 EXACT; the
-确定/撤销 ctor; getText stubbed+blueprinted) + **NK2Mp3 COMPLETE
-(the +40 block = QValueList<QString>; stop's teardown = clear()
-inlined; the delay-slot/stub-trampoline mechanism; playMp3 STATIC;
-play gate EXACT + the unreachability proof — the body deferred as
-dead code)** + completed the NK2
-framework bases + **completed VLPainter** + **COMPLETED the colour-dialog
-family** + **implemented NK2SkinButton's deferred trio** + **MyToolBar::
-setChildNo** + **COMPLETED NK2SkinButton** + **NK2MultiLineEdit** (the
-dead-class finding resolved) + **NK2SkinLabel** (QLabel : QFrame
-discovered):
-**8eB (§38dl)** THE +36 SECONDARY-VPTR MYSTERY SOLVED (Qt 2.3.10's `QWidget :
-QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the QPaintDevice
-sub-object, offset-to-top = -36 = 0xffffffdc — the old "-4 / vendor
-contradiction" was a MISREAD; standard MI, our build emits it identically;
-MyToolBar UNBLOCKED) + NK2SkinButton structure DECODED (QPushButton :
-QButton : QWidget; the 117-slot vtable; the +176..+254 members; 11 methods)
-+ THE {func,0} PAIR TABLE RESOLVED (the static member-fn-ptr constants
-{code,adj=0} for the signals/slots — standard gcc/Qt 2.3, reproduced EXACTLY).
-**8eC (§38dm)** MyToolBar RECONSTRUCTED (childEvent/childButton/
-buttonChildNum/init/ctor/dtor; setChildNo stubbed). **8eD (§38dn)**
-NK2LineEdit RECONSTRUCTED (symbol-complete). **8eE (§38do)** VLPainter
-RECONSTRUCTED (the QPainter helper; the FP arc trio stubbed then). **8eF
-(§38dp)** NK2Widget RECONSTRUCTED (the QWidget-based window base :
-NMQWidget — the NK2Dialog titlebar machinery + the dialog protocol
-done/accept/reject re-implemented on a widget base; **THE VTABLE-ENCODING
-MYSTERY SOLVED — the vendor vtables are COMPLETE: locals baked as raw
-addresses (no reloc), imports R_MIPS_REL32 (zero in the file, loader-filled);
-a relocation-only view misreads both as "holes"**; NK2Window resolved as a
-never-instantiated SIBLING class). **8eG (§38dq)** NK2Window RECONSTRUCTED
-(NK2Widget's sibling : NMQWidget — the byte-size-identical method set +
-taskbarIsVisible; **NEVER INSTANTIATED in the vendor — no ctor symbol, the
-implicit inline ctor**; the ctor declared inline to match the symbol surface).
-**THE NK2 FRAMEWORK BASES COMPLETE** (NK2Dialog + NK2Widget + NK2Window).
-**8eH (§38dr)** THE VLPainter FP ARC TRIO + vlatan/vlatan2 RECONSTRUCTED —
-**VLPainter COMPLETE**; the trio is **REACHABLE** (corrected post-8eH — the
-original "dead code" claim was a scanner bug, rt-vs-base field: Pie ←
-VLEDraw::Draw_ZLFDJ ×2 + Draw_ZLDDJ ×2 + a symbol-less wrapper; Arc ←
-makeFactImageSymbol + a wrapper); the vendor's dimensional quirks — calArc's
-missing /π on the a1≥0 path, Pie's INVERTED center offset vs Arc's correct
-one, the span scale mismatch — are **live-code** quirks, all reproduced
-literally (manifestation depends on the caller args — VLEDraw round) + **THE CFC1-DANCE MYSTERY
-SOLVED — the vendor's double→int sequence is THIS toolchain family's
-trunc.w.d macro expansion; a plain C (int)double cast compiles
-instruction-identically** (verified; 420 vendor occurrences) + vlatan/
-vlatan2 = the atan pair → libm atan at the intent level (the shared .bss
-sign flag resolved: dead state of the vendor's hand-written trig family —
-vlsqrt/vlasin/vltan2 included, future free-function rounds).
-**8eI (§38ds)** vlColorLabel RECONSTRUCTED (the colour family's first class
-— **LIVE**: ctor ← VLNoteEdit::initUI + 7 more, getColor ← 10 sites;
-**vlColorLabel : QLabel**, sizeof 236 = 228 + one QColor @+228 — verified by
-the ctor-call site's `operator new(236)`; the base member map PROBED:
-fpos@68/crect@76/**bg_col@92**/pal@100/frect@156/ltext@188 — **the +92
-mystery SOLVED = QWidget::bg_col** (qwidget.h:582); the family is
-**crash-if-run §9c** — all five slots zero + no reloc, so the vendor's
-ctor/paint/mouseRelease crash if executed — stubbed + documented;
-mouseReleaseEvent stubbed pending vlColorDialog (8eK) with the full
-blueprint; the E-mangling + sret ABI rules verified by test compile; 14
-symbols matched, the moc family size-for-size). **8eJ (§38dt)**
-ColorPanelButton RECONSTRUCTED (the colour-swatch BUTTON — **QFrame base**,
-sizeof 200 = 188 + m_color@188 + m_state@196 — verified by addColor's
-`operator new(200)`; the setActive store-only-when-active quirk + the
-UNINITIALIZED m_state + the enter/leave beqz-delay-slot gating (hover only
-when NOT active) — all reproduced; the §9c setGeometry(x,y,20,20) intent
-RECONSTRUCTED — the first unambiguous one; paintEvent = SolidPattern
-fillRect(2,2,18,18) + drawRect border, sharing vlColorLabel's broken
-import slots; mouseRelease = emit selected(m_color) → the dialog's
-showChoiceColor via addColor's connect; 16 symbols matched, the vtable +
-the moc family size-for-size). **8eK (§38du)** vlColorDialog
-RECONSTRUCTED — **THE COLOUR FAMILY COMPLETE** (vlColorDialog : NK2Dialog —
-sizeof 248 = 236 + m_preview@236 + m_okButton@240 + m_cancelButton@244;
-the 1708 B ctor fully decoded: setFixedSize(180,160) + the widget_flags
-mask + setCaption(tr("颜色设置")) + SetCustomButtons(0) + **the 30-colour
-grid** (the .data palette @0x644330 = 30 RGB triples — grayscale + 24 hues;
-6×5 at x=10+25·col, y=10+20·row) + the preview QLabel (its bg_col IS the
-current-colour state) + OK/Cancel buttons tr("确定")/tr("取消") + QAccel
-Key_Enter→clickOk; addColor/showChoiceColor/getColor/clickOk all
-size-identical; **our vtable 528 B = the vendor's + our _ZThn168_ thunks
-confirm the iface MI structure**; the colour flow complete: grid click →
-selected → preview → clickOk → emit selected + accept; **vlColorLabel::
-mouseReleaseEvent WIRED** (288 B vs 292 — bg_col → stack dlg → connect →
-exec); the two symbol-less dead artifacts @0x468860/0x468980 documented
-unreachable). **8eL (§38dv)** NK2SkinButton's TRIO IMPLEMENTED (setIconSet:
-the three QIconSet::pixmap(Automatic, Mode) extractions — Normal→m_pmNormal,
-Active→m_pmPressed, Disabled→m_pmState2 + repaintTitleBar if captionButton;
-pixmap(E_STATE)/pixmap(): the state selection with the **member identities
-resolved** — [this+56]&2 = widget_state & WState_Disabled ≡ !isEnabled()
-(EXACT), [this+164]&4 = QButton::buttonDown ≡ isDown() (EXACT), the fallback
-.data/.clut check (QPixmap::data PROTECTED — offset cast) DEAD — the
-fallback never set; the 8eB stub comment's polarity was REVERSED — the
-delay-slot decode authoritative); **drawButton DECODED-SHAPED + deferred**
-(size-to-fit via setFixedSize + the parent-background blend via
-QObject::parentObj@+12/fpos + the buttonDown text offset + a NEW §9c
-disabled-setPen instance — crash-if-disabled; the clut paths/flag253/
-geometry scoped in the cpp). **8eM (§38dw)** MyToolBar::setChildNo
-IMPLEMENTED (704 B vs 764 — all the 8eC pending QGList items resolved:
-[children+4] = QCollection::del_item = the **autoDelete guard** (qDebug
-"autoDelete is true, cannot setChildNo" → -1); the QGListIterator via the
-**local-subclass** pattern (its ctor/get/operator++ are PROTECTED —
-qglist.h:212-238 — the vendor's trivial forwarders inline → the machine's
-direct base calls); the `new QObjectList` machine shape RESOLVED (new(32)
-+ QGList ctor + the **_ZTV11QObjectList vptr fixup** — the standard gcc
-template behaviour); **no<0 CLAMPS** (not an error); the return = the
-child's **FINAL INDEX** (the corner appends at count==no, the final-append
-at the end otherwise); the !isWidget children neither appended nor
-removed; **the vendor's temp-list LEAK reproduced literally** (no delete
-on the normal/autoDelete paths — only the exception path deletes)).
-**8eN (§38dx)** drawButton IMPLEMENTED — **NK2SkinButton COMPLETE** (1628 B
-vs 1564): the §38dv remainder resolved — the geometry (drawText(0, yOff,
-w, h-yOff, **AlignCenter = 36** — AlignVCenter|AlignHCenter), **yOff =
-isDown()*2 ALWAYS** (the sll is the beqz's delay slot — both paths)),
-QStringData+12 = **len** (isEmpty EXACT), **parentWidget ≡ parentObj**
-EXACT, fpos PRIVATE → offset reads, the clut SIZE path's **vendor NONSENSE**
-(w = (int)clut + 2·margin — an off-by-8 offsets bug — reproduced literally),
-the clut DRAW path (smoothScale + drawImage — ctorFlag-path-only), **flag253
-= the bottom-edge line** drawLine(0, h-1, w-1, h-1) (the hidden sw s3,16(sp)
-reloads the 4th arg), **flag254 = the border rect**, the §9c disabled-setPen
-(0x647160 — crash-if-disabled) documented + skipped, the pen restore.
-**8eO (§38dy)** NK2MultiLineEdit RECONSTRUCTED (the §38dn "no ctor" question
-RESOLVED: **two UNNAMED identical ctor bodies with NO callers — the class
-is NEVER instantiated** — the vtable/dtors/moc/handlers exist via the
-key-function rule only; the ctor declared INLINE — no symbol, matching the
-vendor; sizeof(QMultiLineEdit) = 328 probed → m_flag328@+328 = the first
-own member; the five overrides = base + tail signal (NK2LineEdit pattern —
-all size-identical); paintEvent = the type-confused QTableView::paintEvent
-tail (stubbed — QMultiLineEdit has no paintEvent override + QTableView's is
-protected — the vendor's copy-paste bug); **the vtable 680 B
-size-identical**; the setOverwriteMode weak inline copy matched).
-**8eP (§38dz)** NK2SkinLabel RECONSTRUCTED (**THE §9c MYSTERY SOLVED** —
-the vendor's import stubs = {lw t9,[PLTGOT[0]]; move t7,ra; jalr t9; li
-t8,IDX} (IDX = the .dynsym index — 938=setIndent ✓, 1856=QTableView::
-paintEvent ✓) + **the GOT→dynsym mapping sym = got_idx − 88** (verified
-3×) — the 571 zero GOT slots = UND dynsym symbols with no stub (the
-vendor-linker artifact); all 6 NK2SkinLabel ctor §9c calls RESOLVED +
-reproduced (QFrame::setLineWidth/setMidLineWidth/setMargin(0),
-QLabel::setAlignment(17), QLabel::setPixmap(&m_pmN),
-QWidget::setBackgroundMode(NoBackground)); **7 of the 8 previously
-"unresolvable" §9c slots retro-resolved** (QWidget::mouseReleaseEvent,
-QWidget::setBackgroundColor, QLabel::setAlignment, QWidget::setGeometry,
-QFrame::paintEvent, Qt::black, QFrame::setFrameStyle — the forward-fix
-round pending; the 0x647160 outlier flagged); **QLabel : QFrame
-discovered** (qlabel.h:50 — the QFrame setters are inherited, no type
-confusion); the vtable 524 B + C1 600 B + mousePress/D0/D1/thunks/moc all
-SIZE-IDENTICAL; m_iMargin = the never-written global (always 0); the text
-param dead + m_state vestigial (reproduced literally); the delay-slot
-semantics used twice (the shared a1 setup + the setRasterOp arg)).
-**8eQ (§38ea)** the **§9c FORWARD-FIX round APPLIED** (the retro-map
-completed — 9 sites across 5 classes: vlColorLabel ctor
-(setBackgroundColor + setAlignment(AlignCenter=36)) + paintEvent
-(QFrame::paintEvent base + **Qt::black** border — 308=308 EXACT) +
-mouseRelease (trailing QWidget::mouseReleaseEvent) / vlColorDialog::mRE
-(body = the base tail call — **28=28 EXACT**) / ColorPanelButton
-paintEvent (base + Qt::black) + mousePress (**QWidget::mousePressEvent —
-28=28 EXACT**) + ctor setGeometry (8eJ guess CONFIRMED) / NK2SkinButton
-drawButton disabled pen = **Qt::gray** (the 8eN slot address 0x647160
-was a TRANSCRIPTION ERROR — the real slot 0x6474a0 → dynsym[2836]) /
-NK2MultiLineEdit ctor setFrameStyle(0) + paintEvent (**QTableView::
-paintEvent — 28=28 EXACT** — the **QMultiLineEdit : QTableView CORRECTION**
-— the 8eO "type-confused copy-paste bug" was WRONG — the qualified
-protected call compiles). Qt::black/gray = the reference-typed static
-members of class Qt (the double-deref ≡ qApp — compiles in our toolchain);
-Qt 2.3 AlignmentFlags (AlignCenter=36; 17 = AlignBottom|AlignLeft — the
-8eP comment corrected); the "crash-if-run" theory RETRACTED (the zero
-slots = the vendor-linker's missing stubs — the app shipped; 15 slots
-now resolved campaign-wide).
-**8eR (§38eb)** the **NK2 finishing cluster**: NK2TabItem::paintEvent
-IMPLEMENTED (684 vs 708 — the active-gated pixmap (priv+36 = **active**,
-not pressed!) + the "noah" font (12/50/italic-FALSE-via-stack-arg) + the
-AlignCenter(36) text from priv+40; the vtable 452=452) + NK2TabBar::
-count() const-fix (the `_ZN9NK2TabBar5countEv` mangling — 12=12 EXACT) +
-NK2Widget ctor signature fix (param 3 = unsigned long — the `...PKcmj`
-match) + NK2TabBar::isSelected SCOPED (never called — opaque — the
-receivers-count-as-list nonsense) + NK2Config::groupIsEmpty deferred
-(2800 B — next round).
-Prior: the rich-text cluster + CTextEdit
-COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~825** vendor symbols (skeleton 672→989 T/W this session) — **the NK2 CLASSES COMPLETE — the 7 remaining NK2-adjacent vendor-only = the 3 QValueList play-body-only symbols (dead code) + the HLS cluster 3 (canvas round) + isSelected 1 (dead)**: VLECanvasView
-(94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
-the 243 free functions (dingyiblii 91 KB — the trig family included), the
-vle* family. **The remaining front is
-complex/messy** — the colour-dialog family
-and the canvas/draw classes are pervaded by the vendor's permanently-zero
-GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
-several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
-campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38ev lettered sections.
-Everything in §1-§8 is from the vendor binary, the firmware resources and the
-help HTML (verification level: read-only inspection unless marked otherwise).
+Status 2026-12-17: **round 8fK (§38ev)** — THE CAMPAIGN STATE:
+vendor-only **743** / skeleton **1078** T/W / skeleton-only 156 (baseline
+2026-12-15: 1665 vendor T/W). The integrity gate (exit 2 + "decode bad" ×1
++ identical sorted output) green EVERY round. Nothing pushed; both trees
+clean at every commit.
+
+**THE NK2 FRAMEWORK + FAMILY: COMPLETE** — every NK2* symbol name-matched
+(NK2Dialog/Widget/Window/TabBar/TabItem/MessageBox/Table/SkinButton/
+SkinLabel/MultiLineEdit/SpinBox/WaitDialog/Config/InputDialog/**Mp3** —
+8eZ/§38ej: the +40 block = QValueList<QString>, stop's teardown =
+clear() inlined, playMp3 STATIC, the delay-slot/stub-trampoline argument
+mechanism; 8fA/§38ek: play's gate EXACT + the UNREACHABILITY PROOF —
+m_state == 1 never legitimately set → the 5300-B body is dead code).
+The 7 NK2-adjacent vendor-only symbols remain scoped: the 3
+QValueList<QString> play-body-only template symbols (dead code) + the
+HLS cluster 3 (canvas round) + isSelected 1 (dead).
+
+**VLECanvasView (the electrical-lab canvas — 96 vendor-only → 21)**:
+the skeleton (8fB/§38el — QWidget : QObject, QPaintDevice MI; sizeof 616;
+**the QObject = 36 discovery** — the Qt base — which also fixed 8eZ's
+NK2Mp3 member offsets) + 22 methods REAL: C1/D1, run/stop (the 50-ms
+timer), paintEvent (the double-buffer bitBlt), setBackgroundColor/
+backgroundColor (EXACT), initGlobalVar (EXACT — the 4 named memsets),
+changePictureOrSymbol, toCreateObject (the createObject INT-return
+chain), repairObject, do_found_lian1/2 (the wire segment — the
+float/raw-word type confusion), newProject, findHeiHeZi, createObject
+(THE 26-CASE DISPATCHER — the mini-emulator trace — §38em), saveToFile/
+openFromFile (the TWO-output save — the VLStorage pair already
+reconstructed), createQuXian (the fun_graph claim), createHeiHeZi,
+createErJiGuan (the diode 二极管), createJiuLiuFaDianJi (the AC-generator
+交流发电机) + the 2 signals (the moc-generated bodies EXACT) + the moc
+surface (vtable 452 = 452 EXACT). **The data model is NAMED + partially
+typed** (§38em/§38er/§38ev): the control block (creat_key/adjust_key/
+jie_dot_no/just_obj_no/show_sign/now_file/first_do/dot_x/dot_y/old_x/
+old_y/d_x/d_y/moving/dianxian_lian1/adjust_*/moving_* + make_heihezi/
+heihezi_x1/y1/ddszkg_station) + the arrays (heihezi[2800] = 100×{flag,
+x,y,w,h,QString name@24}, pic[3200] = 200×{QImage-like,ptr}, dianxian
+424064 stride-848 + the marker 0xff9696fa, fact_two_obj 62400 stride-312
+{QString name@0, type@4, scanFlag@8, x@20, y@24, jd@28/32/36, attrs@
+40..276}, fun_graph 3840 = 10×384, fun_graph_map[10], bmp_fact_two_obj
+[200] QImage* map, a[500002]/b/answer/over/I/J) + the float coords
+@+576..+607 + the clock @+612. The claim pattern (×3 confirmed): scan →
+i<N gate → the attribute block → tr(name) → the globals tail → return 1
+/ the NK2MessageBox::warning (the caption="" + text=msg slot-pair rule —
+§38es). **Remaining 21**: the find/move + HLS FP cluster (moveCiTie/
+moveHuaPian/moveWenDuJiYeMian/moveShuiWeiJiYeMian/moveOther/findObject/
+find_dianxian_xy/find_obj_to_move + NK2_Write_hls/NK2_HLS_fun/
+write_hls — the blueprints §38er/§38et), ~9 non-dispatched create*,
+deleteObject 9264, initPopupMenu 2824, do_creat_dianxian 5936.
+
+**THE MECHANISMS CATALOGUED** (reproduced literally or documented):
+the §9c GOT→dynsym import scheme (sym = got_idx − 88 for the function
+slots; the DATA-relocation slots hold baked .bss addresses; the zero
+slots = the loader-filled UND symbols); the **delay-slot/stub-trampoline
+argument mechanism** (the import stubs preserve a0-a3 → the vendor's
+JALR-delay-slot setups are VALID); the **dead-setup pattern** (a0/a1 set
+for VOID-ignoring calls — pici ×2, doing, setKey's resize, the +580
+counter); the type confusions (float/raw-word at +584/588; the cvt.s.w
+on lwc1 bits); the dead li artifacts (createObject's tree); the div-by-
+0.0 FP constants (moveHuaPian); the a0 = 12 copy-ctor bug (timerEvent's
+COW); the tr-sret slot reuse + the warning-slot-pair rule; the vendor
+Qt patch differences (the QValueListPrivate sentinel-data init).
+
+**THE EARLIER ARCS** (detail in §38aa-§38ev): the rich-text cluster
+(16/16) + CTextEdit (42/42) COMPLETE; the +36 secondary-vptr mystery
+SOLVED (8eB/§38dl — QWidget : QObject, QPaintDevice — standard MI); the
+vendor vtable-encoding mystery SOLVED (8eF/§38do — locals baked, imports
+relocated); the cfc1-dance mystery SOLVED (the vendor's double→int =
+this toolchain's trunc.w.d macro — plain C casts compile identically);
+THE §9c MYSTERY SOLVED (8eP/§38dz — the import stubs + the GOT→dynsym
+mapping) + the FORWARD-FIX APPLIED (8eQ/§38ea — 9 sites/5 classes; the
+QMultiLineEdit : QTableView CORRECTION — the 8eO type-confusion claim
+was WRONG; the crash-if-run theory retracted); the colour-dialog family
+COMPLETE (8eI-8eK); NK2SkinButton COMPLETE (8eN); MyToolBar/NK2LineEdit/
+VLPainter/NK2Widget/NK2Window done (8eC-8eF).
+
+**THE REMAINING FRONT** (complex/messy — MULTI-SESSION): VLECanvasView
+21 (above) → VLEDraw (50 — incl. the Draw_baoxiansi→playMp3 caller +
+the vledraw.h placeholder fill) → VLEMainWindow (32 — the canvas's
+owner; new(616) → [mainWindow+288]) → VLEVarbCurve (42) → the vle*
+family (vleHeiHeZi/vleInputPassword — the clieckOk twins) → the 243
+free functions (auto_make_dotxy/make_fact_two_obj_pici/
+make_fun_graph_bitmap/new_all_data/free_all_data/deal_heihezi_data/
+makeFactImageTurn_90/180 + the saveDataList 48964/readDataList 19644
+monsters pending) → readDataFromFile-adjacent. Round log: §9 onward +
+the §38aa-§38ev lettered sections. Everything in §1-§8 is from the
+vendor binary, the firmware resources and the help HTML (verification
+level: read-only inspection unless marked otherwise).
 
 ## 1. Identity and suite context
 
@@ -12025,9 +11902,9 @@ documentation, then implement + build + gate + commit.
 
 
 ### 38et. PROGRESS BLUEPRINT (8fJ-start — recorded at the session boundary) — moveCiTie PROBED (the FP animation quagmire: fact_two_obj[adjust_citie*312]+256/260 float coords, the word588-[g@0x6483A4] delta, cvt.d.w/sub.d, the constants anchor+3800..3812 @0x5D0ED8.., the c.lt.d/bc1f clamp-to-constants, the globals @0x6483A0 = adjust_citie + @0x6483A4 = ?) — DEFERRED with moveHuaPian (§38er); createErJiGuan PARTIALLY DECODED (~40% — the claim pattern + the attribute block):
-- **createErJiGuan (@0x533328 1096 B — the 8fJ-start partial decode)**: { scan the 200 fact_two_obj entries (the stride-312; the field8 == 0 = free — the v1 = fact_two_obj+8 walk, +312/iter); the first free at i: if (i < 198 — slti @0x53338c — the createQuXian i<8 pattern scaled) → THE CLAIM: [entry+4] = **82** (the type — 82 = the createObject key space's neighbor (81/84) — the erjiguan's own key, non-dispatched); [entry+20] = word584; [entry+24] = word588 (the raw coords — the type-confusion pattern); the attribute block: [entry+228/188/196/212/220] = 17; [entry+208/168/176/200] = 16; [entry+224/172/180/184/192/204/216] = 4; [entry+48/40] = -13; [entry+112/104] = 14; [entry+44/108/52/116] = 0; then tr(GBK @0x5D1228) → the QString::operator=(entry[0], tr-result) — **the fact_two_obj entry layout: {QString name@0, type@4, scanFlag@8, ?@12/16, x@20, y@24, ...attributes@40..228} (312 B)**; the i >= 198 / full path → 0x533514 (the warning — the createQuXian/HeiHeZi pattern) }. PENDING (the 8fJ batches): 0x533464-0x533514 (the operator= continuation + the return), 0x533514-0x53359C (the warning path), the GBK string @0x5D1228.
+- **createErJiGuan (@0x533328 1096 B — the 8fJ-start partial decode)**: { scan the 200 fact_two_obj entries (the stride-312; the field8 == 0 = free — the v1 = fact_two_obj+8 walk, +312/iter); the first free at i: if (i < 198 — slti @0x53338c — the createQuXian i<8 pattern scaled) → THE CLAIM: [entry+4] = **82** (the type — 82 = the createObject key space's neighbor (81/84) — the erjiguan's own key, non-dispatched); [entry+20] = word584; [entry+24] = word588 (the raw coords — the type-confusion pattern); the attribute block: [entry+228/188/196/212/220] = 17; [entry+208/168/176/200] = 16; [entry+224/172/180/184/192/204/216] = 4; [entry+48/40] = -13; [entry+112/104] = 14; [entry+44/108/52/116] = 0; then tr(GBK @0x5D1228) → the QString::operator=(entry[0], tr-result) — **the fact_two_obj entry layout: {QString name@0, type@4, scanFlag@8, ?@12/16, x@20, y@24, ...attributes@40..228} (312 B)**; the i >= 198 / full path → 0x533514 (the warning — the createQuXian/HeiHeZi pattern) }. PENDING (the 8fJ batches): 0x533464-0x533514 (the operator= continuation + the return), 0x533514-0x53359C (the warning path), the GBK string @0x5D1228. **[DONE 8fJ/§38eu — the tail decoded (the jd+1/+2/+3 @28/32/36 + jie_dot_no += 3 + just_obj_no = i + creat_key = 0 + pici + return 1); the warning path = the standard pattern; the GBK = 实验室中的二极管已经用完了。 @0x5D121C — the 0x5D1228 read was the mid-string error (the name string = 二极管 @0x5D1268)]**.
 - **THE moveCiTie PROBE (deferred — the FP cluster)**: { a1 = adjust_citie; s0 = &fact_two_obj[a1*312]; a2 = word588; v1 = [g@0x6483A4]; delta = a2 - v1 (mtc1 → cvt.d.w); f2 = [s0+256] - double(delta); [s0+256] = f2; c.lt.d [anchor+3800], f2 → if !(const < f2) → 0x5260B4; else [s0+260] = f3 (?? — the f3 provenance untraced); the clamp path: [s0+256/260] = the constants anchor+3808/3812; the globals: 0x6483A0 = adjust_citie, 0x6483A4 = ? (the delta base — named?) }. The FP constants (anchor+3800..3812 = 0x5D0ED8..0x5D0EE4) + the f3 mystery + the 0x5260B4 branch — the move-family round (with moveHuaPian §38er + moveWenDuJiYeMian/moveShuiWeiJiYeMian/moveOther + the HLS functions).
-- **THE 8fJ-start QUEUE** (the next session): createErJiGuan completion (3 batches) → the create* siblings (the claim pattern known — createDaoXian/createChiLiXian (the wire family — dianxian stride-848), createJiuLiuFaDianJi, createDanShuangKaiGuan, createShuZiAnPeiBiao, createPuTongAnPeiBiao, createGanDianChi, createXuDianChi, createDianZhu, createDianYuan) → findObject (1944) → the move/FP cluster → deleteObject/do_creat_dianxian/initPopupMenu.
+- **THE 8fJ-start QUEUE** (the next session — PROGRESS: createErJiGuan DONE 8fJ/§38eu; createJiuLiuFaDianJi DONE 8fK/§38ev; the rest pending): createErJiGuan completion (3 batches) → the create* siblings (the claim pattern known — createDaoXian/createChiLiXian (the wire family — dianxian stride-848), createJiuLiuFaDianJi, createDanShuangKaiGuan, createShuZiAnPeiBiao, createPuTongAnPeiBiao, createGanDianChi, createXuDianChi, createDianZhu, createDianYuan) → findObject (1944) → the move/FP cluster → deleteObject/do_creat_dianxian/initPopupMenu.
 
 
 ### 38eu. VLECanvasView ROUND 9 (8fJ) — createErJiGuan REAL (the diode 二极管 creation — the §38et blueprint completed): the fact_two_obj slot claim (200 scan, field8==0, i<198) + the full attribute block (type@4 = 82, the raw584/588 coords @20/24, 17×5, 16×4, 4×7, -13×2, 14×2, 0×4 @40..228) + tr("二极管" @0x5D1268) → the name @+0 + the tail (jie_dot_no += 3, the jd+1/+2/+3 @28/32/36, the flag@8 = 1, just_obj_no = i, creat_key = 0, pici) + return 1; the full/i≥198 → the warning "实验室中的二极管已经用完了。" @0x5D121C + THE pici DEAD-ARG CONFIRMATION (createErJiGuan passes a0 = i — pici = VOID(void) — the dead-setup pattern's THIRD instance)
