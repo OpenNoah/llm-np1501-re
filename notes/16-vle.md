@@ -12826,3 +12826,46 @@ documentation, then implement + build + gate + commit.
   deleteObject 9264, initPopupMenu 2824, do_creat_dianxian 5936.
   Plus the dingyibl decode (91 KB) if required.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fq. createShuiWeiJi IMPLEMENTED (8fc — the water-level gauge 水位计 — the WenDuJi deviation set) (opie-vendor 7513cebc4)
+- **8fc (opie-vendor 7513cebc4)**: vlecanvasview.cpp only. Gate green.
+  _ZN13VLECanvasView15createShuiWeiJiEv present.
+- **createShuiWeiJi (@0x551aec, 2328 B)**: the fact_two_obj template
+  with the **WENDUJI (8fb) DEVIATION SET**: (1) i < **199** (slti 199);
+  (2) the claim writes NO type — the type 84 (E_KEY_84) is written in
+  THE TAIL (+4 @0x551e58); (3) NO dingyibl, NO pici; (4) THE QImage
+  LEG — **bmp_shuiweiji**'s copy ([gp-27736] = slot 0x645A88 →
+  0x648590 = bmp_shuiweiji, the dynsym OBJECT; deferred, 8fP/8fQ
+  pattern) with creat_key = 0 BEFORE it.
+- **THE TAIL**: [4]=84; jd tail [28]/[32]/[36] + jie_dot_no=jd+3;
+  [8]=1 (the flag — a tail write); [16]=1 (NOT 0); the attribute block
+  ([40]=-11, [44]=-34, [48]=-11, [52]=-34, [104]=11, [108]=-34,
+  [112]=11, [116]=-34, [224]=36, [228]=26, the {26,36} block
+  [168..220] — the WENDUJI SHAPE, e[52..55] = 26,26,36,26); name 水位计
+  @0x5D160C.
+- **THE FLOATS (§38fk)**: +232/+236 = the words of double 1e-80
+  @0x5D0F68 (WenDuJi's DIRTY pair — 0x174d6123/0x2f52f8ac, union
+  casts); +256/+260 = 0.0f/2.0f — the words of double **2.0**
+  @0x5CE1C0 (bit-clean); +264/+268 = 0.0f/2.53125f — the words of
+  double 9.0 @0x5D0FA0 (9V's pair). NO +240/+244.
+- **THE FAIL PATH**: caption "", text 实验室中的水位计已经用完了。
+  @0x5D15EC, the NULL-global quirk, return 0.
+- **THE WENduJI/SHUIWEIJI SUBFAMILY (the meters)**: the two meters
+  (温度计/水位计) share the deviation set (i<199, tail-written type,
+  no dingyibl/pici, the bmp_ copy leg with creat_key=0 first, [16]=1,
+  the {26,X} DianLing-shaped block with the unique e[52..55]). The
+  next candidates (createDianLiuJi 2492, createWeiAnBiao 2584,
+  createDengPao 2632) are BIGGER — they may extend the set or branch
+  further; decode each literally.
+- **THE DOUBLE-POOL (updated — 16 entries)**: π, 3π/2, 1e-6, 0.1,
+  0.5, 20.0, 6.0, 4.0, 3.0, 9.0, 25.0, 10.0, 1.0, 50.0, 1e-80, -15.0,
+  2.0 — the pool at 0x5CD1F0-0x5D0FC8+ is a compiler-generated
+  constant pile; each create* picks its own doubles and the machine
+  stores their WORDS (§38fk).
+- **REMAINING (VLECanvasView)**: ~6 create* stubs (createDengPao
+  2632, createDianLiuJi 2492, createWeiAnBiao 2584, createDanDanKaiGuan,
+  createShuZiFuTeBiao, createPuTongFuTeBiao) + the 2 blocked
+  (TuPian/ZhuShi), find/move + HLS (the FP cluster), deleteObject
+  9264, initPopupMenu 2824, do_creat_dianxian 5936. Plus the dingyibl
+  decode (91 KB) if required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
