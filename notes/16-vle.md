@@ -8540,3 +8540,64 @@ The engine-touching small methods (readelf sizes in B):
   app never constructs C* images — libqte's QTextImage ctor
   handles the cache — the skeleton inherits it via the same
   libqte call), the CTextEdit remaining cluster items.
+
+
+### 38cv. doSelection FULL STRUCTURAL DECODE (8dK — investigation round) — **the three engine anchors IDENTIFIED** (m_sent84[9] ' ' m_anchorA84/B96/C108 CQtTriple) — **the cached selection point** (m_pad76 ' ' m_cacheX76/Y80) — **the 0x644d9c unresolved-slot crash anomaly** — the x=contentsY+point.x formula bug — the s1-clobber quirk — implementation DEFERRED per the doctrine
+- **doSelection @0x4e97f8 (1852 B / 463 inst) — INVESTIGATED
+  (commit 058f3668f)**: the ONLY caller = doAutoScroll @0x4e9fec (no
+  direct calls). **THE ALGORITHM** (the full structural doc in the
+  cpp stub comment):
+  1. PROLOGUE: contentsX() **DISCARDED** + **x = contentsY()+point.x /
+     y = contentsY()+point.y — THE FORMULA BUG** (both use
+     contentsY — the contentsX result never used) + the cache check
+     (x == [eng+76] && y == [eng+80]).
+  2. ITERATOR SETUP: it1 = CRichTextIterator(*richText()) @sp+184 +
+     it1.goTo(QPoint(x,y)) + **flag120 |= 1** (bit 0 — the
+     selection-active flag).
+  3. ANCHOR GATES: pos != B ' ' pos != C ' ' pos < A — the C ' ' A
+     copy + the B ' ' A rotation (4e9d84 ' ' b 4e9aac the walk).
+  4. WALK SECTION: it2 = CRichTextIterator @sp+344 + **it2.goTo
+     (&m_cacheX76) — the cached point as the QPoint** + accum =
+     it2.lineGeometry() + the unite chain + **loop 1 (it1 advances
+     while pos1 < pos2) + loop 2 (it2 advances while pos2 < pos1) —
+     the bidirectional selection-span walk** + the cache store +
+     repaintContents(accum, FALSE).
+  5. SAME-POINT PATH: point.y < 0 || visibleHeight() < point.y ' '
+     **timer64->start(100)**; else **timer64->stop()**.
+  6. TEARDOWNS: ~it1/~it2 inlined ([stack] = _ZTV...4ItemEE+8 + the
+     call [0x644d9c] + QGListD2 + ~fc).
+- **THE ANCHORS IDENTIFIED**: m_sent84[9] ("the nine -1 words") =
+  **THREE CQtTriple anchors** — A@84..95 (the < gate @0x4e9a48 +
+  the C' 'A copy + the B' 'A rotation), B@96..107 (the != gate
+  @0x4e98f8 + the position save @0x4e9a9c), C@108..119 (the != gate
+  @0x4e9a10 + the A' 'C copy) — the member conversion done
+  (m_anchorA84/B96/C108 — the CQtTriple default {-1,-1,-1} ' ' the
+  nine -1 words init).
+- **THE CACHED SELECTION POINT**: m_pad76[8] = **m_cacheX76/m_cacheY80**
+  (the comparison pair + the store @0x4e9cec-f0 + **the it2.goTo
+  (&cache) QPoint** @0x4e9ae4).
+- **THE 0x644d9c ANOMALY**: the teardown call slot = **0 in the file
+  with NO .rel.dyn entry** (the raw 6040-entry scan — none at
+  0x644d9c/0x644da8) ' ' **the jalr jumps to 0 = CRASH — the
+  vendor binary's own latent crash — NOT reproducible** — the
+  same slot in QList<QObject>::D0 @0x460014 (D0 never runs — the
+  dead-code escape). The walk path's tail passes through both
+  teardowns ' ' the vendor's completed doSelection would crash ' '
+  **the walk path is evidently never reached in the field**.
+- **THE s1-CLOBBER QUIRK**: the edge-timer check uses s1 — point.y
+  on the early paths, **the it2 POINTER (sp+344) on the walk path** ' '
+  (visibleHeight < sp+344) always true ' ' **the walk path always
+  re-arms timer64->start(100)** — documented, NOT fixed.
+- **WHY THE STUB (the doctrine)**: the crash slot (not reproducible)
+  + the formula bug + the s1-clobber + the two walk variants + the
+  fuzzy A/B/C rotation semantics + the DEAD-in-gate status (the only
+  caller is timer-driven; the gate never fires timers) — the
+  implementation DEFERRED per "comment-only investigation rounds
+  acceptable when a function is too tangled to implement safely".
+  The 8dJ/8dK identifications are the durable value.
+- **the gate**: exit 2, "decode bad" x1, output identical.
+- **Future**: the doSelection implementation (the deferred round —
+  the walk logic + the documented deviations), the CTextEdit remaining
+  cluster inventory (the vtable slots beyond the trio), the
+  image-cache store leg — **MOOT** (the 38cu type-boundary
+  discovery).
