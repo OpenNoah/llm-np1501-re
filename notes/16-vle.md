@@ -1,10 +1,10 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eI (§38ds)** — this session reconstructed EIGHT
+Status 2026-12-17: **round 8eJ (§38dt)** — this session reconstructed NINE
 classes/method-groups + solved the long-standing +36 blocker + **the vendor
 vtable-encoding mystery** + **the cfc1-dance mystery** + completed the NK2
-framework bases + **completed VLPainter** + **started the colour family
-(vlColorLabel : QLabel)**:
+framework bases + **completed VLPainter** + **the colour family (vlColorLabel
++ ColorPanelButton)**:
 **8eB (§38dl)** THE +36 SECONDARY-VPTR MYSTERY SOLVED (Qt 2.3.10's `QWidget :
 QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the QPaintDevice
 sub-object, offset-to-top = -36 = 0xffffffdc — the old "-4 / vendor
@@ -52,20 +52,30 @@ mystery SOLVED = QWidget::bg_col** (qwidget.h:582); the family is
 ctor/paint/mouseRelease crash if executed — stubbed + documented;
 mouseReleaseEvent stubbed pending vlColorDialog (8eK) with the full
 blueprint; the E-mangling + sret ABI rules verified by test compile; 14
-symbols matched, the moc family size-for-size).
+symbols matched, the moc family size-for-size). **8eJ (§38dt)**
+ColorPanelButton RECONSTRUCTED (the colour-swatch BUTTON — **QFrame base**,
+sizeof 200 = 188 + m_color@188 + m_state@196 — verified by addColor's
+`operator new(200)`; the setActive store-only-when-active quirk + the
+UNINITIALIZED m_state + the enter/leave beqz-delay-slot gating (hover only
+when NOT active) — all reproduced; the §9c setGeometry(x,y,20,20) intent
+RECONSTRUCTED — the first unambiguous one; paintEvent = SolidPattern
+fillRect(2,2,18,18) + drawRect border, sharing vlColorLabel's broken
+import slots; mouseRelease = emit selected(m_color) → the dialog's
+showChoiceColor via addColor's connect; 16 symbols matched, the vtable +
+the moc family size-for-size).
 Prior: the rich-text cluster + CTextEdit
 COMPLETE (8dZ). The project-wide symbol audit (§38dg) maps the remaining
-**~967** vendor symbols (skeleton 672→821 T/W this session): VLECanvasView
+**~951** vendor symbols (skeleton 672→841 T/W this session): VLECanvasView
 (94), VLEDraw (53), VLEVarbCurve (42), VLEMainWindow (32),
 the 243 free functions (dingyiblii 91 KB — the trig family included), the
-vle* family, the colour-dialog family (vlColorLabel done; ColorPanelButton
-+ vlColorDialog remain). **The remaining front is
+vle* family, the colour-dialog family (vlColorLabel + ColorPanelButton
+done; vlColorDialog remains). **The remaining front is
 complex/messy** — the colour-dialog family
 and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38ds lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38dt lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -10079,3 +10089,94 @@ documentation, then implement + build + gate + commit.
   vlColorLabel::mouseReleaseEvent), then the queue (NK2SkinButton
   pixmap/drawButton, setChildNo, NK2MultiLineEdit, the NK2 derived family,
   VLECanvasView, VLEDraw, ...).
+
+
+### 38dt. ColorPanelButton RECONSTRUCTED (8eJ) — the colour-swatch BUTTON (QFrame base, sizeof 200 = 188 + m_color@188 + m_state@196); the setActive store-only-when-active + the uninitialized-m_state + the enter/leave delay-slot gating — all quirks reproduced; the §9c setGeometry intent RECONSTRUCTED (the only resolvable one yet)
+- **8eJ (opie-vendor)**: NEW skeleton colorpanelbutton.{h,cpp} + Makefile
+  GROUPS/MOCGROUPS (Q_OBJECT). **ColorPanelButton : QFrame** (NOT
+  QPushButton — the vtable @0x63f558 (492 B = 108 primary fns + the QPD
+  secondary @word 110; vptrs [this+0]=vtable+8 / [this+36]=vtable+456 —
+  standard MI §38dl; [52]/[54]/[75]/[83]/[100-109] = the QFrame group;
+  vtable[100] = QFrame::setFrameStyle(int)). **sizeof = 200** (verified by
+  the ctor-call site: vlColorDialog::addColor @0x467788 does `operator
+  new(200)`) = QFrame(188) + **QColor m_color @+188** + **int m_state
+  @+196**.
+- **The ctor @0x4675cc (300 B — OUR SIZE IDENTICAL)**: QFrame(parent,
+  name, **WFlags f = the ctor's bool param (0/1)**, **bool = TRUE**) — the
+  qframe.h:61 signature (QFrame(QWidget*, const char*, WFlags f=0, bool =
+  TRUE)); the bool param goes to QFrame's WFlags, NOT to setActive →
+  m_color's invalid default ([188]=0/[192]=RGB_INVALID — same pattern as
+  vlColorLabel) + QColor::operator= → **§9c: setGeometry(x, y, 20, 20)
+  via the permanently-zero slot 0x644B50** (zero + no reloc,
+  readelf-verified — crash-if-run; the intent RESOLVABLE: the only 5-int
+  (this,...) candidate = QWidget::setGeometry — the 20×20 swatch button at
+  (x,y) — **RECONSTRUCTED with the direct call** — the first §9c call whose
+  intent was unambiguous enough to reconstruct) → **setActive(FALSE)
+  UNCONDITIONAL** (the direct local call, a1 = zero in the delay slot —
+  the ctor's bool param does NOT reach setActive).
+- **THE UNINITIALIZED m_state**: the ctor NEVER writes [196] (operator new
+  = malloc garbage; setActive(false) doesn't store — the quirk) → the
+  member is garbage-at-birth until the first setActive(true). Reproduced
+  (the member stays uninitialized — same garbage semantics).
+- **setActive @0x466fd0 (84 B; ours 64)**: v = (m_state & ~2) | (b & 1);
+  **if (v & 1) m_state = v;** — THE QUIRK (the §38d-scoped
+  store-only-when-active: deactivating leaves the old flags, incl. the old
+  active bit, in place) → the tail: **vtable[100] =
+  QFrame::setFrameStyle(50) on BOTH paths** (a1 = 50 set before the
+  branch).
+- **enterEvent @0x467024 / leaveEvent @0x467058 (52 B each — OUR SIZES
+  IDENTICAL)**: the **beqz delay-slot pattern**: `v0 = m_state & 1; beqz
+  v0 → tail; li a1,50 (DELAY SLOT — executes on BOTH paths); active →
+  plain jr ra (the a1 dead)` → **enter: if active return, else
+  setFrameStyle(50); leave: if active return, else setFrameStyle(0)** —
+  the hover frame applies only when NOT active (the selected button keeps
+  its own frame).
+- **paintEvent @0x467208 (416 B; ours 400)**: §9c base-paint call
+  (this,event) via **0x6448A4 — THE SAME slot as vlColorLabel::paintEvent's
+  (the family's shared broken import** — the intent = the base
+  QFrame/QWidget::paintEvent extend-call; documented, not reproduced, the
+  §38ds precedent) → QPainter p(sp+40); p.begin((QPaintDevice*)(this+36))
+  → **QBrush brush(sp+32, &m_color, style=1 = Qt::SolidPattern**
+  (qnamespace.h:557-559: NoBrush=0, SolidPattern=1 — the solid swatch
+  fill) → **p.fillRect(2, 2, 18, 18, brush)** (the 20×20 button minus the
+  2px margin) → ~QBrush → **§9c: p.setPen(*[0x646F10]) — THE SAME broken
+  data slot as vlColorLabel's** (NULL deref if run; target unresolvable;
+  reconstructed with m_color, consistent) → **p.drawRect(2, 2, 18, 18)**
+  (the border) → end + ~QPainter.
+- **mousePressEvent @0x4671d0 (28 B; ours 8)** — the ENTIRE body = ONE §9c
+  permanently-zero GOT-slot call (**0x647574 — a DIFFERENT slot**) with
+  (this, event) — intent unresolvable (the base pass-down is the obvious
+  candidate — the (this, QMouseEvent*) shape matches paintEvent's
+  base-call §9c — though via a different slot) → **STUBBED + documented**.
+- **mouseReleaseEvent @0x4671ec (28 B — OUR SIZE IDENTICAL)**:
+  **emit selected(&m_color)** — the direct local call @0x5b4ab4 (the moc
+  signal, 500 B) with a1 = this+188 in the jr's delay slot.
+- **THE COLOR FLOW (the connect chain, decoded via addColor @0x467788)**:
+  vlColorDialog::addColor creates one button per colour
+  (new(200), parent = the dialog, name = 0, bool = 0) +
+  **QObject::connect(button, "2selected (const QColor &)" @0x5CDCD0,
+  dialog, "1showChoiceColor(const QColor &)" @0x5CDD30)** — the digit +
+  space artefact (nk2dialog precedent — plain names). So: click →
+  selected(m_color) → the dialog's showChoiceColor. (vlColorLabel's mRE
+  connects the SAME "2selected" string → "1drawNewColor" @0x5CDECC — the
+  two connect sites share the signal string.)
+- **THE SYMBOL SURFACE**: 16 vendor symbols matched (0 ColorPanelButton
+  remain vendor-only). Sizes IDENTICAL: ctor 300, enter/leave 52,
+  mouseRelease 28, D0 88, D1 40, the thunks 36/36, **selected 500,
+  staticMetaObject 260, initMetaObject 176, className 24, metaObject 28,
+  the vtable 492**. Different: setActive 64 vs 84 (the tail-call
+  structure), paintEvent 400 vs 416 (the §9c sequences omitted),
+  mousePress 8 vs 28 (the stub). Skeleton-only extras: D2, _GLOBAL__I/D,
+  tr×2 (the precedents).
+- **BUILD**: green first try (the WFlags(active) cast + Qt::SolidPattern +
+  QFrame's unnamed bool param — all fine). No `*/`-in-comment trap.
+  **Gate**: green (exit 2, "decode bad" x1, sorted-match, content == 8eI).
+  Skeleton 821→841 T/W, vendor-only 967→951.
+- **Future**: **8eK = vlColorDialog : NK2Dialog** (the 1708 B ctor +
+  addColor — now fully understood + clickOk + showChoiceColor + getColor +
+  mouseReleaseEvent + the moc family; the iface secondary vtable ott=-168
+  — the iface at +168 in NMQDialog; the NK2Dialog titlebar surface already
+  reconstructed (§3a/8eF); **wires vlColorLabel::mouseReleaseEvent** — the
+  stub's blueprint), then the queue (NK2SkinButton pixmap/drawButton,
+  setChildNo, NK2MultiLineEdit, the NK2 derived family, VLECanvasView,
+  VLEDraw, ...).
