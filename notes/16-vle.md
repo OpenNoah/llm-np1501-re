@@ -7523,3 +7523,82 @@ The engine-touching small methods (readelf sizes in B):
   (16040 B @AR+ the m_clear112 writer @AR+ the last)**, the draw
   cluster, drawLabel/drawLine, the DPI retrofit, the CRichText-
   Iterator cluster, the CTextEdit selection/draw cluster.
+
+
+### 38cg. parseHTMLSpecialChar IMPLEMENTED + the htmlMap 258-entry entity table (8dv) @AR+ **THE SOURCE FOUND: vendor-src/qt-2.3.10/src/kernel/qrichtext.cpp** @AR+ the strategy shift for the remaining parse/draw rounds (transcription + machine-verification instead of pure disassembly)
+- **THE VENDOR QT SOURCE IS IN THE REPO**: vendor-src/qt-2.3.10/ = the
+  COMPLETE vendor Qt tree (src/ included!) @EM+ qrichtext.cpp:1093-
+  1124 = QRichText::parseHTMLSpecialChar @AR+ **the VLE binary's
+  CRichText::parseHTMLSpecialChar compiles from THIS source** (the
+  machine matches the source line for line @EM+ the 8bu "container
+  tangle" was the QMap internals @AR+ resolved via the source). The
+  skeleton transcribes the source VERBATIM (commit a099f1483):
+  pos++ / recoverpos / the 4-condition loop (len @0x4f63a8, ';'
+  cl==59 @0x4f63d8, !isSpace @0x4f63f8, **pos < recoverpos + 6 = the
+  6-char name window** @0x4f6408-418) / the fail path (pos =
+  recoverpos; return '&' @0x4f6884/0x4f688c) / the terminator consume
+  @0x4f64f0 / the numeric path (s.length() > 1 && s[0]=='#' ' '
+  s.mid(1).toInt(); **the "### hack for designer manual": num==151 ' '
+  '-'** @0x4f69f0 @AR+ 151 = the em-dash (0x97 cp1252)!) / the map
+  lookup (**THE TWO htmlMap() calls** = the 0x4f653c find + 0x4f671c
+  end @0x4f6848 `beq s5, header#2` ' ' the found leg = the node data
+  @node+16/17 @AR+ the 8dr node layout).
+- **THE htmlMap() TABLE** (qrichtext.cpp:812-1091): html_map @0x647EEC
+  + qt_cleanup_html_map + map_insert ("Avoid bloat from excessive
+  inlining." @AR+ the outlined @0x4f3208, 453 inst) + **the 258-entry
+  entity table (AElig 0x00c6 ' ' zwnj 0x200c) transcribed VERBATIM
+  from the source lines 831-1088**. MACHINE-VERIFIED: the insert
+  blocks @0x4f3a50+ match the source order (the li v0,IMM = the cl
+  byte @AR+ the DECIMAL immediates per the 8dt lesson; the sb rw = 0
+  or the hoisted li s2,3 for the Greek entries ' ' QChar(hex) ' '
+  Alpha=0x391/Beta=0x392 confirmed); **all 258 names verified present
+  in the built binary** (the python byte-scan: 0 missing). The
+  symbols match the vendor: _Z7htmlMapv (T @AR+ the ONLY two callers =
+  parseHTMLSpecialChar's find+end) + the parseHTMLSpecialChar mangled
+  name; the statics local (mirroring the source).
+- **THE QUIRK RESOLUTIONS (the headers ' ' the machine)**:
+  - `s += doc.unicode()[pos]` = operator+=(char) via **QChar::latin1()
+    = `rw ? 0 : cl`** (qstring.h:149) ' ' the machine's NUL-append
+    for non-ASCII (rw!=0 ' ' 0 @0x4f643c-45c; rw==0 ' ' cl @0x4f68e8)
+    @EM+ automatic via the source form.
+  - s.length() = **the INLINE qstrlen(data())** (qcstring.h:280-281)
+    ' ' the machine's strlen call @0x4f64f4; the vendor qcstring.h
+    also #defines strlen' 'qstrlen (the QT_GENUINE_STR diff @122 ' '
+    the repo has #if 0) @AR+ semantically identical for the non-null
+    data (the data==0 leg ' ' the map path @0x4f64ec precedes).
+  - s[0] = **QArray<char>::operator[](0)** (vendor qarray.h:96 ' ' the
+    repo header IDENTICAL @AR+ the diff empty) ' ' QGArray::at(0) ' '
+    the CHECK_RANGE len==0 ' ' msg_index(0) leg @0x4f6514-51c ' '
+    **DEAD** (strlen >= 2 implies len >= 2) ' ' the skeleton (no
+    CHECK_RANGE) = the same reachable behavior.
+  - doc.unicode() = `d ? d->unicode : &QChar::null` (qstring.h:502) ' '
+    the d==0 legs load the zero &QChar::null GOT slot (the §38ce
+    latent-fault family @AR+ **the skeleton gets the identical
+    undefined-weak artifact automatically** @AR+ same header, same
+    unexported libqte symbol); the exit check @0x4f6488 re-reads
+    source[pos] UNGUARDED (the pos==len OOB read is the SOURCE's own ' '
+    transcribed literally @AR+ better than at(): the source form
+    reproduces the OOB).
+  - The non-const Iterator find()/end() ' ' the **DETACH** (the ref>=2
+    copy dance @0x4f654c-660/0x4f672c-840 ' ' **DEAD** for the static
+    map: its ref stays 1 ' ' the bnez always skips). The find descent
+    @0x4f6688-718 = the QMap lower_bound (the strcmp(key,name) < 0 ' '
+    RIGHT @0x4f691c ' ' the same !(key(x) < k) descent as
+    makeTextFormat's ' ' the 8dt/38ce resolution applies).
+- **THE STRATEGY SHIFT**: vendor-src = the full Qt source ' ' the
+  remaining parse family (parseOpenTag 5168 B, parseTable 5568 B,
+  parse 16040 B) + the draw cluster likely have SOURCES in
+  qrichtext.cpp/related @AR+ the rounds become TRANSCRIPTION +
+  machine-verification (the 8dv pattern) instead of pure-disassembly
+  decode. The QRichText' ' CRichText naming delta + the vendor diffs
+  (e.g. qcstring.h's QT_GENUINE_STR) = the verification targets.
+- **the gate**: exit 2, "decode bad" x1, output identical. **12 stubs
+  remain**.
+- **Future**: the parse family remainder (parseOpenTag/parseTable/
+  parse @AR+ **now via the vendor source** @AR+ the m_clear112 writer,
+  the image alloc site, the cell-ctor 9-arg CRichText construction),
+  the draw cluster (hline/table/cell/image draw + resize @AR+ the
+  CTextOptions::erase + the QColorGroup vtable), drawLabel/drawLine,
+  the DPI retrofit (table + gotoParagraph @AR+ the +92 retype), the
+  table ctor→s attribute mapping, the image-cache entry type, the
+  CRichTextIterator cluster, the CTextEdit selection/draw cluster.
