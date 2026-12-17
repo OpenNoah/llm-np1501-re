@@ -8601,3 +8601,28 @@ The engine-touching small methods (readelf sizes in B):
   cluster inventory (the vtable slots beyond the trio), the
   image-cache store leg — **MOOT** (the 38cu type-boundary
   discovery).
+
+
+### 38cw. setTextFormat SIGNATURE FIXED (8dL) — the CTextEdit GAP INVENTORY (the 10-function diff)
+- **setTextFormat SIGNATURE FIXED (commit bb5ea4a3d)**: the skeleton's
+  (int) ' ' **Qt::TextFormat** (the vendor mangles
+  _ZN9CTextEdit13setTextFormat**EN2Qt10TextFormatE** — qnamespace.
+  h:618 {PlainText, RichText, AutoText}) — **NOW EXACT**. The
+  caller fixed: vlinstructor.cpp:256 setTextFormat(1) ' '
+  **Qt::RichText** (1 == RichText; C++98 no int' 'enum implicit; the
+  GBK file handled at the bytes level).
+- **THE CTextEdit GAP INVENTORY** (the symbol diff — 10 functions
+  in the vendor, missing here): keyPressEvent / setTextFormat (the
+  8dL fix) / clearSelection @0x4ea030 (852 B) / clipboardChanged (the
+  vendor T — the skeleton inline {} emits none) / **drawContents
+  Offset(QPainter*, int' '6) — THE DRAW ENTRY** / viewportMouse
+  PressEvent @0x4ec100 / viewportMouseReleaseEvent @0x4ea384 / copy()
+  / paper() / selectAll @0x4ea794 (540 B). The weak matches
+  (focusOutEvent/viewportResizeEvent/viewportMouseMoveEvent — the
+  skeleton W vs the vendor T — behavior-equivalent empties...
+  EXCEPT viewportMouseMoveEvent @0x4e5358 which the 8dJ-era read
+  showed REAL calls — re-verify in the cluster round).
+- **the gate**: exit 2, "decode bad" x1, output identical.
+- **Future**: the CTextEdit event/draw cluster (the 9 remaining
+  functions — drawContentsOffset first — the draw entry), the
+  doSelection implementation (the 38cv deferred round).
