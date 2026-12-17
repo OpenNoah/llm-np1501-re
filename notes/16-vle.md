@@ -5826,3 +5826,96 @@ The engine-touching small methods (readelf sizes in B):
   remaining CTextParagraph margins (bottomMargin/topMargin full trace),
   the formatter bodies (gotoParagraph/makeLineLayout), the parse family,
   the CTextEdit selection/draw cluster.
+
+### 38bw. CTextCustomItem REAL base + the CTextFlow floating-item family — the 8cq "vptr-only" reading CORRECTED (the base DECLARES the +4 flag + the geometry quad); adjustLMargin/adjustRMargin/registerFloatingItem/drawFloatingItems IMPLEMENTED (8cx; opie-vendor 48bc93dbe)
+- **the 8cq CORRECTION**: the base's OWN out-of-line methods write
+  [this+16] — realize @0x518030 = `jr ra` + the DELAY SLOT `sw zero,
+  16(a0)` (m_w16 = 0 — the 8cp "empty default" MISSED the delay slot);
+  resize @0x5180c8 = `jr ra` + `sw a2,16(a0)` (m_w16 = arg — the 8cp
+  "EMPTY" MISSED it). A vptr-only base could not legally emit those
+  stores → **the base DECLARES the members**. The quad (x@+8/y@+12/
+  w@+16/h@+20) proven by the consumers: drawFloatingItems passes
+  [item+8]/[item+12] as draw()'s x/y (@0x4f0248-4c); adjustLMargin
+  computes x+w+extra; adjustRMargin computes width-x-extra; both gate
+  on the y..y+h span. D1/D0 destroy NOTHING — POD members (the 8cq
+  "no data destruction" observation stands; "no data MEMBERS" WRONG).
+- **the +4 field** (NEW — the CTextTable ctor @0x4fcf74-78 writes
+  **1** here FIRST, before the vptr store): `m_flag4` — the MEANING
+  PENDING (no read/write in any decoded function; the other derived
+  ctors are inlined in the parse family). It places the quad at
+  +8..+20. NOT QLayoutItem's `align` (the CELL is the QLayoutItem —
+  CTextCustomItem is not).
+- **the vtable** (_ZTV15CTextCustomItem @0x63cd78 — vptr = _ZTV+8 =
+  0x63cd80): +0 D1 @0x5181f4 (vptr reset only), +4 D0 @0x5181d4 (+
+  tail _ZdlPv), +8 **draw — the PURE virtual** (the 8cp
+  "__cxa_pure_virtual" placeholder; the mangled derived impls give
+  draw(QPainter*, 8 ints, QRegion&, QColorGroup const&, CTextOptions
+  const&)), +12 realize, +16 placement (0; CTextTable [+96] /
+  CTextImage [+44]; **2 = RIGHT** — the makeLineLayout caller
+  @0x4fff04-1c: the vtable+16 call + `xori v0,v0,2` + `sltiu a2,v0,1`
+  → the registerFloatingItem bool = (placement()==2)), +20 breakLine
+  (= ownLine(), the vtable+36 delegate @0x518054-5c), +24 clearBehind
+  (0; CTextLineBreak → its +24 field @0x5180e8), +28 noErase (0;
+  CTextTable → 1 @0x518108), +32 expandsHorizontally (0; CTextTable
+  @0x518110 / CTextHorizontalLine @0x5180d8 → 1), +36 ownLine (=
+  expandsHorizontally(), the vtable+32 delegate @0x5180a4), +40
+  resize, +44 isTable (0; CTextTable → 1 @0x518124). Declaration
+  order == slot order → the compiler vtable matches slot-for-slot.
+- **the derived family** (ALL FOUR D1/D0s = the base pattern — vptr →
+  base _ZTV+8, D0 tails operator delete → NO derived class destroys
+  data; CTextLineBreak/CTextHorizontalLine verified @0x4f23a4-0x4f2440):
+  CTextTable (_ZTV @0x63cc58; ctor @0x4fcf38 4848 B — +4=1, quad
+  x=0/y=0/**w=-1**/h=0, the QList<CTextTableCell> @+28 (QGList ctor +
+  the _ZTV5QListI14CTextTableCellE+8 vptr store), [this+76]=2,
+  [this+24]=QGridLayout*; addCell @0x4f0130: QGList::append(+28 list,
+  cell) + QGridLayout::addMultiCell(cell, fromRow=[c+36], toRow=[c+36]
+  +[c+44]-1, fromCol=[c+40], toCol=[c+40]+[c+48]-1, align=0) — the
+  CELL fields row@+36/col@+40/rowSpan@+44/colSpan@+48; the cell IS a
+  **QLayoutItem** (qabstractlayout.h:90 — the cell vtable's
+  sizeHint/minimumSize/maximumSize/expanding/setGeometry/geometry/
+  isEmpty/hasHeightForWidth/heightForWidth shape explained)); CTextImage
+  (_ZTV @0x63cd00; the BIG dtors D1 3064 B / D0 3340 B — an owned
+  resource pending); CTextLineBreak (_ZTV @0x63cc90; draw EMPTY
+  @0x5180f4, breakLine→1, clearBehind→[+24]); CTextHorizontalLine
+  (_ZTV @0x63ccc8; realize @0x4f19cc, expandsHorizontally→1).
+- **the nested enum Clear** (the mangled adjustHorizontalMargins
+  (CTextCustomItem::Clear) proves the type; enumerator NAMES
+  unknowable — Clear0..3 placeholders; VALUES proven: ==1/==3 → the
+  L-margin fixpoint pre-check, ==2/==3 → the R fixpoint).
+- **the CTextFlow family IMPLEMENTED**: adjustLMargin(int y, int
+  margin, int extra) @0x4f0448 — walks m_items16, gate = the y-span
+  [m_y12, m_y12+m_h20), margin = max(margin, x+w+extra);
+  adjustRMargin @0x4f0364 — the mirror over m_items48, margin =
+  max(margin, m_width0-x-extra); registerFloatingItem(item, bool
+  right) @0x4f0b8c — contains-dedupe + append (right → m_items48);
+  drawFloatingItems(painter, 6 ints, QRegion&, QColorGroup const&,
+  CTextOptions const&) @0x4f01bc — TWO passes (m_items16 then
+  m_items48), per item the vtable+8 draw(p, item.x, item.y, the 6
+  args, refs). The vendor walks via the UNTYPED QGList::first()/next()
+  stubs; the skeleton uses the typed QList<T> wrappers (identical
+  casts — qlist.h:88-91). QGList is NODE-based (QLNode {data,prev,
+  next} — qglist.h:46-58) → the polymorphic base is list-safe.
+- **the caller-side decode documented** (the formatter round):
+  adjustHorizontalMargins(CTextCustomItem::Clear) @0x4f0520 (812 B) —
+  the margin fixpoint: L = adjustLMargin([f+84], [f+68],
+  (int)((double)[f+96]*4.0)) → [f+60]; Clear==1/3 → the L FIXPOINT
+  loop (s1 += ((int)[f+96] if 1.0 < [f+96] else 1); re-adjust while
+  [f+68] < result); Clear∈{0,2} → the single R = adjustRMargin(s1+
+  [f+84], [f+72], extra) → [f+64]; [f+60] += [f+76]; Clear==2/3 → the
+  R FIXPOINT loop; returns s1. The rodata doubles: **4.0 @0x5CFF70,
+  1.0 @0x5CD3B0** — and the 8bv ctor's "float 1.875" stores = the
+  **DOUBLE 1.0** at formatter+96 (the skeleton's float model of +96
+  is WRONG — noted for the formatter round). Callers: gotoParagraph
+  @0x4faeac, makeLineLayout @0x4ffe5c/0x5002ac. drawFloatingItems
+  callers: CRichText::draw @0x50e4bc + CTextEdit::drawContentsOffset
+  @0x4ecafc.
+- **the layout checks PASS**: offsetof m_flag4@4/m_x8@8/m_y12@12/
+  m_w16@16/m_h20@20 (C++98 negative-array typedefs — the FIRST build
+  FAILED without m_flag4 → the +4 discovery was check-driven).
+- **Future**: the CTextTable/CTextTableCell LAYOUTS (the 4848-B ctor +
+  the 3756-B cell ctor — the QLayoutItem base + the QGridLayout @+24 +
+  the cells list @+28), the CTextImage owned resource (the 3064-B D1),
+  the [format+32] MEANING (makeTextFormat), the formatter bodies
+  (adjustHorizontalMargins/makeLineLayout/gotoParagraph — the +96
+  DOUBLE correction included), bottomMargin/topMargin, the parse
+  family, the CTextEdit selection/draw cluster.
