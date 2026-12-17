@@ -15073,3 +15073,47 @@ documentation, then implement + build + gate + commit.
   update_t, the image family, the 2 blocked create*, vleNoteEdit,
   deleteObject REAL, find_obj_to_move REAL, procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38hd. NK2_HLS_fun DECODED — COMMENT-ONLY (8gP — the 1168-B iterative solver — **S1 = over** + the 0.15857 pivot + the 4008/4016 row elimination) (opie-vendor 6a7d25506)
+- **8gP (opie-vendor 6a7d25506)**: vlecanvasview.cpp. Gate green.
+  NK2_HLS_fun comment-only (the dense FP flow needs a full trace).
+- **SLOTS**: **S1 = over (0x9E8DC8 — the [gp-27700] slot — the 2004-B
+  initGlobalVar array!)**; t4 = b (0x9E7E20); t3 = a (0x7FDA58);
+  [gp-28412] = answer; s2 = sp+24 (the 2004-B local = 501 doubles).
+- **PREAMBLE**: memset(over, 0, **hls_I×4 + 4**); memset(local, 0,
+  2004); **hls_I <= 0 → RETURN** (the gate).
+- **THE CONSTANTS**: f18 = lwc1 de−11344, f19 = lwc1 de−11340 —
+  **the 0.1585732123388423 double-word pair** (write_hls's
+  constant!); **f19 = THE DEAD LOAD** (the upper word — never
+  consumed); f18 → f10/f20/f4 (mov.d). **THE OPEN QUESTION: the
+  lwc1 32-bit load's upper-32-bits semantics — the zero-extended
+  denormal (≈4.24e-318) vs the pair reading — the REAL round's full
+  trace settles it.** (f19's deadness hints the compiler loaded the
+  pair but consumed only f18 — the denormal reading may be the
+  vendor's actual behavior.)
+- **THE PHASES**: (2) THE over SEARCH (the k = 1..hls_I loop: over[k]
+  == 0 → 0x5C248; == 1 → k++; the over[2..] scan; **over[k] = s3**
+  the found-slot store @0x5C1AC); (3) **THE b SCALING** (f2 = f10/f0
+  div; per element: b[i] == 0 → skip; else **b[i] = f2 × b[i]**);
+  (4) **THE RUNNING-MIN** (abs.d |a[i]| + c.le.d f6,f2 — the min
+  tracker f6/s3/s4; the 0x5C2D4 pair store); (5) THE LOCAL COPY (per
+  i < hls_I: local[i] = the v1 pair — the 2004-B buffer → the
+  epilogue); (6) **THE SOLVER LOOP** (the t1 = 1..hls_I+1 outer
+  iterations looping back to 0x5C118 — f0/f1/f6 reset: the b scaling
+  + **THE ROW ELIMINATION**: [a2] = [a2] − f4×f0 + [a0] = [a0] −
+  f4×f2 — the t5 = 4016+a / v1 += 4008 / a0 = b+8 strides — **the
+  4008/4016 = the answer-size row structure**; the 0.15857 const as
+  the pivot comparison (c.eq.d f0,f6 with f6 = f20); the 0x5C4B0
+  path).
+- **THE SEMANTICS (shape)**: **an hls_I-iteration Gaussian-style
+  solver over the b/answer/a arrays (the 4008-B rows) with the
+  0.15857 pivot constant, over as the free-slot/index tracker, the
+  2004-B local as the pair buffer.**
+- **REMAINING (the big ones)**: update_v 12604, saveDataList 48964,
+  dingyibl 91592, readDataList 19644, loadOriginalImage 15512,
+  **the HLS cluster REAL** (fact_to_obj 2260 / write_answer 2108 /
+  write_hls + NK2_HLS_fun REAL passes), the VLEDraw class, the dialog
+  classes, allbl/allcx, new_all_data REAL, update_t, the image
+  family, the 2 blocked create*, vleNoteEdit, deleteObject REAL,
+  find_obj_to_move REAL, procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
