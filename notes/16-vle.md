@@ -1,25 +1,31 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8eC (§38dm)** — **MyToolBar RECONSTRUCTED** (ctor/
-init/dtor/setCanAddCustom/childEvent/childButton/buttonChildNum implemented —
-the +36 unblock realized; setChildNo stubbed with the blueprint) — after
-**round 8eB (§38dl)**: **THE +36 SECONDARY-VPTR MYSTERY SOLVED** (Qt 2.3.10's
-`QWidget : QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the
-QPaintDevice sub-object, offset-to-top = -36 = 0xffffffdc, the old "-4 /
-vendor contradiction" was a MISREAD — standard MI, our build emits the
-identical structure) + **NK2SkinButton structure DECODED** (base chain
-QPushButton : QButton : QWidget; the 117-slot primary vtable; the +176..+254
-member map; 11 methods implemented) + **THE {func,0} PAIR TABLE RESOLVED**
-(the static member-function-pointer constants {code,adj=0} for the
-signals/slots — 8 B because the MI member-fn-ptr type — loaded by
-staticMetaObject; standard gcc/Qt 2.3, reproduced EXACTLY — NOT a vendor
-artifact). Prior: the rich-text cluster + CTextEdit COMPLETE (8dZ). The
-project-wide symbol audit (§38dg) maps the remaining ~1086 vendor symbols:
-VLECanvasView (94), VLEDraw (53), NK2Widget/Window (53), VLEMainWindow (32),
-the 243 free functions (dingyiblii 91 KB), the vle* family. The integrity
-gate (exit 2 + "decode bad" ×1 + identical output) green every round. Round
-log: §9 onward + the §38aa-§38dm lettered sections. Everything in §1-§8 is
-from the vendor binary, the firmware resources and the help HTML
+Status 2026-12-17: **round 8eE (§38do)** — this session reconstructed FOUR
+classes + solved the long-standing +36 blocker:
+**8eB (§38dl)** THE +36 SECONDARY-VPTR MYSTERY SOLVED (Qt 2.3.10's `QWidget :
+QObject, QPaintDevice` — qwidget.h:61; the [this+36] vptr = the QPaintDevice
+sub-object, offset-to-top = -36 = 0xffffffdc — the old "-4 / vendor
+contradiction" was a MISREAD; standard MI, our build emits it identically;
+MyToolBar UNBLOCKED) + NK2SkinButton structure DECODED (QPushButton :
+QButton : QWidget; the 117-slot vtable; the +176..+254 members; 11 methods)
++ THE {func,0} PAIR TABLE RESOLVED (the static member-fn-ptr constants
+{code,adj=0} for the signals/slots — standard gcc/Qt 2.3, reproduced EXACTLY).
+**8eC (§38dm)** MyToolBar RECONSTRUCTED (childEvent/childButton/
+buttonChildNum/init/ctor/dtor; setChildNo stubbed). **8eD (§38dn)**
+NK2LineEdit RECONSTRUCTED (symbol-complete). **8eE (§38do)** VLPainter
+RECONSTRUCTED (the QPainter helper; the FP arc trio stubbed — needs vlatan).
+Prior: the rich-text cluster + CTextEdit COMPLETE (8dZ). The project-wide
+symbol audit (§38dg) maps the remaining **~1053** vendor symbols (skeleton
+672→720 T/W this session): VLECanvasView (94), VLEDraw (53), NK2Widget/Window
+(53), VLEVarbCurve (42), VLEMainWindow (32), the 243 free functions
+(dingyiblii 91 KB), the vle* family. **The remaining front is complex/messy**
+— the NK2 framework bases (NK2Widget/NK2Window), the colour-dialog family and
+the canvas/draw classes are pervaded by the vendor's permanently-zero GOT-slot
+calls (§9c) + vtable-tail dispatch + large geometry/FP renderers; several are
+enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION campaign.
+The integrity gate (exit 2 + "decode bad" ×1 + identical output) green every
+round. Round log: §9 onward + the §38aa-§38do lettered sections. Everything
+in §1-§8 is from the vendor binary, the firmware resources and the help HTML
 (verification level: read-only inspection unless marked otherwise).
 
 ## 1. Identity and suite context
@@ -9322,7 +9328,7 @@ The engine-touching small methods (readelf sizes in B):
   pass), NK2SkinButton drawButton/setIconSet/pixmap, then the new-class front.
 
 
-### 38dp. VLPainter RECONSTRUCTED (8eE) — the QPainter drawing helper; the 7 clean delegations + the FP arc trio stubbed (needs vlatan)
+### 38do. VLPainter RECONSTRUCTED (8eE) — the QPainter drawing helper; the 7 clean delegations + the FP arc trio stubbed (needs vlatan)
 - **8eE (opie-vendor)**: VLPainter (bin/VLE @0x462ca0-0x463728) — the suite's
   QPainter subclass (the 2D canvas drawing API). NEW skeleton
   vlpainter.{h,cpp} + the Makefile GROUPS (no MOCGROUPS — **no Q_OBJECT, no
@@ -9365,3 +9371,49 @@ The engine-touching small methods (readelf sizes in B):
   paintEvent→QTableView quirk), setChildNo, NK2SkinButton drawButton/
   setIconSet/pixmap, then the new-class front (NK2Widget/Window, the vle*
   family, VLECanvasView/VLEDraw, the free functions).
+
+
+### INVESTIGATION (deferred — not a completed round): NK2Widget / NK2Window — the NK2 framework titlebar bases (the 8eF candidate)
+Surveyed for the next round; DEFERRED as messy (not landed). The durable
+findings, so a future round does not re-derive them:
+- **HIERARCHY**: **NK2Widget : NMQWidget** (the ctor @0x45690c calls
+  `NMQWidget::NMQWidget(QWidget*, char*, uint, bool)` — NMQWidget = libqpe's
+  `QWidget + NMTitleButtonsInterface`, library/nmqwidget.h). **NK2Window**
+  is the QDialog sibling (accept/reject/done) — but it has **NO ctor symbol**
+  (inline or a base; the dtor @0x438740). NK2Dialog (already reconstructed,
+  : NMQDialog) is their cousin — all three carry the SAME titlebar machinery.
+- **THE SHARED MACHINERY = NK2Dialog's, byte-size-identical**: resetCaption
+  (1392 B = NK2Dialog's 1392), repaintTitleBar (360 = 360), buttonNo (152 =
+  152), setCaption (72), GetButtonWidth/GetButtonImage/GetButtonTip/
+  GetButtonIntervalWidth/ButtonClicked, titleBarChildInserted/Removed,
+  initUI (652 vs NK2Dialog's 636 — near-identical: the qApp aboutToQuit→close
+  connect + the font setPointSize + `new MyToolBar` + the widgetChild*→
+  titleBarChild* connects + setCanAddCustom(0) + singleShot(50,"repaintTitleBar()")).
+  → a NK2Widget/NK2Window reconstruction REUSES nk2dialog.cpp's bodies.
+- **accept()/reject() = done(1)/done(0)** via the vtable: accept @0x4554dc /
+  reject @0x4554f4 both `lw t9,400(v0)` = **vtable[100] = NK2Widget::done(int)**
+  with a1=1/0 (the delay-slot li). done/accept/reject are NK2Widget's OWN
+  virtuals (slot 100/101/102) — NMQWidget (a QWidget) has no QDialog
+  accept/reject/done, so NK2Widget re-implements the dialog protocol on a
+  widget base.
+- **THE MESS (why deferred)**: done @0x455588 / closeEvent @0x455738 /
+  keyPressEvent @0x4557fc / hide @0x45550c / resizeEvent @0x456fd0 are all
+  **riddled with the §9c permanently-zero GOT-slot calls** (e.g. done's
+  [0x644xxx]=0 chains, closeEvent's [gp-23560]=0, keyPressEvent's
+  [gp-22304]=0 ×2, resizeEvent's base-resizeEvent [gp-29652]=0) + vtable-tail
+  dispatch + a complex done() (vtable[40] + [this+224]=r + QApplication::quit
+  + a [this+60]&0x10000 gate). resizeEvent = `resetCaption(); <zero-slot base
+  resizeEvent>`. These are the same vendor-linker zero-slot artifacts as
+  MyToolBar::childEvent / NK2SkinButton::hide-show — reproduce-the-intent +
+  document (§9c precedent), but there are MANY of them here.
+- **NK2Widget ctor @0x45690c** (340 B): NMQWidget(parent,name,flags,hasTaskBar)
+  + the two vptrs ([this+0]/[this+36]) + the member stores (+156/+200/+212/
+  +220) + initUI(). The ctor's uint params map into NMQWidget's (WFlags, bool
+  hasTaskBar) as NK2Dialog's flags did.
+- **The member set mirrors NK2Dialog's** (m_flags/m_btnBase/m_customBar/
+  m_caption/m_state/...) — NK2Widget is the QWidget-based twin of NK2Dialog.
+- **Recommendation for the next round**: land NK2Widget + NK2Window together
+  (they share everything but the base) by mirroring nk2dialog.cpp, with the
+  zero-slot calls reproduced-as-intent + documented. NK2Window's missing ctor
+  needs one more probe (inline? a base? — check the vtable's secondary + any
+  caller).
