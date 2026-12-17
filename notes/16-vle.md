@@ -8745,3 +8745,39 @@ The engine-touching small methods (readelf sizes in B):
   540-vs-2884 B range question), the drawContentsOffset full decode
   (the 8dN progress), the doSelection implementation (the 38cv
   deferred round).
+
+
+### 38da. viewportMousePressEvent IMPLEMENTED (8dP) — **the cache point → QPoint (m_cachePt76)** — **the flag120 bit-2 protocol COMPLETE (the press = the setter, the anchor reset)** — the doSelection formula bug CONSISTENT in the press too
+- **viewportMousePressEvent @0x4ec100 (808 B) — IMPLEMENTED
+  (commit 6902c925e)**: the LeftButton gate + **THE CACHE POINT STORE**
+  (**contentsX() DISCARDED** @0x4ec168 — **the doSelection formula
+  bug CONSISTENT**: x = contentsY()+p.x(), y = contentsY()+p.y() —
+  the pos() legs [ev+12]/[ev+16]) ' ' [engine+76]/[engine+80] +
+  it.goTo(&cache) — **the QPoint form** (the slot -31544 ' '
+  doSelection's it2.goTo) + **THE flag120&1 BRANCH**: ACTIVE ' '
+  operator>=(pos, anchorB96) ' ' operator<(pos2, anchorC108) (the
+  SECOND position call — literal) ' ' **if (within) ' ' the
+  selection PRESERVED** (teardown + return — no clear, no flag
+  write); INACTIVE ' ' the clear path: **clearSelection() + pos =
+  position() (AFTER) + A ← pos; flag120 |= 4 (THE 8dO bit-2 SUPPRESSOR
+  SETTER); C ← A; B ← A** — all three anchors ← the press position.
+  The teardown: the [0x644d9c] artifact — **the skeleton's
+  AUTOMATIC destructor = the intended teardown** (the precedent).
+- **THE CACHE POINT ' ' QPoint**: m_cacheX76/m_cacheY80 (the 8dK int
+  pair) ' ' **m_cachePt76 (QPoint +76..83)** — the machine's goTo
+  (&cache76) passes +76 as a **QPoint*** (the x@76/y@80 layout ' '
+  QPoint) — the clean form, no casts.
+- **THE flag120 PROTOCOL COMPLETE** (the 8dO map + the setter): bit 2
+  SET by viewportMousePress (the anchor reset path) + consumed by
+  viewportMouseReleaseEvent (press' 'release **PRESERVES** the
+  selection); a release without a press ' ' clearSelection. The
+  anchor protocol: **press (inactive or out-of-[B,C)) resets
+  A/B/C ← pos + |= 4; press (active, in-[B,C), within) preserves;
+  release consumes bit 2 (preserve) or clears (no press)**.
+- **the gate**: exit 2, "decode bad" x1, output identical. The
+  mangled name EXACT (viewportMousePressEventEP11QMouseEvent).
+- **Future**: keyPressEvent @0x4ebecc (564 B), copy @0x4ebb98
+  (820 B), selectAll @0x4ea794 (the range question), the
+  drawContentsOffset full decode (the 8dN progress), the doSelection
+  implementation (the 38cv deferred round — **the m_cachePt76
+  conversion simplifies it** — the goTo(&cache) is now clean).
