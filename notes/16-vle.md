@@ -15400,3 +15400,55 @@ documentation, then implement + build + gate + commit.
   the 2 blocked create*, vleNoteEdit, deleteObject REAL, procTiming
   REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38hk. **find_obj_to_move REAL (8gW — the ~12-phase hit-test dispatcher — THE MOUSE-INTERACTION PATH COMPLETE)** (opie-vendor c2d30e3e6)
+- **8gW (opie-vendor c2d30e3e6)**: vlecanvasview.cpp/.h. BUILD OK
+  (verified — the full rebuild) + gate green. **THE ~350-line
+  transcription of the 8gS/T/U/V map — the mouse-interaction hub.**
+- **THE HELPERS**: fotm_collinear (the |(int)dist(a,b) −
+  (dist(p,a)+dist(p,b))| <= **0.1585732123388423** point-on-segment
+  test — the 8gS corrected constant); fotm_hit (the common drag-start
+  @0x525204: adjust_key/just_obj_no/d_x/d_y/moving/old_x/old_y).
+- **THE ~12 PHASES (all transcribed)**:
+  - P1: the ±9 dianxian POINT scan (mode 1/4) → move_prep_4c8 = i;
+    moving = 1; adjust_key = −1; just_obj_no = the point index;
+    move_prep_4c4 = 1.
+  - P2: the collinearity wire GEOMETRY — the sub-paths (mode1&&cnt!=0
+    → endpoint1+endpoint2+segment; cnt==0 → anchor1—anchor2;
+    mode4&&cnt!=0 → skip) + the unified hit (move_prep_4c4 = 1;
+    move_prep_4c8 = i; adjust_key = −1).
+  - P3: the note box (x1<w/y1<h) → adjust_key 1000.
+  - **P4/P10: the fact_two_obj MOTOR (93-95) / CITIE (91-92) scans —
+    DEAD (transcribed faithfully)**: the [rec+8] flag (0/1) never
+    matches the type values → the first record falls through (the
+    8gV/8gHI finding).
+  - P5/P6: the meters (06_3abiao/3_15vbiao, −30/+27) → 51/41.
+  - P7/P8: hdbzq (−48/+48 & −19/+19) → 12; dcjdq (−21/+21 & −14/+14)
+    → 81.
+  - P9: ddszkg (−26/+26 & −17/+17) → 71 + **THE STATION SELECTOR**
+    (y < oy−10 → 0; x < ox → 1; else → 2).
+  - **P11: the fact_two_obj CONNECTION scan (NO type filter — all
+    [rec+8] != 0; the variable-radius box xf±[rec+168]/yf±[rec+172])
+    → adjust_key = [rec+4] = the record's TYPE** (the 8gV finding —
+    the "computed" adjust_key is just the type).
+  - **P12: the pic scan (the [entry+12] B-ptr guard; THE LITERAL
+    pointer chase [entry+0]→[·]→{+4 width, +8 height} — the center±
+    half box) → 4000** (the 8gW finding: the chase is transcribed
+    literally — the semantics need saveToFile/loadOriginalImage).
+- **THE NEW GLOBALS**: note_array[1400] (@0x7661E8, 100×56 — flag@0,
+  x1@4, y1@8, w@12, h@16); ddszkg_station (@0x64835C); the fact_dcjdq
+  extern fwd; <math.h> (sqrt).
+- **THE MOUSE-INTERACTION PATH IS NOW COMPLETE**: mousePress →
+  findObject → **find_obj_to_move (REAL)** → the move* family (REAL)
+  + do_creat_dianxian (REAL) + find_dianxian_xy (REAL). **The object
+  selection + dragging + wire creation are all executable now** (the
+  gate-inert caveat: the gate is startup+exit — the interaction needs
+  a QWS display, but the code path is complete).
+- **REMAINING**: update_v 12604, saveDataList 48964, dingyibl 91592,
+  readDataList 19644, loadOriginalImage 15512, the HLS REAL passes
+  (fact_to_obj/write_answer/NK2_HLS_fun/write_hls — the lwc1
+  convention resolved), the VLEDraw class, the dialog classes,
+  allbl/allcx, new_all_data REAL, update_t, runcx 3672 +
+  VLEProgramWnd (unblocks doing()), the image family, the 2 blocked
+  create*, vleNoteEdit, deleteObject REAL, procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
