@@ -12352,3 +12352,37 @@ documentation, then implement + build + gate + commit.
   'de'-3520 = 0.0, 'de'-3516 = 2.8125. The name 电铃 @0x5D1630 (bytes
   b5 e7 c1 e5); the fail message @0x5D1614.
 - **the gate**: (no code change — notes only).
+
+### 38fg. createDianLing IMPLEMENTED (8fS — the electric bell 电铃 — the name-uniqueness loop + the dingyibl STUB) (opie-vendor 6eb6128ff)
+- **8fS (opie-vendor 6eb6128ff)**: vlecanvasview.cpp only. Gate green.
+  Both symbols present: _Z8dingyiblii (dingyibl) + _ZN13VLECanvasView14
+  createDianLingEv.
+- **createDianLing (@0x552404, 2160 B)**: the fact_two_obj claim (flag
+  @+8, i < 198), type 62, the attribute block ([40]=-14, [48]=-9,
+  [44]=-19, [52]=0, [104]=15, [108]=-19, [112]=8, [116]=0, [224]=22,
+  [228]=21, the 21/22 block [168..220]), name 电铃 @0x5D1630.
+- **THE NAME-UNIQUENESS LOOP**: name = tr("电铃") + QString::number(s1,10),
+  judge_name(name) polls; s1++ until judge_name returns 0 (available).
+  (The skeleton's arrays are empty so judge_name returns 0 on the first
+  try — s1 stays 1.) The name is stored via QString::operator= @+0.
+- **THE TAIL**: jd tail [28]/[32]/[36] + jie_dot_no=jd+3; [8]=1;
+  [256]/[260]=0.0f/1.75f; [232]/[236]=0.0f/2.8125f; [16]=0;
+  just_obj_no=i; make_fact_two_obj_pici(); dingyibl(i, creat_key)
+  [STUBBED]; creat_key=0; return 1. NO QImage, NO +580 (unlike the
+  JiuLiu family).
+- **THE dingyibl STUB + THE NAME CORRECTION**: the vendor's
+  dingyibl(int,int) @0x5927ec is **91592 B** (a monster — the
+  object-finalize logic). It is NOT reproduced (a no-op stub); the call's
+  return is IGNORED (the machine overwrites v0 with the return-1 right
+  after), so the stub is behaviorally inert for the gate. **THE NAME IS
+  dingyibl, NOT dingyib** — c++filt-verified: _Z8dingyiblii =
+  dingyibl(int,int) (the "dingyib" in §38fd/§38ff was a misread of the
+  mangled name). The mangled symbol _Z8dingyiblii matches the vendor
+  EXACTLY.
+- **Fail path**: caption "", text 电铃 message @0x5D1614, warning(...),
+  return 0.
+- **REMAINING (VLECanvasView)**: ~17 create* stubs, find/move + HLS (the
+  FP cluster), deleteObject 9264, initPopupMenu 2824, do_creat_dianxian
+  5936. Plus the dingyibl decode (91 KB) if faithful behavior is ever
+  required.
+- **the gate**: exit 2, "decode bad" x1, output identical.
