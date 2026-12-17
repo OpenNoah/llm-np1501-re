@@ -208,7 +208,7 @@ and the canvas/draw classes are pervaded by the vendor's permanently-zero
 GOT-slot calls (§9c) + vtable-tail dispatch + large geometry/FP renderers;
 several are enormous (VLECanvasView 223 KB, VLEDraw 176 KB). A MULTI-SESSION
 campaign. The integrity gate (exit 2 + "decode bad" ×1 + identical output)
-green every round. Round log: §9 onward + the §38aa-§38em lettered sections.
+green every round. Round log: §9 onward + the §38aa-§38en lettered sections.
 Everything in §1-§8 is from the vendor binary, the firmware resources and the
 help HTML (verification level: read-only inspection unless marked otherwise).
 
@@ -11746,3 +11746,70 @@ documentation, then implement + build + gate + commit.
   changePictureOrSymbol, initPopupMenu 2824, do_creat_dianxian 5936.
   (+ the free functions: new_all_data/free_all_data/deal_heihezi_data/
   the 0x5C5998 helper.)
+
+
+### 38en. VLECanvasView ROUND 3 (8fD) — the object-ops cluster: toCreateObject REAL (the createObject INT-return discovery — bnez v0 @0x5543f4 branches on it; the doing-path: doing+update_v+flag+auto_make_dotxy+redraw+run | the else: adjust_key = 0+run), repairObject REAL (adjust_key 6/8 — semantically identical paths, the dead a1/a2 artifact), do_found_lian2 REAL (the dianxian stride-848 marker 0xff9696fa @+4/+820 + jie_dot_no++ @+824 + dianxian_lian1 = 0 + m_original.resize(0,0) tail), turnObject/openHeiHeZi/toCreateHeiHeZi/update_v STUBBED+blueprinted + THE FREE FUNCTIONS NAMED (auto_make_dotxy/makeFactImageTurn_90/makeFactImageTurn_180/deal_heihezi_data/dianxian_lian1)
+- **8fD (opie-vendor)**: vlecanvasview.{h,cpp}. Gate green. Skeleton
+  1058→1065 T/W, vendor-only 762→**755** (−7: VLECanvasView 38→**32** +
+  auto_make_dotxy), skeleton-only 155.
+- **THE createObject INT RETURN (the 8fD finding)**: toCreateObject's
+  bnez v0 @0x5543f4 branches on createObject's return — the default path
+  sets v0 = 0 (move v0,zero @0x5540ec) INTENTIONALLY → createObject =
+  **int** (the case paths tail-jr the create* — the chain carries the
+  value → the create* = int too (the documented assumption)). The
+  skeleton: createObject int (cases return createXxx(); default 0), the
+  26 create* stubs → int (0). (The 8fC void declarations were wrong —
+  the mangling doesn't encode it; the symbol surface was unaffected.)
+- **toCreateObject (@0x554380 264/164 — REAL)**: { stop(); just_obj_no =
+  -1; adjust_key = creat_key; if (createObject()) { doing(); update_v();
+  m_bgFlag(+212) = 1 (the delay-slot store @0x55444c); auto_make_dotxy();
+  redraw(); } else { adjust_key = 0; } run() (tail — BOTH paths) }.
+- **repairObject (@0x528c88 164/108 — REAL)**: { if (adjust_key == 6 ||
+  == 8) { m_bgFlag = 1; fact_two_obj[jon*312+16] = 0; doing(); } } — the
+  two machine paths are SEMANTICALLY IDENTICAL (path A's a1 = &fact_
+  two_obj[jon*312] + a2 = jon setups are DEAD — doing() is the no-arg
+  _ZN...5doingEv — the setKey dead-resize pattern again). The stride:
+  jon*39*8 = jon*312 (the fact_two_obj entry size — 62400/312 = 200
+  entries).
+- **do_found_lian2 (@0x524468 124/120 — REAL)**: { &dianxian[jon*848]:
+  [+4] = 0xff9696fa (the marker — the vendor's lui 0xff96/ori 0x96fa
+  literal); jie_dot_no++; [+824] = the new counter; [+820] = the marker;
+  dianxian_lian1 = 0; m_original.resize(0, 0) (tail) }. The stride =
+  jon*848 (the machine: 121→968→847→+1 = 848 ✓ the §38eg dianxian).
+- **turnObject (@0x526610 492 — STUB + BLUEPRINT)**: the jump-table switch
+  over adjust_key < 84 (the table @0x5D1BF0 — the gp-relative entries:
+  MOST → 0x526724 (the plain return — also the >= 84 path); {22, 24} →
+  0x526670 (path A); the rest → 0x526738 (path B)). Both:
+  auto_make_dotxy() + &fact_two_obj[jon*312] + the state [entry+8] ∈
+  {1, 3, (5)} → the sub-blocks (0x5267d4/dc/e4/ec/f4+ — past the method's
+  end — the shared tail); path A's default: makeFactImageTurn_90(jon)
+  (@0x5905B8 632 B) + makeFactImageTurn_180(jon) (@0x59031C 668 B) +
+  makeFactImageTurn_90 + redraw + flag. **turnObject = the object-image
+  ROTATION (90/180°)** — the fact_two_obj model round.
+- **openHeiHeZi (@0x5253e0 304 — DECODED, STUB — the vleInputPassword
+  dep)**: { if (heihezi[jon].name(@+24) != "") { heihezi[jon].flag = 0
+  (the delay-slot store); deal_heihezi_data() (@0x5C5CBC 232 B); } else {
+  vleInputPassword dlg(this, 0) (@0x49C960 1992 B — the vendor-only class
+  — 13 symbols — **clieckOk typo #2** (vleHeiHeZi @0x49b550 has one too!);
+  : NK2Dialog lineage — exec() via NK2Dialog::exec @0x43A5F4); dlg.exec();
+  ~dlg (@0x49C1F0 48 B); } } — the password-dialog path lands with the
+  vleInputPassword round.
+- **THE heihezi ENTRY COMPLETED**: {flag@0, x@4, y@8, w@12, h@16,
+  QString name@24} (28 B — the openHeiHeZi name check proves +24 = the
+  QString; the ?@20 = the pad).
+- **THE FREE FUNCTIONS NAMED (the 243 family)**: auto_make_dotxy
+  (@0x5C5998 348 B — the stub name-matches; toCreateObject/turnObject/
+  newProject call it), makeFactImageTurn_90 (@0x5905B8 632 B),
+  makeFactImageTurn_180 (@0x59031C 668 B), deal_heihezi_data
+  (@0x5C5CBC 232 B), + the globals **dianxian_lian1** (@0x648378 4 B —
+  do_found_lian2/newProject's zero target), **fact_two_obj[15600]**
+  (@0x7677C8 62400 B), **dianxian[106016]** (@0x77C628 424064 B — the
+  stride-848 array — sizes EXACT).
+- **THE REMAINING 32**: find/move (findObject 1944, find_dianxian_xy
+  3216, find_obj_to_move 3836, do_found_lian1 780, moveCiTie 516,
+  moveOther, moveHuaPian 456, moveWenDuJiYeMian 448,
+  moveShuiWeiJiYeMian — the §38eg HLS callers), the 12 non-dispatched
+  create*, deleteObject 9264, the save/load monsters (saveDataList
+  48964, readDataList 19644, saveToFile 1668, openFromFile 1572),
+  procTiming 3008, update_t 508, haveAdjustedObject 908,
+  changePictureOrSymbol, initPopupMenu 2824, do_creat_dianxian 5936.
