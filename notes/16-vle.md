@@ -15270,3 +15270,49 @@ documentation, then implement + build + gate + commit.
   family, the 2 blocked create*, vleNoteEdit, deleteObject REAL,
   procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38hh. find_obj_to_move phases 3-9 re-decode (8gT — the per-array ASYMMETRIC origin box table + the fact_two_obj MOTOR dispatch oddity) (opie-vendor ebc8b9939)
+- **8gT (opie-vendor ebc8b9939)**: vlecanvasview.cpp/.h, comment-only
+  (the 8gG phases 3-5 re-decode + enrichment). Gate green.
+- **PHASE 3 (note array, 0x7661E8, 100×56, @0x524C88)**: the flag@0
+  gate; the **x1 < x < x1+w && y1 < y < y1+h STRICT box** (rec+4/+8/
+  +12/+16); the a1 = x−x1 drag delta (the d_x/d_y source) → the
+  0x525284 hit.
+- **PHASE 4 (fact_two_obj MOTOR scan, 200×312, walker @+8, @0x524D0C)**:
+  **the [+8] field is POLYMORPHIC — for the MOTOR records it's the
+  TYPE ∈ {93,94,95}** (the v0−93 < 3 sltiu @0x524DA0 — JLFDJ/ZLDDJ/
+  ZLFDJ); records with [+8] == 0 or ∉ {93,94,95} SKIP straight to the
+  next array (the 0x524D24 beqz). **THE ODDITY (documented, deferred)**:
+  the element index 8×(39i + count−1) with count = the TYPE (93/94/95)
+  → a2 = rec_i + 736..752 = **rec_{i+2} + 112..120 — OUT OF RECORD**
+  (the box reads [a2+168]/[a2+172] = rec_{i+2}+280/+284 — the
+  write_answer phase-3 SHORT-CIRCUIT fields!) — the vendor's
+  polymorphic-layout arithmetic; **needs runtime data to resolve** (the
+  connection records — count ≤ 39 — stay in-record: 8×38 = 304 < 312).
+- **THE 8gT BOX TABLE (phases 5-9 — the ASYMMETRIC per-array origin
+  boxes, all STRICT slt)**:
+  | array | size | walker | x box | y box | hit |
+  | fact_06_3abiao | 200×144 | @+32 | rec+4−30..+27 | rec+8−30..+27 | 0x525264 |
+  | fact_3_15vbiao | 200×144 | @+32 | rec+4−30..+27 | rec+8−30..+27 | 0x5251E8 |
+  | fact_hdbzq | 50×224 | @+12 | rec+4−48..+48 | rec+8−19..+19 | 0x5253A0 |
+  | fact_dcjdq | 50×136 | @+12 | rec+4−21..+21 | rec+8−14..+14 | 0x525380 |
+  | fact_ddszkg | 50×104 | @+12 | rec+4−26..+26 | (y follows) | — |
+  (The origins = [a1−28]/[a1−24] (meters) or [a1−8]/[a1−4] (the
+  @+12 walkers) = rec+4/rec+8.)
+- **THE adjust_key VALUES** the handlers write (the 8gG list): 41
+  (PuTongFuTeBiao) / 51 / 1000 (note) / 71 (ddszkg) / 4000 / 81 / 12
+  (BianZhuQi) / 1 / −1 (wire) — the type-tag dispatch.
+- **THE SCAN ORDER**: note → fact_two_obj motors → 06_3abiao →
+  3_15vbiao → hdbzq → dcjdq → ddszkg (phases 3-9); phases 1-2 (the
+  8gS): the ±9 dianxian point scan + the 0.15857 collinearity wire
+  geometry. **The REAL implementation deferred** (the phase-4 motor
+  oddity needs runtime data; the hit-handler result blocks need the
+  full decode).
+- **REMAINING**: find_obj_to_move REAL (the phase-4 oddity + the hit
+  handlers); update_v 12604, saveDataList 48964, dingyibl 91592,
+  readDataList 19644, loadOriginalImage 15512, the HLS REAL passes
+  (the lwc1 convention resolved), the VLEDraw class, the dialog
+  classes, allbl/allcx, new_all_data REAL, update_t, the image
+  family, the 2 blocked create*, vleNoteEdit, deleteObject REAL,
+  procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
