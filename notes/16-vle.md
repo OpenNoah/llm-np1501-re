@@ -6515,3 +6515,45 @@ The engine-touching small methods (readelf sizes in B):
   type, the [format+32] MEANING + m_item44's writer (makeTextFormat
   0x4fb578), the parse family (the m_clear112 writer!), the CTextEdit
   selection/draw cluster.
+
+### 38bv. getParBefore + goTo IMPLEMENTED — the m_exit152 cache (mutable, pointer-retyped) + the coordinate-jump goTo (getParBefore → LOOP_P → LINE LOOP → the contains/left/right tail) (8di; opie-vendor 022f27f65)
+- **CRichText::getParBefore(int y) const @0x4efa9c (340 B)
+  — IMPLEMENTED**: the ENTRY: (m_flag104 != 0 || m_exit152 == 0)
+  → s0 = this → descend to the DEEPEST FIRST CHILD; else
+  s0 = **m_exit152 (the CACHE)** (the cache hit SKIPS the descend).
+  THE PREV WALK (@0x4efb10): while (y < origin96): prevInDocument()
+  (the twice-call idiom @0x4efb1c/0x4efb34); prev == 0 → the span
+  check. THE SPAN CHECK (@0x4efb58): origin96 + height100 < y →
+  the NEXT WALK; else return s0 **UNCACHED**. THE NEXT WALK
+  (@0x4efba0): nextInDocument(); 0 → **m_exit152 = s0 (the CACHE
+  WRITE @0x4efbc4)**; return; else s0 = next; loop while the span
+  still ends below y (the cached write on every next-walk exit
+  @0x4efb74). **The m_exit152 writes happen INSIDE the CONST method**
+  → the skeleton's member is **mutable** + **RE-TYPED int →
+  CTextParagraph\*** (the 8cr-era "exit flag int" reading WRONG →
+  it's the getParBefore paragraph cache; init's `m_exit152 = 0` =
+  NULL).
+- **CRichTextFormatter::goTo(QPainter*, int x, int y) @0x50204c
+  (560 B) — IMPLEMENTED**: s1 = m_rt80→getParBefore(y); if
+  (!s1): left(p); return 0. **LOOP_P** (@0x5020ac): gotoParagraph(p,
+  s1); next = m_rt0→nextInDocument(); !next → the LINE LOOP;
+  s1 = next; y < yQuery84 + m_rt0→m_height100 → LOOP_P; else
+  → the LINE LOOP. **LINE LOOP** (@0x502104): makeLineLayout(p);
+  rect = lineGeometry(); !(rect.bottom() < y) → the TAIL;
+  gotoNextLine(p) → loop; else: s1 → LOOP_P else left(p); return
+  0. **TAIL** (@0x502180): gotoLineStart(p); QPoint pt(x,y); in =
+  rect.contains(pt, FALSE) (qrect.h:113); y < rect.top() → return
+  in; computed = m_x20 + m_x36 + rect.left(); atEndOfLine() →
+  (x < computed → left(p)); return in; else while (computed < x)
+  right(p) (re-checking atEndOfLine); then (x < computed → left(p));
+  return in. The C++98: the again-flag + the goto tail (the vendor's
+  two cross-jumping loops).
+- **the left() stub** (@0x500c24, 1556 B — declared; goTo's
+  fallback + final logic call it).
+- **Future**: makeLineLayout @0x4ff8f4 (2912 B), left @0x500c24,
+  right @0x501238, gotoNextItem @0x4ff518, drawLabel @0x50c020,
+  drawLine @0x50c93c, the m_format88 reader, the DPI-scale path, the
+  CRichTextIterator cluster, the table ctor's attribute mapping, the
+  image-cache entry type, the [format+32] MEANING + m_item44's writer
+  (makeTextFormat @0x4fb578), the parse family (the m_clear112
+  writer!), the CTextEdit selection/draw cluster.
