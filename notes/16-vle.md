@@ -9320,3 +9320,48 @@ The engine-touching small methods (readelf sizes in B):
   T/W; vendor-only 1086→1065.
 - **Future**: NK2MultiLineEdit (the paintEvent quirk), setChildNo (the QGList
   pass), NK2SkinButton drawButton/setIconSet/pixmap, then the new-class front.
+
+
+### 38dp. VLPainter RECONSTRUCTED (8eE) — the QPainter drawing helper; the 7 clean delegations + the FP arc trio stubbed (needs vlatan)
+- **8eE (opie-vendor)**: VLPainter (bin/VLE @0x462ca0-0x463728) — the suite's
+  QPainter subclass (the 2D canvas drawing API). NEW skeleton
+  vlpainter.{h,cpp} + the Makefile GROUPS (no MOCGROUPS — **no Q_OBJECT, no
+  own vtable** (the vendor emits no _ZTV7VLPainter), **no data members**; every
+  method NON-virtual). **VLPainter : QPainter**.
+- **THE TWO CTORS** (@0x463424 / @0x4633ec) are pure tail-forwards to
+  QPainter() / QPainter(const QPaintDevice*) (qpainter.h:61-62).
+- **IMPLEMENTED (the clean delegations)**:
+  - setPenWidth(w) @0x463124 — `QPen p(pen()@this+32); p.setWidth(w); setPen(p)`
+    (copies the painter's pen, sets the width, re-sets — preserves the rest).
+  - setFontSize(sz) @0x463650 — `QFont f(font()@this+28); f.setPointSize(sz);
+    setFont(f)`.
+  - TextWidth(s) @0x463330 — `QFontMetrics(font()).width(s, -1)` (the -1 = the
+    whole string; li a2,-1).
+  - TextHeight() @0x4631f8 — `QFontMetrics(font()).height()`. (font()/pen()
+    return const& — qpainter.h:393/398 — the vendor's this+28/this+32 reads =
+    the inlined accessors.)
+  - TextOut(x,y,s) @0x4632ac — `drawText(x, y + TextHeight(), s, -1)` — **the
+    y+height is the vendor's OWN** (`addu a2, v0=TextHeight, s1=y`) — a quirk
+    reproduced faithfully.
+  - Rectangle(x1,y1,x2,y2) @0x46345c / Ellipse @0x46351c — normalise the two
+    corners (swap so x1<=x2, y1<=y2), build the QRect, then
+    drawRect/drawEllipse(r.x(), r.y(), r.width(), r.height()). **Qt 2.3's QRect
+    stores the CORNERS {x1,y1,x2,y2}** (qrect.h:130-133 — NOT x,y,w,h; the
+    _OS_MAC_ variant reorders to y1,x1,y2,x2), width()=x2-x1+1, height()=
+    y2-y1+1 (qrect.h) — so drawRect(x1, y1, x2-x1+1, y2-y1+1). The skeleton
+    uses r.x()/r.y()/r.width()/r.height() — equivalent.
+- **STUBBED (the FP arc-geometry trio — FUTURE round with vlatan)**: calArc
+  @0x462ca0 (→double; `div a2/a1` + cvt.d.w + the **vlatan(double)** @0x4620b0
+  atan call + mul.d/div.d vs the .rodata double constants @0x5d0000-9648..-9664
+  — the angle<->pixel conversion; the return may be a two-double pair — the
+  lwc1 $f0/$f1 paths), Pie @0x462d8c / Arc @0x462f58 (int x8 — calArc twice →
+  drawPie/drawArc(int x6) tail). **They need vlatan(double) — one of the 243
+  unreconstructed free functions** — so the arc trio + vlatan form a cohesive
+  future round. The blueprint is in vlpainter.cpp.
+- **the gate**: exit 2, "decode bad" x1, output identical. Skeleton 706→720
+  T/W; vendor-only 1065→1053. VLPainter vendor-only list EMPTY (symbol-
+  complete).
+- **Future**: vlatan + the VLPainter arc trio, NK2MultiLineEdit (the
+  paintEvent→QTableView quirk), setChildNo, NK2SkinButton drawButton/
+  setIconSet/pixmap, then the new-class front (NK2Widget/Window, the vle*
+  family, VLECanvasView/VLEDraw, the free functions).
