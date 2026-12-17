@@ -12170,3 +12170,42 @@ documentation, then implement + build + gate + commit.
   HLS (the FP cluster), deleteObject 9264, initPopupMenu 2824,
   do_creat_dianxian 5936.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38fb. VLECanvasView ROUND 13b (8fP) - createWanYongBiao REAL (the multimeter 万用表) + THE _FULL STRING FAITHFULNESS FIX (the stray 使)
+- **8fP (opie-vendor edeb39018)**: vlecanvasview.cpp only. Gate green.
+  createWanYongBiao T symbol (skeleton 1816 B vs vendor 1300 B).
+- **createWanYongBiao (@0x52ef50, 1300 B)**: the JiuLiu template. Type
+  54; [40/48/104/112]=74; [224]=78/[228]=80; [52]=33/[116]=60;
+  [44]=33/[108]=60; the 78/80 alternating block [168..220]; name 万用表
+  @0x5D1114. THE TAIL differs from the JiuLiu tail: [256]/[260] =
+  0.0f/2.375f (the 'de'-3536 pair); [16] = 1 (NOT 0); [232]/[236] =
+  plain zeros; bmp_fact_two_obj[i] = new QImage — the MACHINE additionally
+  assigns it a COPY of the bmp_wanyongbiao global (the multimeter
+  bitmap: new(4) + QImage() then QImage::operator=(bmp_wanyongbiao
+  .copy()) + ~QImage, @0x52f148-52f198). NO +580 increment. The bitmap
+  copy + bmp_wanyongbiao's runtime loading are DEFERRED with the resource
+  round (the function is dead behind the gate; the integer data model is
+  the faithful part). Fail path: caption "", text 万用表 message
+  @0x5D10F4, return 0 (traced — move v0,zero @0x52f2c4).
+- **THE STRING FAITHFULNESS FIX (the systematic find)**: the six
+  component "already used up" _FULL macros carried a stray \xca\xb9 (使)
+  — "已经使用完了" instead of the vendor's "已经用完了". VERIFIED against
+  the binary: the component messages (器件/保险丝/万用表/电磁继电器/
+  二极管/交流发电机) use 用完了 (NO 使); ONLY 黑盒子 (@0x5D11E0) and the
+  100-note message (@0x5D1200) use 使用完了. The six macros corrected
+  (GBK_HEIHEZI_FULL untouched); all SEVEN now match the vendor strings
+  byte-for-byte (verified by macro-extraction vs the .rodata bytes).
+- **THE TWO VARIANTS (the reference)**: "实验室中的X已经用完了。" (the
+  component family, no 使) vs "实验室中的黑盒子已经使用完了。" + "您已经
+  使用完了100个注释筐。" (the 使 variants). The 37 "用完了" strings in
+  .rodata are the component family.
+- **bmp_wanyongbiao RESOLVED**: a vendor global @0x64852C (the 4-B symbol
+  size is a misreport — the machine calls QImage::copy() on it, so it is
+  a QImage object). The skeleton does NOT declare it yet (the copy is
+  deferred with the resource round).
+- **REMAINING (VLECanvasView)**: ~16 create* stubs (createDianZhuShi
+  2164, createDengPao 2632, createBianZhuQi 2300, createBianZhuXiang
+  2140, createDianLiuJi 2492, createWeiAnBiao 2584, createTuPian 1572,
+  createXianQuanChiTie 1336, ...), find/move + HLS (the FP cluster),
+  deleteObject 9264, initPopupMenu 2824, do_creat_dianxian 5936.
+- **the gate**: exit 2, "decode bad" x1, output identical.
