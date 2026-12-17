@@ -15316,3 +15316,44 @@ documentation, then implement + build + gate + commit.
   family, the 2 blocked create*, vleNoteEdit, deleteObject REAL,
   procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38hi. find_obj_to_move COMPLETE (~12 scans — 8gU/8gU-fix) + **THE PHASE-4/10 BLOCKER** (the create*-family +4=type/+8=flag vs the scan's [rec+8]∈{91-95} test) (opie-vendor 727b582a9 + 0a23aca17)
+- **8gU (opie-vendor 727b582a9) + 8gU-fix (0a23aca17)**: the find_obj_to_move
+  map completion. **THE 8gU PROCESS SLIP**: the comment enrichment added
+  a premature `*/` (the stray-'@' compile error); the commit's gate passed
+  on the STALE 8gT binary (the make failure wasn't caught). FIXED in
+  8gU-fix (the `*/` removed; BUILD OK verified + gate re-run green).
+  **LESSON: always verify BUILD OK before the commit.**
+- **THE ~12-SCAN TABLE (complete)**: (1) ±9 dianxian points; (2) 0.15857
+  collinearity wire; (3) note x1/w/y1/h; (4) two_obj **[rec+8]∈{93,94,95}**;
+  (5) 06_3abiao −30/+27; (6) 3_15vbiao −30/+27; (7) hdbzq −48/+48 &
+  −19/+19; (8) dcjdq −21/+21 & −14/+14; (9) ddszkg −26/+26 & **−17/+17**
+  (the 8gU y-box); (10) two_obj **[rec+8]∈{91,92}** (citie); (11) two_obj
+  connections (ALL [rec+8] != 0); (12) **pic center±half** (0x648934,
+  200×16, the [gp-21540] slot — the (v1>>31+v1)>>1 rounding center).
+- **THE COMMON HIT HANDLER (the drag-start @0x525204)**: (1) adjust_key =
+  <type>; (2) just_obj_no = <idx>; (3) d_x = x−origin_x, d_y = y−origin_y
+  (the [gp-24960]→d_x 0x648370, [gp-29204]→d_y 0x648374); (4) moving = 1;
+  (5) old_x = x, old_y = y (the [gp-25968]/[gp-28448] slots); (6) return 1.
+- **THE PHASE-4/10 BLOCKER (the 8gU investigation)**: the create* family
+  (createXianQuanChiTie/ZhiLiuDianDongJi/JiuLiuFaDianJi/ZhiLiuFaDianJi/
+  DianChi9V — all VERIFIED) sets **e[1] (+4) = the TYPE** (91/94/93/95/25)
+  and **e[2] (+8) = the scan-FLAG** (0 = empty → 1 = used). **BUT
+  find_obj_to_move's phase-4/10 scans test [rec+8] (the FLAG, ∈ {0,1})
+  against the TYPE values {93,94,95} / {91,92}** — **which NEVER matches
+  a 0/1 flag**. So either: (a) the phase-4/10 scans are **DEAD vendor
+  code** (the test never fires — motors/citie hit-tested elsewhere or not
+  at all via this path), or (b) [rec+8] is polymorphic for some record
+  family I can't resolve statically. **THE element arithmetic confirms
+  the confusion**: for flag=1, the element index 8×(39i + flag−1) = 312i
+  → a2 = rec_i (the record itself) — but the type test (flag−93 < 3)
+  skips it anyway. **find_obj_to_move REAL is BLOCKED on this** (needs
+  runtime data — the actual fact_two_obj contents — or the dead-code
+  confirmation).
+- **REMAINING**: find_obj_to_move REAL (BLOCKED — the phase-4/10 flag/type
+  contradiction); update_v 12604, saveDataList 48964, dingyibl 91592,
+  readDataList 19644, loadOriginalImage 15512, the HLS REAL passes (the
+  lwc1 convention resolved), the VLEDraw class, the dialog classes,
+  allbl/allcx, new_all_data REAL, update_t, the image family, the 2
+  blocked create*, vleNoteEdit, deleteObject REAL, procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
