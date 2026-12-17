@@ -13958,3 +13958,111 @@ documentation, then implement + build + gate + commit.
   class (53 symbols), the dialog classes, update_t (myallbl), the 2
   blocked create*.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38gm. new_all_data DECODED — COMMENT-ONLY (8fy — the full 13-step reset machine) + initPuTongAnPeiBiaoJieXianZhu REAL + **MYALLBL'S IDENTITY RESOLVED = allbl** + the DEAD OPIEDIR cluster (opie-vendor d9610f2c2)
+- **8fy (opie-vendor d9610f2c2)**: vlecanvasview.cpp. Gate green.
+- **new_all_data (@0x5912D4, 2976 B)** — THE FULL RESET (the stub
+  comment is the transcription blueprint). The 13 steps:
+  0. creat_key = 0; jie_dot_no = 0.
+  1. heihezi (@0x7656F8, 100×28): flag = 0; QString@+24 = ""
+     (@0x5CF380 = de−3200).
+  2. **THE NOTE ARRAY (@0x7661E8, 100×56)** — vleNoteEdit's
+     createData (@0x49DA40)/saveData (@0x49E72C)/C1 (@0x49F85C) are
+     the other users: rec[0] = 0; rec[52] = 0; **the rec[48] list =
+     a 12-B header {count@0, list@4, QString@8} over an intrusive
+     CIRCULAR node list {next@0, prev@4, QString@8}** — count != 1 →
+     SPECIAL rebuild (node0' = {self,self,shared-null-QData ref++}
+     via the [gp−24332] holder — **0 IN THE FILE, runtime-initialized
+     — or QString::makeSharedNull**); count == 1 → FREE (the header's
+     QString nulled WITHOUT a dance — quirk; per node: the inlined
+     ~QString release + operator delete; node0 = {self,self} reset).
+     rec[48] == 0 → the vendor DEREFERENCES NULL (the vleNoteEdit
+     side must initialize first — transcribe as-is).
+  3. fact_two_obj: name = ""; zero +4..+16, +28..+36, +232..+308 —
+     **the gaps +20/+24 and +40..+228 SURVIVE** (partial reset).
+  4. dianxian (500×848): name = ""; **+4 = the float word 0xFF323296
+     (−2.3686524e38 — the dirty-word sentinel)**; +8..+12 = 0; the
+     100 (x,y) pairs +16..+815 = 0; +816/+820/+824 = 0 (the 847+1
+     strength-reduced 848 stride).
+  5. fact_ddszkg: zeros + the defaults (+28=−24, +32=4, +44=13,
+     +60=23, +64=4).
+  6. fact_dcjdq: zeros + defaults (+44=−17, +48=12, +56=−5, +60=12,
+     +72=19, +76=−2, +84=19, +88=6).
+  7. fact_hdbzq — **SHOW_SIGN-CONDITIONAL** (g = show_sign @0x7656E4
+     via the double-deref [gp−21516]): g==0 → rec[156] NOT zeroed +
+     constants (−15,7,14,7 @ +132/+136/+148/+152); g==1 → rec[156]=0
+     + (−31,3,31,3); else → rec[156]=0, NO constants.
+  8. fact_3_15vbiao: the zeros (**+44/+48/+80 NOT zeroed —
+     JieXianZhu's fields**) + the quad (0x00000000, 0x408EF000 =
+     4.466796875, 0x00000000, 0x40AF4000 = 5.4765625) @0x5D29C8..D4
+     + initPuTongFuTeBiaoJieXianZhu(i).
+  9. fact_06_3abiao: same zeros + the quad (0x9999999A, 0x3F999999 —
+     **the double-0.1-pattern dirty words (the high ≠ 0.1's true
+     0x3FB99999!)**, 0xB68C2CD6, 0xBF28CF71) +
+     initPuTongAnPeiBiaoJieXianZhu(i) (**the else path always wins —
+     +32 just zeroed**).
+ 10. anon40000 (@0x7E3E68, 500×80 — **found_first_jiei's array**, 31
+     refs): zeros +0, +8..+76 — **+4 SKIPPED** (the quirk).
+ 11. **allbl::clear(&myallbl)** — **MYALLBL'S IDENTITY RESOLVED: the
+     allbl CLASS** (@0x6498F0 = 680036 B; ctor @0x58A0A4 2452 / dtor
+     @0x58B3CC 1812 / clear @0x589724 620 / deletebl(int) @0x5894C8
+     396 / nametoindex(QString const&) @0x589654 208 — **the
+     update_t blocker's object, now NAMED**). + **allcx::
+     clearmyallcx(&myallcx) DECODED** (@0x5893A0, 48 B: [0] = 0;
+     110 strided zeros @+4 step 2016; [8] = 3 — myallcx @0x6EF934 =
+     221764 B = 110×2016+4). (Also: **myallcaltree @0x725BB0
+     260008 B** — untouched here.)
+ 12. fun_graph (10×384): **the flag==1 branch is POINTLESS** (the
+     beq@0x591D74 → b@0x591924 lands on the same path; the
+     sw zero,0(s8) @0x591D78 DEAD — s8 = the [gp−31260]→0x6488E0
+     40-B object, += 4/iter, never read). Floats: f4 = 0x054FD1AC
+     (9.7716e-36), f5 = 0x3F818B81 (1.0120698) — dirty; f6 = 30.0,
+     f0 = −60.0, f2 = 60.0 — clean. The layout: +0..+28 floats,
+     +32 = −1, +36 = 0, +40 = 0xFF000000, the bytes +44/45/52/60 =
+     1, +64 = 2, +68 = 0, +84 = 2; **rec[48] = tr('网格'), rec[56] =
+     tr('标尺')** (QObject::tr — the FREE-function tr!); ×5:
+     rec[88+4k] = red, rec[108+4k] = 1, **rec[128+4k] = tr('无变量')**,
+     rec[168+4k] = 0, rec[192/196/232/236+8k] = 0, rec[272+4k] = 0,
+     rec[296/300/336/340+8k] = 0; +376/+380 (the double accumulator)
+     = 0.
+ 13. bmp_fact_two_obj (200×4) + pic (200×16): all zeroed.
+- **THE DEAD CLUSTER** (inside the objdump range [0x5912D4,0x592168)
+  but SEPARATE functions — no symbols): **@0x591E74** (static):
+  f(a0,a1) — runs ONLY for (0,0xffff) (the (1,1) combo returns):
+  QString@+23448 of the object at [gp−32656]→0x6447B0 = **0 IN THE
+  FILE** (never initialized → NULL-deref if called) ←
+  **getenv("OPIEDIR" @0x5CB434) + fromLatin1('/pics/np1000/nk2pub/'
+  @0x5CB43C)** via operator+= — DEAD. **@0x592128/@0x592148**: the
+  trampolines jr [[gp−32660]→0x590000]+0x1E74 presetting
+  (0,0xffff)/(1,0xffff) — never referenced. (The next real symbol:
+  str_bl_to_str @0x592168.)
+- **initPuTongAnPeiBiaoJieXianZhu REAL** (@0x58BF04, 132 B): the FuTe
+  mirror (verified instruction-for-instruction) with the ammeter's
+  OWN constants — (+68,+80) = (16,3)/(−18,−4) vs FuTe's (3,16)/(−3,
+  −18) — **the per-component-literal rule AGAIN** (the sibling
+  functions are NOT copy-paste).
+- **WHY COMMENT-ONLY (new_all_data)**: the allbl/allcx classes
+  (missing placeholders await the round), the L2 manual-refcount
+  dance (the QStringData internals + the runtime-initialized
+  [gp−24332] holder + makeSharedNull), the vleNoteEdit node types.
+  Gate safety: both call sites event-driven (the skeleton's lines
+  @645/@3531).
+- **THE SLOT MAP (this round)**: [gp−24232]→0x7656F8 heihezi;
+  [gp−32236]→0x7661E8 note array; [gp−28396]→creat_key; [gp−31772]→
+  jie_dot_no; [gp−21532]→dianxian; [gp−27356]→fact_dcjdq; [gp−21516]
+  →show_sign; [gp−31480]→fact_hdbzq; [gp−28992]→fact_3_15vbiao;
+  [gp−22064]→fact_06_3abiao; [gp−20036]→anon40000; [gp−27840]→
+  myallbl; [gp−29448]→myallcx; [gp−25260]→fun_graph; [gp−23524]→
+  bmp_fact_two_obj; [gp−21540]→pic; [gp−31260]→0x6488E0 (40 B —
+  dead); [gp−24332]→0x0 (the runtime-initialized null-data holder).
+- **REMAINING (VLECanvasView)**: initUI 1136 (the +208 = QPopupMenu*
+  known; +204/+520 TBD), the mouse virtuals, do_creat_dianxian 5936,
+  deleteObject 9264, update_v 12604, loadOriginalImage 15512,
+  readDataList 19644, saveDataList 48964, the find/move + HLS
+  cluster, procObjectAttribute. Plus the new_all_data REAL (needs
+  allbl/allcx placeholders + the L2 dance), the image family,
+  dingyibl, the VLEDraw class, the dialog classes, update_t
+  (**myallbl = allbl — NAMED now; the class itself still missing**),
+  the 2 blocked create*, vleNoteEdit (the createZhuShi blocker —
+  its data format now KNOWN via the L2 analysis).
+- **the gate**: exit 2, "decode bad" x1, output identical.
