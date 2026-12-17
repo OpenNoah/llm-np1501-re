@@ -7193,3 +7193,65 @@ The engine-touching small methods (readelf sizes in B):
   drawLine @0x50c93c (6548 B), the table ctor→s attribute mapping
   (the +92 field!), the image-cache entry type, the CRichTextIterator
   cluster, the CTextEdit selection/draw cluster, createKey.
+
+
+### 38cc. makeTextFormat INVESTIGATION (8dr — the 8cn/8co pattern — the value legs too tangled for a safe one-round implementation) @AR+ THE m_item44 WRITER PROVEN + the SRET signature + the QMap BST descent RESOLVED (the "two advance links" mystery = a red-black tree, not a list)
+- **the signature (@0x4fb578, 4968 B, 1242 inst)**: _ZNK15CTextCharFormat
+  14makeTextFormatEPK15QStyleSheetItemRK4QMapI7QStringS4_EP15CText-
+  CustomItem @EM+ **RETURNS CTextCharFormat BY VALUE (SRET!)** @EM+
+  the entry copy-constructs the return from *this (the
+  CTextCharFormat(CTextCharFormat const&) ctor @0x4fb5b4, a1 = this);
+  **[sp+152] = [old_sp+16] = the o32 5th-arg slot = the item arg**
+  @EM+ the 4-arg model was WRONG @EM+ it→s a 4-arg + sret method
+  (the derivation pattern: copy this ' ' apply overrides ' ' return).
+- **THE m_item44 WRITER PROVEN**: **[sret+44] = the item arg @AR+
+  UNCONDITIONAL** (the 0x4fb5d4 beqz→s DELAY SLOT @0x4fb5d8 @EM+
+  the ssItem == 0 path gets the store too). The 8dg discovery→s
+  writer identified @AR+ recorded in the m_item44 field comment
+  (crichtext.h:295 — commit 65240c928).
+- **THE QMap BST DESCENT RESOLVED** (the "two different advance
+  links" mystery of the 38cb preliminary): QMap = a red-black TREE
+  (qmap.h:47-82): the node {left@0, right@4, parent@8, color@12,
+  **data@16, key@20**} for QMap<QString,QString> (the member order
+  `T data; K key;` @EM+ data FIRST); [sh+8] = **the header sentinel**
+  (the QMapPrivate ctor: header->color = Red marker, header->parent
+  = 0, header->left = right = header when empty; else
+  header->parent = the ROOT, header->left = minimum, header->right =
+  maximum); the descent = the classic **lower_bound**: node-key <
+  search-key ' ' **RIGHT** ([node+4] @EM+ the 0x4fbce4 leg); else
+  candidate = node + **LEFT** ([node+0]); not-found: candidate ==
+  header (the empty / all-greater case) OR search-key < candidate-key
+  (the 0x4fbd5c leg); **the VALUE = [node+16] = node->data** (the
+  QString attribute value).
+- **the branch inventory**: the name() == "font" gate (@0x4fb654
+  beqz ' ' the 0x4fb964 else-branch); the attr keys **"color"/
+  "size"/"face"/"href"** (the str@5d07a0-b8 group @EM+ the lower_bound
+  walk per key); the ssItem properties: name()/fontWeight/fontSize/
+  fontFamily/color/styleSheet/logicalFontSize/logicalFontSizeStep
+  (x2 sites each @EM+ the twice-call idiom or the paired branches);
+  **NO +32 store in this function** @EM+ the [format+32] writer is
+  ELSEWHERE (the 8dr/8ds question split).
+- **PENDING (the 8ds implementation round)**: the value-application
+  legs @EM+ the scattered 0x4fbce4/0x4fbd5c/0x4fbd64/0x4fc1a4/
+  0x4fbd34/0x4fbd2c/0x4fbd8c/0x4fbccc/0x4fbcb4 web (incl. the odd
+  DOUBLE "color" search at 0x4fc1a4 @EM+ the first search→s
+  not-found-candidate-greater leg re-searches "color" @AR+ the
+  value-use point unmapped @EM+ no direct [node+16] load found yet
+  @EM+ the value read must go through a leg not yet traced) + the
+  per-attribute value handling + the font construction
+  (setPointSize/setFamily/setColor...) + the QString lifecycle
+  (the inline ~QString idiom @EM+ refcount check + deleteSelf +
+  the shared_null compare @0x4fc620/0x4fc630).
+- **the gate**: exit 2, "decode bad" x1, output identical (the
+  comment-only round). Commit 65240c928 (opie-vendor noah-libs-work).
+  **17 stubs remain**.
+- **Future**: the makeTextFormat implementation (8ds @AR+ the BST
+  map above @AR+ the value legs), the parse family (the m_clear112
+  writer!), the DPI retrofit (table + gotoParagraph @AR+ the +92
+  retype), the draw cluster (hline draw @0x4f125c, table draw
+  @0x4fcf38 4848 B, cell draw @0x50e518 1192 B, image draw @0x4f1ac0
+  1216 B, image resize @0x4f15cc 608 B @AR+ the CTextOptions::erase +
+  the QColorGroup vtable mapping), drawLabel @0x50c020 (2332 B),
+  drawLine @0x50c93c (6548 B), the table ctor→s attribute mapping
+  (the +92 field!), the image-cache entry type, the CRichTextIterator
+  cluster, the CTextEdit selection/draw cluster, createKey.
