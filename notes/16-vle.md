@@ -11466,6 +11466,11 @@ documentation, then implement + build + gate + commit.
 
 
 ### 38ek. NK2Mp3::play ENTRY GATE EXACT + THE UNREACHABILITY PROOF (8fA) — play = { if (m_state == 1) → the body @0x4be6c8; else return m_state } — and m_state == 1 is NEVER legitimately set (C1 leaves it UNINITIALIZED on InitMp3() success — the beq @0x4bcde8 skips both stores; stop's wait loop stores the usleep result but only runs when m_state == 1 — circular; no other writer; no setter) → the 5300-B body requires heap coincidence; the gate's early return is the ONLY observable behavior. The body is mode-dispatched on a2 (= mode — play is a MEMBER: a0 = this, a1 = file, a2 = mode): case 1 → 0x4becb4; case 0 → 0x4bed68; case 2 → 0x4be9d4; case 3 → 0x4bef10; default → codecForName("GBK" @0x5CCDF0 = anchor 0x5D0000-12816) + toUnicode (the GBK char*→QString conversion — the 5 sites) + the list COW rebuild
+
+> **Retracted in §46 (2026-12-18):** the constructor's m_state store is
+> in a `beq` delay slot and runs on both paths, so m_state is 1 after a
+> successful InitMp3(). play() and timerEvent are reachable and have
+> been reconstructed.
 - **8fA (opie-vendor)**: nk2mp3.{h,cpp} play stub → the EXACT gate +
   the enriched blueprint (the body stubbed). Gate green. Counts
   UNCHANGED (825 — play was name-matched since 8eZ; this round is
