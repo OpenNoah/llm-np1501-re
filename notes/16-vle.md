@@ -16162,3 +16162,59 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38iy. readDataList SECTION 3 (dianxian) FULLY DECODED (8gAK — THE POINTS SECTION: 7+2×count entries/record + the re-read point-count bound (the self-referential overflow quirk) + the 847+1 stride split + the conditional record+824 store + the 3_15vbiao preamble = the double target) (opie-vendor c74e10eb6 — the commit subject carries an 8gAJ TYPO, the body is correct; no-rewrite rule → left)
+- **8gAK (opie-vendor c74e10eb6)**: vlecanvasview.cpp — the readDataList
+  section-3 (dianxian, rdl.txt 1353-1553 / 0x52AD50-0x52B0A0) full
+  decode. BUILD OK + gate green.
+- **THE POINTS SECTION**: the preamble: count = at(s1+1) → #622 →
+  **blez → 0x52B0A4** (the 3_15vbiao preamble — ALSO the record-loop
+  FALL-THROUGH; count <= 0 skips the section entirely). s7 = base,
+  s5 = record index, s3 = base+824 (the negative-offset store
+  cursor), s6 = base, s8 = 0.
+- **THE RECORD PTR = s7 + s8 + s5** with s8 += 847 / s5 += 1 per
+  iteration (= 848 — **THE STRIDE SPLIT ACROSS TWO COUNTERS** — a
+  vendor quirk, 0x52B094/0x52B098).
+- Per record (**7 + 2×count entries**; s1 advances 5 + 2×count + 2):
+  - name = at(s1) → f(record+0).
+  - at(s1+1..+3) → #622 → record+4/+8/+12 (+8/+12 = end1/end2 — the
+    wire endpoints; **the map's +4 sentinel 0xff9696fa is OVERWRITTEN
+    by the parse** — its origin = runtime/deal_* or the file value =
+    an open question).
+  - at(s1+4) → #622 → **record+816 = the POINT COUNT** — the blez
+    DELAY SLOT stores it even when <= 0; <= 0 → skip the points loop
+    (0x52AF2C → 0x52AFE8).
+  - **THE POINTS LOOP** (0x52AF40-0x52AFE4): s0 = record+20 (the point
+    index REUSES s2); x = at(s1) → #622 → **[s0−4]**; y = at(s1+1) →
+    #622 → **[s0]** (the 0x52AFDC delay slot); s1 += 2; s0 += 8 (the
+    0x52AFE4 delay slot). **THE BOUND IS RE-READ FROM record+816 EVERY
+    ITERATION** (0x52AFCC: lw v1,-8(s3); slt: continue while index <
+    count) — **THE QUIRK: count > 100 → point 100's x OVERWRITES +816
+    (the count ITSELF) and its y overwrites +820 (mode) → the bound
+    then becomes the stored x value: a SELF-REFERENTIAL OVERFLOW**
+    (the writer presumably keeps count <= 100 — saveDataList verifies).
+  - THE TAIL: at(s1) → #622 → **record+820 (mode)**; at(s1+1) → #622
+    → **THE MAX TRACKER (0x52B078): if value > [sp+104]: record+824 =
+    value (THE CONDITIONAL STORE — only on a new max; otherwise +824
+    keeps its old content) AND tracker = value** — the 8gAJ chain's
+    dianxian site (the §38ix open question resolved). s1 += 2.
+  - **NEVER WRITTEN: +828..+847** (the index + the write_hls region —
+    the 8gAC territory).
+- **THE BOUNDARY**: the 3_15vbiao preamble @0x52B0A4 = the dianxian
+  count<=0 target AND the record-loop fall-through — count = at(s1+1)
+  (the filler skip — consistent with §38ix) → blez → 0x52B4F8 (≈ the
+  06_3abiao preamble's start — the next section's skip target).
+- **THE REAL PLAN**: sections 4-9 (3_15vbiao → 06_3abiao → ddszkg →
+  dcjdq → heihezi → pic + tail) → the transcription; the open
+  questions: the #622/#242 C forms, the at(0)/at(1) header (the 2.1
+  version branch), the count<=0 entry, the 96-entry type table, the
+  boundary-filler verification, [gp−31772]/[gp−32312] identities, the
+  dianxian +4 sentinel origin, the points-count <= 100 guarantee.
+- **REMAINING**: readDataList sections 4-9 → the REAL; saveDataList
+  (48964); loadOriginalImage (15512); update_v (12604); runcx +
+  VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
