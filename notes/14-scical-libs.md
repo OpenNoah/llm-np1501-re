@@ -1003,3 +1003,9 @@ truncate toward zero; ours used floor(). For example, not(-0.5) is −1 in the v
 0 in ours. lsh shifts the first-popped operand. strtoop is the vendor's literal form,
 including the 100-byte malloc leak. Tests: run-diff.sh with cases-num (177 + 17 bitwise
 probes) and 1654 generated expressions, all identical (2 differed before).
+
+- (2026-12-18, `346bf9a01`) NK2SimpleCalImpl::dealStdBtnGrp in vendor source form: a
+  jump-table switch on id with the four operator cases written out, a switch on
+  iCalState in each, and '=' reading the input unless state 1 has digits pending, then
+  dispatching on iCalState 0/1/2. Same behaviour (simpleCalGetInputValue does not
+  write iCalState); call multiset now equal, remaining fdiff is layout.

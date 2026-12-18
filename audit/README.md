@@ -1063,3 +1063,36 @@ reductions); libqpe 1717+/1899; bin/qpe 567+/672.
 4. libqte-mt callseq sweep; strsweep over libqte/libqte-mt and the remaining apps.
 5. Older tool fixes (cmp-callseq `jr t9`, compare-symbols, opie-compare, norm-strace),
    .gitignore hygiene, untracked RE dumps referenced by notes/06.
+
+## 2026-12-18: virtual-call pass (`refdiff.sh -v`)
+
+New `refdiff.sh -v` compares the vtable offsets each function calls through (notes/09).
+Disassembly only; the VLE gate passed (exit 2, one "decode bad", output identical);
+`make check` shows only the known residue. Commits: opie-vendor `72a4d92ef`,
+`a5e70eead`, `346bf9a01`.
+
+| where | behaviour bug fixed |
+|---|---|
+| libqpe, VLE | NMQDialog::exec(bool) / NK2Dialog::exec(bool) call showMaximized() (vptr+176), not sysShow() |
+| VLE | procTitleButtonClicked compared a member that was always 0; the vendor reads QObject::sigSender (sender()). The up/refresh title buttons did nothing |
+| VLE | NK2Dialog exec result is QDialog::rescode; vlColorDialog layout now matches |
+| rmanager | tip label uses setBackgroundPixmap; init deletes an existing static fileView; setDir ends with setSorting(0,TRUE); addToDocuments names the link from text(0) minus the extension, not the full path; NMSearchResult dtor order |
+
+Source form: rmanager `gbkstring.h` (the vendor's inline GBK helper) made
+NMFileBrowser::ButtonClicked and NMSearchResult::ButtonClicked identical; libscical
+dealStdBtnGrp multiset equal. rmanager now 239/317 identical; NMFileView::paste
+remains in the old GBK form (inline budget).
+
+`-v` residue: bin/qpe 0, libnm/libnmturnon/libmadplayer 0, rmanager 2 (noise),
+libqpe 1 (QPEDecoration::region, +24 ×N), libscical 3 (createAllPushButton ×2,
+dealStdBtnGrp layout), VLE 47.
+
+### Still open, ranked (replaces the list above)
+
+1. VLE `-v` residue (47 functions, notes/16 section 39), then the
+   `new`-size layouts (procOpenAllClick 280/288, VLPkgBrowser 300/308, showMainWindow
+   552/244, procObjectAttribute), exports 1336 vs 1986, the 349 multiset differences.
+2. libqpe QPEDecoration::region (vendor +24 virtual calls), libscical createAllPushButton.
+3. rmanager GBK form in NMFileView::paste (restructure first), privateLaunch.
+4. libmadplayer `-i` (85), D3-D9; librecorder D9-D12; libnmturnon 2g-2k.
+5. libqte-mt callseq sweep; older tool fixes; .gitignore hygiene.

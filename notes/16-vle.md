@@ -2152,7 +2152,10 @@ nothing pushed.
   ([[box+X>>1]+func][0]) is vestigial — it would fault with the
   shipped data); else return. The +32 field = NK2Dialog::
   m_titleClicked (new protected member; setter pending the
-  title-button round).
+  title-button round). **Corrected 2026-12-18:** +32 is
+  QObject::sigSender, i.e. the inline sender(); the title buttons are
+  live in the vendor. m_titleClicked was always 0 in ours, so the
+  title buttons did nothing; it is gone (opie-vendor `72a4d92ef`).
 - **procIconViewItemClicked @0x4db670 (1380 B) CALL-FLOW-LEVEL**:
   the activation dispatcher — QDomNode from the FileIconItem's +36
   field; **m_root.setNode(node)** (the round-4f setNode refreshes
@@ -18044,3 +18047,15 @@ documentation, then implement + build + gate + commit.
   `new` sizes that differ for VLE-internal classes (VLMainWnd::procOpenAllClick 280 vs
   288, procDirectLoadFile/VLPkgBrowser 300 vs 308, showMainWindow 552 vs 244). These are
   self-consistent (our ctor, our allocation) but mean the layouts differ.
+
+## 39. Virtual-call pass (2026-12-18, opie-vendor `72a4d92ef`)
+
+- NK2Dialog::exec(bool) calls vptr+176 = showMaximized() for TRUE (vtdump entry 184;
+  the +8 header rule, notes/09); ours called sysShow().
+- NK2Dialog's exec result is QDialog::rescode (+156, setResult()/result()); the
+  `m_execResult` member is gone. With m_titleClicked gone too (section 28 correction),
+  vlColorDialog's members sit at +236/+240/+244 as in the vendor.
+- VLFileBrowser/VLPkgBrowser::procTitleButtonClicked compare `sender()` with the
+  up/own button: behaviour fix, the title buttons were dead in ours.
+- `refdiff.sh -v` VLE: 47 functions still differ (dtor/`delete` +4 slots, NK2MessageBox,
+  NK2InputDialog, CTextEdit, loadRecent...), not yet triaged.

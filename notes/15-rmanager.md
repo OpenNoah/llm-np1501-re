@@ -764,3 +764,29 @@ Still differing, source form only: the vendor's per-message GBK idiom
 each literal is referenced twice, and paste writes the confirm block out twice);
 `getFileType().lower()` re-evaluated per test in privateLaunch; and the lastDir
 functions, which got worse without being edited (the per-unit inlining budget).
+
+## Virtual-call pass 2026-12-18 (opie-vendor `72a4d92ef`, `a5e70eead`)
+
+`refdiff.sh -v` (notes/09). Disassembly only. Behaviour fixes:
+- The tip label gets `setBackgroundPixmap()` (QWidget vptr+84), not QLabel::setPixmap,
+  so the tip text is drawn over the image (NMFileBrowser::init, NMSearchResult::init).
+- NMFileBrowser::init deletes and clears an existing static `fileView` first.
+- NMFileView::setDir ends with `setSorting(0, TRUE)` (vptr+620).
+- NMFileView/NMResultView::addToDocuments name the link from `item->text(0)` (vptr+32)
+  with everything from the first '.' removed; ours used the full path. No null check on
+  currentItem() in the vendor (reproduced).
+- NMSearchResult dtor: delete-and-clear icon, title, hlayout, zone, view, vlayout; the
+  tip is left to Qt.
+
+Layout: NMFileBrowser declares GetButtonTip first (vtable +424..+436 now match).
+
+Source form: `gbkstring.h` is the vendor's GBK helper, `static inline QString
+gbkString(const char*)` { QString r(s); r = codecForName("GBK")->toUnicode(s); return r; }.
+Every vendor GBK message is this function inlined into the argument (hence each literal
+referenced twice). With it NMFileBrowser::ButtonClicked went from fdiff 421 to identical,
+and NMSearchResult::ButtonClicked (a switch) is identical. NMFileView::paste keeps the
+old form: with our branch structure the helper exhausts GCC's inline budget there and
+imports an out-of-line ~QString.
+
+Identical now also: both addToDocuments, setDir, NMSearchResult D0/D1. Table: 239/317
+identical, 50 multiset differences; `-v` differences 0 (two noise hits).

@@ -398,7 +398,7 @@ qmake (PATH) → Qt6 include paths + Qt6-style .moc. Fix: rm Makefile/.moc/
 - NMQ* ctors: base(parent,name,f|WStyle_ContextHelp=0x4000) + isTaskBarVisible
   = hasTaskBar. NMQMessageBox simple ctor: NO ContextHelp (QMessageBox(parent,
   name) plain). event() = tail-call QWidget::event (vendor slot zeroed — dead
-  code family). NMQDialog::exec(bool) [vendor addition]: b?sysShow():show();
+  code family). NMQDialog::exec(bool) [vendor addition]: b?showMaximized():show() (vptr+176; was misread as sysShow, fixed 2026-12-18 `72a4d92ef`);
   !in_loop->{in_loop=TRUE;qApp->enter_loop()}; return result() — mirrors
   libqte QDialog::exec() (CHECK_STATE qWarning "modeless dialog makes no
   sense" confirmed in vendor libqte @ non-modal path — our Qt phase already

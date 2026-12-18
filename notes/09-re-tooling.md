@@ -290,3 +290,17 @@ False reference hits: searching the file for a function's address finds its `.pd
 - Qt 2 trap: the digit in "2released ()" / "1close()" is the SIGNAL()/SLOT() member
   code, not a string-table artefact. QObject::connect, QTimer::singleShot and
   QAccel::connectItem reject a member string without it.
+
+## Virtual-call comparison (2026-12-18)
+
+- `scripts/refdiff.sh -v VENDOR OURS SYM` compares the multiset of vtable offsets a
+  function calls through: `lw R,N(base)` where base was last written by `lw base,0(x)`
+  (a vptr load; linear scan) and R is the target of a `jalr` or of `move t9,R` (a slot
+  held in a saved register across argument setup). The GOT multiset cannot see these.
+- vtdump.py numbers entries from the vtable symbol, which starts with offset-to-top and
+  the typeinfo pointer: `vptr+N` is dump entry `N+8`. Two of our comments had read
+  `+176` as entry 176 (sysShow) instead of entry 184 (showMaximized).
+- Noise: an occasional single-offset hit where the vptr load and the slot load are split
+  across blocks (NMFileView::rename +32, NMResultView::del +0); confirm with `-m`.
+- A secondary base's overrides land in the primary vtable in declaration order; a
+  reordered declaration shows up as a pair of swapped offsets in every caller.
