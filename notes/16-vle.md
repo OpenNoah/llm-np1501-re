@@ -19350,3 +19350,38 @@ initialiser.
 
 All 10 functions are IDENTICAL; two differ only in S-lines under
 refdiff -m. Checked against disassembly only.
+
+## 58. The .vle data scrambler (opie-vendor `fbb7c2bb5`)
+
+TU 0x4602F0..0x4608B0 sits between the mytoolbar and vlmath TUs. Its
+only data is a 256-byte permutation T at .rodata 0x5CD0E0. Callers:
+VLStorage::open (vlDerypt) and VLStorage::save (vlEncrypt).
+- `dealAhead33Byte(buf, k, len)`: `buf[i] ^= k` for i < min(len, 33).
+- `getTailKey(key, buf, len)`: key[0..7] = 0. If len > 33:
+  - k0 = len % 103;
+  - k1 = XOR of buf[0..32];
+  - k2 = len % 8;
+  - k3 = (k0 + k1 + k2) % 256;
+  - k4 = T[k2], k5 = T[k4];
+  - k6 = T[k2 | k3 | k4 | k5];
+  - k7 = (k4 + k5 + k6) % 251.
+- `reCreateKey(key)`:
+  - k0 += 7, k1 += k0, k2 += k1;
+  - k3 = (k3 + 9) ^ k1;
+  - k4 = T[k4];
+  - k5 = (k3 + k5) ^ k4;
+  - k6 ^= k5;
+  - k7 = T[(k4 + k5 + k6) % 256].
+- `dealTailData(buf, key, len)`: from byte 33, XOR 8-byte blocks with
+  key[0..7]. It returns at a partial block and calls reCreateKey after
+  every 15 full blocks.
+- `getAhead33ByteXor(len)`: srand(time(0)), then `(rand() % 256) ^ len`
+  as a byte, with 0 mapped to 47.
+- `vlEncrypt(buf, len)`: k = getAhead33ByteXor; the tail key is taken
+  from the plaintext; then the head is XORed, then the tail. Returns k.
+- `vlDerypt(buf, len, k)` (vendor spelling): restore the head first,
+  then derive the same tail key and XOR the tail. Returns 1.
+
+Results: 4 IDENTICAL; dealAhead33Byte, getTailKey and dealTailData are
+refdiff -m equal (scheduling, register swap, loop shape). A native
+round-trip test over lengths 0..1999 restores every buffer.

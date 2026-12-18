@@ -1394,3 +1394,9 @@ opie-vendor `9ea5e449a`; notes 16 §56.
 
 opie-vendor `679219267`; notes 16 §57. 10 functions, all IDENTICAL.
 Gate passes; no sweep changes.
+
+## 2026-12-18 (cont.): .vle scrambler
+
+opie-vendor `fbb7c2bb5`; notes 16 §58. 7 functions: 4 IDENTICAL, 3
+refdiff -m equal. A native encrypt/decrypt round trip was checked.
+Gate passes; no sweep changes.
