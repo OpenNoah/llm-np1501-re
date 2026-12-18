@@ -1409,3 +1409,12 @@ opie-vendor `3f752fcc6`, `153a05e54`; notes 16 §59.
   moved into the vendor's TU, plus the two uncalled image-list helpers.
 - The gate passes and still exercises both data-file functions; the
   sweep shows only improvements.
+
+## 2026-12-18 (cont.): black-box dialogs
+
+opie-vendor `cbd8d2bcd`, `5ecc31801`; notes 16 §60.
+- vleHeiHeZi and vleInputPassword: 18 functions, all IDENTICAL.
+- The mytoolbar layout constants (YI_FONT_* and others) are defined.
+- VLECanvasView::openHeiHeZi is IDENTICAL; toCreateHeiHeZi is refdiff
+  -m equal. Both were stubs.
+- Gate passes; the sweep shows register-allocation movement only.

@@ -19469,3 +19469,64 @@ Results:
 - readDataFromFile: block layout plus one EH landing pad.
 - saveImageList: addresses only. readImageList: one unmerged destructor
   tail.
+
+## 60. Black-box dialogs, layout constants, openHeiHeZi/toCreateHeiHeZi (opie-vendor `cbd8d2bcd`, `5ecc31801`)
+
+**Layout constants.** mytoolbar's TU ends with nine `extern const int`
+in .rodata 0x5CD0B0..0x5CD0D3:
+
+| Constant | Value |
+|---|---|
+| SYSTEM_BUTTON_WIDTH | 32 |
+| (unnamed) | 19 |
+| USER_BUTTON_WIDTH | 20 |
+| (unnamed) | 20 |
+| MENU_BUTTON_WIDTH | 33 |
+| (unnamed) | 20 |
+| TITLE_BUTTON_SPACE | 1 |
+| YI_FONT_HEIGHT | 15 |
+| YI_FONT_WIDTH | 21 |
+
+- GCC 4.1 drops unreferenced internal-linkage consts. So the three
+  unnamed ones are external but never referenced through the GOT. We
+  call them *_BUTTON_HEIGHT.
+- Placement rule: a TU's .rodata (constants, 16-aligned) follows its
+  .rodata.str1.4 (strings) in the link.
+
+**vleHeiHeZi** (0x49A7C0, 268 B, NK2Dialog(parent, name, 0, true, 0)):
+- Geometry (80, 52, 160, 142), caption 黑盒子设置.
+- Controls: a 颜色 vlColorLabel showing heihezi[jon].color, and a
+  开盒密码 QLineEdit (max 16, input methods 1/1, focused). Font metrics
+  come from YI_FONT_*.
+- 确定/Enter → clieckOk, which sets the password and the colour (as
+  `r*65536 + g*256 + b`, no alpha) and then accepts.
+- 取消/Escape → reject.
+- An unused QPainter on the dialog lives through the ctor.
+
+**vleInputPassword** (0x49C190, 260 B): 输入开盒密码 / 请输入开盒密码:.
+- clieckOk on a match clears the box's flag, calls deal_heihezi_data
+  and accepts.
+- Otherwise it warns 您输入的密码不正确, refocuses and clears the
+  field.
+
+**heihezi records** (28 B):
+- +0 flag, +4/+8 x/y, +12/+16 w/h, +20 colour, +24 password QString.
+- Matching the vendor's addressing needs different forms per function:
+  - row form for stores that compute j*28 late;
+  - word form (`&heihezi[j*7+6]`) for the password reads.
+
+**VLECanvasView::openHeiHeZi**: an empty password removes the box,
+otherwise it runs vleInputPassword. IDENTICAL.
+
+**VLECanvasView::toCreateHeiHeZi**:
+- Uses the rectangle from (heihezi_x1, heihezi_y1) to +584/+588: x/y
+  are the minimums, w/h are `(int)fabs(double)`.
+- `w < 5 || h < 5` → warning, undo, return. (The earlier stub comment
+  only had h.)
+- Otherwise sets just_obj_no = slot and runs vleHeiHeZi(parentWidget()).
+  exec() == 0 frees the slot.
+- make_heihezi and creat_key are cleared on every path.
+- refdiff -m equal; the record-address CSE differs.
+
+All 18 dialog functions are IDENTICAL (the moc functions differ only in
+S-lines). Checked against disassembly only.
