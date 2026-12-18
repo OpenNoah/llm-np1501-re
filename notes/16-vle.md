@@ -15887,3 +15887,54 @@ documentation, then implement + build + gate + commit.
   vleNoteEdit, deleteObject REAL, procTiming REAL, auto_make_dotxy
   (ALREADY REAL 8fg — the round's initial plan was moot).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38it. THE deal_* FAMILY REAL-ized (8gAF — the four fact-array handlers + the deal_dianxian_data FULL DECODE: the wire-deletion coupling + the refcount machinery's stub deps) (opie-vendor d144c3a17)
+- **8gAF (opie-vendor d144c3a17)**: vlecanvasview.cpp — **FOUR deal_*
+  REALs** (06_3abiao + 3_15vbiao + hdbzq + ddszkg) + the
+  deal_dianxian_data full decode (comment-only). BUILD OK + gate green.
+- **THE SHAPES (re-derived from dfd2.txt, 759 lines)**: scan (per-array
+  flag + bound) → **THE WIRE SCAN** (the hole record's **E1 second
+  endpoint id** — ddszkg +36 / meters +52 / hdbzq +108 — vs **wire.+8
+  (end1)**: the match → deal_dianxian_data() + [wire+820] = 0 — **the
+  object's deletion also deletes its connected wire**) → **THE
+  COMPACTION** (recs i..N−2 ← recs i+1..N−1, **the last slot STALE**;
+  f = QString::operator= at the +0 name FIRST, then the word copies
+  with the per-array exclusions).
+- **THE PER-ARRAY DETAILS**: meters (568 B mirrors): flag @+32, bound
+  199, words 1/2/4..35 — **word 3 (+12..+15) NOT copied** (the quirk);
+  no extra gate. hdbzq (792 B): flag @+12, the 50/49 gates; the wire
+  match → **THREE× call+clear — the quirk**; words 1..4 + 6..55 —
+  **word 5 (+20..+23) NOT copied**. ddszkg (528 B): flag @+12, the
+  50/49 gates; ONE× call+clear; words 1..25 — **no gaps**.
+- **deal_dianxian_data — THE FULL DECODE (comment-only)**: (0) s5 =
+  [gp−24332] ([0x6467D4] — **the shared-null slot: 0 IN THE FILE, no
+  relocs, no code stores — an EXTERNAL init; the NK2Window D0/D1
+  destructors (@0x438654+) read the same slot**); s3 == 0 → FACTORY
+  (stub 0x5C9940, **selector 1850**); the protect-increment. (1) THE
+  WIRE COMPACTION: the first mode-0 wire (the bound 499 → **wire 499
+  never tested**); f(matched, next) FIRST (the +0 name), then +4..+844
+  ← next (the sentinel/end1/end2 + the 50 point-pairs + count/mode/
+  counter/index + 2 doubles); wires matched..498 ← matched+1..499
+  (499 STALE). (2) THE REF-COUNT EPILOGUE: [s3]−1 != 0 → RETURN; == 0
+  → [s3] = 0; s3 == [s5] → [s5] = 0 → the TAIL CALL: DESTRUCTOR (stub
+  0x5C9A90, **selector 1744**). WHY COMMENT-ONLY: the factory/
+  destructor = the stub dispatchers (the f mechanism — runtime-
+  resolved); the slot externally initialized.
+- **THE CALLERS (complete)**: deleteObject ×7 + make_dlk_apart (REAL)
+  + the deal_* wire scans (×4 + hdbzq's ×3).
+- **THE FAMILY STATUS**: **7 of 10 REAL** (dcjdq 8gAE, heuhezi 8ft+
+  8gAE-fix, the 4 this round); dianxian decoded-comment-only (the
+  refcount deps); **pic (292 B) / two_obj (744 B) / zhu_shi_s (704 B)
+  remain** (the dumps ready — dfd3.txt/dfd4.txt).
+- **THE ROUND'S ARCS**: the wire-deletion coupling (the deal_* →
+  deal_dianxian_data calls) + the excluded words (meter +12, hdbzq
+  +20 — fields the compaction deliberately doesn't shift) + the
+  THREE× hdbzq call — all documented quirks, transcribed literally.
+- **REMAINING**: the 3 deal_* (pic/two_obj/zhu_shi_s); the dianxian
+  refcount resolution (the stub selectors 1850/1744 + the external
+  slot init); the usual suspects: update_v, saveDataList, dingyibl,
+  readDataList, loadOriginalImage, the VLEDraw class, the dialogs,
+  allbl/allcx, new_all_data REAL, update_t, runcx + VLEProgramWnd,
+  the image family, the 2 blocked create*, vleNoteEdit, deleteObject
+  REAL, procTiming REAL, vlsind.
+- **the gate**: exit 2, "decode bad" x1, output identical.
