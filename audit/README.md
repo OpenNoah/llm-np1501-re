@@ -1348,3 +1348,15 @@ opie-vendor `0e2a6d4cd`; notes 16 §52.
   The earlier notes read the wrong word; marked in §38.
 - openFromFile 20 → 54: the empty doing() stub is now inlined.
 - Gate passes.
+
+## 2026-12-18 (cont.): VLEProgramWnd, doing()
+
+opie-vendor `cceb3f25b`; notes 16 §53.
+- VLEProgramWnd went from missing to a full TU: 21 functions IDENTICAL,
+  3 refdiff -m equal.
+- doing() and NK2_Write_hls went from stub to IDENTICAL.
+- VLEVariantWnd::select is a documented stub that returns 0, so
+  插入变量 does nothing yet.
+- Correction: J = I happens before NK2_HLS_fun (delay slot).
+- Gate passes. The sweep shows no regressions; the only extra lines are
+  S-noise.

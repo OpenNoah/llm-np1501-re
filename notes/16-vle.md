@@ -19017,3 +19017,77 @@ the first `QString::fromLatin1(" ")`. For every live object whose name
 **Side effect:** openFromFile no longer calls the empty doing() stub,
 because the TU's inline budget changed. This resolves itself once doing
 is reconstructed.
+
+## 53. VLEProgramWnd and doing() (opie-vendor `cceb3f25b`)
+
+**VLEProgramWnd** (程序编辑器) is the vendor TU 0x4AEFD0..0x4B1C10 plus
+its moc code at 0x5BCC50; ours is `vleprogramwnd.{h,cpp}`. It is an
+NK2Dialog of 280 B:
+
+| Offset | Member |
+|---|---|
+| +236 | 插入变量 title button |
+| +240 / +244 | 确定 / 取消 |
+| +248 / +252 / +256 | the three combos (数学函数, 功能函数, 常规句型) |
+| +260 | the QMultiLineEdit |
+| +264 | program index |
+| +268 | error line, or -1 |
+| +272 | the QGroupBox |
+| +276 | modified flag |
+
+- **Statics:** error(prog, line, parent) and edit(prog, parent) run it
+  modally on the stack ("VLEProgramWnd" is the object name) and return
+  exec(). edit passes line = -1.
+- **Caption:** 程序编辑器, plus one of:
+  - -第%1行有误 (line + 1) when there is an error line;
+  - -系统时钟事件 for program 0;
+  - -动态标签点击事件 for programs > 0.
+- **Data:** loadData inserts myallcx.c[prog].line[0..n-1] (insertLine,
+  vtable +520). saveData writes numLines() lines back and sets n.
+- **Combos:** the math and 功能函数 combos insert their item text.
+  The 常规句型 combo inserts tr() of a separate template table:
+  `判断1:如果(    )则执行\n\n结束判断1\n` and
+  `循环1:当(     )成立\n\n结束循环1\n`. Each list ends with a null
+  pointer, tested as `0 == tr(item)` (operator==(const char*,
+  QString)).
+- **closeEvent:** if the text was modified, it asks 信息已改，是否保存信息?
+  (是/否/取消). 是 saves first, 否 closes, and 取消 keeps the dialog
+  open.
+- **Title button:** 插入变量 calls procAddClicked through a constant
+  PTMF (0x63C970), as in VLFileBrowser. procAddClicked inserts the
+  name of the variable that VLEVariantWnd::select picks.
+- **Vtable slots:** QDialog done/accept/reject are at +400/+404/+408.
+  On the QMultiLineEdit, +136 is setFocus and +400 is setFrameStyle.
+- **Status:** IDENTICAL for everything except initUI,
+  initTitleWidgets and procTitleButtonClicked, which are refdiff -m
+  equal.
+- The destructor is user-written: `if (m_addButton) { delete
+  m_addButton; m_addButton = 0; }`.
+
+**VLEVariantWnd** (0x4A8A78..0x4ACDE0, variable manager) is still
+missing. `vlevariantwnd.{h,cpp}` holds a stub `select()` that returns 0,
+so 插入变量 does nothing for now.
+
+**doing()** (0x527DE4) is IDENTICAL:
+```
+need_redo = 0; fact_to_obj(); make_dlk_link(); NK2_Write_hls();
+J = I; NK2_HLS_fun(); write_answer(); make_dlk_apart(); redraw();
+while (!runcx(0)) {
+    qDebug("runcx error");
+    if (errortype == 100) { warning(请先保存,当前的实验。); return; }
+    m_timer->stop();
+    if (VLEProgramWnd::error(errorbh, errorhs, this) == 0) { m_timer->start(50); return; }
+    m_timer->start(50);
+}
+```
+- **Correction:** the §38-era note put `J = I` after NK2_HLS_fun. The
+  store is in the call's delay slot, so it happens first.
+- NK2_Write_hls is a tail call to write_hls (IDENTICAL). It had been an
+  empty stub.
+- So each timer tick runs program 0 (the system clock event) to its
+  end.
+- errortype 100 is never set by runcx, so the warning branch is dead in
+  practice.
+
+Checked against the disassembly only. The gate exits before app.exec(),
+so doing never runs there.
