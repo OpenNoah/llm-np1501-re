@@ -19627,3 +19627,37 @@ source order).
     functions.
 - Rule from now on: run `rawimm.py VENDOR OURS SYM...` together with
   cmp/fdiff on every new function.
+
+## 64. vleXiangLabel (opie-vendor `e1474665d`)
+
+**vleXiangLabel(QWidget*, char*)** (0x46CAC0, 416 B, QLabel(parent, name, 0)):
+the 变阻箱 face.
+- Layout: m_pix +228, m_digit[6] +244 ([0] ×0.01 … [5] ×1000),
+  m_radius +268 (20), m_center[6] +272 (cell origins: thirds of the
+  width × halves of the height), m_hub +320 (53, 29), m_tip[10] +328
+  (the needle tip per digit), m_value +408.
+- ctor:
+  - setWFlags(WRepaintNoErase) (inline in a ctor, so `|= 0x800000`
+    on +60);
+  - m_pix = vleLoadPixmap(PICS_PATH + "obj/Formbzx.bmp");
+    setFixedSize(pix size);
+  - the tables;
+  - the digits from fact_two_obj[jon] +232 + 0.005: (int)v/1000, then
+    /100.0, /10.0, (int), /0.1, then (v − d1×0.1)/0.01 (GCC emits
+    +d1×−0.1).
+- vlDrawBianZuXiang:
+  - reloads the pixmap; VLPainter with QPen(red, 2, SolidLine) and
+    brush red;
+  - for each dial: moveTo(tip[d] + center), lineTo(hub + center), with
+    explicit x/y sums (QPoint operator+ changes the code);
+  - end(), then setPixmap (QLabel vtable +0x1c8).
+- mouseReleaseEvent: hit test `vlsqrt(dx²+dy²) <= m_radius` per dial;
+  advance the digit (9 → 0), redraw, `emit sentZuZhi(getZuZhi())`,
+  return. Otherwise QLabel::mouseReleaseEvent (bound to QWidget's).
+- getZuZhi = d5×1000 + d4×100 + d3×10 + d2 + d1×0.1 + d0×0.01.
+
+IDENTICAL except the ctor and mouseReleaseEvent, which are refdiff -m
+equal (register allocation: the vendor keeps member-array addresses in
+saved registers and recomputes &m_digit[i]). The immediates and double
+constants match. Not yet used by our code; vleDianZu (the resistor
+dialog, not written yet) hosts it.

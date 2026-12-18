@@ -1444,3 +1444,9 @@ opie-vendor `76ca6ee9c`, `e68bbc14c`; notes 16 §63.
   - this round's dialog x offsets were wrong.
 - No function claimed IDENTICAL was affected. Gate passes; the sweep
   shows improvements only.
+
+## 2026-12-18 (cont.): vleXiangLabel
+
+opie-vendor `e1474665d`; notes 16 §64. The resistance-box dial widget
+(11 functions): 9 IDENTICAL; the ctor and mouseReleaseEvent are refdiff
+-m equal. rawimm and the double-constant check are clean. Gate passes.
