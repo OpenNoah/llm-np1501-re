@@ -17707,3 +17707,46 @@ documentation, then implement + build + gate + commit.
   REAL; update_t; the 2 blocked create*; vleNoteEdit; deleteObject REAL;
   procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38lf. VLEDraw class structure — the VLPainter member @+40 + the sizeof-304 compile-time lock (BUILD-VERIFIED) — C1/D1 complete (the member construction/destruction is automatic) (8gBH — the first functional progress since 8gBD) (opie-vendor fc12ee7ff)
+- **8gBH (opie-vendor fc12ee7ff)**: vledraw.h + vledraw.cpp — the VLEDraw
+  class foundation. **BUILD OK verified (gated) + gate green.**
+- **THE CLASS STRUCTURE (vledraw.h)**: the placeholder's `char
+  m_reserved[268]` becomes:
+      char m_pad36[4];                               // +36..+39
+      VLPainter m_painter;                           // +40..
+      char m_reserved[264 - (int)sizeof(VLPainter)]; // +40+S..+303
+  → the painter lands @+40 (matching the vendor's C1 @0x567dd4 / D1
+  @0x567efc) + sizeof(VLEDraw) HELD AT 304: 36 (QObject) + 4 (pad) +
+  S (painter) + (264−S) (reserved) = 304 — INDEPENDENT of sizeof
+  (VLPainter) (the m_reserved block absorbs it).
+- **THE COMPILE-TIME LOCK**: `typedef char vle_draw_sizeof_lock[(sizeof
+  (VLEDraw) == 304) ? 1 : -1];` (the C++98 negative-array idiom — gcc 4.1.2
+  has no static_assert). **THE BUILD PASSED → sizeof(VLEDraw) == 304 IS
+  VERIFIED** (the VLECanvasView m_timer @+520 lock holds).
+- **THE INCLUDE**: `#include "vlpainter.h"` (VLPainter complete for the
+  by-value member — 8eE: VLPainter : QPainter, no vtable, no own members,
+  default-constructible).
+- **C1/D1 COMPLETE**: the empty ctor/dtor bodies now do all three vendor
+  steps AUTOMATICALLY — the QObject base (default (0,0)), the m_painter
+  member construction/destruction (~VLPainter == ~QPainter), the vtable
+  store/reset. The comments updated (no longer STUB).
+- **THE SIGNIFICANCE**: the VLEDraw class foundation is in place — the
+  painter member (the Draw_* members' drawing target — the vendor's
+  this+40). VLEDraw is UNBLOCKED (it uses the fact arrays + the painter,
+  NOT the blocked image-resource region at 0x6484D0..0x648598).
+- **THE VLEDraw PLAN (the multi-round arc)**: (1) ~~the class layout~~ DONE
+  (8gBH); (2) redraw() + redrawFunGraph() (the hub — 8fu DECODED, in the
+  vledraw.cpp comment); (3) the 53 Draw_* members (~150KB — smallest-first:
+  Draw_zhu_shi_s 260, Draw_heihezi 364, Draw_pic 416, ...). The Draw_*
+  members draw through m_painter + the fact arrays.
+- **THE REAL PLAN**: the VLEDraw class is the next major arc (the core
+  drawing) — a MULTI-ROUND effort. The foundation (8gBH) is done; redraw()
+  + the Draw_* members follow.
+- **REMAINING**: the VLEDraw redraw()/Draw_* members (MULTI-ROUND);
+  loadFactImage/makeFactImageTurn2/makeFactImageSymbol (BLOCKED — image
+  resources); saveDataList note/phase 1/program (BLOCKED); loadOriginalImage
+  (15512); update_v (12604); runcx + VLEProgramWnd; the dialogs; allbl/
+  allcx; new_all_data REAL; update_t; the 2 blocked create*; vleNoteEdit;
+  deleteObject REAL; procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
