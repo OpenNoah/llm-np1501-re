@@ -18356,3 +18356,105 @@ CTextParagraph::init one store scheduled differently.
 (alias-order reload), parsePlainText 6, adjustHorizontalMargins 6,
 CTextCharFormat copy and (font, color) ctors 4 each, gotoNextLine 4.
 The rest are data-address-only.
+
+## 45. Ghidra review pass and NK2MessageBox from Qt (2026-12-18, opie-vendor `c73d8e6e5`..`088ccc239`)
+
+Verification: disassembly (fdiff/refdiff against the vendor VLE) plus
+Ghidra decompiles from a separate scratch project; the shared
+`ghidra-work` project was not touched. The VLE gate passed after every
+commit. None of this is GUI-runtime verified.
+
+**Method.** For each function whose size differs from the vendor's, a
+script prints Ghidra's decompile next to our source. Every difference
+is then confirmed in objdump before it is changed. This found real
+behaviour errors that fdiff line counts hid. Most were old hand-decode
+misreads:
+- Delay slots: a store in a `jalr` delay slot runs before the call.
+- Constants: `li v1,-2; and` is `&= ~1`, not `&= ~2`.
+- Wrong strides: 212 B instead of the 848-B dianxian record.
+- Inverted switch tables.
+- Two rebuild globals for one vendor object.
+
+**Behaviour fixes:**
+- NK2Dialog/NK2Widget/NK2Window: the state word's in_loop flag is bit 0.
+  All nine sites (ctor/initUI, hide, closeEvent) cleared bit 1, so
+  in_loop was never reset.
+- NK2SkinButton::click emits clicked() only when no popup ran.
+- judge_name, make_dlk_link's visited reset and
+  VLECanvasView::findHeiHeZi stop at the first free entry; ours skipped
+  free entries.
+- readRecentFromFile clears the list first.
+- deal_fact_* wire scans use the 848-B stride and clear before the call.
+- haveAdjustedObject: the switch dispatch and clamp were rewritten from
+  the vendor.
+- One PICS_PATH (the separate bitmap_path was "obj/"). 16 data globals
+  were renamed to their vendor symbol names, found by a data-symbol
+  cross-check.
+- VLPainter::setFontSize ignores sizes <= 0.
+- VLECanvasView::paintEvent resets the back pixmap only when it was
+  copied.
+- isExistsSDCard leaks the FILE on the success path (vendor quirk, now
+  reproduced).
+- NK2TabButton::drawButton draws at (0, 2); x and y were swapped.
+- VLPkgBrowser: m_iconView (+240) precedes the NK2Config member (+244);
+  the swap shifted every access to both.
+- NK2MessageBox::message returns bool (information() == 0).
+- isBreakable is Qt 2.3's function (identical). The hand decode returned
+  FALSE for ' ', so spaces were never rich-text line-break points.
+- tagPackag's ctor assigns "" to all ten strings: empty, not null.
+- NK2Config::load writes unsaved changes first and resets `git` to
+  end() before read(); it returns void.
+
+**NK2MessageBox is Qt's QMessageBox.** The ctors, init, adjustSize,
+resizeEvent, indexOf, setText, buttonClicked, setIconPixmap, setIcon,
+standardIcon and resizeButtons are Qt 2.3 `_WS_QWS_` bodies with the
+vendor's changes:
+- the dialog mask is ~0x40;
+- the button height is the constant 22;
+- showBox is a file-static returning exec()-1.
+
+The button container is Qt's QMBData with Qt's member types. Using
+`QSize buttonSize` keeps init's CHECK_PTR test (QSize's inline ctor
+stores through its own `this`, so the `mbd == 0` comparison isn't
+folded away), and `QPushButton *pb[3]` gives the vendor's
+QPushButton::resize call. Identical: both dtors, resizeButtons,
+standardIcon, message. init is down to 8 lines (register allocation).
+
+**Source-shape lessons:**
+- `s + "lit"` uses Qt's inline operator+(const QString&, const char*),
+  which builds the fromLatin1 temporary after copying the left side.
+  The explicit `s + QString::fromLatin1("lit", -1)` evaluates it first.
+  This took the three resetCaption functions from 182 differing lines
+  to 2 each.
+- By-value inline getters (VLNodeItem::name()/tag()) show up as a
+  QString copy before the use.
+- The vendor's NK2Dialog has no keyPressBase helper. VLFileBrowser
+  calls NK2Dialog::keyPressEvent qualified.
+- Ghidra's `char[504]` frame size showed that the mount helpers' buffer
+  is 500 bytes, not 512.
+
+**Unit placement matters.** GCC 4.1's inlining of QMap templates
+depends on what else is in the unit:
+- NK2Config's QMap-heavy members changed (95-662 differing lines) when
+  the tagPackag ctor body was added to vldeps.cpp, and again when
+  NK2Config had a unit of its own.
+- At the end of nk2inputdialog.cpp they are identical. In the vendor,
+  NK2Config directly follows NK2InputDialog's thunks (0x446140).
+- Qt's isBreakable similarly shifts atEndOfLine (2), makeLineLayout (4)
+  and the QMap<QString,QString>::operator[] instance (58) within
+  crichtext.cpp. These differences are scheduling/register choice only
+  (accepted).
+
+**Symbol-less dead NK2Config code** at 0x4477e8/0x447878 (a C1/C2 ctor
+pair: Config(file, domain) + initGroup), 0x447908/0x447ee0 (load-like
+bodies), 0x44a4bc (a "DefaultGroup" tidy: hasGroup/setGroup,
+groupIsEmpty -> removeGroup) and 0x44a744 (clear + detach). Only
+.eh_frame and .pdr reference them. Documented, not reconstructed. They
+are why the vendor calls QMap<...>::clear() out of line in load, while
+ours inlines it (accepted).
+
+**Accepted codegen leftovers added:** NK2MessageBox::init (8, regalloc),
+NK2Dialog/NK2Widget/NK2Window hide (3, scheduling),
+NK2Dialog::keyPressEvent (the QDialog-vtable call), VLPackage ctor (2),
+NK2SkinButton::initVar (2), NK2TabButton::drawButton (3), the
+isBreakable side effects above, NK2Config::load (inlined clear).

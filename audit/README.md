@@ -1198,3 +1198,32 @@ level only; the VLE gate passed after every commit.
   the noah libs, rmanager and libopie*2 had no differences.
 - `09e121883`'s message uses Qt 3 terms (qt_invoke/qt_emit); corrected
   in section 44.
+
+## 2026-12-18 (cont.): Ghidra review pass, NK2MessageBox from Qt
+
+opie-vendor `c73d8e6e5`..`088ccc239`; notes 16 section 45. Disassembly
+plus Ghidra decompiles (scratch project only); the VLE gate passed
+after every commit.
+
+- Ghidra-vs-source review of the size-mismatch list found behaviour
+  errors that fdiff line counts hid:
+  - the NK2 in_loop bit: ~2 was read where the code clears bit 0;
+  - first-free-entry loop exits;
+  - the 848-B wire stride;
+  - swapped NK2TabButton image x/y;
+  - VLPkgBrowser member order;
+  - isBreakable ignored spaces;
+  - tagPackag strings start empty, not null;
+  - NK2Config::load's write and git reset;
+  - NK2SkinButton::click, haveAdjustedObject, setFontSize, paintEvent,
+    isExistsSDCard.
+- NK2MessageBox is Qt's QMessageBox (QWS branch) with the vendor's
+  flags and constant button height. Most members are now identical.
+- `s + "lit"` (Qt's inline operator+) rather than an explicit
+  fromLatin1 temporary: the resetCaption functions went from 182
+  differing lines to 2.
+- NK2Config moved into the nk2inputdialog unit, where the vendor has
+  it. Its QMap-heavy code matches only there.
+- Symbol-less, caller-less NK2Config code at 0x4477e8..0x44a744:
+  documented, not reconstructed.
+
