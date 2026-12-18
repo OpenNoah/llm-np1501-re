@@ -1450,3 +1450,9 @@ opie-vendor `76ca6ee9c`, `e68bbc14c`; notes 16 §63.
 opie-vendor `e1474665d`; notes 16 §64. The resistance-box dial widget
 (11 functions): 9 IDENTICAL; the ctor and mouseReleaseEvent are refdiff
 -m equal. rawimm and the double-constant check are clean. Gate passes.
+
+## 2026-12-18 (cont.): vleBulbChoice
+
+opie-vendor `e1b38efb1`; notes 16 §65. The bulb picker: 12 of 14
+functions IDENTICAL, the bulb table is byte-exact, rawimm is clean.
+Gate passes.

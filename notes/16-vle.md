@@ -19661,3 +19661,46 @@ equal (register allocation: the vendor keeps member-array addresses in
 saved registers and recomputes &m_digit[i]). The immediates and double
 constants match. Not yet used by our code; vleDianZu (the resistor
 dialog, not written yet) hosts it.
+
+## 65. vleBulbChoice (opie-vendor `e1b38efb1`)
+
+**vleBulbChoice(parent, name)** (0x4865B0, 436 B; the vendor source
+name edit/vleBulbChoice.cpp comes from its qDebug):
+- `NK2Dialog(parent, name, 1, true, 0)`. flags bit 0 makes
+  taskbarIsVisible() false. This is the only dialog so far with
+  flags ≠ 0.
+- Caption 选择常用的灯泡, setFixedSize(320, 214).
+- Pictures: m_pix[i] / m_pixSel[i] = vleLoadPixmap(PICS_PATH +
+  s_bulbName[i] (+ "_clk") + ".png"), with a static QString[6] of
+  "01".."06".
+- m_press = −1, m_sel = 0; drawPic(); singleShot(50, SLOT(setFocus())).
+- drawPic:
+  - QPixmap(size()) filled with backgroundColor();
+  - font QFont("noah", 12, 50, false);
+  - headings 实验室常用灯泡 at (9,16) and 照明常用灯泡 at (169,16);
+  - item i at x = 9/169 and y = row×56 + 23 (row = i or i − 3), drawn
+    from m_pixSel when selected;
+  - setBackgroundPixmap (vtable +84).
+- getPressNo: QRect(x, y, m_pix[0] size).contains(p).
+- mousePressEvent: qDebug trace, base, m_press = hit; on a hit m_sel =
+  hit and drawPic.
+- mouseReleaseEvent: base; when the hit is ≥ 0 and equals m_press,
+  choiceBulb(hit).
+- keyPressEvent: NK2Dialog::keyPressEvent first, then a switch:
+  - Escape → reject; Enter → choiceBulb(m_sel);
+  - Left/Right → ±3; Up → previous with wrap to 5; Down → next with
+    wrap to 0.
+- choiceBulb (public slot): with b = row n of the table at .rodata
+  0x5CE5C8 (6 × {V, P, c2, R_nominal, c4}):
+  - +248 = c4, +256 = P, +264 = c2;
+  - m_sel = n;
+  - +272 = +232 = V²/P;
+  - accept().
+  - The table is:
+    - 2.5/0.75, 3.8/1.14, 6.3/0.95;
+    - 220 V at 40/60/100 W.
+  - It needs flat indexing (n×5) to match.
+
+12 of 14 functions are IDENTICAL; choiceBulb is refdiff -m equal; the
+table bytes are exact. createDengPao (the VLECanvasView caller) is still
+a comment-only stub.
