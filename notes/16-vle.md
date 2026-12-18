@@ -18181,3 +18181,107 @@ CTextImage D0 (EH pads).
 | ~CTextEdit, ~CTextTableCell, ~CRichText | Qt forms: formatter, rich text, collection, engine; base and flow |
 | ~CRichTextFormatter | empty, out of line |
 | ~CTextImage | Qt's pixmap_map release (our image ctors are still stubs, so the map stays null) |
+
+## 43. Qt-form rich-text and CTextEdit pass (2026-12-18, opie-vendor `7f4d6c31d`..`84e7fd8d2`)
+
+**Method.** The rich-text classes are ports of Qt 2.3's qrichtext.cpp
+and the CTextEdit engine is QTextView (qtextview.cpp), built with
+QT_NO_DRAGANDDROP. Rewriting a function as Qt's code, with our field
+names substituted, usually gives an identical function. Many old hand
+decodes contained misreads that changed behaviour. Field maps are in
+the session summary and in the functions' header comments. In short:
+CRichTextFormatter first m_x8, last m_x12, current m_x16, currentx m_x20,
+currentoffset/x m_x32/m_x36, width m_x40, widthUsed m_x44, height m_x48,
+base m_x52, fill m_x56, lmargin/rmargin m_leftMargin60/m_rightMargin64,
+static margins m_leftBase68/m_rightBase72/m_leftIndent76, doc m_rt80,
+y_ m_yQuery84, formatinuse m_format88. QTextViewData = CRichTextEngine
+(m_flag120 became Qt's bitfields selection/dirty/dragselection/
+ownpalette).
+
+**Identical now (fdiff, or only data/constant-pool addresses):**
+CTextEdit doSelection, clearSelection, updateLayout, doAutoScroll,
+doResize, resizeEvent, copy, focusInEvent, keyPressEvent, selectedText,
+init, drawContentsOffset; CRichTextFormatter right, makeLineLayout,
+gotoNextItem, updateCharFormat, updateLayout, initParagraph, update,
+position, goTo, ctor, gotoNextLine, gotoParagraph; CRichTextIterator::goTo;
+CTextRichString setLength/operator=/insert/clear; CRichText parseWord,
+parsePlainText, eat, lookAhead, eatCloseTag; CTextFlow::adjustFlow;
+CTextTable adjustCells/verticalBreak; CTextFormatCollection register/
+unregisterFormat; CTextCharFormat::createKey; ownLine/breakLine.
+
+**Behaviour-changing misreads fixed** (the vendor does what Qt does):
+- CTextEdit adds contentsX() to x in doSelection and
+  viewportMousePressEvent. The old decode used contentsY() and called
+  it a "formula bug".
+- resizeEvent compares widths, not heights.
+- updateLayout calls viewportSize(contentsWidth, contentsHeight), not
+  (h, h).
+- keyPressEvent Key_End scrolls to contentsHeight-visibleHeight, not 0.
+  Unknown keys are ignored.
+- drawContentsOffset draws a line when lineGeometry().bottom() > cy.
+  The old test used height(), so scrolled views drew nothing.
+- clearSelection's update test is bottom(selend) - top(selstart).
+- selectedText resets the column on the last character ('\n'). Note:
+  `> 79` and `>= 80` are the same test; commit `ec4ac0d8d` overstates
+  that point.
+- doSelection restarted the scroll timer unconditionally and copied
+  only two words of selend.
+- CRichTextFormatter::right's pastEnd test was inverted. left/right set
+  the painter font before taking metrics.
+- gotoNextLine sets width = flow->width (the old decode stored the
+  adjustLMargin result there).
+- initParagraph always zeroes the height.
+- goTo steps paragraphs on Qt's `y() + height > ypos` test and clears
+  `within` when the point lies right of the line.
+- parsePlainText passes isBreakable a pointer into the string, not to
+  a stack copy, so the CJK next-character check reads the text.
+- The CTextRichString element array is Qt's Item[] (array cookie,
+  width:30/newline:1 bitfields, QString c). insert copies and assigns
+  `c`.
+- Commit `a02b33545` says clearSelection used right(TRUE) "where Qt uses
+  the default". right() defaults to TRUE, so that point was not a
+  behaviour change.
+
+**Vendor changes found** (kept literally):
+- drawLine draws text at `gy-oy + fh + (base-fh)/2 - 2` (fh =
+  fontMetrics().height()). Partially highlighted text uses the same
+  formula without the -2. Inline custom items sit at `gy + (base-h)/2`.
+- viewportMouseMoveEvent is empty, so drag selection is removed
+  (Qt calls doSelection + ensureVisible).
+- viewportResizeEvent/focusOutEvent are empty, as in Qt. All three are
+  out of line (GLOBAL), not weak inlines.
+
+**Layout and type findings.**
+- CRichTextEngine has no user ctor (Qt's QTextViewData). init() zeroes
+  doc_/sheet_/factory_; the "+0/+4/+8 left uninitialized" reading was
+  wrong.
+- linkunderline is bool; a char store aliases d.
+- The custom-item predicates (isTable, ownLine, breakLine, noErase,
+  expandsHorizontally) return bool.
+- CTextCharFormat's +4 is QShared's uint count with ref()/deref();
+  +48 is `uint linkColor:1`; isAnchor() tests anchor_href twice (Qt's
+  typo).
+- gotoNextLine/goTo/eatCloseTag return bool. verticalBreak is void.
+- m_flag104/105/124/148 are bool. paper() returns const QBrush&.
+
+**Codegen notes** (not source differences):
+- GCC 4.1 alias decisions depend on the order in which the unit's types
+  and functions are seen. With ctextedit.cpp in qtextview.cpp order,
+  init and drawContentsOffset are identical. setText then differs by one
+  reload of d after the selection bitfield store; with crichtext.h as of
+  `145b80e4e` the two swap. Left as is.
+- Unit-wide inline budget: after `84e7fd8d2`, parseHTMLSpecialChar
+  inlines a third QMap detach copy (identical before), and
+  makeLineLayout has 8 lines of scheduling difference. Expected to move
+  as the remaining size differences in the unit close (CRichText
+  ctor/init, CTextTable::draw/ctor, makeTextFormat, CTextImage).
+- drawLine's remainder is EH landing-pad sharing for the selection
+  QString temporaries.
+
+**Remaining rich-text list** (fdiff lines after the address filter):
+createRichText 1003 (stub), CTextTable::draw 437, ~CTextImage 417,
+CRichText::init 371, makeTextFormat 182, CRichText font ctor 176,
+drawLine 114, createKey-free CTextCharFormat ctors 4, CTextEdit::
+staticMetaObject 117 (moc version), CTextTableCell ctor 63, parseTable 62,
+adjustHorizontalMargins 51, CTextImage::realize 46, CTextTable ctor 42,
+sizeHint 27, CTextHorizontalLine::realize 26, minimumSize 11.

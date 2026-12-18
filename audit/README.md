@@ -1148,3 +1148,33 @@ Ranked open list (VLE): VLEMainWindow (24 KB, skeleton); the simulator/draw
 core and its trig/formula family; NK2MessageBox adjustSize/resizeEvent;
 the CTextImage constructors (inlined in the stub parse helpers; they fill
 pixmap_map); NK2Mp3::play (documented dead).
+
+## 2026-12-18 (cont.): Qt-form rich-text and CTextEdit pass
+
+Commits: opie-vendor `7f4d6c31d`..`84e7fd8d2`; details in notes/16
+section 43. Method: rewrite each rich-text/CTextEdit function as its
+Qt 2.3 qrichtext.cpp/qtextview.cpp original with our field names. About
+45 functions are now identical.
+
+VLE behaviour fixes (old hand-decode misreads):
+- Selection and mouse hit-testing used contentsY() for x.
+- resizeEvent compared heights.
+- updateLayout sized with (h, h).
+- Key_End scrolled to the top.
+- drawContentsOffset stopped drawing below one screen.
+- The formatter's right() test was inverted, gotoNextLine clobbered
+  width, and goTo's paragraph test was inverted.
+- parsePlainText's CJK break check read a stack copy.
+- CTextRichString::insert never stored the text.
+
+Vendor changes found and kept:
+- drawLine centres text vertically (and raises it 2 px) and centres
+  inline images.
+- viewportMouseMoveEvent is empty (no drag selection).
+
+Two earlier commit messages overstate a point; corrected in section 43.
+
+Ranked open list (VLE): VLEMainWindow (skeleton); the simulator/draw
+core; CTextEdit::createRichText (stub, 4608 B); CTextTable::draw;
+~CTextImage and the image ctors; CRichText::init/ctor and
+makeTextFormat; NK2MessageBox adjustSize/resizeEvent.
