@@ -19744,3 +19744,35 @@ is the program editor's note box):
 
 The ctor is IDENTICAL; the rest are refdiff -m equal (createData has
 one extra vendor GOT reload).
+
+## 67. vleQieGeCiLiXian (opie-vendor `934af7f0f`)
+
+**vleQieGeCiLiXian(parent, name)** (0x48EA70, 568 B): the 金属杆切割磁力线
+模型 dialog for fact_two_obj[just_obj_no].
+- Construction:
+  - `NK2Dialog(parent, name, 0, true, 0)`, 320×214 at (0,0), an unused
+    QPainter, +236/+240 = YI_FONT_HEIGHT/WIDTH.
+  - Left column (x 10): 金属杆设置:, then 长度 (+280, 米), 速度 (+272, 米/秒)
+    and 有效电阻 (+232, 欧姆). Each is a VLLineEdit of
+    QString::number(d) at label right, w×2 wide.
+  - Then the checkboxes 显示金属杆的速度 (w×6) and 显示金属杆受到的安培力
+    (w×8), checked from +12 ∈ {1,3} / {2,3}.
+  - Right column (x 180): 磁场设置:, 磁感应强度, the edit at x 188 holding
+    |+264| (特), and the radio buttons 垂直向内 XXXXXX / 垂直向外 ......
+    (vendor text). They are inserted into the by-value QButtonGroup at
+    +316; setButton(+264 >= 0 ? 0 : 1).
+  - Rows step by `dy = h + 8; y += dy;`, done before the next widget is
+    constructed.
+  - Standard 确定/取消 buttons; QAccel Enter → clieckOk, Escape → reject.
+- clieckOk (vendor spelling):
+  - Checks length (!ok || <= 0), speed (!ok only), resistance and field
+    (!ok || <= 0), each with its own warning, setFocus and return.
+  - Then stores +232, +264, +272, +280 (in offset order), sets
+    +264 = ±fabs(+264) from the selected button id, and +12 from the
+    checkbox pair (four if statements: 0/1/2/3); accept().
+- Source shape: a struct overlay of the 312-byte record. Byte-offset
+  macros let GCC hoist `&rec+264` into a register, which the vendor
+  code does not. Earlier dialogs only touch one field each, so they
+  are unaffected.
+
+The ctor and clieckOk are IDENTICAL (normalised); rawimm is clean.
