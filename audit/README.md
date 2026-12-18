@@ -1284,3 +1284,16 @@ opie-vendor `7e0a4249e`..`2e5b2b4be`; details in notes 16 §47.
 - readDataList: 5201 → 2147 diff lines. The multiset gap is exactly the
   myallbl/myallcx reads. Those are blocked on the unreconstructed
   allbl/allcx classes.
+
+## 2026-12-18 (cont.): allbl/allcx, new_all_data, prepar_fun_graph
+
+opie-vendor `96ac9269f`..`309fe5212`; details in notes 16 §48.
+- New TU vlallbl: six allbl/allcx functions are IDENTICAL; the
+  unexported allcx helper differs only in regalloc.
+- readDataList stores the program variables and programs. The multiset
+  is equal bar GOT reloads and one inlined no-op.
+- new_all_data and prepar_fun_graph went from stubs to real code
+  (multiset equal; new_all_data has extra GOT reloads). Five errors in
+  the old new_all_data blueprint were corrected, two of them misread
+  delay slots.
+- Side effects: initUI is IDENTICAL; newProject 17 -> 11.

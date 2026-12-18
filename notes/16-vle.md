@@ -18660,3 +18660,65 @@ runtime check of GUI code):
 
 **Accepted leftovers:** string2img (204, multiset equal);
 procEnterLab (229, EH).
+
+## 48. allbl/allcx, new_all_data, prepar_fun_graph (2026-12-18, opie-vendor `96ac9269f`..`309fe5212`)
+
+**New TU `vlallbl.{h,cpp}`.** It covers the vendor's 0x5893A0..0x58BE7C,
+which sits between vledraw and the meter-pin helpers.
+- **`bl`** (68 B): ten ints at +0..+36, then seven QStrings at +40..+64.
+  +52 is the name (nametoindex's key; "" ends the list), +56 the text,
+  +60 the value.
+- **`allbl`** = `{int num; bl b[10000];}`, the global `myallbl`.
+- **`cx`** (2016 B): the line count, three ints, then `QString line[500]`.
+- **`allcx`** = `{int num; cx c[110];}`, the global `myallcx`.
+- **IDENTICAL (normalised):** clearmyallcx, deletebl, nametoindex, clear,
+  the ctor (`num = 0`) and the dtor. The dtor calls `clear()` before the
+  members are destroyed, so variable 0 is redefined at exit.
+- **clear()** resets all 10000 variables, then sets b[0] = "t",
+  tr("时间变量"), num = 1.
+- **deletebl(i)** shifts the whole table down and decrements num even for
+  i >= 9999. Only -1 is a no-op.
+- **The static init** (860 B) matches the vendor's size.
+- **The unexported 248-B function at 0x5893D0** is an allcx "remove
+  program i" that nothing calls. We call it `deletecx`; it differs only
+  in register allocation. On MIPS only symbols with a global GOT entry
+  reach .dynsym. That is also why the C2/D2 copies (0x58AA38, 0x589990)
+  have no names: they are unreferenced, not dead code of ours.
+
+**readDataList** now stores the variables and programs. After the
+variables it sets b[0].value = "0" unconditionally. Every remaining
+multiset difference is a GOT reload or the 8-B no-op
+make_fun_graph_bitmap (19012 B vs 19644).
+
+**new_all_data** (2976 B) is reconstructed: 2916 B, multiset equal
+apart from six GOT reloads. The old 8fy blueprint had five errors:
+- the hdbzq +156 zero is unconditional (a beqz delay slot);
+- the "float quads" are doubles: 3_15vbiao 990.0/4000.0, 06_3abiao
+  0.025/-0.000189…, fun_graph +0/+8 0.00856…;
+- `fun_graph_map[i] = 0` for a flagged graph is live (the taken path's
+  delay slot);
+- fun_graph +40 = 0x00FF0000, and +148+4k also gets tr("无变量");
+- the "dead cluster" @0x591E74/0x592128/0x592148 is the TU's static
+  init/fini for its file-scope `s_nk2PicDir`. 0x592148 is in .ctors.
+
+Side effects: initUI became IDENTICAL and newProject went from 17 to
+11, because the empty stub is no longer inlined.
+
+**prepar_fun_graph** (1656 B) is reconstructed: 1596 B, multiset equal.
+- It zeroes the graph's +376 accumulator.
+- For a shown graph that is not type 2, each of the 5 curves replaces
+  unknown variable names with "无变量".
+- The curves' start values are then loaded from the variables' current
+  values.
+
+**Source-shape lesson:** new_all_data and prepar_fun_graph index the
+arrays directly (`fun_graph[i*96 + k]`). The vendor recomputes `i*384`
+after each call. A hoisted record pointer was 170 B too small in
+new_all_data, but in prepar_fun_graph the hoisted pointer is the
+better match. Try both.
+
+**Now unblocked** (they use myallbl/myallcx): dingyibl (478 refs),
+update_v, deleteObject's variable path, saveDataList's variable and
+program sections, the VLEVariant*/VLEProgramWnd dialogs, and the
+interpreter (runcx, pancal, nowzx, str_bl_to_str, changeBlName,
+allstotree, sto01).
