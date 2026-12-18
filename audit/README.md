@@ -1050,7 +1050,14 @@ reductions); libqpe 1717+/1899; bin/qpe 567+/672.
 1. VLE: class layouts behind the differing `new` sizes (vlColorDialog +8, VLMainWnd,
    VLPkgBrowser, showMainWindow 552 vs 244); exports 1336 vs 1986; the earlier VLE
    blockers (notes/16). Re-triage the 349 VLE multiset differences with the fixed mipsdis.
-2. Run `refdiff.sh -m` and `-i` over noah-libs (not done yet).
+2. noah-libs `-i` pass DONE (2026-12-18): libnmdesktopbase 0, librecorder 1, libnmturnon 1
+   (exec shared tail, fixed in `768ba5da8`), libnm 3, libsciparser 7, libscical 31,
+   libmadplayer 85. No new behaviour bug found. libnm's three are codegen
+   (QValueList::contains placement, adjustString block duplication as documented,
+   drawRiffles register use). libsciparser is behaviour-confirmed by run-diff
+   (notes/14). libscical's are documented (the 17-word key scan) or codegen
+   (speakerBtnProcess member reload, unrolled button creation). Still to read:
+   libmadplayer's 85 (overlaps the open D3-D9 list).
 3. Source-form residue: the rmanager GBK idiom (paste, privateLaunch, menus), libscical
    set differences, libmadplayer D3-D9, librecorder D9-D12, libnmturnon 2g-2k.
 4. libqte-mt callseq sweep; strsweep over libqte/libqte-mt and the remaining apps.
