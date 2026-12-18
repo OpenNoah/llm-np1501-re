@@ -1627,3 +1627,24 @@ its static initializer, in the VLEDraw TU, not the canvas TU.
 Gate passes. The drawing itself was checked against the disassembly
 only; it has not been seen on screen.
 
+
+## 2026-12-18 (cont.): VLEDraw finished
+
+opie-vendor `6a8fb3668`..`4a859b358`; notes 16 §90. The last ten
+renderers are implemented:
+- the notes' text, the multimeter, the three-range meter, the slide
+  rheostat and the relay;
+- the wires (drawDianXian);
+- the DC motor, the AC and DC generators;
+- the rod on rails.
+Every component and every wire is now drawn. The temporary stub file
+vledrawx.cpp and its Makefile inline-budget workaround are removed,
+with no codegen change. New globals: draw_direct (toggled only by the
+unreconstructed VLEMainWindow::procCurrentDirection) and the VLEDraw
+TU statics, including the rod timers s_qiegeTime[200].
+
+Correction: `67f7fec65`'s message misstates Draw_hdbzq's diff counts.
+The true figures are 1233 -> 12.
+
+Gate passes. The drawing was checked against the disassembly only; it
+has not been seen on screen.

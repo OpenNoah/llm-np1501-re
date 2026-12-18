@@ -21010,3 +21010,76 @@ Draw_JLFDJ, Draw_ZLDDJ, Draw_ZLFDJ and drawDianXian.
 **Verification.** Gate passes after every commit (rc=2, one "decode
 bad", output identical). Everything here was checked against the
 disassembly only. None of the drawing has been seen on screen.
+
+## 90. VLEDraw finished: the remaining renderers (opie-vendor `6a8fb3668`..`4a859b358`)
+
+The last ten VLEDraw stubs are implemented, so vledrawx.cpp is gone.
+Every renderer that Draw_two_obj, redraw() and the canvas call now
+draws. Sweep diff lines below are before -> after (normalised).
+
+| Renderer | Type / key | What it does | Diff |
+|---|---|---|---|
+| drawZhuShi | notes (1000) | the note's text laid out line by line in its box | 1019 -> 321 |
+| Draw_wanyongbiao | 54 multimeter | eight-way switch on the range | 694 -> 126 |
+| DrawWeiAnBiao | 55 three-range meter | needle and readout per range | 1283 -> 718 (block layout) |
+| Draw_hdbzq | 12 slide rheostat | fact_hdbzq 224-B frames | 1233 -> 12 |
+| Draw_dcjdq | 81 relay | fact_dcjdq 136-B records; sets need_redo, then p[2] = 1 | 1336 -> 362 |
+| drawDianXian | wires | dianxian 848-B records; straight or curved by kind; current colouring | 1664 -> 949 |
+| Draw_ZLDDJ | 94 DC motor | rotating coil, commutator Pies along d256 + pi/2 | 1893 -> 234 |
+| Draw_JLFDJ | 93 AC generator | coil halves, slip rings (front ring before/after the back half by d256 < pi), EMF arrows t = d240 / max(abs(d264·d272/10), 1e-8) | 2834 -> 464 |
+| Draw_ZLFDJ | 95 DC generator | ZLDDJ's picture plus arrows with e = sin(d256 - pi/2)·d264·d272/10 | 2869 -> 447 |
+| Draw_qiege_and_jinshugan | 92 rod on rails | the rod steps by d272/2 (clamped to ±20, lifted to ±1) every 100 units of clock()/1000; "I" arrow; show 2 = force d264·d304·d280 (牛顿), 3 = speed (米/秒) + force, 1 = speed | 4527 -> 1205 |
+
+What remains is the vendor's extra GOT reloads of fact_two_obj and
+dianxian (it reloads the GOT entry where we keep it in a register),
+rodata-page reloads, block layout and EH/destructor layout. The call
+sequences match, and rawimm shows no differences.
+
+Correction: the commit message of `67f7fec65` gives Draw_hdbzq's
+counts as 1378 -> 88. The true sweep figures are 1233 -> 12.
+
+**New globals.**
+- `int draw_direct` (0x6484C0), defined in vlecanvasview.cpp, is read
+  by drawDianXian. The vendor's VLEMainWindow::procCurrentDirection
+  (0x51C498) toggles it. That function is not reconstructed yet, so
+  draw_direct stays 0 in our build.
+- The VLEDraw TU statics, built by the vendor's static initializer at
+  0x56FF44:
+  - s_nk2PicDir (0x6495B4, unused);
+  - s_lightRed (250,100,100) and s_lightBlue (120,120,250), the
+    motors' brush-lead pens;
+  - s_qiegeTime[200] (0x6495C8, zero-initialised), the rod's last step
+    time per object. The size comes from the .bss gap up to myallbl:
+    s_lightBlue -> myallbl is 0x330 in both builds.
+
+**Codegen idioms found.**
+- Walker plus goto: in scan loops the vendor walks a pointer
+  `int* p = &arr[flagword]; p += stride` and indexes with j. The code
+  for a found record sits outside the loop, reached by `goto`
+  (Draw_ddszkg, drawDianXian).
+- The vendor evaluates both points of each motor coil's first segment
+  as doubles before the moveTo call, and converts the second after it.
+  A static inline `line2(VLPainter&, double, double, double, double)`
+  reproduces this, cutting JLFDJ from 1060 to 464 and ZLDDJ from 690
+  to 234.
+- Where the vendor's design constants don't fit the
+  `x + (px - 52.8) * 0.5` transform, they are written as folded
+  doubles (21.200000000000003 etc.).
+- A gcvt buffer's size shows in the frame size: qiege's is
+  `char buf[50]` (frame 424, as in the vendor).
+- When the vendor does not reload a field after a store, the store
+  order matters (Draw_dcjdq: `need_redo = 1; p[2] = 1;`).
+
+**Cleanup.** `4a859b358` deletes vledrawx.cpp. It also drops the
+temporary vledraw.o `--param inline-unit-growth=400`, which is no
+longer needed now that vledraw.cpp is full size. After a full rebuild
+no function changed and the symbol table is the same, with no
+out-of-line Qt operator+.
+
+**Still open.** Where the bmp_* QImages are defined (§89: the vendor's
+initializer builds them in the VLEDraw TU; ours are in
+vlecanvasview.cpp).
+
+**Verification.** Gate passes after every commit (rc=2, one "decode
+bad", output identical). Everything here was checked against the
+disassembly only. None of the drawing has been seen on screen.
