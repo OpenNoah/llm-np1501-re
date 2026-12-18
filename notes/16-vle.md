@@ -16840,3 +16840,45 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jk. readDataList transcription — SECTION 3 (dianxian) REAL + **THE openFromFile STRIDE BUG FIX** (8gAW — the vendor's jon×847+jon = jon×848 BYTES — the 847+1 split AGAIN — the reconstruction's ×4 was a unit error reading 4× past the record) (opie-vendor 036111f52)
+- **8gAW (opie-vendor 036111f52)**: vlecanvasview.cpp — the readDataList
+  transcription's section-3 round + the openFromFile fix. **BUILD OK
+  verified (gated) + gate green.**
+- **SECTION 3 (dianxian) REAL** (0x52AD50-0x52B0A4): 7 + 2×count
+  entries per record (the record = 848 B = 212 ints — the established
+  `dianxian + i * 212` pattern): name → *(QString*)(void*)r; 3 ints →
+  r[1..3] (+4/+8/+12 — the map's +4 sentinel OVERWRITTEN — the 8gAK
+  open question noted); at(s1+4) → **record+816 = the POINT COUNT**
+  (r[204] — the blez delay slot stores it even when <= 0); **THE POINTS
+  LOOP** (x → +16+8k, y → +20+8k) with **THE BOUND RE-READ FROM
+  record+816 (r[204]) EVERY ITERATION — the self-referential overflow
+  quirk FAITHFULLY REPRODUCED** (count > 100 → point 100's x overwrites
+  +816, its y overwrites +820 → the bound becomes the stored x); THE
+  TAIL: mode → r[205] (+820); **THE MAX TRACKER VARIANT A**: if value >
+  maxTrack: r[206] (+824) = value (the conditional store) AND tracker =
+  value.
+- **THE openFromFile STRIDE BUG FIX** (a REAL behavioral bug — the
+  8fF round's transcription error): the vendor (0x53559C-0x5355D0)
+  computes jon×128 − jon×8 + jon = jon×121, then jon×121×8 − jon×121 =
+  **jon×847**, then + jon = **jon×848 BYTES** (THE 847+1 SPLIT AGAIN —
+  the third occurrence: the 847+1 dianxian stride, the 512−128 phase-2
+  split, and now this) → [dianxian + jon×848 + 816] = 0. The
+  reconstruction had `(char*)dianxian + just_obj_no * 848 * 4` + [204]
+  — the **×4 was a UNIT ERROR (bytes-vs-ints) reading 4× past the
+  record**. Fixed → `dianxian[just_obj_no * 212 + 204] = 0;` (the
+  established int-index pattern; 212 ints = 848 B, 204 = +816).
+- **THE SECTION 3→4 BOUNDARY**: 0x52B0A4 reads at(s1+1) — the unified
+  filler model holds (the count<=0 path lands there with s1 = the
+  count entry + 1 — consistent).
+- **THE REAL PLAN**: sections 4-9 + the tail transcribed
+  section-by-section; the open questions: the §38jj list (the type
+  switch table, the version-branch slots, the shared-null machinery).
+- **REMAINING**: readDataList sections 4-9 + tail REAL; saveDataList
+  (48964); loadOriginalImage (15512); update_v (12604); runcx +
+  VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
