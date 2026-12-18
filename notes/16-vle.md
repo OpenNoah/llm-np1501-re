@@ -16985,3 +16985,42 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jp. readDataList transcription — PHASE 1 (CONSUMPTION-ONLY) + PHASE 2 REAL (8gB1 — the fun_graph-candidate records → fun_graph[960]: the 21-entry header with the 4 FLOATS (cvt.s.d) + the "true" BYTE FLAGS (QString operator== vs "true") + the 5×10 inner loop; the registration/callbacks BLOCKED; the phase-1 preamble re-verified: `addiu s0,s0,2` NOT s8) (opie-vendor ae15b4451)
+- **8gB1 (opie-vendor ae15b4451)**: vlecanvasview.cpp — the readDataList
+  transcription's phase 1+2 round. **BUILD OK verified (gated) + gate green.**
+- **PHASE 1 (CONSUMPTION-ONLY)**: the [gp−27840] (594 refs — THE
+  CENTRAL GLOBAL) identity open (no matching array; the ±4 ambiguity)
+  — the field writes BLOCKED, but the CONSUMPTION lands (7 entries/iter
+  × count1) so the cursor stays correct for phase 2. **The preamble
+  re-verified: `addiu s0,s0,2` (NOT s8 — the earlier misread corrected)
+  — the unified model holds** (count = list[cur+1]; cur += 2; consume
+  7×count). The count<=0 path's [gp−30896](base+64, de−8060) = BLOCKED.
+- **PHASE 2 REAL** (0x52CEC4-0x52D944): 71 entries/record (the 21-entry
+  header + the 5×10 inner) → **fun_graph[960] (10×384) — the
+  stride-384 target**:
+  - the header: 2 doubles → +0/+8; **4 FLOATs ((float)toDouble — the
+    cvt.s.d double→float)** → +16..+28; 3 ints → +32..+40; **the "true"
+    BYTE FLAGS (list[K] == QString("true") ? 1 : 0 — the Qt 2.3.10
+    free operator==(const QString&, const QString&))** → +44/+45/+52/+60;
+    QStrings → +48/+56; 6 ints → +64..+84 (**+68 = an INT** — the anon
+    fn's "flag +68").
+  - the inner loop (5 iterations × 10): int +88+4k; int +108+4k;
+    QString +128+4k; QString +148+4k; int +168+4k; double +192+8k;
+    double +232+8k; int +272+4k; double +296+8k; double +336+8k.
+  - **BLOCKED**: the registration (#462(4) + [gp−29568](s0) + [s8] = s0
+    — the parallel array [gp−31260]) + the per-record callbacks
+    ([gp−21472](rec) + [gp−28476](rec)).
+- **THE PIC GATE NOTE**: the gate reads at(s1) DIRECTLY (not a filler
+  skip) — the transition comment records it.
+- **THE REAL PLAN**: pic + the tail → the transcription; the open
+  questions: the §38jo list (the phase-1 structure identity, the #402
+  marker semantics, the callback identities).
+- **REMAINING**: readDataList pic + tail REAL; saveDataList (48964);
+  loadOriginalImage (15512); update_v (12604); runcx + VLEProgramWnd;
+  the VLEDraw class; the dialogs; allbl/allcx; new_all_data REAL;
+  update_t; the image family; the 2 blocked create*; vleNoteEdit;
+  deleteObject REAL; procTiming REAL; the anon fun_graph identity
+  (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
