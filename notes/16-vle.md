@@ -15938,3 +15938,60 @@ documentation, then implement + build + gate + commit.
   the image family, the 2 blocked create*, vleNoteEdit, deleteObject
   REAL, procTiming REAL, vlsind.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38iu. THE deal_* FAMILY COMPLETE (8gAG — pic + two_obj REAL via the 8fs f1/f2 = QImage-delete resolution; zhu_shi decoded (the ref-counted container); THE ANON FUN_GRAPH FUNCTION discovered @0x58D53C) (opie-vendor 46990d90c)
+- **8gAG (opie-vendor 46990d90c)**: vlecanvasview.cpp — **deal_pic_data
+  + deal_fact_two_obj_data REAL** + deal_zhu_shi_s_data decoded
+  (comment-only) + the anon function documented. BUILD OK + gate green.
+- **THE f1/f2 RESOLUTION UNLOCKS THE LAST REALs**: the 8fs
+  free_all_data doc already resolved the pair — f1 = ~QImage (stub
+  selector **1303**), f2 = operator delete (**60**) — "the C++ delete
+  does both". The QImage*-freeing deals are REAL-able.
+- **deal_pic_data REAL** (288 B): the scan (flag [rec+12] the B-ptr,
+  bound 200 — ALL tested) → the hole free (delete (QImage*)P + clear)
+  → the compaction (the 16-B shift while the source is active, a3 <
+  200). **THE lwl/lwr PROBE** (lwlprobe.c, qemu-verified): the
+  vendor's exotic lwl/lwr pairs = **the PLAIN 16-B copy**. **THE
+  QUIRK**: the last-record hole copies from rec_200 — 16 B PAST the
+  array (the vendor's .bss read — faithful). Caller: deleteObject
+  @0x5460D0.
+- **deal_fact_two_obj_data REAL** (740 B): the scan (flag [rec+8],
+  bound 199 — record 199 never tested) → the hole free (delete
+  (QImage*)bmp[k] + clear) → the compaction (recs k..198 ← k+1..199,
+  rec_199 STALE + **THE PARALLEL bmp SHIFT — the delay-slot store
+  fires even on the stop path**; f FIRST, then the words 1..77;
+  **EARLY STOP when the source's flag == 0 — checked AFTER the
+  copy**). Caller: deleteObject @0x545A84.
+- **deal_zhu_shi_s_data — COMMENT-ONLY** (700 B): the note_array
+  compaction (100×56, flag [rec+0], the FOUR QString::operator= at
+  +20/+32/+40/+44 — the +4/+28 words ride the call delay slots, the
+  +48 pointer RAW, the byte +52) + **THE REF-COUNT CONTAINER DELETION
+  (the blocker)**: [P]++/[Q]−−; if [Q] == 0: the list walk ([Q+4]
+  head, [s0] next, [s0+8] sub-object), [[s0+8]]−−, the SHARED-NULL
+  SLOT ([gp−24332]) manipulation, the destructor stub (1744) +
+  operator delete per node. Caller: deleteObject @0x5474C8.
+- **THE ANON FUNCTION** (0x58D53C-0x58D957, 1052 B, no dynsym entry —
+  between free_all_data and two_obj): the compaction of the PARALLEL
+  PAIR — the 9×384-B record array @**0x7FBBA8** (right after
+  fact_06_3abiao's end; flag [rec+68]; TEN QStrings at +48/+56/
+  +128..167 + the 16-B blocks) AND **fun_graph_map** (the 8fs 10
+  QImage* slots — the scan uses 9). NO GOT REFS; the identity
+  unconfirmed → documented, not stubbed.
+- **THE FAMILY STATUS**: **9 of 10 deal_* REAL** + 2 comment-only
+  decoded (dianxian — factory 1850/destructor 1744; zhu_shi — the
+  ref-count container). **The deletion subsystem is
+  behaviour-complete** except the two stub-depended functions.
+- **THE BUILD NOTE**: the family-block edit prematurely closed a
+  comment (a stray `*/`) → the build caught it (the stray-UTF8 errors)
+  → fixed. (The stale-gate discipline again: the GATE PASS was on the
+  stale binary until the BUILD OK.)
+- **REMAINING**: the anon fun_graph function's identity (0x7FBBA8 —
+  who writes it? the direct-jal callers?); the dianxian/zhu_shi
+  stub-dep resolution (the selectors 1850/1744 + the shared-null slot
+  init); vlsind (@0x4608b0); the file-I/O monsters (update_v 12604,
+  saveDataList 48964, dingyibl 91592, readDataList 19644,
+  loadOriginalImage 15512); the VLEDraw class; the dialogs;
+  allbl/allcx; new_all_data REAL; update_t; runcx + VLEProgramWnd;
+  the image family; the 2 blocked create*; vleNoteEdit; deleteObject
+  REAL; procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
