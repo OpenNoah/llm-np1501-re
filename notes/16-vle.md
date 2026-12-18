@@ -20541,3 +20541,29 @@ only.
 - Of the loop shapes tried, the nested search-and-copy with `break` is
   closest.
 Sweep baseline VLE.cur129; gate passes.
+
+## 82. createDanDanKaiGuan / createBaoXianShi / createJiDianQi (opie-vendor `61fea9c3e`)
+
+Rewritten in the §75 create shape. Diff lines 436→54, 432→76, 385→50,
+all the same length as the vendor; what remains is store scheduling
+(re-ordering the stores to Ghidra's order made it worse: 84).
+
+**Behaviour fixes** (the old code had the same bug in all three):
+- The name was built with `tr()` into a local but **never stored**.
+  Now `FOBJ(i).name` / `DCJ(i).name` = the name.
+- The doubles were never stored. The old createDanDanKaiGuan wrote the
+  1e-80 words into a dead union. Now:
+  - DanDanKaiGuan: d232 = 1e-80;
+  - BaoXianShi: d232 = 1e-80 and d248 = 1.0;
+  - JiDianQi: d24 = 1.0 and d32 = 0.1.
+- The terminal tables and the blank `new QImage` were already correct.
+  The `61fea9c3e` commit message wrongly lists them as fixes; this note
+  is the correction (history not rewritten).
+
+New view **DcjObj** (fact_dcjdq record, 136 B): name +0, x/y +4/+8,
+flag +12, w16, w20, d24, d32, w40[24]. The relay gets six junction ids,
+at +40/+52/+64/+68/+80/+92, and has no dialog.
+
+Generator `crgen.py` (scratch tool) emits the create shape from a
+spec. Sweep baseline VLE.cur130; gate passes. Checked against the
+disassembly only.

@@ -1554,3 +1554,10 @@ loaded; one file name contains a space). Gate passes.
 notes 16 §81. Stub → real code (6 lines). ZssObj now has its real
 layout (QStrings + QStringList), derived from the vendor's implicit
 operator=. Gate passes.
+
+## 2026-12-18 (cont.): createDanDanKaiGuan / createBaoXianShi / createJiDianQi
+
+opie-vendor `61fea9c3e`; notes 16 §82. Fixes: the component name and
+the default doubles are now stored (the old code dropped them). The
+commit message also claims fixes to the terminal tables and the QImage;
+§82 corrects that (those were already right). Gate passes.
