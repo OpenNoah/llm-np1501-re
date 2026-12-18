@@ -1583,3 +1583,13 @@ vlfactdata.cpp for the vendor's free-function TU (so far only
 make_fun_graph_bitmap). The saveToFile "PNG" format fix was committed
 separately with the user's approval (its diff contains the vendor's
 temp-path literal). Gate passes.
+
+## 2026-12-18 (cont.): the -fno-exceptions TU, deal_* names
+
+opie-vendor `3f9066990`, `ba2ba0134`; notes 16 §86. The vendor's last
+free-function TU now lives in vldlk.cpp and is built with
+-fno-exceptions, as the vendor's TU was. deal_dianxian_data is
+implemented. Behaviour fix: the six deal_* compactions now copy the
+record's QString name along with the record, as the vendor does
+(before, deleting a component left the later records with the wrong
+names). Gate passes.

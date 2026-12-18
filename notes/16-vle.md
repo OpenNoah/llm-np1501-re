@@ -20708,3 +20708,46 @@ functions: procTiming, deleteObject, VLEDraw::Draw_*, main,
 VLEMainWindow, CTextEdit::createRichText.
 
 Gate passes. Checked against the disassembly only.
+
+## 86. The -fno-exceptions TU (vldlk.cpp); deal_* record copies (opie-vendor `3f9066990`, `ba2ba0134`)
+
+**The TU.** The vendor's 0x5C4774..0x5C8570 range has no `.eh_frame`
+entries, although most of its functions make calls, so it was built
+with `-fno-exceptions`. It holds found_first_jie (with the inlined
+static ffj_scan), write_hls, write_answer, auto_make_dotxy,
+deal_heihezi_data, fact_to_obj, make_dlk_link, make_dlk_apart,
+deal_dianxian_data, the deal_fact_*_data family and
+deal_zhu_shi_s_data.
+- These 15 moved unchanged into the new `vldlk.cpp`; the Makefile has
+  `vldlk.o: CXXFLAGS += -fno-exceptions`.
+- The new `vlcanvasdata.h` carries the shared array externs (with
+  their real bounds, which `sizeof(dianzu)` needs) and ZssObj.
+- Effect: the landing pads the vendor lacks are gone. make_dlk_link is
+  IDENTICAL; make_dlk_apart 49 → 12; write_answer 443 → 428.
+
+**deal_dianxian_data (0x5C6678), implemented.** The old comment's
+"refcount machinery" is an unused default-constructed QString local
+plus the implicit operator= of the 848-byte wire record. The new DxRec
+view has: the QString name, words, 50 points of 16 B, the mode at +820,
+and doubles at +832/+840 (the vendor copies them with lwc1/swc1).
+- From the first free wire (mode == 0), each record takes the next
+  one's contents.
+- Record 499 is never tested or cleared (vendor quirk, kept).
+- 120 → 11 diff lines (scheduling only; rawimm 0).
+
+**Behaviour fix: the deal_* compactions copy the names.** The vendor's
+deal_heihezi/dcjdq/06_3abiao/3_15vbiao/hdbzq/ddszkg close the gap after
+a deletion with the record's implicit operator=, which includes
+QString::operator= on the name (heihezi: the QString at +24). Our old
+word loops skipped the QString, so after a component was deleted every
+later record kept the wrong name.
+- New copy views in vldlk.cpp: HhzRec 28 B, DcjRec 136 B, F3Rec 144 B
+  (padding at +12), HdbRec 224 B (padding at +20), DdsRec 104 B. There
+  is one scalar member per vendor word, and doubles wherever the vendor
+  uses lwc1/swc1.
+- Results: deal_heihezi_data IDENTICAL; dcjdq 111 → 8; hdbzq 211 → 188.
+- ddszkg (150 → 160) and the meter pair (148 → 197) are now correct
+  but differ in their induction variables: the vendor walks a record
+  pointer. rawimm shows only those increments; refm=0 for all.
+
+Gate passes. Checked against the disassembly only.
