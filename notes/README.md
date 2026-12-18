@@ -64,7 +64,7 @@ dynamically (14-scical-libs round 6).
 | librecorder.so.1 | done (28a); 8 qemu scenarios stdout+syscall-identical (open-failure paths only: no /dev/dsp under qemu) | 3/0/4 (note 10) | 4 LOGIC deviations | worker threads need the product VM |
 | libnmdesktopbase.so.1 | done (28b); shape-identical 26/26 | — | none found | QWS runtime |
 | libnmturnon.so.1 | done (28c; rounds 1-4, note 11) | 10/0/3 (+1 N/A) | gotoPlayCarton 2 LOGIC; 3 UNRESOLVED closed (code-identical) | QWS paint/state items |
-| libnm.so.1 | done (29+, note 12) | 11/0/29 | 12 LOGIC (partial audit) | QWS/device: NMStyle drawing, dialog layouts |
+| libnm.so.1 | builds, exports identical (29+, note 12); **26 functions are still placeholder bodies** (18 KB of vendor code; list in note 12, 2026-12-18) | 11/0/29 | 12 LOGIC (partial audit) | placeholders: NMStyle drawScrollBarControls/drawPushButton/drawPopupMenuItem/drawSlider/drawToolButton and the dialog classes; QWS/device for runtime |
 | libmadplayer.so | done (note 13) | 10/0/12 (+2 build-level, 4 N/A) | 1 DEAD patch missed; wrapper is in player.c's TU | thread paths + mode-1 need the product VM |
 | libsciparser.so | done; difftests green (note 14) | 16/6/0 | none; difftests re-run green | — |
 | libscical.so | C level difftest fully green (18 cases x 2000 x 3 seeds); Qt classes read-verified (note 14) | 14/2/11 | 4 medium + 3 low LOGIC (Qt side) | QWS/device; vendor-UB deviations kept |
@@ -463,7 +463,9 @@ icon read.
   were opie-vendor@8ce8a3e16 (branch `noah-libs-work`), np1501@35c307c,
   qt-2.3.10@6aea536 and qt-2.3.10-mt@dd5695f. The MT tree does **not**
   include 6aea536 (qt_vendor_reserved bool), and the MT artifact predates
-  it. Use `git log` for current heads.]
+  it. Use `git log` for current heads.] **[2026-12-18: the MT tree now has
+  6aea536/32f01b3/34f37c5 cherry-picked (qt-2.3.10-mt@0d0a0b0) and libqte-mt
+  is rebuilt: size-diff 73 → 72, same-size 13652 → 13653.]**
 
 ### Qt phase (done — through round mt1)
 - **libqte.so.2.3.10 rebuild: 6,342,115 B = vendor file size EXACT**

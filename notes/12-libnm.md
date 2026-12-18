@@ -259,6 +259,8 @@ Known evidence for the layout of the vendor objects (not yet checked against our
 
 Open items (honest status):
 
+- **[2026-12-18: partly superseded; see "Placeholder sweep 2026-12-18" at the end of this
+  note for the current list.]**
 - NMStyle not reconstructed: drawPushButton (36 callee diffs; the frame logic at
   +0xa4/+0x38 flags is unclear), drawPopupMenuItem (29), drawScrollBarControls (5976 bytes),
   drawSlider (uses qDrawShadeLine with arguments Ghidra cannot show), drawToolButton (12),
@@ -398,3 +400,55 @@ NMInputDialog, NMPopupInputDialog, RingConfirmBox, the rest of NMMessageDialog (
 ctor/adjustForm/adjustString). Their stub-vs-vendor size gaps are large (e.g.
 RingConfirmBox::adjustForm 3200 B vs our 100 B, NMMessageDialog ctor 2660 B vs our 900 B);
 reconstructing them is a separate RE effort.
+
+## Placeholder sweep 2026-12-18
+
+A size sweep (`nm -S -D --defined-only`, vendor vs ours) found that "done" overstated libnm:
+32 exported functions were placeholders (ours ≤ 40 B, vendor ≥ 150 B; 21068 B of vendor code),
+plus some bodies that were plain QWindowsStyle forwarders or invented logic. Two batches fixed
+the following. "Identical" means the normalised per-function instruction diff (fdiff.sh,
+09-re-tooling.md) shows no difference. Every batch passed `make check VENDOR=…`: NEEDED and
+exports identical.
+
+Batch 1 (opie-vendor `1c51c70d7`), all size-identical to the vendor:
+- NMStyle::polish(QWidget*) and polish(QApplication*): the vendor bodies are empty (ours did
+  work). drawTab: RoundedAbove → p->save()/restore() only, else the QWindowsStyle tail call.
+  unPolish: setFrameStyle/setLineWidth(2) for QListBox/QListView/QPopupMenu/QSpinBox.
+- NMMessageDialog::setAccept/setReject: empty in the vendor. setInformationText/setConfirmText
+  → setText.
+- RingConfirmBox::procStopRing: empty in the vendor.
+- NMPopupMenu::sizeHint → QSize(168, 28).
+- NMAnimationDialog::showAnimation → setText/setTimer/show (the name argument is unused);
+  hideEvent → only stops the timer.
+
+Batch 2 (opie-vendor `987d0262f`), all identical:
+- drawRiffles 0x232c0 (564 B): Qt's QPlatinumStyle::drawRiffles with NoMobile constants
+  (3 lines, step 3, threshold 12, line ends +2/−4).
+- popupMenuItemHeight 0x23670 (520 B), extraPopupMenuItemWidth 0x25d2c (572 B),
+  scrollBarMetrics 0x23880 (596 B): QWindowsStyle's algorithms with the NoMobile constants
+  (source comments list them).
+- pushButtonContentsRect 0x23cb0 (416 B).
+- scrollBarExtent 0x21c70: **ABI fix.** The vendor returns QSize(22, 22) by sret. Ours
+  returned `int` under the same mangled name, so any caller of the export read garbage.
+- drawTab: the source order was adjusted until the output was identical.
+
+Still placeholders (26 functions, 18368 B of vendor code; ours / vendor size):
+- NMStyle: drawScrollBarControls 28/5976, drawPushButton 28/1336, drawPopupMenuItem 40/1092,
+  drawSlider 36/528, drawToolButton 28/488.
+- NMPopupInputDialog: addInputButton 28/980, setLineEditText 32/628, addInputOneButton 28/552,
+  setLineEditMode 32/312.
+- NMPopupMenu: drawContents 28/692, procPolish 28/240.
+- RingConfirmBox: setIcon 8/680, keyPressEvent 28/500, procSystemMsg 8/352,
+  mousePressEvent 28/344, mouseReleaseEvent 28/288, setIconImage 32/276.
+- NMAnimationDialog::setText 24/588.
+- NMMessageDialog: warning 28/480, procButtonEvent 24/328, information(QString,…) 40/300,
+  information(QWidget*,…) 36/224, setIconImage 32/276, setImage 32/276.
+- NMInputDialog: setEditText 32/320, setEditMode 32/312.
+
+The NMMessageDialog/RingConfirmBox private blocks (+168 / +180) are layout approximations, so
+their remaining setters should be done as full class rewrites, not one at a time. Known
+decodes: procButtonEvent d=[168], n=d[48]: n<2 → accept; n==2 → reject if b==2 or (b==1 and
+d[20]) else accept; n>2 → done(b); then activate d[32+4b]. RingConfirmBox::setTimer/
+setRingTimer store d(+180)[48]/[52], and its procButtonEvent activates d[36+4b].
+NMMessageDialog::exec: [156] = −1, QDialog::exec(), return [156].
+

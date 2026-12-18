@@ -88,10 +88,13 @@ and vtable `_ZTV17NMFileTypeIconSet` (the vendor class has no virtual dtor; audi
 symbols (`__data_start`, `data_start`, `_gp_disp`, `__start`);
 NMResultView::launch; tr helpers.
 [Fix pass `a819f3010`: the NMFileView::showFileMenu/cancelMenuTimer/viewAsText/copyFile exports are
-gone -- they were not vendor members.]
-Vendor-only: Opie::Core::OApplicationFactory<NMFileBrowser> (queryInterface, createMainWindow,
-addRef, release, applications), QPaintEvent and QUnknownInterface vtables and dtors,
-NMResultView::textViewActivated/textViewDeactivated/lostFocus.
+gone -- they were not vendor members. CORRECTED 2026-12-18: copyFile(const QString&, const
+QString&) IS a vendor export (0x40e7d8, 496 B) with no caller in the binary -- dead vendor code,
+documented (decode in nmfileview.cpp) and not reproduced, so it shows up as vendor-only below.]
+Vendor-only (re-measured 2026-12-18): NMFileView::copyFile (dead, see above);
+Opie::Core::OApplicationFactory<NMFileBrowser> (queryInterface, createMainWindow, addRef, release,
+applications); the QUnknownInterface vtable. (The QPaintEvent vtable/dtor and the NMResultView
+textViewActivated/textViewDeactivated/lostFocus entries listed here earlier no longer differ.)
 
 ## Shape counts (vendor vs ours, `cmp-dynfuncs.py --disasm` method: identical = same bytes or same
 normalised disassembly; layout = same size, different code; differs = size changed)
@@ -161,7 +164,7 @@ setShowSymlinks / entrySearchDir, NMResultView::run, and NMFileItem::isLib.]
 - NMFileView: [fix pass `a819f3010`: paste, del, rename/endRenaming, newFolder/endCreating, search,
   itemClicked/itemDblClicked, currentItemChanged, cut/copy and treatFileChanged are now decoded
   from the disassembly (vendor addresses in the source comments); showFileMenu/cancelMenuTimer/
-  viewAsText/copyFile deleted -- not vendor members; toRootDir/textViewActivated/textViewDeactivated
+  viewAsText deleted -- not vendor members; copyFile is a dead vendor export (corrected 2026-12-18); toRootDir/textViewActivated/textViewDeactivated
   are pure signals]. [Fix pass `2600e78a8`, generateDir 0x416e64: setFilter polarity fixed
   (m_showHidden → 0x107 else 3, 0x417044/0x41777c); enable bytes (at /mnt m_enPaste/m_enNewFolder=0,
   0x417994/0x417ba0 + delay slots; else m_enPaste=(m_pasteMode!=0) normalised to a literal 1 and
@@ -376,7 +379,7 @@ all verified in the vendor disassembly (addresses in the source comments):
 
 - **Metaobject**: 22 slots + 7 signals, exact vendor order (NMFileView staticMetaObject
   extracted from the binary; our generated moc tables match). viewAsText/showFileMenu/
-  cancelMenuTimer/copyFile were ours, not the vendor's. toRootDir/textViewActivated/
+  cancelMenuTimer were ours, not the vendor's (copyFile is a vendor export with no caller). toRootDir/textViewActivated/
   textViewDeactivated are pure signals (emitters 0x43d780/0x43e734/0x43d700) and are never
   connected anywhere in the binary (no `2toRootDir()`/`1toRootDir()` strings exist).
 - **Members**: enable bytes +0xc4..+0xca (196 search, 197 delete, 198 paste-available, 199 cut,

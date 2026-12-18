@@ -196,6 +196,15 @@ reconstructed. Pair by (function key, rank) not by name.
 - **FPU convert opcodes**: `46802021` is `cvt.d.w` (fmt 20 = W, int→double); `cvt.d.s` is
   `460000a1`-style (fmt 16). An `lwc1` followed by `cvt.d.w` reads an **int** through the FPU. It
   is not a float field.
+- **`make check` in noah-libs/noah-apps needs `VENDOR=<vendor file>`.** The defaults
+  (`VENDOR ?= libnm.so.1.vendor`, `rmanager.vendor`, …) do not exist, so readelf fails and
+  the diff reports every NEEDED line as ours-only. Pass the fullrootfs path, e.g.
+  `make check VENDOR=$FR/mnt/ProgFS/QtPalmtop/lib/libnm.so.1.0.0`.
+- **Per-function identity check**: `fdiff.sh VENDOR_ELF OUR_ELF SYMBOL` (an uncommitted scratch
+  wrapper around the dis2.py annotator) diffs one function's instructions with
+  GOT slots resolved to symbol names, branch targets made relative and string addresses
+  masked. "IDENTICAL (normalised)" is the strongest static verdict used for the 2026-12-18
+  libnm/rmanager reconstructions.
 - **Walker-relative offsets**: when a loop walks `v1 = base + 8`, the `lw/lwc1 N(v1)` offsets are
   relative to the walker, not the record. findObject 8gD mixed the two. Also note that
   `int* w; w += 312` steps 1248 bytes: write byte strides as `w = (int*)((char*)w + 312)`.

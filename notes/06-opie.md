@@ -360,11 +360,14 @@ qmake (PATH) → Qt6 include paths + Qt6-style .moc. Fix: rm Makefile/.moc/
 - QImageData (QImage::data, PRIVATE in qimage.h — vendor used access hack):
   ref@0 w@4 h@8 d@12 ncols@16 nbytes@20 bitordr@24 ctbl@28 bits@32.
   QImage = 4 bytes (single data ptr) — new QImage(img) = new(4)+copy ctor.
-- QString() inline = d(shared_null ? shared_null : makeSharedNull()) — the
-  vendor's zeroed shared_null GOT slots (0 in file, NO relocs) = their linker
-  failed cross-lib data refs; harmless (address-0 reads flash garbage,
-  deleteSelf on null-data = no-op via huge ref). GetButtonImageSrc default
-  (QString::null copy from zero slot) = dead code (would corrupt [0]).
+- QString() inline = d(shared_null ? shared_null : makeSharedNull()).
+  **[CORRECTED 2026-12-18]** The old reading ("zeroed shared_null GOT slots = the
+  vendor linker failed cross-lib data refs; GetButtonImageSrc's QString::null
+  copy is dead code") is WRONG. Those zero words are GLOBAL GOT entries
+  (index ≥ DT_MIPS_LOCAL_GOTNO) for imported data; ld.so fills them at load time
+  without relocation records (see 09-re-tooling.md, "Traps found by the
+  2026-12-18 VLE audit"). The code works normally, and libqpe's
+  GetButtonImageSrc returning QString::null is live and correct as written.
 
 ### Toolchain findings (vendor Ingenic gcc)
 - Stack args at caller sp+16 (first 16 bytes reserved) — explains every

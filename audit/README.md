@@ -21,6 +21,7 @@ Conventions:
 | date | scope | detailed reports | verdict |
 |---|---|---|---|
 | 2026-12-15 | noah-libs (librecorder, libnmdesktopbase, libnmturnon, libnm, libmadplayer, libsciparser, libscical, SciCal, rmanager); Qt libqte/libqte-mt and opie libqpe status claims | [2026-12-15/](2026-12-15/) | Builds and recorded tool numbers mostly reproduce. **Several LOGIC differences** from the vendor in every C++ target except libnmdesktopbase and libsciparser. Notes overstate verification in several places. Partial audit: see "Not covered". |
+| 2026-12-18 | Re-verification of every 2026-12-15 finding against the current source, plus the libnm placeholder sweep | this file (below) | Most findings are resolved. **2 LOGIC items had been silently dropped** (rmanager NMFileBrowser ctor/dtor) and the MT Qt tree was never synced; both now fixed. Codegen/tool/hygiene items remain open (listed). |
 | 2026-12-18 | VLE app (opie-vendor `noah-apps/VLE`): the VLEDraw rounds 8gBJ–8gBN, every "zero/dead/NULL GOT slot" claim, every `float*` read | this file (below) | **A systematic misreading**: global .got entries were treated as dead because they are 0 in the file. 9 LOGIC findings fixed, including main() never showing the window and findObject visiting only every 4th object. Fixed in opie-vendor `c1488b579`. Partial audit: see "Not covered". |
 
 ---
@@ -527,7 +528,9 @@ target remains behaviour equivalence; every fix cites the vendor address from th
   deviated). **Verified identical, no change**: playResultSound (0x54e24 — the audit's
   "strcpy vs IsMp3OnIdle" note was a profile gap, both present; snd mapping/hasE→28/do-while
   match), execCalc (0x5294c — the 5x getInput loads are per-case call sites, one executed per
-  invocation), dealmemoryBtnGrp (0x5485c — the F5 "safer form" IS the vendor form: both id
+  invocation), dealmemoryBtnGrp (0x5485c — **[corrected 2026-12-18: 0x5485c is NK2SimpleCalImpl's
+  copy; audit F5 is about NK2ScicalImpl at 0x466f4, which does differ and stays a documented
+  deviation (nk2scicalimpl.cpp:349-356)]** the F5 "safer form" IS the vendor form: both id
   branches test iErrState!=0 → playSound+return; printf format matches), playSound (0x524d0 —
   the 29-entry kSoundFiles table copied per call, last entry peeled; iSpeakerOn@+0xc8, idx
   gate, idx==22 skip, !idle calcStopMp3 all match). ProcessminusSubProgram confirmed
@@ -691,16 +694,18 @@ target remains behaviour equivalence; every fix cites the vendor address from th
 - `scical_conv.cpp:27` (0xa00 → 0xa0000) — **fixed**.
 - `nmfileview.cpp:497` (chPerm "vendor changes mode bits") — **fixed**.
 - `nmfilesearch.h` / `nmfileview.h` offset comments — **not done** (tied to the S5 layout,
-  which is cosmetic and unchanged).
+  which is cosmetic and unchanged). **[Corrected 2026-12-18: done in `cddf808ba`.]**
 - `qpedecoration_qws.cpp` "FIRST DRAFT" — **not done** (tied to the qt-opie paint source-form
-  item, pending below).
+  item, pending below). **[Corrected 2026-12-18: done in `6dac144eb`.]**
 
 ### Pending (not fixed in this pass; recorded here so the state is trackable)
 
 These need either a large reimplementation that cannot be runtime-verified (no QWS server, no
 device), are triage-only in the audit, or live in a separate component:
 
-- **rmanager** (remainder after `724599c92`): NONE — the whole list is addressed (rounds
+- **rmanager** (remainder after `724599c92`): **[corrected 2026-12-18: NOT none — the
+  NMFileBrowser ctor/dtor were still missing; fixed in opie-vendor `3e0124703`, see the
+  2026-12-18 re-verification section]** NONE — the whole list is addressed (rounds
   1-5 + round 6: NMResultView::del `7c57b1d67`, updateStateLabel/movingPath/eventFilter/
   sa_handler `62dacd717`, main/S5/iconset docs `cddf808ba`, updateDirMenu `724599c92`).
   RESOLVED earlier:
@@ -881,3 +886,64 @@ Checked and found **correct**:
 - Other vendor binaries in the suite use the same toolchain. Any "zero slot" conclusion
   elsewhere in np1501 should be re-checked with the same index arithmetic.
 - No runtime test exercises V1–V9: there is no QWS server under qemu, and the gate exits first.
+
+---
+
+## 2026-12-18: re-verification of the 2026-12-15 audit
+
+A read-only pass checked every finding ID of the 2026-12-15 audit (README plus the seven
+detailed reports) against the source at opie-vendor `c1488b579`, qt-2.3.10 `34f37c5` and
+np1501 `580db1d`. All 30 fix commits named in the fix-pass log exist and are ancestors of HEAD.
+Fixes in this pass came after that check.
+
+### Status
+
+| item | status | evidence |
+|---|---|---|
+| librecorder D1, D2, D7, D8 | RESOLVED | `librecorder.c:820-838` (st_ino compare, checked against vendor 0x47c0), `:459-469`, `:50-56`, `:296-300` |
+| librecorder D3–D6 | documented deviation | source comments at `:239-245`, `:284-292`, `:365-369` |
+| librecorder D9–D12 | OPEN, cosmetic | separate play/wav tids, thread return values, 256-byte getWavFileTime header, the double g_rec_state store. Never mentioned in the fix pass. |
+| libnmturnon 2a–2f | RESOLVED | `8be8548cf` |
+| libnmturnon 2g–2k | OPEN, cosmetic | layout of exec/showText/eventFilter and function order. Behaviour was already verified. |
+| libnm 1–12, RCBButton, round-7 items | RESOLVED | `8fb3205d6`, `b4ebbf2fe` |
+| libnm paused classes | PARTIAL | 2026-12-18 batches `1c51c70d7` and `987d0262f` (note 12, "Placeholder sweep 2026-12-18"); **26 placeholder functions remain** |
+| libmadplayer D2 | RESOLVED | `player.c:2422` |
+| libmadplayer D1 | documented | `mp3wrap.h` |
+| libmadplayer D3–D9 | OPEN, layout/codegen | mp3_cmd_filter position, `volatile signed char mp3_cmd`, `buf[40008]`, play_one form, the wrong "MB" comment at `player.c:1950`; get_free_mem unreviewed |
+| libscical F1–F4, F7, export delta, SciCal imports | RESOLVED | `63e98ec54`, `60ce82ef3` |
+| libscical F5, SciCal F6 | documented deviation | `nk2scicalimpl.cpp:349-356`; notes/14:41 |
+| libsciparser run-diff | RESOLVED | `14d0a75dd` |
+| rmanager S1–S5, NMFileView table, §5 triage, NMFileBrowser methods | RESOLVED | rounds 1-6 commits |
+| **rmanager NMFileBrowser ctor** | **FIXED 2026-12-18** (`3e0124703`) | vendor C1 0x41b3dc: argv[0] == "RM_html" → `QDir().mkdir(<GBK web-page dir>)` + `init(<that dir>)`, otherwise `init(current canonical path)`. Our ctor always used the current directory. Instruction-identical now (936 B). |
+| **rmanager NMFileBrowser dtor** | **FIXED 2026-12-18** (`3e0124703`) | vendor D1 0x410a54: `system("sync")`, then delete and null m_pIcon, m_pPathShift, m_pHLayout, m_pZone, the static fileView and m_pVLayout. Ours was empty. Identical now (468 B). |
+| rmanager NMFileView::copyFile | doc corrected | the fix pass deleted it as "not a vendor member". It is a vendor export (0x40e7d8, 496 B) with no caller in the binary: dead vendor code, documented with its decode in `nmfileview.cpp`, not reproduced. notes/15 updated. |
+| rmanager "30 identical functions" sample | OPEN | not done |
+| libqpe 2c.1, 2c.2, 2c.4, 2c.5, 2c.7 | RESOLVED | `a103b970e`, `6dac144eb` |
+| libqpe 2c.3 | OPEN, source form | `setDesktopBackgroupPixmap` (`global.cpp:575`) and `WindowDecorationInterface::drawArea` call `fromLatin1` where the vendor uses `QString(const char*)` |
+| libqte 2b ×5, validateAndSet, 2d | RESOLVED | `32f01b3`, `34f37c5`, `6aea536` (2d re-checked: vendor QWidget ctor `sb zero,48`) |
+| **qt-2.3.10-mt sync** | **FIXED 2026-12-18** | 6aea536/32f01b3/34f37c5 cherry-picked (MT HEAD `0d0a0b0`), libqte-mt rebuilt: the QWidget ctor now stores the byte like the vendor; size-diff 73 → 72, same-size 13652 → 13653 |
+| libqte-mt callseq sweep | OPEN | not done |
+| bin/qpe stale artifact | FIXED 2026-12-18 | full rebuild (all .o removed). NEEDED identical to the vendor; same size (730289 B), so the old artifact already held the later commits' code |
+| bin/qpe class audit | OPEN | never audited (NMQShutDown, NMQPowerOff, Battery*, ChargeWidget, the power cluster) |
+| tools: cmp-callseq `jr t9` tail calls, compare-symbols silent 0 and `/opt` path, opie-compare writes into the repo, norm-strace drops return values, vt.py uncommitted, diff-fn hardcoded paths | OPEN | only documented in notes/09 |
+| hygiene: untracked build output | OPEN, worse | opie-vendor has ~165 untracked artefacts (VLE, rmanager, libscical, libsciparser, uic output, bin/qpe); np1501 `scripts/__pycache__` and `re/reports/round-*` |
+| hygiene: untracked RE dumps referenced by notes/06 | OPEN | commit them or drop the references |
+| README log errors | FIXED 2026-12-18 | three corrections marked inline above (FIRST DRAFT/S5 comments, F5 address, rmanager "NONE") |
+
+### Also fixed in this pass
+
+- libnm: the placeholder sweep above. NMStyle::scrollBarExtent had an **ABI mismatch**: it
+  returned `int` under the vendor's mangled name, while the vendor returns QSize by sret.
+- notes/06-opie.md: the "zeroed shared_null GOT slots = linker failed" paragraph is corrected
+  (they are global GOT entries; see the VLE audit root cause).
+- notes/09-re-tooling.md: the `make check VENDOR=` trap and the fdiff.sh check.
+
+### Still open, ranked
+
+1. libnm: the 26 placeholder functions (note 12), and the NMMessageDialog/RingConfirmBox class
+   rewrites.
+2. bin/qpe class audit.
+3. libqpe 2c.3 source form; libmadplayer D3–D9; librecorder D9–D12; libnmturnon 2g–2k
+   (codegen/cosmetic: apply them or record them as kept deviations).
+4. Tool fixes and .gitignore hygiene.
+

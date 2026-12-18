@@ -107,7 +107,10 @@ configs/linux-mips-g++-shared: SYSCONF_CFLAGS_THREAD=-D_REENTRANT,
 SYSCONF_CXXFLAGS_THREAD=-D_REENTRANT, SYSCONF_LIBS_THREAD=-lpthread,
 SYSCONF_LFLAGS_THREAD=(empty).
 Tree: qt-2.3.10-mt = git repo, ff-merged to qt-2.3.10 HEAD (852947c),
-commit dd5695f records the -thread configure-noah.sh.
+commit dd5695f records the -thread configure-noah.sh. 2026-12-18: the later
+main-tree libqte fixes 6aea536, 32f01b3 and 34f37c5 are cherry-picked on top
+(MT HEAD 0d0a0b0), rebuilt with `scripts/qt-iterate-mt.sh --build`. Keep the
+MT tree in sync whenever a main-tree src/ fix lands.
 
 ### Build gotchas hit (all resolved)
 1. bin/moc (host x86-64, gitignored) must exist → cp from main tree.
