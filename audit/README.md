@@ -1315,3 +1315,19 @@ opie-vendor `e7cb994cf`..`3f3812d25`; details in notes 16 §49.
   (0.78 in practice); vltan2 recurses without end on NaN.
 - Sweep vs a HEAD build: 6 functions improved, none worse. Gate: rc=2,
   one "decode bad", output identical.
+
+## 2026-12-18 (cont.): the program interpreter
+
+opie-vendor `47d3361ec`; details in notes 16 §50.
+- The rest of the interpreter TU went from missing to real code in
+  vlcal.cpp: str_bl_to_str, pantrim, sheadhave, stotree, allstotree,
+  an unexported rename helper, alltreecal, pancal, sto01, nowzx,
+  jdpd, pd and runcx.
+- 5 are IDENTICAL, the helper matches standalone, and 6 are
+  refdiff -m equal.
+- runcx has 3 extra global refs: one of its error sites is not merged.
+- The vendor's try/catch(...) blocks (alltreecal, pancal, runcx) are
+  reproduced from the LSDA tables.
+- dingyibl 6904 → 6217. Gate: rc=2, one "decode bad", output
+  identical; sweep shows no regressions.
+- One line of the commit message is wrong; it is corrected in §50.

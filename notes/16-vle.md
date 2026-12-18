@@ -18823,3 +18823,121 @@ stotree recognises these function prefixes: clock, geta, cos/acos/arccos,
 sin/asin/arcsin, tan/tg, atan/arctan, signum, fd, exp, fabs/abs,
 log10/log, random, sqrt, pow. Each maps to a skip length and an opcode
 (0x9d etc.).
+
+## 50. The program interpreter (2026-12-18, opie-vendor `47d3361ec`)
+
+The rest of the vendor's interpreter TU (0x592168..0x5ADC80, then its
+static init/fini) is now in `vlcal.cpp` with dingyibl, in vendor
+order.
+
+| Function | Addr | Size (ours) | Status |
+|---|---|---|---|
+| str_bl_to_str | 0x592168 | 1668 (1672) | refdiff -m equal |
+| dingyibl | 0x5927EC | 91592 (85276) | 6217 lines; operator+ budget |
+| pantrim | 0x5A8DC0 | 104 | IDENTICAL |
+| sheadhave | 0x5A8E28 | 160 | IDENTICAL |
+| stotree | 0x5A8EC8 | 3732 (3708) | refdiff -m equal |
+| allstotree | 0x5A9D5C | 156 | IDENTICAL |
+| (renamebl) | 0x5A9DF8 | 516 | identical standalone; no symbol |
+| alltreecal | 0x5A9FFC | 3032 (3104) | refdiff -m equal |
+| pancal | 0x5AABD4 | 3644 (3628) | refdiff -m equal |
+| sto01 | 0x5ABA10 | 832 | IDENTICAL |
+| nowzx | 0x5ABD50 | 560 | IDENTICAL |
+| jdpd | 0x5ABF80 | 1528 (1540) | refdiff -m equal |
+| pd | 0x5AC578 | 2224 (2220) | refdiff -m equal |
+| runcx | 0x5ACE28 | 3672 (3700) | 3 extra global refs (one error site not cross-jumped) |
+
+**Data.**
+- `myallcaltree` @0x725BB0 = `{int num; int level; caltreenode node[500];}`.
+  Each node is 520 B: +4 parent, +8 level, +12 op, +20 `char text[500]`;
+  +0 and +16 are unused.
+- `myzx` @0x765358 = `{int; int idx; QString stmt, lhs, rhs;}`.
+- errortype/errorbh/errorhs/runbh @0x725BA0..AC.
+- The TU has its own copy of `s_nk2PicDir`, and its init runs first.
+
+**Language.**
+- **runcx(p)** runs `myallcx.c[p]` line by line, after pantrim removes
+  every space:
+  - `判断<label>:(cond)` and `循环<label>:(cond)` evaluate cond with
+    pd. If it is false, runcx skips forward to the line starting with
+    "结束" + the line's prefix up to ':'. That search uses
+    whitespace-stripped lines.
+  - `结束循环<label>` walks back to the line starting "循环<label>"
+    (unstripped) and re-runs it.
+  - `结束判断`, `//`, `注释` and the media keywords (播放声音, 打开,
+    闪照, 简单发声, 暂停, 停止, 运行, 继续运行) do nothing here.
+  - `退出` calls qApp->quit().
+  - Anything else non-empty is an assignment for nowzx.
+  - **Errors** (errortype): 1 = an exception during a line (try/catch
+    around each line), 5 = a bad assignment, 30/40 = a bad 判断/循环
+    condition, 31/41 = the end label is missing.
+- **pd** drops outer parentheses. It then splits on top-level 和/或 and
+  combines the parts left to right with no precedence; with neither,
+  the whole text goes to **jdpd**.
+  - jdpd handles `>= <= !=` (two characters) and `> < =` (one); `=`
+    means |a - b| < 0.01.
+  - pd returns -1 when pancal fails, and 0 when there is no operator.
+- **pancal** first copies the expression into a char buffer. Every
+  identifier that is not a function name is replaced in that buffer by
+  its variable's value: |v| < 1e-8 becomes "0.0", and a negative value
+  becomes "(0<v>)". The result goes to **alltreecal**.
+  - Function prefixes are skipped by length; "log" is tested before
+    "log10".
+- **alltreecal** first calls allstotree. **stotree** splits a node in
+  this order:
+  1. drop parentheses that wrap the whole text;
+  2. split at top-level +/- (not after e/E);
+  3. else split at top-level * and /;
+  4. else parse a function call.
+  The functions are clock (0xc9, ignored), cos/sin/tan/tg (vlcos,
+  vlsin, vltan), acos/arccos (acosf), asin/arcsin (vlasin), atan/arctan
+  (atanf), signum/fd, exp, fabs/abs, log10, log, random, sqrt, and the
+  two-argument pow and geta (200, never evaluated).
+  - alltreecal then folds each run of same-level nodes from the last
+    node back, in float arithmetic, and writes the result as text into
+    the group's parent.
+  - Domain errors return 0: acos/asin of |x| > 1, log/log10 of
+    x <= 1e-100, sqrt of x < 0.
+- **Vendor quirks kept:**
+  - geta has no return, so its second argument becomes a node twice;
+  - an empty function argument writes buf[-1];
+  - the end-label search uses a prefix match, so a label that is a
+    prefix of another matches early.
+- **Correction:** the commit message's line "vlasin2's out-of-range
+  result feeds asin" is wrong. alltreecal rejects |x| > 1 before
+  vlasin, and vlasin never passes more than 0.78 to vlasin2.
+
+**Source shapes the binary pins down:**
+- **try/catch(...):**
+  - alltreecal: around a group's first node (returns 0), and an inner
+    one around its toDouble (keeps v);
+  - pancal: around the value substitution;
+  - runcx: around each line.
+  The LSDA call-site table of runcx (0x63B69C) shows the region
+  starting right after the memset.
+- **sheadhave** is `strcmp(head, buf)`.
+- **renamebl** is `k != -1 && name.left(k) == old`: the conditional
+  temporary needs a cleanup flag in s4.
+- **pancal** has a named `QCString c` in each branch. GCC 4.1 gives
+  named variables in disjoint blocks one stack slot, and temporaries
+  their own. Only the shared slot lets crossjumping merge the two
+  fromUnicode/strcpy tails, which leaves the vendor's two codecForName
+  calls but one fromUnicode.
+- **sto01** is `if (k >= 0) { idx = k; return 1; } return 0;`.
+- **str_bl_to_str** is `while (from >= 0)`; a do-while makes three
+  find calls.
+
+**The renamebl helper** (0x5A9DF8, 516 B) has no callers and no
+symbol. For each variable i >= 1 whose name contains '.', it replaces
+the part before the '.' with the new name when that part equals the old
+one. The live `changeBlName(QString, QString)` is a separate function
+at 0x46BE60 in another TU.
+
+**dingyibl's operator+ budget:** 32 sites stay out of line, against
+50 when dingyibl was alone and 12 in the vendor. The TU now holds every
+vendor function, so the remaining gap must come from elsewhere,
+perhaps dingyibl's own source shape (copies vs references). Still
+open.
+
+**Next:** VLECanvasView::doing (the poll loop calling runcx) is still
+a stub. It waits for the HLS cluster and VLEProgramWnd::error.
