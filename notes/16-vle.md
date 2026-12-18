@@ -17237,3 +17237,44 @@ documentation, then implement + build + gate + commit.
   the 2 blocked create*; vleNoteEdit; deleteObject REAL; procTiming
   REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jv. saveDataList REAL transcription BEGINS (8gB7 — **THE PRIMITIVES RESOLVED**: [gp−30264] = QString::number(int); **[gp−22260] = QString::number(double, 'g', 6)** (qstring.h:477 — THE DEFAULTS ARE 'g'/6 — THE EXACT MATCH for the vendor's format 103/precision 6); [gp−25492] = list.append; the markers = SKIPPED FILLER → encoding round-trip-irrelevant) + the HEADER + the two_obj SECTION REAL (the reader §1 mirror) (opie-vendor 1bc9aa5d4)
+- **8gB7 (opie-vendor 1bc9aa5d4)**: vlecanvasview.cpp — the saveDataList
+  REAL transcription's first round. **BUILD OK verified (gated) + gate green.**
+- **THE PRIMITIVES RESOLVED**:
+  - [gp−30264] = QString::number(int)/setNum(int, 10) — the int→string.
+  - **[gp−22260] = QString::number(double, 'g', 6)** (qstring.h:477 —
+    `static QString number(double, char f='g', int prec=6)` — **THE
+    DEFAULTS ARE 'g'/6 — THE EXACT MATCH** for the vendor's format 103
+    ('g') / precision 6) — the double→string (the %g/6 ROUND-TRIP-LOSSY
+    converter — faithful).
+  - [gp−25492] = list.append (the 3-arg ABI open — behaviourally the
+    append).
+  - [gp−24688] = the QString-from-GBK-bytes (the markers — **SKIPPED
+    FILLER for the reader → the encoding is round-trip-irrelevant**; the
+    vendor writes GBK, the UTF-8 source literal = the documented
+    approximation; the source is UTF-8).
+  - [gp−31820] = the version formatter ("NOAH VLC V%1" + 2.1 = de+3872;
+    the reader's REVERSE 'V' search finds the V in "V2.1").
+- **THE HEADER (REAL)**: entry0 = the version (sprintf "NOAH VLC V%g"
+  → 2.1); entry1 = the two_obj marker "[两端元件]"; entry2 = the count =
+  THE TERMINATED SCAN (the first [record+8]==0 → index, max 200).
+- **THE two_obj SECTION REAL** (the reader §1 MIRROR): name + 9 ints
+  (+4..+36) + 7 doubles (+232..+280 — number(double) %g/6) + 48 inner
+  ints (+40..+228 = r[10..57], the Inner-1/2a/2b contiguous); **words
+  72..77 SKIPPED (both sides)**.
+- **THE KEY INSIGHT**: the writer's markers are SKIPPED FILLER for the
+  reader's section parsing → the marker ENCODING is round-trip-irrelevant
+  (only the pic/program gates would care — BLOCKED). The double %g/6
+  format = the vendor's lossy round-trip (faithful).
+- **THE REAL PLAN**: the remaining 12 sections (hdbzq → program)
+  transcribed section-by-section (the 8gB6 survey gives the per-section
+  table); the note COW + the dianxian points + the pic/program gates =
+  the complex parts.
+- **REMAINING**: saveDataList sections 2-13 REAL; loadOriginalImage
+  (15512); update_v (12604); runcx + VLEProgramWnd; the VLEDraw class;
+  the dialogs; allbl/allcx; new_all_data REAL; update_t; the image
+  family; the 2 blocked create*; vleNoteEdit; deleteObject REAL;
+  procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
