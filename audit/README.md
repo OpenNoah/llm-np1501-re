@@ -1227,3 +1227,29 @@ after every commit.
 - Symbol-less, caller-less NK2Config code at 0x4477e8..0x44a744:
   documented, not reconstructed.
 
+## 2026-12-18 (cont.): second Ghidra review pass, NK2Mp3 reachable
+
+opie-vendor `75504afe4`..`5dea0b4fd`; notes 16 section 46. Disassembly
+plus Ghidra decompiles (scratch project only); the VLE gate passed
+after every commit.
+
+- Retraction: NK2Mp3's "unreachability proof" (section 38ek) misread a
+  `beq` delay-slot store. m_state is 1 after a successful InitMp3(), so
+  play()'s queue logic and timerEvent's playback run on the device.
+  Both are reconstructed: timerEvent and stop are identical, and play
+  has an equal reference multiset.
+- Behaviour fixes:
+  - createDir infinite recursion;
+  - creat_key -1 press path;
+  - newProject flag order;
+  - the 312-B and 848-B record strides;
+  - TabBar index before selected();
+  - showMainWindow parent;
+  - PKGIconViewItem always unmounts;
+  - openFromFile loads the pic[] images.
+- 14 Chinese literals in VLE code were UTF-8 where the vendor has GBK
+  (lab-file section markers, captions, button text). Now `\x` escapes,
+  checked against .rodata. No other component is affected.
+- Shape fixes made about 15 more functions identical (constructors and
+  destructors, config readers, NK2Mp3, GetButtonImage, exappDir).
+

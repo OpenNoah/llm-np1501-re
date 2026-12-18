@@ -18458,3 +18458,114 @@ NK2Dialog/NK2Widget/NK2Window hide (3, scheduling),
 NK2Dialog::keyPressEvent (the QDialog-vtable call), VLPackage ctor (2),
 NK2SkinButton::initVar (2), NK2TabButton::drawButton (3), the
 isBreakable side effects above, NK2Config::load (inlined clear).
+
+## 46. Second Ghidra review pass; NK2Mp3 is reachable (2026-12-18, opie-vendor `75504afe4`..`5dea0b4fd`)
+
+Method as in §45: Ghidra decompiles from the scratch project next to
+our source (side.sh), each finding confirmed in the disassembly. The
+VLE gate passed after every commit. GUI code remains disassembly-only.
+
+**The NK2Mp3 retraction.** The constructor's `sw v0,36(s2)` sits in
+the `beq`'s delay slot, so it runs on both paths:
+`m_state = InitMp3(); if (m_state != 1) m_state = 2;`. The old reading
+(§38ek) treated the store as dead and left m_state uninitialized on
+success. That was the whole basis of the "unreachability proof" that
+stubbed play()'s 5464-B body and called half of timerEvent dead code.
+NK2Mp3 is constructed (VLECanvasView::m_mp3 at +524, and playMp3's
+temporary for Draw_baoxiansi), so both bodies run whenever InitMp3()
+succeeds. Both are now reconstructed:
+- play(file, mode): return m_state unless it is 1. Otherwise queue
+  `QTextCodec::codecForName("GBK")->toUnicode(file)` in m_list:
+  - mode 1 prepends;
+  - mode 2 does this when a track is playing: PauseMp3Play, copy
+    m_str, save the list, stop() (which clears it), restore it,
+    prepend the current file. Then it prepends the new file.
+  - mode 3 calls stop(), then appends;
+  - mode 0 and anything else append.
+  
+  Then `if (!m_timerId) m_timerId = startTimer(100)`, and return
+  m_state. Reference multiset equal (5428 vs 5464 B, layout). The
+  out-of-line QValueList<QString>::detach() (0x4bfc50) belongs to this
+  unit and is now emitted (identical).
+- timerEvent: after `m_str = m_list.first()`,
+  `m_list.remove(m_list.begin()); PlayFile(codec->fromUnicode(m_str))`.
+  Identical. The "a0 = 12 codegen bug" was operator new(12) for copied
+  list nodes; the qWarning is Qt's Q_ASSERT in QValueListPrivate::remove.
+- stop(): Qt's inline QValueList::clear(), then the wait loop only
+  while m_state == 1. m_state takes StopMp3()'s result (that store is
+  in usleep's delay slot). Identical.
+
+Lesson: a store in a branch delay slot is never "dead" on its own.
+Check whether the instruction is `beq` (the slot always runs) or
+`beql` (likely; the slot is annulled when the branch is not taken).
+GCC 4.1 at -O2 emits plain `beq` here.
+
+**Behaviour fixes:**
+- NK2Config::createDir recursed forever on a path without '/', or
+  with only a leading '/'. The vendor recurses only when the last '/'
+  is past position 0.
+- mousePressEvent: creat_key -1 takes the findObject path, like 0.
+- newProject: m_bgFlag = 0 comes before redraw() (delay slot).
+  do_found_lian1: dianxian_lian1 = 1 is set unconditionally.
+- repairObject: the fact_two_obj stride is 312 B. do_found_lian2: the
+  dianxian stride is 848 B, and the mode word gets 1.
+- NK2SkinLabel::mouseReleaseEvent: both branches fall through.
+- NK2TabBar left/rightKeyPress store the new index before emitting
+  selected().
+- showMainWindow parents the window to
+  activeWindow → focusWidget → mainWidget.
+- PKGIconViewItem: umountISO() + losetuploop() run on every path, not
+  only when no icon was found.
+- openFromFile: the blob fills the pic[] table. For each 16-B record
+  with +12 set (up to 200), it does `pic+0 = new QImage`, reads the
+  size and data, then `loadFromData(.., "PNG")`. Ours read one image
+  into a discarded local.
+- **GBK literals.** 14 Chinese string literals in VLE code were UTF-8
+  in our (UTF-8) sources, but GBK in the vendor. This was checked
+  byte-for-byte against .rodata (a script compares each non-ASCII code
+  literal's GBK and UTF-8 encodings with the binary). Affected:
+  - the saveDataList section markers written to lab files;
+  - the browser captions;
+  - "向上" and the search label.
+  
+  They are now `\x` escapes with the text in a comment. A scan of the
+  other reconstructed components (launcher, rmanager, libnm,
+  libscical) against every ELF in the rootfs found no further cases:
+  their Chinese text is in comments only.
+
+**Shape fixes, now identical:**
+- NK2Mp3::stop/timerEvent/playMp3; NK2TabButton ctor (a null name
+  assigns an empty QImage).
+- NK2WaitDialog dtors (the zero stores are inside the null checks).
+- VLFileBrowser ctor; VLECanvasView ctor (m_ptr208/m_bgFlag in the
+  init list; m_ptr204/m_timer are not zeroed, since initUI() creates
+  both).
+- NK2Dialog::GetButtonImage (the QImage is built before the lookup).
+- VLPkgBrowser::procSearchPkg/loadPkgFromConfig (one-argument
+  readEntry, which picks the const overload; `ok = TRUE`; one reused
+  key string).
+- NK2Table::keyPressEvent (a switch); setBackgroundColor.
+- leftKeyPress; mouseReleaseEvent; umountISO;
+  NK2SearchFileDialog::stop/start.
+- libqpe QPEApplication::exappDir (`+ "lit"`).
+
+**Source-shape lessons added:**
+- An argument equal to the default (QString::null) can still betray
+  the call. Our non-const Config::readEntry(key, deflt) overload exists
+  only with two arguments, so the vendor's const call means it wrote
+  `readEntry(key)`.
+- `QString a, b, c; a = b = c = "up"; if (!a.isEmpty()) b += ...`:
+  the vendor sometimes builds image names at run time, even when the
+  result is constant.
+- A pass-through `new_all_data()`/`doing()` call that is missing on
+  our side is our empty same-unit stub being inlined away. It is not a
+  source difference.
+
+**Accepted leftovers added:**
+- NK2Mp3 C1 (31, EH pad) and D0 (87, regalloc); play (layout).
+- PKGIconViewItem (54, EH pad).
+- NK2SearchFileDialog ctor (111, regalloc); initTitleWidgets (105,
+  refcount scheduling).
+- openFromFile (85, the stubs); toProcSearchPkg (+9, regalloc drift).
+- ScicalProgram (40, stack slots); rightKeyPress (16);
+  do_found_lian2 (16); showMainWindow (38, skeleton object size).
