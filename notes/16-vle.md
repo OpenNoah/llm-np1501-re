@@ -20751,3 +20751,83 @@ later record kept the wrong name.
   pointer. rawimm shows only those increments; refm=0 for all.
 
 Gate passes. Checked against the disassembly only.
+
+## 87. moveOther, procTiming, createHeiHeZi; deal_* loop shapes (opie-vendor `50fb361ce`..`636eb0b31`)
+
+**deal_fact_{ddszkg,hdbzq,06_3abiao,3_15vbiao}_data** (`50fb361ce`).
+- The search walks a record pointer: while the flag is set, `i++, r++`,
+  returning at the bound.
+- The wire id is read through that pointer; the compaction is a fresh
+  index loop from i.
+- ddszkg 160 → 55, hdbzq 188 → 71, the meter pair 197 → 62. The rest is
+  induction-variable choice.
+
+**createHeiHeZi** (`7995c9423`). Create-family form: `QString("")`
+caption, `QString::null` ×3. The full path's return (so far untraced)
+is 0 at 0x5324DC. 261 → 14.
+
+**toCreateHeiHeZi** (`645c9ec39`). The min() is written as if/else;
+132 → 115 (IV choice).
+
+**moveOther** (`5fc682fbf`, 0x526EA4, 2140 B). Was an empty stub; now
+the generic drag preview.
+- adjust_key == −1 (a wire point is dragged): the point's y is stored
+  always, its x only if adjust_dianxian_key == 1 (vendor quirk); then
+  redraw().
+- Otherwise: `m_back = m_screen`; paint on m_screen with
+  `QColor(0, 255, 255)` (the inline ctor is just setRgb, so no
+  default-ctor stores) and NoBrush. Draw two rectangles, the old and
+  the new position:
+  - fixed half-sizes for 12 (48×19), 41/51 (30×27), 71 (26×17) and
+    81 (21×14);
+  - 1000, a note: from the corner, its +12/+16 size;
+  - 4000, a picture: the image's half width/height. The old comment's
+    "axes transposed" was wrong: QImageData +4 is w.
+  - The generic types (1, 2, 4..8, 13, 14, 21..25, 52..55, 61, 62,
+    82..85, 91..95) use `pal[32 + 2*(state−1)]` and the next word,
+    state being the +8 word.
+  - Then `old_x/old_y = the new position`; other types draw nothing.
+- painter.end(); repaint the whole widget.
+- Codegen note: `k = flag − 1` must be its own statement. GCC 4.1
+  folds the −1 into the offset inside one expression, but the vendor
+  keeps it.
+- 496 → 24 (register swaps only); rawimm 0.
+
+**procTiming** (`ece3d77dc`, 0x558648, 3008 B). Was an empty stub, so
+the timer did nothing. The phases:
+1. update_t().
+2. A gate on wire drawing or the pen being down (byte 600), unless a
+   slider, magnet or liquid level is being dragged.
+3. +576 → redraw(); +580 → need_redo = 1; then update_v().
+4. Note scan: a note with its +52 byte set → need_redo = 1.
+5. need_redo == 1 → doing(); otherwise the short-circuit warnings:
+   - types 2 and 21..25 with |+304| > 1e7;
+   - the six GBK messages checked against rodata;
+   - only while need_redo != −1; the warning sets −1 first.
+6. Bell: type 62 with |+304| ≥ rating(+256) − 0.001 plays the static
+   `DATA_PATH + "bell.mp3"` (GBK) unless it is the current file; with
+   no such bell the player stops.
+7. Coil-and-magnet: type 91 with |+240| > 1e-5 has +240 cleared and
+   sets need_redo = 1. The old comment's 4.43e-05 at 0x5CD7E8 was the
+   wrong slot; the code loads 0x5CD7D8 = 1e-05.
+
+Every scan covers only the contiguous used prefix.
+- Support changes:
+  - NK2Mp3::currentFile(), an inline by-value getter (our name);
+  - FtoObj::d304;
+  - ZssObj::b52 is unsigned char: bool breaks deal_zhu_shi_s_data,
+    char gives lb.
+- 600 → 182, refm=1 (one extra GOT load); the rest is register
+  pressure and EH pad layout.
+- NK2Mp3::NK2Mp3 became IDENTICAL as a side effect.
+
+doing and initUI are IDENTICAL; update_t differs only in rodata
+addresses. The header comments calling them stubs are fixed.
+
+Gate passes after every commit. Everything is checked against the
+disassembly only; the drag preview and the timer have not been run.
+
+Process note: one commit (`f7411fd41`) went in although the leak scan
+counted 1. The hit was a context line carrying the user-approved vendor
+literal `/tmp/tmpimg.png`, not added content. The scan now counts added
+lines only and the commit depends on the count being zero.

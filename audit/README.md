@@ -1593,3 +1593,12 @@ implemented. Behaviour fix: the six deal_* compactions now copy the
 record's QString name along with the record, as the vendor does
 (before, deleting a component left the later records with the wrong
 names). Gate passes.
+
+## 2026-12-18 (cont.): moveOther, procTiming, createHeiHeZi
+
+opie-vendor `50fb361ce`..`636eb0b31`; notes 16 §87. Two empty stubs are
+now implemented: moveOther (the drag preview; a dragged wire point
+moves again) and procTiming (the timer tick: update_t/update_v,
+doing(), the short-circuit warnings, the bell, the coil auto-clear).
+Also createHeiHeZi (vendor form, return value traced) and loop-shape
+improvements in the deal_* family. Gate passes.
