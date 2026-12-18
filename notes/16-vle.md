@@ -17854,3 +17854,18 @@ documentation, then implement + build + gate + commit.
 - **THE VLEDraw STATE**: the class structure (8gBH) + redraw() (8gBJ) + **Draw_heihezi (8gBK — the FIRST of the 15 redraw-called members to land REAL)**. Remaining: redrawFunGraph() + the other 14 redraw-called Draw_* members + the leaf helpers (drawZhuShi/drawDianXian) + the ~38 Draw_* members from Draw_two_obj's type dispatch.
 - **NEXT CANDIDATES (8gBL)**: redrawFunGraph() (@0x56ebc0, 200 B — small); another small Draw_* member (Draw_pic @0x55d7d8, 416 B — 8 slots); or a leaf helper (drawZhuShi @0x56d85c 4704 B / drawDianXian @0x56848c 7548 B).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38lj. VLEDraw::redrawFunGraph() IMPLEMENTED (the fun_graph canvas redraw — the SECOND public entry) — a SMALL MIRROR of redraw(): the same isNull() guard + begin/setFontSize(12)/setPenWidth(1) + **Draw_zhu_shi_s — the ONLY Draw_* member it calls** + the TAIL end() (8gBL — opie-vendor e68161b84)
+- **8gBL (opie-vendor e68161b84)**: vledraw.cpp. Gate green (exit 2, "decode bad" ×1, output IDENTICAL). BUILD OK verified (gated).
+- **redrawFunGraph (@0x56EBC0, 200 B — REAL)**: the fun_graph (函数图象) canvas redraw — VLECanvasView calls it beside redraw() (the mouseMove fun_graph-drag target, 8gC). **A SMALL MIRROR of redraw()**: the same guard + the same painter setup, but the ONLY Draw_* member called is **Draw_zhu_shi_s** (the annotation walk — no meters, no objects). THE MACHINE:
+  1. **THE GUARD**: X = [pm+12] (the QPixmapData* — data @+12, the QPaintDevice base being 12 B); if (!X) return; w = [X+4] (data->w — QShared {ref@0, w@4, h@8}); if (w == 0) return — **== pm.isNull()** (qpixmap.h:234: `!data || data->w == 0` — the header is already np1501-patched null-data-safe) — THE SAME guard as redraw() (8gBJ).
+  2. s1 = this; s0 = this+40 (the m_painter member).
+  3. **painter.begin(pm)** — [gp−25288] = QPainter::begin(QPaintDevice const*); a1 = pm UNCHANGED from the arg register (the vendor passes the pixmap itself — the same call shape as redraw()'s `m_painter.begin(&pm)`).
+  4. **painter.setFontSize(12)** — [gp−31640] = 0x463650 = VLPainter::setFontSize (8eE REAL); a1=12 in the jalr's delay slot.
+  5. **painter.setPenWidth(1)** — [gp−28248] = 0x463124 = VLPainter::setPenWidth (8eE REAL); a1=1 ditto.
+  6. **Draw_zhu_shi_s()** — [gp−28312] = 0x56EABC (260 B — the 8gBJ STUB for now; the note-array walker + drawZhuShi @0x56d85c land in a later round); a0 = this (s1) in the delay slot.
+  7. **THE TAIL painter.end()** — [gp−32136] = QPainter::end(); the vendor's TRUE tail call (the epilogue — ra/s1/s0 — runs BEFORE `jr t9`; sp restores in the delay slot @0x56ec84); here simply the final statement.
+- **THE SLOT MAP (this function — 5 slots, ALL resolved)**: [gp−25288]=QPainter::begin; [gp−31640]=0x463650=setFontSize; [gp−28248]=0x463124=setPenWidth; [gp−28312]=0x56EABC=Draw_zhu_shi_s; [gp−32136]=QPainter::end (§38gq's map confirmed).
+- **THE VLEDraw STATE**: structure (8gBH) + redraw() (8gBJ) + Draw_heihezi (8gBK) + **redrawFunGraph (8gBL)** — BOTH public entries now REAL. Remaining: the 14 other redraw-called Draw_* members (Draw_pic next-small @0x55d7d8 416 B) + the leaf helpers (drawZhuShi/drawDianXian) + the ~38 Draw_two_obj-dispatch members.
+- **NEXT CANDIDATES (8gBM)**: Draw_pic (@0x55d7d8, 416 B — 8 slots — redraw's step 3); Draw_zhu_shi_s (@0x56eabc, 260 B — the note-array walker → needs drawZhuShi 4704 B first, or stub-the-helper); Draw_xianquan_and_citie (@0x55d510, 712 B).
+- **the gate**: exit 2, "decode bad" x1, output identical.
