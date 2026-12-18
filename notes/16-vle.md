@@ -16803,3 +16803,40 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jj. readDataList transcription — SECTION 2 (hdbzq) REAL + THE BOUNDARY RESOLUTION (8gAV — the unified [count][records×N][filler] model; the count<=0 path's cur = 3 — the 8gAH open question resolved; max36 → maxTrack, the shared [sp+104] tracker; the build now GATES the commit — the 8gAU lesson) (opie-vendor 98cbd7641)
+- **8gAV (opie-vendor 98cbd7641)**: vlecanvasview.cpp — the readDataList
+  transcription's section-2 round. **BUILD OK verified (gated) + gate green.**
+- **SECTION 2 (hdbzq) REAL** (0x52A5AC-0x52AD50): 24 entries per record
+  (the record = 224 B = 56 ints): name → *(QString*)(void*)r; 4 ints →
+  r[1..4] (+4..+16); 7 doubles → +24..+72 (**+20 GAP**); 5 ints →
+  r[20..24] (+80..+96); the out-of-order group r[27]/r[28]/r[31]/r[32]/
+  r[35]/r[36]/r[39] (+108/+112/+124/+128/+140/+144/+156 — the 8gAF
+  coupling +108); the max tracker (record+92 = r[23]); **count <= 0 →
+  skip the section entirely** (the 8gAJ own-count shape).
+- **THE BOUNDARY RESOLUTION** (the 8gAH "count<=0 path's entry" OPEN
+  QUESTION — now resolved): the vendor's `li s0,4` on the two_obj
+  count<=0 path = the hdbzq count read at list[4] DIRECTLY — **THE
+  UNIFIED MODEL: each section = [count][records×N][filler], the next
+  count = at(filler+1)**; N = 0 → the filler = 3 → **cur = 3** (the
+  previous cur = 4 was OFF BY ONE — it would have read the count from
+  list[5] instead of list[4]). The count>0 path: filler = 3+65N, count
+  = list[4+65N] ✓ consistent.
+- **max36 → maxTrack** (the shared [sp+104] tracker — the section 1 +36
+  / section 2 +92 / ... sites all update the SAME local; the consumer =
+  the tail's [gp−31772] publish — placeholder).
+- **THE BUILD-GATES-THE-COMMIT FIX** (the 8gAU lesson): the build step
+  now `exit 1`s on failure BEFORE the gate/commit — the 8gAU failure
+  mode (commit on a failed build, gate passing on the stale binary)
+  cannot recur.
+- **THE REAL PLAN**: sections 3-9 + the tail transcribed
+  section-by-section; the open questions: the §38ji list (the type
+  switch table, the version-branch slots, the shared-null machinery).
+- **REMAINING**: readDataList sections 3-9 + tail REAL; saveDataList
+  (48964); loadOriginalImage (15512); update_v (12604); runcx +
+  VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
