@@ -17064,3 +17064,63 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit / deleteObject REAL / procTiming REAL / the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jr. saveDataList STRUCTURAL MAP — **THE FORMAT BREAKTHROUGH: THE GBK MARKER TABLE — every section is marker-based; the reader's "filler" = the section marker; PHASE 2 = 曲线 (CURVE) — THE FUN_GRAPH IDENTITY CONFIRMED; PHASE 1 = 变量 (VARIABLE)** (8gB3 — the writer-side counterpart; the writer primitives + the 13-section layout) (opie-vendor 35c7e5b8f)
+- **8gB3 (opie-vendor 35c7e5b8f)**: vlecanvasview.cpp — the saveDataList
+  @0x535b4c (48964 B / 12244 instrs — THE LARGEST METHOD) structural
+  map (sdl.txt dumped). **BUILD OK verified (gated) + gate green.**
+- **THE FORMAT BREAKTHROUGH — THE GBK MARKER TABLE @de+4844..de+5096**:
+  - de+4844 = **"NOAH VLC V%1"** — THE VERSION HEADER FORMAT (entry0 =
+    the formatted version; [gp−31820] ×3 — the arg/format fn with the
+    2.1 double (de+3872) + 0/103/−1).
+  - **de+4860..de+4992 = THE 11 SECTION MARKERS**: [两端元件] two_obj /
+    [滑动变阻器] hdbzq / [电线] dianxian / [3~15v伏特表] 3_15vbiao /
+    [0.6~3A安培表] 06_3abiao / [单刀双掷开关] ddszkg / [电磁继电器]
+    dcjdq / [多行注释] note / [黑盒子] heihezi / **[变量] PHASE 1
+    ([gp−27840] = the variable/central-global structure!)** /
+    **[曲线] PHASE 2 — THE FUN_GRAPH IDENTITY CONFIRMED** (fun_graph =
+    曲线 = the curve/function graph).
+  - de+4200/4208 = "[图片]"/"[程序]" — **THE READER'S GATE MARKERS,
+    WRITTEN BY THE WRITER**.
+  - de+5000 = "false" (+ "true" @de−1508 ×4 — **THE PHASE-2 FLAG
+    STRINGS**); de+5008 = "over"; de+5016/5048 = the UI messages
+    (实验室中的电阻丝/滑动变阻器已经用完了。 = "The wire/rheostat in
+    the lab is used up."); de+5084 = 可变电阻; de+5096 = 实验.
+- **THE SECTION LAYOUT: [marker][count][records...]** — **THE READER'S
+  "filler" = THE SECTION MARKER!** 13 sections in the reader-flow
+  order (the addr order = the flow order): two_obj 155 → hdbzq 1238 →
+  dianxian 2950 → 3_15vbiao 3401 → 06_3abiao 4444 → ddszkg 5394 →
+  dcjdq 6160 → note 7226 → heihezi 7852 → phase 1 8523 → phase 2 8797
+  → pic 10025 → program 10606. **THE HEADER: entry0 = the version,
+  entry1 = the two_obj marker, entry2 = the count** — matching the
+  reader's at(0)/at(1)/at(2)!
+- **THE WRITER PRIMITIVES**: [gp−30264] = 0x6450A8 (×130) — **the
+  int→string converter (setNum-shaped: (buf, value, base=10))**;
+  [gp−25492] = 0x64634C (×208 — sdl-ONLY) — **THE LIST-WRITE (append-
+  shaped)** — the 3-arg shape (scratch, &list, string), the ABI open;
+  [gp−24688] = the QString-from-GBK ×15; f = operator= ×183;
+  **[gp−24332]/[gp−25424] = THE COW-DETACH STORM ×376/×373** (the
+  writer walks the refcounted containers — the note COW lists, the
+  dianxian points — detaching each); [gp−22260] = 0x646FEC (×30 sdl /
+  ×142 total) — the number/format→string utility (variadic, open);
+  [gp−31820] = 0x644A94 (×3) — the format fn; [gp−29820] (×9) — open.
+- **THE PROLOGUE**: the list COW detach (s2 = [a1] = the list private;
+  [s2] ref != 1 → detach @0x539C18; the QValueList node walk + the
+  circular empty reset @0x535C30) + the shared-null attach (lazy
+  factory 1850 + the protect-increment).
+- **THE TWO_OBJ PATTERN (the example — 0x535DB4)**: the count = **the
+  terminated scan** (the first record with [record+8] == 0 → its index
+  = the count, max 200 — the deal_* convention) → [gp−30264](buf,
+  count, 10) → f copy → the refcount detach → [gp−25492] write. **THE
+  PER-RECORD SERIALIZATION mirrors the reader** (the same field order).
+- **THE REAL PLAN**: section-by-section (13 sections — the writer's
+  mirror); the open questions: the [gp−25492] ABI, the [gp−22260]/
+  [gp−29820] signatures, the per-field serialization order (verify per
+  section).
+- **REMAINING**: saveDataList REAL (the section-by-section arc);
+  loadOriginalImage (15512); update_v (12604); runcx + VLEProgramWnd;
+  the VLEDraw class; the dialogs; allbl/allcx; new_all_data REAL;
+  update_t; the image family; the 2 blocked create*; vleNoteEdit;
+  deleteObject REAL; procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
