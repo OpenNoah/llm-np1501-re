@@ -1495,3 +1495,9 @@ differs only in block layout. Gate passes.
 opie-vendor `666ffe2d5`; notes 16 §72. Mostly IDENTICAL; the remaining
 differences are GOT reloads, register allocation and EH pads. Gate
 passes.
+
+## 2026-12-18 (cont.): vleDianZu
+
+opie-vendor `117f38697`; notes 16 §73. IDENTICAL apart from clieckOk
+(GOT reloads, regalloc) and the moc addresses. Gate passes. All
+procObjectAttribute dialogs are now reconstructed.

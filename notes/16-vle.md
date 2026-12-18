@@ -20095,3 +20095,95 @@ Status: IDENTICAL (normalised) except the functions below.
 - radioChoice: EH pads and one gp/load order at the join.
 - staticMetaObject: moc addresses.
 rawimm is clean.
+
+## 73. vleDianZu (opie-vendor `117f38697`)
+
+**vleDianZu(DIANZU_TYPE type, parent, name, uint fl)** (0x4A7B24, 384 B).
+Types (names ours): 0 普通电阻, 1 滑动变阻器, 2 电阻丝, 3 变阻箱. The TU
+also emits unexported C2/D2 copies and the static-init trio in the
+middle.
+
+Construction:
+- `NK2Dialog(parent, name, fl | WRepaintNoErase, true, 0), m_type(type)`.
+- Signed `m_type < 2`: 192×188 at (64, 26); otherwise 320×214 at (0, 0).
+- setCaptionIni is a switch: 普通电阻/滑动变阻器/电阻丝/变阻箱/不明窗体.
+- `(uint)m_type < 4`: QPainter; fonts; tab setFixedSize(width,
+  height − 22); createAttrWin; createValueWin.
+- Buttons at (width/8, tab.h) and (width − width/3, …); connects.
+- Then m_oldName = name text and nameChanged. No QAccel.
+- keyPressEvent: a switch with Escape listed first. vleYiBiao has the
+  opposite order; each matches its own vendor schedule.
+
+Members:
+- m_label[6] (+264): 名称:, the row labels, [4] the formula picture,
+  [5] the ρl/S result.
+- m_unit[3] (+288). +300 显示参数. +304 the name.
+- +308 电阻值/总电阻; +312/+316 unused; +320 滑片位置.
+- +324/+328/+332 ρ/l/S edits; +336 计算阻值; +340 the vleXiangLabel;
+  +344 the NK2Table.
+- double m_rhoV/m_lenV/m_areaV at +360.
+
+Builders (all take the 基本属性 frame):
+- createAttrWin: `(uint)m_type > 3` → return. Page + frame + addTab,
+  a switch over the four builders, then setMaxLength(32) and input
+  methods 0x1f/8 on the name.
+- createPuTong: name label (15, 15, 2w); QLineEdit(name, w) 60 wide;
+  y = h + 25. 电阻值: with VLLineEdit(number(+232, 'g', 6)); (欧姆) at
+  edit right + 5. y += h + 10 (dy); 显示参数 setChecked(+12).
+- createHuaDong: the same at y 5. Then 总电阻: (number(fact_hdbzq +24))
+  and (欧姆); y = h + 12. Then 滑片位置: (3w) with
+  VLLineEdit(number(+40 × 100.0)) 35 wide and %; y += h + 7 (dy twice).
+  显示参数 setChecked(fact_hdbzq +16).
+- createSi: a local QPixmap. Name, then 电阻率: at name right + 20 with
+  number(+256), and (欧姆·米) 5w. y = h + 16. Then:
+  - 电阻丝长度: (+264) at label right + 10; its (米) label is assigned
+    to m_unit[0] (vendor quirk);
+  - 电阻丝截面积: (+272) with (平方米) in m_unit[1];
+  - each row advances y by h + 11 (dy);
+  - QLabel(w) with vleLoadPixmap(PICS_PATH + "obj/jisuanzuzhigongshi.bmp");
+  - 欧姆 result at (pic right, y + 6, 5w); 计算阻值 at its right;
+  - accountZuZhi(), connect clicked → accountZuZhi;
+  - y = pic.y + pic.h + 11, then 显示参数.
+- createXiang: everything on row y = 2.
+  - Name (1.5w), edit 60 wide; 电阻值 at edit right + 10;
+    "9999.55欧姆" (4w); 显示参数 at its right + 10.
+  - y = h + 7 is computed before `new vleXiangLabel(w)`; move(0, y).
+  - connect sentZuZhi(double) → showZuZhi(double), then
+    showZuZhi(getZuZhi()).
+- showZuZhi(z): m_label[2]->setText(number(z, 'g', 6) + tr("欧姆")).
+  accountZuZhi does the same into m_label[5] with ρl/S, if
+  valueJudgeDianZuSi() succeeds.
+- valueJudgeDianZuSi (bool): zero the three doubles; `bool ok = false`.
+  Parse ρ, l, S in turn; each needs `ok && > 0`, otherwise its warning
+  (电阻率/电阻丝的长度/电阻丝的截面积必须是一个正实数) and setFocus.
+
+createValueWin: NK2Table(1, 2, f), set up as in vleOutWin. Then
+滑动变阻器 gets setNumRows(7) with 左/右 电压/电流/电阻 and 消耗功率;
+the others setNumRows(3) with 电压/电流/消耗功率. nameChanged repeats
+setNumRows and writes .lu/.li/.lr/.ru/.ri/.rr/.p or .u/.i/.p.
+
+clieckOk (`bool ok = true; QString name = text`):
+- Empty or taken name → warning, setCurrentPage(0), focus, return.
+- `(uint)m_type < 2`: r must be > 0 (请输入一个正实数).
+- 滑动变阻器: p must lie in 0..100 (请输入一个0~100的实数).
+- Then switch:
+  - 0: +232 = r;
+  - 1: p /= 100; hd +12 = 1, +24 = r, +48 = +56 = 0, +40 = p, +64 = r·p,
+    +72 = r·(1 − p);
+  - 2: valueJudgeDianZuSi or return; +256/+264/+272 and +232 = ρl/S;
+  - 3: +232 = getZuZhi();
+  - default: setCaption(不明窗体) (vendor quirk).
+- Then changeBlName, the name and show = isChecked(), into fact_hdbzq
+  for type 1 and fact_two_obj otherwise; then accept().
+
+Status:
+- Everything is IDENTICAL (normalised, ignoring GOT page labels and
+  rodata page offsets) except two functions.
+- clieckOk: two vendor GOT reloads, operand order, and one address
+  computed after the getZuZhi call.
+- staticMetaObject: moc addresses.
+- rawimm is clean.
+- Sweep: VLE.cur121. New ±2 counts in unrelated functions are rodata
+  page offsets (`lwc1 …(v0)` off a GOT page), not code changes.
+
+All 12 procObjectAttribute dialogs now exist.
