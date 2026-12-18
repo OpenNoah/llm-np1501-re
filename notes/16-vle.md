@@ -17390,3 +17390,44 @@ documentation, then implement + build + gate + commit.
   update_t; the image family; the 2 blocked create*; vleNoteEdit;
   deleteObject REAL; procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38jz. saveDataList note-section WRITER investigated — TOO TANGLED to transcribe safely (8gBB — comment-only round; the count-scan + int map MATCH the reader, but the serialization is NOT a clean mirror: the buffer-intermediate + f COW-detach pattern + the +20-helper asymmetry) (opie-vendor 390cbf030)
+- **8gBB (opie-vendor 390cbf030)**: vlecanvasview.cpp — the saveDataList
+  note-section WRITER investigation. **Comment-only round** (the writer is
+  too tangled). **BUILD OK verified (gated) + gate green.**
+- **THE note WRITER IS TOO TANGLED** to transcribe safely. Documented in
+  the placeholder comment (no code change to the writer).
+- **THE INTEL**:
+  - the count-scan: record+0 (the flag), max 100 (li a0,100 @0x53cc38),
+    stride 56 — SAME terminated-field + stride as the reader.
+  - the field loads: ints +0, +4, +8, +12, +16, +24 (the +20 GAP skipped)
+    — SAME int map as the reader.
+  - **THE SERIALIZATION IS NOT A CLEAN MIRROR**: 8x [gp−30264]
+    (number(int)) + 13x [gp−26524] (f = QString operator=) + 16x
+    [gp−25492] (append). The writer uses a BUFFER-INTERMEDIATE + f
+    pattern: [gp−30264](a0=buffer sp+640, a1=field, a2=10) then f(a0,
+    buffer) — NOT the direct number→append of the other sections. The
+    f×13 (operator=) = the COW DETACH storm.
+  - **THE +20 QString HELPER ([gp−21084]): 0 calls** in the writer — the
+    writer does NOT use the +20 helper (ASYMMETRIC with the reader, which
+    does).
+- **WHY NOT TRANSCRIBED**: the COW detach (f×13) + the buffer-intermediate
+  pattern + the field-order ambiguity make a blind transcription UNSAFE
+  (the gate does not exercise saveDataList — it is the decode path only).
+  The note writer lands when the COW list serialization is resolved.
+- **THE saveDataList STATE**: **transcribed (10 of 13)**: two_obj, hdbzq,
+  dianxian, 3_15vbiao, 06_3abiao, ddszkg, dcjdq, heihezi, phase 2, pic.
+  **BLOCKED (3)**: note (COW — the writer tangled, 8gBB), phase 1
+  ([gp−27840] identity open), program ([gp−29448] identity open). The
+  file-I/O arc (readDataList + saveDataList) is at its practical
+  completion point.
+- **THE REAL PLAN**: the next arc pivots away from saveDataList (the 3
+  remaining sections are blocked on deep COW/identity rabbit holes):
+  loadOriginalImage / update_v / runcx + VLEProgramWnd / the VLEDraw
+  class / the dialogs / allbl-allcx.
+- **REMAINING**: saveDataList note/phase 1/program (BLOCKED);
+  loadOriginalImage (15512); update_v (12604); runcx + VLEProgramWnd;
+  the VLEDraw class; the dialogs; allbl/allcx; new_all_data REAL;
+  update_t; the image family; the 2 blocked create*; vleNoteEdit;
+  deleteObject REAL; procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
