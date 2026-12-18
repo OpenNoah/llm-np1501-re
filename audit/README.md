@@ -1128,3 +1128,23 @@ Ranked open list (VLE): VLEMainWindow (24 KB, skeleton); the simulator/draw
 core and the trig/formula family it uses; NK2MessageBox adjustSize/
 resizeEvent; the rich-text image cluster (CTextImage ctor/dtor cache);
 NK2Mp3::play (gated by an uninitialised member, documented dead).
+
+## 2026-12-18 (cont.): destructor pass
+
+Commits: opie-vendor `63096b652` (libqpe), `0089ae52f`..`016827ee0`; details
+in notes/16 section 42. libqpe: QPEDecoration::region pass 2 used the
+button width instead of GetButtonIntervalWidth (clamped at 0).
+VLE behaviour fixes: about twenty destructors were empty skeletons. They
+now free and clear what the vendor frees: spin-box buttons, wait-dialog
+timers, canvas timers and menu, the input-dialog hub, rubric items,
+package ownership, the rich-text formatter/document/format collection,
+the image cache entry. NK2Config saves pending changes on destruction.
+VLFileBrowser unmounts the ISO. Layout: CTextFormatCollection holds its
+QDict as a member; the QRichText fields moved out of CTextParagraph
+(sizeof 124, as the vendor's new). procSelectTab, initTabBar and
+parseRubric drop guards the vendor does not have.
+
+Ranked open list (VLE): VLEMainWindow (24 KB, skeleton); the simulator/draw
+core and its trig/formula family; NK2MessageBox adjustSize/resizeEvent;
+the CTextImage constructors (inlined in the stub parse helpers; they fill
+pixmap_map); NK2Mp3::play (documented dead).

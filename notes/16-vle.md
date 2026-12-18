@@ -18134,3 +18134,50 @@ Disassembly only; VLE gate after every commit.
 | VLPackage::parseTagConfig | decoded (was an empty stub): config.xml taglist/tags(type=gs_ModuleFlag)/tag(detail=true) into g_nodeTagList |
 | VLPackage::getItemListByNode | decoded (was an empty stub): content.xml load, grade/chapter/section/item children; returns bool |
 | vlatan/vlatan2 | the vendor's piecewise polynomial atan and x_sign, literally (was libm atan) |
+
+## 42. Destructor pass (2026-12-18, opie-vendor `0089ae52f`..`016827ee0`)
+
+Disassembly only; VLE gate after every commit. Also recorded here: libqpe
+`63096b652`, where QPEDecoration::region pass 2 uses
+GetButtonIntervalWidth(ExtraA..O) clamped at 0, not GetButtonWidth.
+
+**Method.** Every destructor present in both binaries (94) was compared
+with `refdiff -m` and `-v`. Many of ours were empty "the members/children
+clean up" skeletons while the vendor's delete and clear owned pointers.
+The sweep is down from 16 to 4 entries: NK2TabBar (QMap template
+inlining), ~CTextParagraph (QMap inlining), VLEMainWindow (skeleton) and
+CTextImage D0 (EH pads).
+
+**Layout findings.**
+- CTextFormatCollection holds its QDict<CTextCharFormat> as a member at
+  +0 (Qt 2.3's QTextFormatCollection). It is non-polymorphic, so `delete
+  coll` inlines the member's ~QDict. With a base class it was a virtual D0
+  call.
+- The +124..+155 fields belong to CRichText (Qt's QRichText: valid,
+  contxt, base, sheet_, factory_, nullstyle, keep_going, b_cache).
+  The vendor's CTextParagraph is new(124).
+- tagRubric's list is QList<tagDetail> (vendor names; autoDelete on). The
+  old rubricItem leaked.
+- The CTextImage "+24 cache entry" was a misreading. D1 frees
+  QMapNode<QString,QPixmapInt> nodes from the file-static pixmap_map
+  (vendor .bss 0x647ef0, no symbol); +24 is QRegion* reg.
+- A destructor with D1/D0 but no D2 in the vendor was inline in the class
+  (CTextCustomItem).
+- The VLPackage dtor's "zero GOT slot" call is g_nodeTagList.clear(). The
+  slot is 0 in the file and ld.so binds it. It is not an unresolved
+  import.
+
+| function | fix |
+|---|---|
+| NK2SpinBox::initUI | buttons get setFocusPolicy(NoFocus) and setMargin(0) |
+| ~NK2SpinBox, ~NK2WaitDialog, ~MyToolBar, ~VLECanvasView | delete and clear the owned buttons/timers/list/menu |
+| CTextCharFormat dtor / copy ctor | Qt's custom-item deref/delete; the copy takes a reference |
+| ~NK2Config | `if (changed) write(QString::null)` |
+| ~VLFileBrowser, ~PKGIconViewItem, ~VLPackage | umountISO; the item deletes its package; tag list cleared |
+| ~NK2InputDialog | delete m_hub |
+| ~VLInstructor, tagRubric ctor | rubric list cleared; ctor out of line |
+| VLInstructor::procSelectTab / initTabBar | no bounds or null checks; self-assignment; count re-read |
+| parseRubric | temporary path bytes; `== "root"`; second elem.text() |
+| ~CTextEdit, ~CTextTableCell, ~CRichText | Qt forms: formatter, rich text, collection, engine; base and flow |
+| ~CRichTextFormatter | empty, out of line |
+| ~CTextImage | Qt's pixmap_map release (our image ctors are still stubs, so the map stays null) |
