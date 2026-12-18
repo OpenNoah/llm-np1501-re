@@ -1602,3 +1602,11 @@ moves again) and procTiming (the timer tick: update_t/update_v,
 doing(), the short-circuit warnings, the bell, the coil auto-clear).
 Also createHeiHeZi (vendor form, return value traced) and loop-shape
 improvements in the deal_* family. Gate passes.
+
+## 2026-12-18 (cont.): deleteObject
+
+opie-vendor `8ba54b22a`; notes 16 §88. The empty deleteObject stub is
+implemented: 删除 now asks for confirmation, frees the component's
+wires (both ends), clears and compacts its record, removes its program
+variables and stops curves that plot them. A selected wire alone is
+deleted on its own path. Gate passes.

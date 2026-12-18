@@ -20831,3 +20831,72 @@ Process note: one commit (`f7411fd41`) went in although the leak scan
 counted 1. The hit was a context line carrying the user-approved vendor
 literal `/tmp/tmpimg.png`, not added content. The scan now counts added
 lines only and the commit depends on the count being zero.
+
+## 88. deleteObject (opie-vendor `8ba54b22a`); header labels (`ecacad77f`)
+
+**deleteObject** (0x545250, 9264 B) was an empty stub, so 删除 did
+nothing.
+
+**Wires and the query.**
+- A selected wire (adjust_dianxian_key == 1) asks "确定删除所选的对象吗？"
+  (是/否). On yes: free the wire, deal_dianxian_data(), clear the key,
+  doing(). Nothing else happens on this path.
+- Otherwise: m_bgFlag = 1, then the same question for a component
+  (adjust_key > 0); 否 cancels.
+
+**The per-type work.**
+- Wire scan: every wire with either end (+8 or +12) on one of the
+  component's terminals is freed, and the same index is re-tested
+  (deal_dianxian_data closes the gap). The old comment's "only end1"
+  was wrong.
+- The terminal word offsets per family:
+
+  | Family        | Terminal offsets      |
+  |---------------|-----------------------|
+  | meters        | +40/+64/+76           |
+  | rheostat      | +96/+124/+128/+156    |
+  | 71 (ddszkg)   | +24/+36/+56           |
+  | 81 (dcjdq)    | +40/+52/+68/+80       |
+  | fact_two_obj  | +28/+32               |
+
+- Then the in-use flag is cleared (+32 for meters, +12 for
+  rheostat/71/81, +8 for fact_two_obj) and the family's deal_*
+  compaction runs.
+
+**The variable sweep** runs for the meters, the rheostat and the
+fact_two_obj types; 71/81 skip it. For each myallbl variable:
+- prefix = `s40.left(s40.find(" "))`;
+- if the prefix equals the component's name:
+  - every used fun_graph whose xName[]/yName[] holds the variable gets
+    runState = 0;
+  - b[u] takes i4/i8/name/text/value/s64/s40 from b[u+1] (only these
+    seven, not the whole bl);
+  - the last slot is blanked to "", "", "0", "0", "";
+  - num-- and the same index is re-tested.
+
+**The remaining types and the tail.**
+- 1000 (note) and 4000 (picture): clear the flag and compact.
+- 2000: openHeiHeZi() (vendor).
+- Tail: type 92 → +576--; 93..95 → +580--; adjust_key = 0; doing();
+  emit adjustObject(0).
+
+**The file-scope QStrings.** The query text is one of five that the
+canvas TU's static initializer builds (0x6483B8..C8, QString(const
+char*)). The others are unused vendor globals ("这种器件已经用完了!",
+"变量数量溢出!", "度量已经用完了!", "您必须先删除…弹簧，绳子和连杆!"),
+added and documented. All five, plus 是/否, were checked against rodata.
+
+**Codegen notes.**
+- The record offsets are byte strides; the wires use an `int (*)[212]`
+  view, which gives the vendor's k·847 + k IV pair.
+- fun_graph is indexed as int words (g·96 + field).
+
+**Result.** Same call sequence and block order as the vendor (refm=0).
+The sweep goes from 1893 to 344 diff lines (IVs, scheduling, EH pads).
+Gate passes. Checked against the disassembly only; deleting has not
+been run.
+
+**Header labels.** openHeiHeZi is IDENTICAL; createDanDanKaiGuan,
+toCreateObject and initGlobalVar are implemented. saveDataList is
+labelled PARTIAL (refm=443). initUI is IDENTICAL; its overview comments
+still say "STUBBED", which is stale.
