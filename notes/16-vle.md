@@ -20461,7 +20461,7 @@ build.
 - The vendor cross-jumps shared tails between cases (2/24 → 1's last
   lineTo, 13/21/23/25/82 → 1's tick block, 61 → 2's); the source
   writes every case out in full.
-- Transcribed with /tmp/opencode/vlm/symemu.py, a symbolic register
+- Transcribed with a small symbolic register
   emulator over mipsdis output that prints painter calls with symbolic
   arguments.
 
