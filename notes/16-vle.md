@@ -18094,3 +18094,43 @@ Disassembly only unless stated; the VLE gate passed after every commit.
 
 Tools: `refdiff.sh -i` now also compares `lui aN,imm` (the WFlags bug was a lui
 argument); `-v` follows `move t9,R` and requires a vptr-loaded base.
+
+## 41. Stub and delay-slot pass (2026-12-18, opie-vendor `1d12f4a56`..`b641e56b7`)
+
+Disassembly only; VLE gate after every commit.
+
+**Method notes.**
+- `refdiff.sh -v` now counts tail calls (`jr R`, R != ra). That found the
+  NK2Widget/NK2Window accept/reject slot offset.
+- `vtall.sh` (audit scratch) diffs every exported vtable. Only VLE had
+  differences; all are fixed except VLEMainWindow (a skeleton).
+- A size scan (vendor size > 3x ours, >= 200 B) lists the remaining stubs.
+  Most are the known simulator/draw core (dingyibl 91 KB, Draw_*,
+  create*, update_v, loadOriginalImage). The trig/formula family
+  (alltreecal, vlsin/vlcos/vlasin/vltan/xy_to_rad) is absent from ours
+  altogether. It is reached only from that core.
+- GCC 4.1 devirtualises a call on a member object (`p->m.f()`) even
+  through a pointer or a local reference. A virtual call in the vendor on
+  such a member means the source called through a returned reference
+  (an inline accessor) or a reference parameter. Tested on scratch code.
+- Qt 2's inline `operator+(const QString&, const char*)` produces the
+  "copy, += fromLatin1, copy, += NAME, temp destroyed early" sequence; the
+  VLPackage paths are `m_strMountDir + "/" + NAME`.
+- vtdump offsets again: vptr+N is entry N+8. MyToolBar::setChildNo's +12
+  is the deleting destructor, not clear().
+
+| function | fix |
+|---|---|
+| nk2dialog/nk2inputdialog static initialisers | the units' `.ctors` file statics ($OPIEDIR/pics/np1000/nk2pub/, "  ") |
+| NK2Dialog/NK2Widget/NK2Window/CTextEdit | vtable orders match the vendor (title-button overrides; slots block first; CTextEdit::text/context virtual) |
+| ColorPanelButton::setActive | stores the active bit on both paths; frame style 50 when active, 0 when not (the old reading missed both delay slots and called the member uninitialised) |
+| NK2InputDialog::getText | decoded: Qt's QInputDialog::getText with exec(TRUE) (was a null stub) |
+| NK2InputDialog ctor | clearWFlags(WStyle_ContextHelp) unconditional; Qt's parent/mainWidget icon fallback; ok->setDefault(TRUE); resize(QMAX(w,400), h) always |
+| NK2InputDialog::textChanged | Qt form (identical) |
+| MyToolBar::setChildNo | the temp list is deleted on the normal path (leaks only on the autoDelete path); childEvent form (identical) |
+| VLFileBrowser::procIconViewItemClicked | after the instructor closes, m_root = the item's parent node |
+| VLFileBrowser::loadItem | gated on getItemListByNode's bool and the count; empty view stops; null tracker selects the first item |
+| VLPackage::parseInfo | doc created only if missing; failed parse returns; doc deleted at the end; "grade" compared |
+| VLPackage::parseTagConfig | decoded (was an empty stub): config.xml taglist/tags(type=gs_ModuleFlag)/tag(detail=true) into g_nodeTagList |
+| VLPackage::getItemListByNode | decoded (was an empty stub): content.xml load, grade/chapter/section/item children; returns bool |
+| vlatan/vlatan2 | the vendor's piecewise polynomial atan and x_sign, literally (was libm atan) |

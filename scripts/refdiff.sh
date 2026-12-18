@@ -37,7 +37,7 @@ vcalls() {
   python3 "$D" "$1" "$2" | python3 -c '
 import sys,re
 ins=[l.split()[1:3] for l in sys.stdin if len(l.split())>=3]
-jr={a[1] for a in ins if a[0]=="jalr"}
+jr={a[1] for a in ins if a[0]=="jalr" or (a[0]=="jr" and a[1]!="ra")}
 jr|={a[1].split(",")[1] for a in ins if a[0]=="move" and a[1].startswith("t9,")}
 vp=set()
 for op,arg in ins:

@@ -1112,3 +1112,19 @@ does not set OPIEDIR.
 `-i` lui sweep: the only real hit was the NK2WaitDialog WFlags. The rest are magic
 division constants, bitfield masks, the Draw_hdbzq stub and libqpe
 NMCustomTiltebar::drawButton (now in QImage-API form, multiset equal).
+
+## 2026-12-18 (cont.): stub and delay-slot pass
+
+Commits: opie-vendor `1d12f4a56`..`b641e56b7`; details in notes/16 section 41.
+Behaviour fixes: ColorPanelButton::setActive (delay slots); NK2InputDialog
+getText (was a stub), ctor flags/icon/setDefault/resize; MyToolBar::setChildNo
+frees its list; VLFileBrowser item click resets m_root and loadItem's gates;
+VLPackage parseInfo document lifetime; parseTagConfig and getItemListByNode
+decoded (both were empty stubs, so package tags and the content browser
+did nothing); vlatan/vlatan2 now the vendor's approximation. All VLE vtables
+except VLEMainWindow match.
+
+Ranked open list (VLE): VLEMainWindow (24 KB, skeleton); the simulator/draw
+core and the trig/formula family it uses; NK2MessageBox adjustSize/
+resizeEvent; the rich-text image cluster (CTextImage ctor/dtor cache);
+NK2Mp3::play (gated by an uninitialised member, documented dead).
