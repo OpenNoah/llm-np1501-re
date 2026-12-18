@@ -16497,3 +16497,69 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38je. readDataList SECTION 8 (heihezi) FULLY DECODED + **SECTION 9 DISCOVERED AS A THREE-PHASE REGION** (8gAQ — heihezi: THE SIMPLEST SECTION (7 entries/record: 6 ints + the QString name; the 8gAE i*7 scan stride CORROBORATES); section 9: phase 1 = [gp−27840] (594 refs — THE CENTRAL GLOBAL) count@+0 + stride-68 do-while; phase 2 = [gp−25260] **stride 384 = THE FUN_GRAPH CANDIDATE** + [gp−31260] parallel ptr array + #462(4) + the 4-way beqz dispatch; phase 3 = the pic section) (opie-vendor fdb4874e3)
+- **8gAQ (opie-vendor fdb4874e3)**: vlecanvasview.cpp — the readDataList
+  section-8 (heihezi, rdl.txt 3171-3323) full decode + the section-9
+  discovery. BUILD OK + gate green.
+- **SECTION 8 (heihezi) — 7 ENTRIES PER RECORD** (the record = 28 B ✓
+  the map) — **THE SIMPLEST SECTION**:
+  - the preamble: count = at(s8+1) → #622 → **blez → 0x52CC1C**
+    (section 9 phase 1 — count <= 0 skips); s0 = s8+2; s2 = count;
+    s3 = 0; **s1 = base+20** (the store cursor: −20..0 = +0..+20);
+    **s4 = base+24** (the QString name cursor); s1/s4 += 28 per record
+    (the 0x52CC10/0x52CC18 delay-slot pair).
+  - at(s0+0..+5) → #622 → **+0 (the FLAG) / +4 / +8 / +12 / +16 /
+    +20** (6 ints).
+  - at(s0+6) → **f(s4 = record+24) — the QString name**. s0 += 7.
+  - **NO max-tracker update, NO callback, NO doubles** — and the 8gAE
+    **`heihezi[i*7]` scan stride CORROBORATES the 7-entries-per-record
+    layout** (the deal-side scan matches).
+- **SECTION 9 = A THREE-PHASE REGION (0x52CC1C-0x52DA38+) —
+  DISCOVERED (the full decode = round 8gAR — the most tangled part of
+  readDataList)**:
+  - **PHASE 1 (0x52CC1C-0x52CEA4): [gp−27840] = 0x645A20 — 594 refs
+    BINARY-WIDE — THE CENTRAL GLOBAL OBJECT** (0x46BE9C/0x49E254/
+    0x4A922C/0x4AC4BC+...). The preamble: count = at(s0+1) → #622 →
+    **blez → 0x52CEA8**; **sw v0,0(s1) — THE COUNT IS STORED INTO
+    [base+0]** (the object's own count field!); s7 = base+56, s2 = 0,
+    s3 = base+12, s4 = base, s5 = base+44, s6 = base+68, s8 = s7. The
+    loop (0x52CC90-0x52CEA4): **bnez v0 → 0x52CC90** (a do-while — the
+    condition register-computed, NOT the s2/s3 pattern); the tail:
+    s2 += 1 + **s3/s6/s7/s8 += 68** (the STRIDE-68 records); the
+    stores so far: +8/+12 ints (−4/0 from s3 = record+12) — the rest
+    = 8gAR.
+  - **PHASE 2 (0x52CF10-0x52D944)**: count2 → **blez → 0x52D948**;
+    s6 = count2; s7 = 0; **s3 = [gp−25260]+84 (0x646434) with
+    s3 += 384 per outer iteration (0x52D93C) — THE 384 STRIDE = THE
+    FUN_GRAPH ARRAY CANDIDATE (9×384 @0x7FBBA8!)**; **s8 = [gp−31260]
+    (+= 4 per iteration — A PARALLEL POINTER ARRAY — the fun_graph_map
+    candidate!)**; the outer loop (bne s6,s7 → 0x52CF28): per
+    iteration **[#462(4) — THE FACTORY, 4-BYTE objects] → s0;
+    [gp−29568] (0x645360) call; [s8] = s0 (the pointer store)**; 4
+    doubles (s3−84..−56 = base+0..+31) + ints (base+32..+40,
+    base+64..+84 — **+68 = the flag candidate (the anon fn's "flag
+    +68")**); **THE INNER LOOP (0x52D604-0x52D904: bne v1,v0 →
+    0x52D604; s2 += 8/iter)** with stores at s0+88/+108/+168 (s0
+    REASSIGNED inside — the 4-B factory object can't hold +168 — 8gAR);
+    **THE 4-WAY beqz TYPE-DISPATCH CHAIN** (0x52D24C/0x52D2A0/
+    0x52D350/0x52D3F8 → the 0x52DF8C-0x52DFA4 cold blocks);
+    [gp−25260] ×5 uses.
+  - **PHASE 3 (~0x52D948+): THE PIC SECTION** (0x52D948 = the phase-2
+    blez target; s2 = sp+52 (0x52D95C); **the pic base [gp−21540]
+    @0x52DA38**; the beqz s0/blez → 0x52DB2C cluster (0x52D9E0/
+    0x52DA30) — the pic record = 16 B (QImage* +0, cx +4, cy +8,
+    B-flag +12) — 8gAR).
+- **THE REAL PLAN**: section 9 (the three phases — round 8gAR) → the
+  tail → the transcription; the open questions: the §38jd list +
+  **section 9's phase identities ([gp−27840]'s object + [gp−25260]
+  the fun_graph candidate + [gp−31260] + the inner-loop s0
+  reassignment + the 4-way beqz dispatch)**.
+- **REMAINING**: readDataList section 9 (8gAR) + the tail → the REAL;
+  saveDataList (48964); loadOriginalImage (15512); update_v (12604);
+  runcx + VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
