@@ -1252,4 +1252,14 @@ after every commit.
   checked against .rodata. No other component is affected.
 - Shape fixes made about 15 more functions identical (constructors and
   destructors, config readers, NK2Mp3, GetButtonImage, exappDir).
-
+- Delay-slot sweep (`448df6e43`..`d6d8b56d0`): every "dead/overwritten"
+  claim that cites an address in a branch delay slot was re-checked.
+  Fixed:
+  - initPopupMenu: every object gets 删除, and the 属性 key set is
+    corrected;
+  - findObject: wire-creation results return 1, and result 2 clears
+    creat_key;
+  - write_hls: phase 6 paints rows 1..I;
+  - the procTiming type-22 comment.
+  
+  Other components are clean.

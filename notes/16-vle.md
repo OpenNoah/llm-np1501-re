@@ -18574,3 +18574,27 @@ GCC 4.1 at -O2 emits plain `beq` here.
 - openFromFile (85, the stubs); toProcSearchPkg (+9, regalloc drift).
 - ScicalProgram (40, stack slots); rightKeyPress (16);
   do_found_lian2 (16); showMainWindow (38, skeleton object size).
+
+**Addendum: the delay-slot sweep** (opie-vendor `448df6e43`..`d6d8b56d0`).
+After the NK2Mp3 retraction, a script listed every source comment that
+calls an instruction dead, overwritten, never taken or unreachable and
+mentions an address. It flagged each address that sits in a branch
+delay slot (excluding `jr ra` epilogues). Four VLE decodes were wrong:
+- **initPopupMenu:**
+  - The jump table @0x5D1D40 has two targets, and the 翻转 block falls
+    through into 删除. Every object gets 删除; ours left the 16 翻转
+    types without a delete item.
+  - The tail omits 属性 for -1, 7, 54, 71, 82..85, 94, 2000 and 4000.
+    `slti v0,v1,82` and `li v0,54` in delay slots are live comparison
+    operands.
+  - Multiset equal now.
+- **findObject:** do_creat_dianxian results 1 and 2 return 1 (the
+  delay-slot `li t1,1`), not the prologue's 50. Result 2 also clears
+  creat_key.
+- **write_hls phase 6:** the `a2 += 501` is the back-edge's delay slot.
+  Entry k paints row k+1 (rows 1..I), not row 0.
+- **procTiming** (still a stub; comment only): type 22 is live and
+  shows '您使蓄电池短路了！'.
+
+The same scan over launcher, library, rmanager, libscical and
+libopiecore2 against their own binaries found nothing.
