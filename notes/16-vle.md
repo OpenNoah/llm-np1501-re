@@ -19988,3 +19988,110 @@ Status:
   variants tried.
 - clieckOk: one extra vendor GOT reload.
 - staticMetaObject: moc addresses only.
+
+## 72. vleYiBiao (opie-vendor `666ffe2d5`)
+
+**vleYiBiao(YIBIAO_TYPE type, parent, name)** (0x47AD30, 588 B). It is the
+settings dialog for the seven meter types of vleYiBiaoPan.
+
+Construction:
+- `NK2Dialog(parent, name, 0, true, 0), m_type(type)`; QButtonGroup
+  m_group(0, 0) at +324; 320×214 at (0,0); setCaptionIni (the same
+  table as vleYiBiaoPan).
+- `(uint)m_type < 7`: QPainter; fonts; m_dir = PICS_PATH + "obj/" and
+  m_ext = ".bmp" (never read). Then a range switch:
+  - 0..3: QTabWidget setFixedSize(width, height − 26), createAttr,
+    createValue;
+  - 4..6: createShuZi.
+- Then createData, and the buttons at (width/8, height − 26) and
+  (width − width/3, …).
+- textChanged → nameChanged; QAccel Enter/Escape.
+- keyPressEvent is a switch with Enter listed before Escape. Escape
+  first gives a different GOT schedule.
+
+Members:
+- +256 m_oldName; +260 the tab widget; +264 unused; +268/+272 the pages.
+- `m_label[3]` +276; `m_unit[3]` +288 ([2] unused); the name edit +300;
+  `VLLineEdit* m_edit[2]` +304; `m_radio[3]` +312.
+- m_combo +568, m_default +572, m_table +576.
+
+createAttr:
+- An unused local QString lives through the whole function.
+- The name label (25, 15): for 灵敏电流计 it is 3w wide, AlignRight;
+  otherwise 1.5w wide. The name edit sits at label right + 12 (80 wide,
+  maxLength 32, input methods 0x1f/8). Then y = h + 25.
+- 灵敏电流计: 内部电阻 (setGeometry before setAlignment), VLLineEdit,
+  欧姆. Then 灵敏度 (setAlignment *before* setGeometry) and a combo
+  X 0.01 … X 1000.
+- 微安表: three rows. Each is a radio (5w wide); rows 0/1 add 内阻: at
+  radio right, an edit and 欧姆. Then 使用默认值 at (m_edit[1].x, y),
+  where y has advanced by h + 10 again. defaultValue is connected and
+  the radios are inserted into m_group.
+- Both 微安表 and the else branch (types 0/1) connect m_group
+  clicked(int) → radioChoice. 灵敏电流计 connects nothing.
+
+createValue: as in vleOutWin; the table is tab.h − 10 high. Rows 电压,
+电流, 消耗功率.
+
+createShuZi:
+- The name label sits on the dialog; the edit at label right + 20.
+- NK2Table(3, 2, this) at (25, h + 25, 170, 100); columns 70/96;
+  m_flag328 set.
+- 数字欧姆表: 电压/电流/输出功率. Otherwise setNumRows(1) (QTable slot
+  0x284) with 电流 (数字安培表) or 电压.
+
+clieckOk (`QString name; bool ok = true;` in that order):
+- An empty name → warning. A taken name → warning. Both then do
+  `if (m_type < 4) setCurrentPage(0)` and focus the name.
+- Otherwise switch (m_type):
+  - 0/1: changeBlName + name into fact_06_3abiao / fact_3_15vbiao
+    (144-B records, name at +0);
+  - 2: r = m_edit[0]; `!ok || r <= 0` → 内部电阻的阻值必须大于0的实数
+    and focus. Vendor bug: changeBlName reads fact_3_15vbiao[j].name.
+    Then the fact_two_obj name; +232 = r;
+    +256 = pow(10.0, currentItem + 1.0) * 0.001 (written as one
+    statement: the address is computed before the call).
+  - 3: id = m_group.id(selected()); r = 22.523. If id < 2 (so −1 picks
+    the name edit), validate m_edit[id] (内阻的阻值必须大于0的实数).
+    Then switch (id): 0 → +240 = 0, +256 = 1; 1 → 0, 2; 2 → +240 = 1,
+    +256 = 3. Then +232 = r.
+  - 4..6: name only. Then accept().
+
+radioChoice(id):
+- setButton(id); QString s.
+- 微安表: hide both rows. Then switch (id):
+  - 0: show row 1; base 微安表.
+  - 1: show row 2; base 毫伏表.
+  - 2: no rows; base 欧姆表.
+  - otherwise return.
+  - The name loop is
+    `for (n = 1;; n++) { s = tr(base) + number(n); if (!(s != rec.name) || !judge_name(s)) break; }`;
+    then setText(s).
+- Other types: show m_edit[id]/m_unit[id]; hide m_edit[id == 0] and
+  m_unit[id == 0]. Unreachable: their groups are empty.
+
+defaultValue (a switch):
+- 0: "0.125"/"0.025". 1: "990"/"4990". Those edits do not exist for
+  these types, and defaultValue is only connected for 微安表.
+- 3: "100" / number(1e8).
+
+nameChanged: 4 → (0,1) .i. Then a signed `m_type <= 6`: .u/.i/.p in
+rows 0..2, which includes the one-row 数字伏特表. Otherwise only .u.
+
+createData (a switch):
+- 0/1: the table names.
+- 2: number(+232, 'g', 6). Then six separate
+  `if (fabs(+256 − K) < 1e-6) setCurrentItem(i)` tests.
+- 3: both edits show +232 (vendor quirk). Then switch ((int)+256): 1/2/3
+  → radioChoice(0/1/2).
+- Then `m_type > 1 && m_type != 3` → the fact_two_obj name. Finally
+  m_oldName = text and nameChanged.
+
+Status: IDENTICAL (normalised) except the functions below.
+- createAttr, createShuZi and defaultValue: string annotations only.
+- createData and clieckOk: refdiff shows one extra vendor fact_two_obj
+  GOT reload; the rest is register allocation and delay-slot operand
+  order.
+- radioChoice: EH pads and one gp/load order at the join.
+- staticMetaObject: moc addresses.
+rawimm is clean.

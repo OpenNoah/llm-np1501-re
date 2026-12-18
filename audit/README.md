@@ -1489,3 +1489,9 @@ Gate passes.
 
 opie-vendor `5effead8b`; notes 16 §71. Mostly IDENTICAL; createAttr
 differs only in block layout. Gate passes.
+
+## 2026-12-18 (cont.): vleYiBiao
+
+opie-vendor `666ffe2d5`; notes 16 §72. Mostly IDENTICAL; the remaining
+differences are GOT reloads, register allocation and EH pads. Gate
+passes.
