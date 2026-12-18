@@ -17750,3 +17750,45 @@ documentation, then implement + build + gate + commit.
   allcx; new_all_data REAL; update_t; the 2 blocked create*; vleNoteEdit;
   deleteObject REAL; procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38lg. VLEDraw dependency analysis — the class is DEEPLY INTERCONNECTED (Draw_zhu_shi_s → drawZhuShi 4704 B; Draw_heihezi 8 calls; Draw_pic 8 slots — NOT leaves) → the BOTTOM-UP reconstruction plan (8gBI — comment-only round). NOTE: the 8gBI commit message is SLOPPY ("VLE 8gBE... 8gBI") — a mistake; the CONTENT is correct (the vledraw.cpp dependency analysis) — left per the no-rewrite rule (like the 8gAK typo, §38iy) (opie-vendor a66a08d74)
+- **8gBI (opie-vendor a66a08d74)**: vledraw.cpp — the VLEDraw dependency
+  analysis. **Comment-only round.** **BUILD OK verified (gated) + gate
+  green.**
+- **THE COMMIT-MESSAGE MISTAKE**: the 8gBI commit message reads "VLE 8gBE...
+  8gBI: VLEDraw dependency analysis" — SLOPPY (it should be just "8gBI").
+  The CONTENT is correct (the vledraw.cpp dependency-analysis comment —
+  verified: 5 key-phrase matches). Left per the no-rewrite rule (like the
+  8gAK subject typo, §38iy — noted, not amended).
+- **THE VLEDraw DEPENDENCY ANALYSIS (the class is DEEPLY INTERCONNECTED —
+  NOT leaf-by-leaf)**:
+  - **Draw_zhu_shi_s** (@0x56eabc, 260 B — the SMALLEST): iterates
+    note_array (100×56 @0x7661E8 — the flag = [rec+0], bound 100); for each
+    live note it calls **drawZhuShi(ZHU_SHI_S&, bool, int, int)
+    (@0x56d85c — 4704 B!)** — the [gp−26372] slot. Its bool = (adjust_key
+    == 1000) ? ((i ^ just_obj_no) < 1) : 0 — [gp−29680]=adjust_key
+    (0x7656EC), [gp−26912]=just_obj_no (0x7656F4), [gp−32236]=note_array.
+    So the SMALLEST Draw_* member depends on a 4704 B helper.
+  - **Draw_heihezi** (@0x55f638, 364 B): 8 jalr's — NOT a leaf.
+  - **Draw_pic** (@0x55d7d8, 416 B): 8 distinct GOT slots — NOT a leaf.
+- **THE CONSEQUENCE — THE BOTTOM-UP PLAN**: the ~150KB drawing family is a
+  dependency GRAPH (the Draw_* members call the drawZhuShi/drawDianXian/
+  Draw_* helpers, which call the painter + the fact arrays). The
+  reconstruction is BOTTOM-UP: (1) map the dependency graph (resolve every
+  member's call targets); (2) the leaf helpers first (drawZhuShi,
+  drawDianXian, ...); (3) the Draw_* members; (4) redraw() + redrawFunGraph()
+  (the hub — 8fu DECODED). It is a LONG multi-round effort — each round a
+  few functions.
+- **THE VLEDraw STATE**: the class STRUCTURE is done (8gBH — the VLPainter
+  member @+40 + the sizeof-304 lock + C1/D1). The drawing family (redraw() +
+  the 53 Draw_* members) is the next multi-round arc (the bottom-up plan).
+- **THE REAL PLAN**: the VLEDraw drawing family is the next major arc — a
+  LONG multi-round bottom-up effort. Then loadOriginalImage / runcx / the
+  dialogs / allbl-allcx.
+- **REMAINING**: the VLEDraw redraw()/Draw_* members (MULTI-ROUND, the
+  bottom-up plan); loadFactImage/makeFactImageTurn2/makeFactImageSymbol
+  (BLOCKED — image resources); saveDataList note/phase 1/program (BLOCKED);
+  loadOriginalImage (15512); update_v (12604); runcx + VLEProgramWnd;
+  the dialogs; allbl/allcx; new_all_data REAL; update_t; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
