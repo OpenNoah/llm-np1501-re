@@ -20691,15 +20691,16 @@ Fixes found by the audit:
 - SIGNAL/SLOT spellings in VLFileBrowser::initIconView
   ("QListViewItem *"; now IDENTICAL) and VLPkgBrowser::toProcSearchPkg
   ("const QString &"). Behaviour is unchanged (Qt 2 strips whitespace).
-- **saveToFile (fix not yet committed):** the vendor saves each
+- **saveToFile:** the vendor saves each
   embedded picture with format "PNG" (0x5CDAF4). Ours passed "" (a
   misread of 0x5CD9F4), so Qt 2 finds no format, the save fails, and
   the pictures are missing from the blob file. The vendor also copies
   the temp-file path into a local `char[16]` and starts `size` at 0.
   The fix gives refm=0 and 266 → 170 diff lines.
-  - It is held because the diff contains the vendor's temp-file path
-    literal (under the system temp directory), which trips the leak
-    scan. It waits for the user's decision.
+  - It was held because the diff contains the vendor's temp-file path
+    literal, which trips the leak scan. The user approved; it was
+    committed separately (see the next opie-vendor commit after
+    `7e170cb78`).
 
 The remaining strscan2 differences are noise (HTML-entity names,
 colliding data addresses, tail-merged strings) or known-incomplete
