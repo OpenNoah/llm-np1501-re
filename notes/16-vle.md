@@ -16102,3 +16102,63 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38ix. readDataList SECTION 2 (hdbzq) FULLY DECODED (8gAJ — the own-count section: 24 entries/record + THE MAX-TRACKER LIFECYCLE answered (init → 8 updates → the [gp−31772] PUBLISH) + THE SECTION-BOUNDARY FILLER pattern) (opie-vendor f87ce9e5c)
+- **8gAJ (opie-vendor f87ce9e5c)**: vlecanvasview.cpp — the readDataList
+  section-2 (hdbzq, rdl.txt 884-1372) full decode. BUILD OK + gate green.
+- **THE OWN-COUNT SECTION** (unlike section 1's fixed at(2)): the
+  preamble (0x52A5A4): count = at(s3+1) → #622 → **blez → 0x52AD50**
+  (the DIANXIAN preamble — count <= 0 skips the section ENTIRELY, the
+  records untouched). **THE REGISTER ROLES GET REUSED** (section 2:
+  s3 = count, s4 = record counter, s5 = record ptr, s1 = entry cursor,
+  s2 = record+156 store cursor; s5/s2 += 224 via the 0x52AD44/4C
+  delay-slot pair).
+- **24 ENTRIES PER RECORD** (the record = 224 B): name → +0; ints →
+  +4/+8/+12/+16; **7 doubles** (#242) → +24..+72 (**+20 = GAP**);
+  ints → +80..+96; ints → +108/+112/+124/+128/+140/+144/+156 (the
+  GAPS +100/+116/+132/+148 — 4 B each); **+160..+223 NEVER WRITTEN**
+  (the runtime-computed tail — deal_* territory; **+108 = the 8gAF
+  wire-deletion coupling field**).
+- **THE MAX-TRACKER LIFECYCLE ([sp+104]) — THE §38iw OPEN QUESTION
+  ANSWERED**: init 0x529D44 (before section 1) + 0x52E2C8 (the
+  count<=0 path); **8 update sites** (the slt/beqz max pattern):
+  two_obj +36 (0x52A518), hdbzq +92 (0x52AD20), dianxian 0x52B078
+  (the parsed value ALSO stored [s3] = record+824 — **ONLY when it's
+  a new max** — a conditional store, section-3's open question),
+  0x52B4CC + 0x52B91C (record+124), 0x52BD08 (the value ALSO stored
+  record+68), 0x52C18C; **THE CONSUMER = 0x52DC70 (THE TAIL): the
+  tracker → [gp−31772] (0x644AC4 — the externally-initialized global
+  int*; `sw a1,0(v1)` at 0x52DC78) = THE PUBLISH**, then the
+  *[sp+72] refcount-- detach (0x52DC80-0x52Dcb0) — **THE FUNCTION
+  END**. The tail loop before the consumer (0x52DC34-0x52DC60):
+  **[gp−32312](i) per two_obj record** (s1 += 312) — the per-record
+  post-process (identity = open question).
+- **THE SECTION-BOUNDARY FILLER**: after each section's record block
+  (or right after the count when empty), **ONE entry is SKIPPED** and
+  the next section's count = at(skip+1) — PROVEN for hdbzq→dianxian
+  (0x52AD50: count_dx = at(s1+1), s1 = the first unconsumed; the same
+  in BOTH the count<=0 and count>0 paths); the two_obj→hdbzq
+  transition (count = at(s3+1)) is consistent IF section 1 ends with
+  s3 = the first unconsumed (= the filler) — REAL-round verification.
+  **THE FORMAT SO FAR**: [hdr][hdr][count1][rec1×N1 (65e)][filler]
+  [count2][rec2×N2 (24e)][filler][count3]...
+- **Dianxian-preamble first looks** (section 3's start, 0x52AD50):
+  count → s4; s7 = base; s3 = base+824; s6 = base; s8 = 0; the loop
+  top computes the record ptr as **base + s8 + s5** with s8 += 847 /
+  s5 += 1 per iteration (= 848 — the record stride computed the
+  roundabout way; the 847/1 split = section-3's open question).
+- **THE REAL PLAN**: sections 3-9 (dianxian → 3_15vbiao → 06_3abiao →
+  ddszkg → dcjdq → heihezi → pic + tail) → the transcription; the open
+  questions: the #622/#242 C forms (atoi/atof-shaped), the at(0)/at(1)
+  header (the 2.1 version branch), the count<=0 entry, the 96-entry
+  type table, the boundary-filler verification, **[gp−31772]'s target
+  identity + consumers** (the update_v/saveDataList arc), **[gp−32312]'s
+  identity**, the dianxian conditional store + the 847/1 split.
+- **REMAINING**: readDataList sections 3-9 → the REAL; saveDataList
+  (48964); loadOriginalImage (15512); update_v (12604); runcx +
+  VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
