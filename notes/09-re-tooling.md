@@ -208,3 +208,49 @@ reconstructed. Pair by (function key, rank) not by name.
 - **Walker-relative offsets**: when a loop walks `v1 = base + 8`, the `lw/lwc1 N(v1)` offsets are
   relative to the walker, not the record. findObject 8gD mixed the two. Also note that
   `int* w; w += 312` steps 1248 bytes: write byte strides as `w = (int*)((char*)w + 312)`.
+
+## String/call sweep and MIPS executable exports (2026-12-18)
+
+Tools, now in `../scripts/` (they ran from a scratch directory before):
+- `mipsdis.py ELF SYMBOL|ADDR [STOP]`: annotated objdump (GOT slots named, .rodata strings
+  shown). gp is taken from each function's own `lui gp` prologue, so whole-.text ranges work.
+  An unknown symbol is an error. Set `OBJDUMP` if the toolchain's objdump is not on PATH.
+- `fdiff.sh VENDOR OURS SYMBOL`: normalised per-function diff. It **used to print "IDENTICAL"
+  for a symbol missing from both ELFs** (an empty diff); it now exits 3 with "MISSING symbol".
+  Earlier tables built from `comm -12` symbol lists were not affected.
+- `strsweep.py [--multiset] VENDOR OURS`: per exported function, the set (or multiset) of
+  string literals and GOT calls. Size-identical checks missed real bugs this caught (libqpe
+  `bbd0b9c79`, libscical/libsciparser `5abf41470`/`4854be225`, bin/qpe `8800b6ed0`, rmanager
+  `74526fc8e`). Known noise:
+  - empty and fragment strings are pointer coincidences;
+  - SIGNAL/SLOT differences are whitespace only;
+  - a vendor `/home/<x>/qt-2.3.10/` `__FILE__` is shown as `QTDIR/`. Ours is the relative
+    include path, so qvaluelist.h assert strings always differ.
+- `sigfix.py VENDOR [--apply] SRC...`: rewrites SIGNAL()/SLOT() arguments to the vendor's
+  spelling. It reports ambiguous matches (resolve them per function with `mipsdis.py`).
+
+What the call sets reveal (each seen at least once this round):
+- `QString(const char*)` vs `fromLatin1`: `QString("x")` vs `"x" + s` / `s + "x"`.
+- `operator=(const char*)` / `makeSharedNull`: a local declared outside a loop and assigned
+  inside (`s = buf`).
+- a virtual call through a vtable instead of a direct one: the call went through an inline
+  wrapper (`ts.atEnd()` → `dev->atEnd()`).
+- `memset` in ours only: `char buf[N] = ""` (memset call) vs `= { 0 }` (inline stores).
+- a call to a static helper in ours only: the vendor inlined it (`static inline`).
+
+MIPS executable `.dynsym` (rmanager, 2026-12-18). Without `-rdynamic` an executable exports:
+1. every global symbol that has a GOT entry (called or loaded through the GOT); and
+2. every symbol it defines that a linked shared library **also defines** (it interposes the
+   library's copy). These sit before `MIPS_GOTSYM` in .dynsym.
+So an uncalled function is not exported unless a library defines it too: vendor rmanager
+exports the dead `NMFileView::copyFile` only because libnmui.so has one. With `-rdynamic`
+everything is exported, which is wrong for rmanager. The vendor VLE exports more than ours
+even with `-rdynamic`, which is still unexplained.
+
+Implicit destructors: an out-of-line destructor emits D0, D1 and **D2**. An implicit or inline
+one emits only what is used (D1/D0, no D2 unless a derived class needs it), placed near the
+TU's moc/COMDAT code. A vendor class with D1/D0 but no D2 (named or unnamed) therefore had no
+user-written destructor (rmanager NMFileView/NMResultView/NMFileItem/NMResultItem).
+
+False reference hits: searching the file for a function's address finds its `.pdr`
+(procedure descriptor) entry. That is not a caller; check which section the hit is in.

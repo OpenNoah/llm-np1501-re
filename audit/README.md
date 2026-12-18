@@ -23,6 +23,7 @@ Conventions:
 | 2026-12-15 | noah-libs (librecorder, libnmdesktopbase, libnmturnon, libnm, libmadplayer, libsciparser, libscical, SciCal, rmanager); Qt libqte/libqte-mt and opie libqpe status claims | [2026-12-15/](2026-12-15/) | Builds and recorded tool numbers mostly reproduce. **Several LOGIC differences** from the vendor in every C++ target except libnmdesktopbase and libsciparser. Notes overstate verification in several places. Partial audit: see "Not covered". |
 | 2026-12-18 | Re-verification of every 2026-12-15 finding against the current source, plus the libnm placeholder sweep | this file (below) | Most findings are resolved. **2 LOGIC items had been silently dropped** (rmanager NMFileBrowser ctor/dtor) and the MT Qt tree was never synced; both now fixed. Codegen/tool/hygiene items remain open (listed). |
 | 2026-12-18 | VLE app (opie-vendor `noah-apps/VLE`): the VLEDraw rounds 8gBJ–8gBN, every "zero/dead/NULL GOT slot" claim, every `float*` read | this file (below) | **A systematic misreading**: global .got entries were treated as dead because they are 0 in the file. 9 LOGIC findings fixed, including main() never showing the window and findObject visiting only every 4th object. Fixed in opie-vendor `c1488b579`. Partial audit: see "Not covered". |
+| 2026-12-18 | String/call sweep over libqpe, noah-libs, bin/qpe and rmanager (`scripts/strsweep.py`) | this file (below) | Size-identical checks had missed **real behaviour differences** in libqpe (6), libsciparser (bitwise ops), bin/qpe (FirstUse, DocumentList, NMQUSBMsgBox and more) and rmanager (chPerm gate, selectAll, updateDir, the title-bar repaint and more), plus wrong member layouts in rmanager. All fixed. |
 
 ---
 
@@ -908,7 +909,7 @@ Fixes in this pass came after that check.
 | libnm 1–12, RCBButton, round-7 items | RESOLVED | `8fb3205d6`, `b4ebbf2fe` |
 | libnm paused classes | RESOLVED | 2026-12-18 batches `1c51c70d7`, `987d0262f`, `cc60b391d`; class rewrites NMInputDialog `873d1d5df`, NMMessageDialog `e17079678`/`ae6a334de`, NMPopupInputDialog `aa371f224`, RingConfirmBox `129df2c1d`; batches 7-14 `6d4ac2bb8` … `0bc12d63d` (note 12, "Placeholders finished, imports check, class passes"). **No placeholders left**; 567 of 611 libnm functions identical, the other 44 are codegen-level (listed in note 12) |
 | **libnm moc tables** | **FIXED 2026-12-18** (`6df6bb033`) | never compared before. Six classes had wrong slot access, slot sets or signal order (NMInputDialog, NMImageSets, NMSlider, NMFontSetting, NMAnimationDialog, NMPopupMenu); RingConfirmBox fixed in its rewrite. All libnm vtables compared slot by slot: identical |
-| **libnm imports** | **FIXED 2026-12-18** (`d02877341`, `ac8a46310`) | `make check` never compared imported symbols. The comparison found g_BackgroundPath empty (vendor static initialiser), the NMFontSetting GBK label helper replaced by tr(), the wrong convertFromImage overload, and an extra QRect::setCoords import. libnm imports now identical; the other noah-libs, VLE, rmanager and SciCal were compared and match |
+| **libnm imports** | **FIXED 2026-12-18** (`d02877341`, `ac8a46310`) | `make check` never compared imported symbols. The comparison found g_BackgroundPath empty (vendor static initialiser), the NMFontSetting GBK label helper replaced by tr(), the wrong convertFromImage overload, and an extra QRect::setCoords import. libnm imports now identical; the other noah-libs, VLE, rmanager and SciCal were compared and match. **Corrected later the same day:** that comparison was wrong for libscical, libsciparser and libmadplayer. All noah-libs Makefiles now check imports (`c6d33ce59`), and the differences are fixed (`5abf41470`, `4854be225`; see the call-sweep section below) |
 | libnm round-7 claims | CORRECTED 2026-12-18 | NMDialog::bodyRect `subu` is not dead (height = height() − top); drawPopupPanelMask(QRegion&) cut the top-left bands only with the shadow (the vendor cuts them for both); drawPushButtonMask now reproduces the uninitialised points (the round-30 deviation is reversed) |
 | libmadplayer D2 | RESOLVED | `player.c:2422` |
 | libmadplayer D1 | documented | `mp3wrap.h` |
@@ -920,14 +921,14 @@ Fixes in this pass came after that check.
 | **rmanager NMFileBrowser ctor** | **FIXED 2026-12-18** (`3e0124703`) | vendor C1 0x41b3dc: argv[0] == "RM_html" → `QDir().mkdir(<GBK web-page dir>)` + `init(<that dir>)`, otherwise `init(current canonical path)`. Our ctor always used the current directory. Instruction-identical now (936 B). |
 | **rmanager NMFileBrowser dtor** | **FIXED 2026-12-18** (`3e0124703`) | vendor D1 0x410a54: `system("sync")`, then delete and null m_pIcon, m_pPathShift, m_pHLayout, m_pZone, the static fileView and m_pVLayout. Ours was empty. Identical now (468 B). |
 | rmanager NMFileView::copyFile | doc corrected | the fix pass deleted it as "not a vendor member". It is a vendor export (0x40e7d8, 496 B) with no caller in the binary: dead vendor code, documented with its decode in `nmfileview.cpp`, not reproduced. notes/15 updated. |
-| rmanager "30 identical functions" sample | OPEN | not done |
+| rmanager "30 identical functions" sample | SUPERSEDED 2026-12-18 | a full per-function table replaced the sample: 231 of 317 identical after `74526fc8e` (call-sweep section below) |
 | libqpe 2c.1, 2c.2, 2c.4, 2c.5, 2c.7 | RESOLVED | `a103b970e`, `6dac144eb` |
-| libqpe 2c.3 | OPEN, source form | `setDesktopBackgroupPixmap` (`global.cpp:575`) and `WindowDecorationInterface::drawArea` call `fromLatin1` where the vendor uses `QString(const char*)` |
+| libqpe 2c.3 | RESOLVED 2026-12-18 (`bbd0b9c79`) | both use the vendor forms. setDesktopBackgroupPixmap also had two behaviour bugs (path separator, "PNG" format) |
 | libqte 2b ×5, validateAndSet, 2d | RESOLVED | `32f01b3`, `34f37c5`, `6aea536` (2d re-checked: vendor QWidget ctor `sb zero,48`) |
 | **qt-2.3.10-mt sync** | **FIXED 2026-12-18** | 6aea536/32f01b3/34f37c5 cherry-picked (MT HEAD `0d0a0b0`), libqte-mt rebuilt: the QWidget ctor now stores the byte like the vendor; size-diff 73 → 72, same-size 13652 → 13653 |
 | libqte-mt callseq sweep | OPEN | not done |
 | bin/qpe stale artifact | FIXED 2026-12-18 | full rebuild (all .o removed). NEEDED identical to the vendor; same size (730289 B), so the old artifact already held the later commits' code |
-| bin/qpe class audit | OPEN | never audited (NMQShutDown, NMQPowerOff, Battery*, ChargeWidget, the power cluster) |
+| bin/qpe class audit | PARTIAL 2026-12-18 (`8800b6ed0`) | string/call sweep over all 534 functions: FirstUse, DocumentList, NMQUSBMsgBox, ChargeWidget and Calibrate fixed; 4 known inliner differences left. A per-function fdiff table for bin/qpe is not done |
 | tools: cmp-callseq `jr t9` tail calls, compare-symbols silent 0 and `/opt` path, opie-compare writes into the repo, norm-strace drops return values, vt.py uncommitted, diff-fn hardcoded paths | OPEN | only documented in notes/09 |
 | hygiene: untracked build output | OPEN, worse | opie-vendor has ~165 untracked artefacts (VLE, rmanager, libscical, libsciparser, uic output, bin/qpe); np1501 `scripts/__pycache__` and `re/reports/round-*` |
 | hygiene: untracked RE dumps referenced by notes/06 | OPEN | commit them or drop the references |
@@ -950,3 +951,37 @@ Fixes in this pass came after that check.
    (codegen/cosmetic: apply them or record them as kept deviations).
 4. Tool fixes and .gitignore hygiene.
 
+
+---
+
+## 2026-12-18: string/call sweep (libqpe, noah-libs, bin/qpe, rmanager)
+
+Method: `../scripts/strsweep.py` compares, per exported function, the string literals and
+GOT calls of the vendor and our binary. `../scripts/fdiff.sh` tables (per function,
+normalised) were used for rmanager. Evidence level: disassembly, plus runtime for
+libsciparser (run-diff under qemu). GUI code was not run.
+
+| component | commit | LOGIC fixed | other |
+|---|---|---|---|
+| libqpe | `bbd0b9c79` | setDesktopBackgroupPixmap path and format; getDesktopBackgroupMode key; deviceTab /proc/mounts; applyStyle defaults; QPEManager::drawTitle null guards | 2c.3 source form; notes/06 "drawTitle −48 codegen" corrected |
+| noah-libs | `c6d33ce59` | none | imports check in all Makefiles; the "imports identical" claim was false for 3 libs |
+| libscical | `5abf41470` | the pSimplePage NULL check removed (the vendor has none) | GetButtonImage, grp0..6, dealDigitBtnGrp, NMTagButton, ScicalProgram forms |
+| libsciparser | `4854be225` | bitwise ops truncate with (int); lsh operand order | literal strtoop with the vendor's leak; 1654-expression run-diff identical |
+| bin/qpe | `8800b6ed0` | FirstUse (no task bar/buttons, layout, pixmap dir, Config scope); DocumentList direct scan; NMQUSBMsgBox QDialog show/hide; ChargeWidget message; Calibrate font | notes/06 add72 "uninitialised QFont" corrected |
+| rmanager | `74526fc8e` | chPerm only with a selection; selectAll via the view; updateDir SD probe; NMSearchResult title-bar repaint; GetButtonTip default; the unbounded strcat and pclose(NULL) quirks | member layouts (NMFileView, 3 dialogs, NMResultView, NMFileTypeIconSet); main = OPIE_EXPORT_APP; no -rdynamic; dead-code inventory in notes/15 |
+
+Doc corrections: notes/15 (chPerm "never read", search "dead buffer", the argv[0] "guard",
+NMFileTypeIconSet "shared base vtable"); notes/06 (drawTitle, Calibrate); the libnm-imports
+row above. Tool defect: `fdiff.sh` printed IDENTICAL for a missing symbol. Fixed; the tools
+are now in `../scripts/` (notes/09).
+
+### Still open, ranked (replaces the list above)
+
+1. bin/qpe: per-function fdiff table (only the call/string sweep is done).
+2. VLE: exports differ from the vendor's even with -rdynamic (1336 vs 1986); unexplained.
+   Then the earlier VLE blockers (notes/16).
+3. Source-form residue: rmanager QString forms (~30 functions), libscical set differences,
+   libmadplayer D3–D9, librecorder D9–D12, libnmturnon 2g–2k.
+4. libqte-mt callseq sweep; strsweep over libqte/libqte-mt and the remaining apps.
+5. Older tool fixes (cmp-callseq `jr t9`, compare-symbols, opie-compare, norm-strace),
+   .gitignore hygiene, untracked RE dumps referenced by notes/06.

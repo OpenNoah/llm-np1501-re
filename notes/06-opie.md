@@ -9944,3 +9944,39 @@ pre-existing `_GLOBAL__N_resource.cpp...qembed_findImage` quirk) **/ size-diff 4
 same 1851**; NEEDED identical to the vendor; no new exports (settingsFileName is static).
 Build recipe unchanged: `make PLATFORM=x86-linux QTDIR=... OPIEDIR=...` in library/
 (incremental — .obj/x86-linux/).
+
+### 27z-add120 libqpe string/call sweep (opie-vendor bbd0b9c79, 2026-12-18)
+
+`scripts/strsweep.py` on libqpe.so.1.5.0 found six differences that size-diff had missed:
+- setDesktopBackgroupPixmap: `QPEApplication::qpeDir()` + the file name (the file-local
+  qpeDir() has no trailing '/'), saved as "PNG".
+- getDesktopBackgroupMode reads [DeskTopBackground] LayoutMode.
+- deviceTab scans /proc/mounts.
+- applyStyle defaults to libtheme.so / libbluestorm.so.
+- **QPEManager::drawTitle** returns on a null widget and on a null top-level extra. The
+  "drawTitle −48" parked as codegen above (line ~1720) was these missing null guards.
+- Audit 2c.3: drawArea uses `QString("...")` and an inner-scope QFontMetrics.
+
+Five functions are identical. drawArea has the same calls and strings, with 141 lines of
+stack-slot residue. Imports and NEEDED are identical; exports differ only by the
+qembed_findImage quirk.
+
+### 27z-add121 bin/qpe string/call sweep (opie-vendor 8800b6ed0, 2026-12-18)
+
+First class-level pass over bin/qpe (audit item "bin/qpe class audit").
+- **FirstUse**: the vendor creates no task bar and no back/next buttons, and does not delete
+  taskBar. There is one more word before `back` (back/next/taskBar at +204/+208/+240). The
+  buttons stay uninitialised, as in the vendor. loadPixmaps uses np1000/system/calibrate.
+  The TurnonSetting Config is function-scoped and the locale Config scoped. Every FirstUse
+  function is identical except the ctor (stack slots, 7980 vs 7972 B) and moc
+  staticMetaObject.
+- DocumentList ctor: `startInitialScan()` is called directly, not after a 10 ms singleShot.
+- NMQUSBMsgBox::show/hide: QDialog's, not QWidget's.
+- ChargeWidget::updateStatus: the reboot message has 10 trailing '#', not 11.
+- **Calibrate::paintEvent**: `QFont f = p.font()`. The add72 note (line ~8290, "an
+  UNINITIALIZED stack QFont") is wrong: the copy source is QPainter::cfont.
+- Same behaviour, vendor form: `!(type() == "Folder")`, `QCopChannel::send(ch, msg)`,
+  `rtcBuf[30] = { 0 }` (inline zeroing, no memset), and SIGNAL/SLOT spelling.
+- Left (known): the QValueList<QString>::detach import (inlined in our nextFile), the QMap
+  detach placement in AppLauncher, the LayoutManager exports and the execAutoStart
+  anonymous-namespace name.

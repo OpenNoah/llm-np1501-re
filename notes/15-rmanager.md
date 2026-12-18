@@ -657,3 +657,82 @@ read-verified only (no QWS/device).
 
 Build green; `make check` NEEDED-identical (export delta pre-existing). GUI behaviour
 read-verified only (no QWS/device). The WHOLE rmanager audit list is now addressed.
+
+## Call sweep 2026-12-18 — opie-vendor `74526fc8e`
+
+Method: `scripts/strsweep.py` (string and GOT-call sets per function) plus a full
+`scripts/fdiff.sh` table of every common exported function. Before: 208 of 314 identical.
+After: **231 of 317 identical**. Exports now differ only by the three dead-code items below.
+NEEDED identical. Evidence: disassembly. GUI not run (no QWS).
+
+Behaviour fixes (each one was missed by the earlier rounds):
+- **chPerm** (NMFileView 0x418a38, NMResultView 0x431a88): the selected-paths list is not
+  dead. The vendor tests its count and asks **only when at least one item is selected**
+  (0x418df0 / 0x431e40). NMFileView then calls updateDir() on Yes; NMResultView ignores the
+  answer. This corrects the round-4 "never reads it" claims at lines 158/192/366/540.
+- **NMFileView::selectAll**: `QListView::setSelected(item, TRUE)` (virtual, vtable +596),
+  which repaints and emits selectionChanged. Ours called the item's setSelected. The vendor
+  also has two never-used locals (QString, QStringList).
+- **NMFileView::updateDir** (0x41891c): inside /mnt/mmc it first calls
+  `Global::Np1000_getSdSize`. On failure it evaluates `m_currentDir == "/mnt"` and discards
+  the result (a vendor typo for `=`).
+- **NMSearchResult::updateStateLabel** (0x42cf88): the title-bar-strip QPaintEvent is posted
+  to `topData()->qwsManager`, like NMFileBrowser's. Ours called update().
+- **NMFileBrowser::GetButtonTip**: out-of-range buttons get
+  `NMTitleButtonsInterface::GetButtonTip()`, which returns `QString("")` (empty, not null).
+- **NMFileSearch::search**: the 100 KB `strcat` buffer is not harmless dead code, because
+  the strcat is unbounded. Reproduced, together with the unchecked popen. This corrects
+  line 554.
+- **privateLaunch** (both item classes): `pclose(fp)` runs even when popen failed
+  (pclose(NULL) at 0x420f9c/0x4220c8 and 0x4349a4/0x435a18). The unipk loop test is
+  `QTextStream::atEnd()`.
+- **NMResultView::run / itemDblClicked** call `NMResultItem::launch()` directly. The vendor
+  has no NMResultView::launch.
+
+Layout (members were at the wrong offsets):
+- NMFileView: the seven enable bytes are the **first** members (+0xc4..+0xca). Declared last,
+  they had moved every other member 8 bytes down.
+- NMFileRename, NMFileSearch, NMDirectoryCreate: two unused words before m_pLineEdit (+220).
+- NMResultView: one unused word at +0xc4. m_reserved is a byte (+0xd8, the bools follow at
+  +0xd9) and the constructor does not write it.
+- **NMFileTypeIconSet** contains a `QCache<QPixmap>` member (32 bytes, the whole object) and
+  does not derive from it. The vendor ctor leaves the QCache vtable in place and there is no
+  NMFileTypeIconSet vtable or D0. The round-6 reading ("the vendor compiler shared the base
+  vtable", line 56/87 and the old header comment) was wrong. Ctor, dtors and Instance are
+  identical now.
+- Implicit destructors (D1/D0 only, no D2): NMFileView, NMResultView, NMFileItem, NMResultItem.
+
+Form:
+- **main is `OPIE_EXPORT_APP(OApplicationFactory<NMFileBrowser>)`** built with
+  `OPIE_NO_DEBUG` (`include/opie2/oapplicationfactory.h`). The "argv[0] launch-identity
+  guard" (round 6, `cddf808ba`, kept as a deviation) is that macro: applications() =
+  {"rmanager"}, and createMainWindow is called with the basename if listed, else with
+  list[0]. The `latin1()` calls on the mismatch path are odebug arguments. main is identical.
+- Link without `-rdynamic` (see notes/09). Our extra C2/D2/2-arg-tr/vtable exports are gone.
+- SIGNAL/SLOT strings in the vendor spelling (`scripts/sigfix.py`); paste's command literals
+  (`"\" " + "\""`) and its inlined confirmation box.
+
+Dead vendor code (documented in the source, not reproduced). These are all the unexported
+vendor functions apart from startup code, C2/D2 variants, moc cleanup and 2-arg tr:
+- `NMFileItem`/`NMResultItem` **drawThumbnail** (0x414b4c, 0x43ad9c): the upstream filebrowser
+  thumbnail cache. No GOT entry, no bal/jal, no vtable slot; the only copy of the address is
+  in .pdr. It accounts for the vendor-only imports Config::readNumEntry, DocLnk(QString),
+  QImage, smoothScale, QPixmap(int,int,int,Optimization), convertFromImage, imageFormat,
+  QPixmap::save, QDateTime::operator==, QFileInfo::dir and QFileInfo::exists.
+- `NMFileView::copyFile` (exported only because libnmui defines it; chmod/__xstat/readBlock/
+  writeBlock imports).
+- Uncalled NMSearchResult forwarders to m_pView: nameFilter, the current-dir getter (+200),
+  isMultiSelection, isSelected and setNameFilter (0x42cc80..0x42cdc0). They are why the
+  vendor exports NMResultView::nameFilter/setNameFilter.
+- Uncalled helpers: NMDirectoryCreate selectAll (0x428cf0); NMFileSearch text/getter/
+  selectAll (0x42a470/0x42a4b4/0x42a55c); NMSearchResult firstChild helper (0x42cba8);
+  QFileInfo::size, date and type helpers (0x42cee8, 0x42d0b8, 0x42d228); NMShiftLabel text
+  getter (0x43d198); a fileView/updateDir helper (0x419468); a setDir forwarder (0x430064).
+
+Remaining differences (source form or codegen):
+- QString construction forms in about 30 functions (QString(const char*) vs fromLatin1,
+  copies vs assignment).
+- NMFileBrowser::ButtonClicked calls showTip where the vendor inlines it (same two calls).
+- `Config::readEntryDirect` const vs non-const overload in the launch() functions.
+- The `__FILE__` path in qvaluelist.h asserts.
+- Stack slots: NMFileSearch::search, chPerm. Scheduling: NMResultView ctor/dtors, selectAll.

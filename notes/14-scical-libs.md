@@ -981,3 +981,25 @@ Round 2e — `13a36dec8` (the last two items; comment-only, zero deltas):
   match. The documented pSimplePage NULL-guard deviation is kept.
 
 The WHOLE libscical audit list is now addressed (rounds 1, 2, 2b-2e).
+
+## Imports check and call sweep, 2026-12-18 (opie-vendor 5abf41470, 4854be225)
+
+The new imports comparison (`make check`, `c6d33ce59`) and `scripts/strsweep.py` found:
+
+libscical (same behaviour unless noted):
+- NK2Calculator::GetButtonImage in the vendor form: one QImage assigned at each of the 14
+  leaves from qpeDir() + dir + name (size 0x22c4 = vendor; calls and strings identical). The
+  pSimplePage NULL check is **removed**: the vendor has none, so the earlier documented
+  deviation is reversed under the reproduce-literally rule.
+- NK2ScicalImpl: seven QButtonGroup members, not `grp[7]` (ctor/D0/D1 identical).
+- NK2SimpleCalImpl::dealDigitBtnGrp identical; NMTagButton uses the ColorMode load() overload.
+- ScicalProgram: the main window is a stack object.
+- Still differing (set level, same behaviour): CalDOpr/CalEqual/CalSOpr call sets, the
+  NK2Scical paths built via sciPicDir, dealStdBtnGrp's operator strings,
+  processMinusSubProgram, playSound's fromLatin1.
+
+libsciparser, a **behaviour fix**: calpost's or/and/xor/lsh/not use `(int)` casts, which
+truncate toward zero; ours used floor(). For example, not(-0.5) is −1 in the vendor and was
+0 in ours. lsh shifts the first-popped operand. strtoop is the vendor's literal form,
+including the 100-byte malloc leak. Tests: run-diff.sh with cases-num (177 + 17 bitwise
+probes) and 1654 generated expressions, all identical (2 differed before).

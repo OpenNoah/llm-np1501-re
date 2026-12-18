@@ -200,3 +200,14 @@ items 1 and 2) is the only way to test them.
   (rec/D1); it is not CONFIRMED.
 - Revised: N/A 1, CONFIRMED (read) 6, deviating 2, runtime-verified 0 beyond the open-failure
   paths.
+
+## Imports check in every noah-libs Makefile (opie-vendor c6d33ce59, 2026-12-18)
+
+`make check VENDOR=...` now compares imported symbols as well as NEEDED and exports, in all
+seven libraries (only libnm had it before). The earlier claim that "a manual comparison
+found the other noah-libs imports identical" (audit README, libnm imports row) was **false**
+for libscical, libsciparser and libmadplayer. libscical and libsciparser are fixed (notes/14).
+libmadplayer filters `memcmp` out of the vendor list: the vendor's libid3tag was built by
+gcc 3.3.1, which folds strcmp against 4-letter frame IDs into memcmp (12 sites). gcc 4.1.2
+keeps strcmp, with the same behaviour. All seven now report NEEDED, exports and imports
+identical.
