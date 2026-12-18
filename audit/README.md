@@ -1418,3 +1418,10 @@ opie-vendor `cbd8d2bcd`, `5ecc31801`; notes 16 §60.
 - VLECanvasView::openHeiHeZi is IDENTICAL; toCreateHeiHeZi is refdiff
   -m equal. Both were stubs.
 - Gate passes; the sweep shows register-allocation movement only.
+
+## 2026-12-18 (cont.): vleBaoXianSi
+
+opie-vendor `460b6ffab`; notes 16 §61. The fuse dialog (10 functions)
+is IDENTICAL. VLLineEdit is padded to the vendor's 224 B, which made
+VLEBaseAttr::initUI IDENTICAL. Gate passes; the sweep shows no
+regressions.

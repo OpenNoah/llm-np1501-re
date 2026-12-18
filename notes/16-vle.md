@@ -19530,3 +19530,26 @@ otherwise it runs vleInputPassword. IDENTICAL.
 
 All 18 dialog functions are IDENTICAL (the moc functions differ only in
 S-lines). Checked against disassembly only.
+
+## 61. vleBaoXianSi; VLLineEdit size (opie-vendor `460b6ffab`)
+
+**vleBaoXianSi** (0x4962B0, 268 B, NK2Dialog(parent, name, 0, true, 0)):
+- Geometry (80, 78, 160, 107), caption 保险丝.
+- Controls:
+  - 最大电流: label, a VLLineEdit with `QString::number` of
+    fact_two_obj[jon] +248 (double), and a (安培) label;
+  - a 显示参数 QCheckBox showing +12.
+- clieckOk: `toDouble(&ok)`. On `!ok || d <= 0.0` it warns
+  保险丝的最大电流必须是正实数 and refocuses. Otherwise it stores the
+  double and isChecked, then accepts.
+- keyPressEvent: Escape → reject, Enter → clieckOk, everything else →
+  NK2Dialog::keyPressEvent. A `switch` is needed to match; if/else
+  reloads the key.
+
+**VLLineEdit is 224 B** in the vendor (every `new` allocates 224), but
+sizeof(QLineEdit) is 204 and NK2LineEdit adds nothing. No vendor
+function touches +204..+223, so ours has `int m_unused[5]`. This fixed
+VLEBaseAttr::initUI (now IDENTICAL).
+
+All 10 functions are IDENTICAL (S-line-only differences in the moc and
+the ctor). Checked against disassembly only.
