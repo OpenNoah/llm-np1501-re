@@ -20301,3 +20301,61 @@ operand swaps only).
 Status: refdiff equal, same length (660), rawimm clean. 100 filtered
 lines remain: scheduling and the inline QString-release register
 choice. Gate passes; sweep baseline VLE.cur124 (openFromFile back to 8).
+
+## 77. The last meter create* (opie-vendor `54c3cb489`)
+
+All three were dialog-gated stubs waiting for vleYiBiaoPan (§65).
+
+**createWeiAnBiao** (0x54E36C, 2584 B; 微安表, type 55, YB_WEIANBIAO).
+- The §76 shape: pal[32..35] = 30/27/30/27; d232 = 100.0 (0x5CDDC0),
+  d256 = 1.0 (0x5CD3B0), d240 = 0.
+- On accept: flag = getType(), then initWeiAnBiaoJieXianZhu(i), new
+  QImage, a copy of bmp_haoanbiao (1) or bmp_haoanbiao2 (2) (0x648530/34),
+  dingyibl.
+- Vendor quirk: the "used up" warning is 实验室中的灵敏电流计已经用完了。
+  (0x5D1540, the DianLiuJi string). Kept.
+- Status: refdiff -m differs only by 4 extra `G fact_two_obj`. The
+  vendor keeps `this` in s8 and rematerialises the base after calls; we
+  spill `this`. The loop-with-body-inside shape reproduces the
+  allocation but breaks the loop and the layout. Accepted as GOT reloads
+  / register allocation.
+
+**createDianLiuJi** (0x54ED84, 2492 B; 灵敏电流计, type 52,
+YB_LINGMINDIANLIUJI).
+- Same claim as WeiAnBiao; d232 = 95.0 (0x5D0FB0), d256 = 1.0, w16 = 0.
+- On accept: flag = getType().
+  - flag 1: pal[0..3] = -18/25/-18/25, pal[16..19] = 17/25/17/25.
+  - flag 2: pal[0..5] = 17/25 ×3, pal[16..21] = -18/25 ×3.
+  - Then dingyibl, and only then `bmp_fact_two_obj[i] = new QImage`,
+    which is never filled. Vendor quirk, kept: the meter has a blank
+    picture.
+- Status: scheduling only.
+
+**createPuTongFuTeBiao** (0x54F740, 2336 B; 伏特表, YB_FUTEBIAO). Uses
+fact_3_15vbiao, not fact_two_obj.
+- Search on +32 (stride 144); `i >= 198` → warning 实验室中的伏特表已经用完了。
+  (0x5D1564).
+- +4/+8 = x/y; name 伏特表N (0x5D21C0) at +0.
+- Junctions: +40/+52/+120/+64/+76/+124 = jd+1..+6; jie_dot_no = jd+6.
+- Wire claim: the first dianxian wire with +820 == 0 (pointer walk,
+  limit 500, no bounds check). Then +820 = 2, +824 = ++jie_dot_no,
+  +8/+12 = the record's +52/+64 junctions; just_obj_no = i.
+- On accept: +32 = getType(), initPuTongFuTeBiaoJieXianZhu(i), +36 = 4,
+  dingyibl. On cancel: +32 = 0, adjust_key = 0, adjustObject(0).
+- There is no type field and no picture.
+- Source shape: both tables are indexed through struct overlays
+  (F3Obj 144 B, DxObj 848 B). The vendor multiplies i*144 and j*848 as
+  byte strides; int-word indexing gives different shift/add chains and
+  rawimm hits.
+- Status: rawimm clean. The vendor frame is 680 against our 672: an
+  unused 8-byte slot at sp+40 shifts every local by 8. No tried shape
+  creates it (dead image-copy branches, a dead double, a variable
+  holding a constant). The rest is register allocation and scheduling.
+
+Sweep baseline VLE.cur125. openFromFile flipped 8 → 67 and
+procObjectAttribute 124 → 128 again: the §74 declaration-UID EH-order
+effect, accepted. Gate passes.
+
+With this, every procObjectAttribute dialog and every meter create* is
+reconstructed. The remaining create* stubs are createZhuShi and
+createTuPian.

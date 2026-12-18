@@ -1519,3 +1519,10 @@ bmp_deng[11] and the FtoObj typed record view. Gate passes.
 
 opie-vendor `5b88284b5`; notes 16 §76. Stub → real code (vleYiBiaoPan
 gated). refdiff equal, scheduling only. Adds bmp_dianyabiao{,2}. Gate passes.
+
+## 2026-12-18 (cont.): WeiAnBiao / DianLiuJi / PuTongFuTeBiao
+
+opie-vendor `54c3cb489`; notes 16 §77. The last three meter create*
+stubs are now real code. rawimm clean. Two vendor quirks kept:
+WeiAnBiao's 灵敏电流计 warning and DianLiuJi's blank QImage.
+PuTongFuTeBiao has an unexplained 8-byte frame hole. Gate passes.
