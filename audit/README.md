@@ -1338,3 +1338,13 @@ opie-vendor `05be09f87`; notes 16 §51. The writer's [变量] and [程序]
 sections and its trailing m_bgColor entry went from placeholder to
 code, mirroring readDataList. refdiff -m 913 → 861. Gate passes. The
 note section is still missing.
+
+## 2026-12-18 (cont.): update_t / update_v
+
+opie-vendor `0e2a6d4cd`; notes 16 §52.
+- update_t went from stub to IDENTICAL.
+- update_v went from stub to refdiff -m equal (sweep 2697 → 1204 lines).
+- Correction: update_t's divisor is 1000000.0f at 0x5D1BDC, not 2.0f.
+  The earlier notes read the wrong word; marked in §38.
+- openFromFile 20 → 54: the empty doing() stub is now inlined.
+- Gate passes.

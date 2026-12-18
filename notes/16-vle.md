@@ -13491,7 +13491,9 @@ documentation, then implement + build + gate + commit.
     m_reserved612 = the FLOAT clock base); normalizer = [de+7132]
     @0x5D1BD8 = **2.0f** — **THE §38eo BLUEPRINT'S 0x5D1BD4 WAS OFF
     BY 4** (the value read is the clean 2.0f; the 8fC-era notes'
-    address was wrong, the value right).
+    address was wrong, the value right). **WRONG — corrected in §52:**
+    de+7132 = 0x5D1BDC = 1000000.0f (CLOCKS_PER_SEC); 2.0f is the word
+    at 0x5D1BD8.
   - THE QString PATH: **myallbl**+64 (the QString member of the
     myallbl global @0x6498F0 — the dynsym OBJECT, size 0xa6044
     misreported; THE CLASS UNKNOWN — the blocker) → toDouble(0) →
@@ -18957,3 +18959,61 @@ a stub. It waits for the HLS cluster and VLEProgramWnd::error.
   `list.append`.
 - Still a placeholder: the `[多行注释]` note section.
 - refdiff -m 913 → 861. Checked against disassembly only.
+
+## 52. update_t and update_v (opie-vendor `0e2a6d4cd`)
+
+**update_t** (0x52F464, 508 B) is IDENTICAL (normalised):
+```
+float now = (float)clock();
+float dt = (now - m_reserved612) / 1000000.0f;   // de+7132 = 0x5D1BDC
+myallbl.b[0].value = QString::number(myallbl.b[0].value.toDouble() + dt);
+for (n < 10) { g = fun_graph + n*96; if (!g[17]) break; *(double*)(g+94) += dt; }
+m_reserved612 = now;
+stepRepaint();
+```
+- The divisor is 1e6, so dt is in seconds. The §38-era notes' "2.0f"
+  came from the neighbouring word at 0x5D1BD8; a constant 2.0f would
+  also have compiled to `mul.s` by 0.5.
+- The vendor's `a0 = fun_graph+3908` "dead setup" is the loop's end
+  pointer.
+- The 时间变量 b[0] therefore counts seconds of simulation.
+
+**update_v** (0x542114, 12604 B) is refdiff -m equal (12532 B). It
+calls update_t, then fills the program variables bound to circuit
+objects. A variable's s40 holds "<object name> <property>", split at
+the first `QString::fromLatin1(" ")`. For every live object whose name
+(the QString at record +0) matches, the variable's value becomes
+`QString::number(x)` ('g', 6).
+- **fact_two_obj** (200 × 312 B, live when r[2] != 0) switches on
+  type r[1] (a jump table @de+0x2010 over 0..62). V = the potentials at
+  +288/+296, I = +304:
+
+  | Types | 电压 | 电流 | anything else (power) |
+  |---|---|---|---|
+  | 1, 6, 13, 14, 61, 62 | +288 − +296 | +304 | \|V\|·\|I\| |
+  | 2, 21–25, 53 | +296 − +288 | +304 | V·I |
+  | 52, 55 | +296 − +288 | −(+304) | −V·I |
+  | 4 | +296 − +288, whatever the property | | |
+  | 5 | −(+304), whatever the property | | |
+
+  Case 6 has its own copy of the 1/13/14 code in the vendor.
+- **fact_3_15vbiao / fact_06_3abiao** (200 × 144 B, live when
+  r[8] != 0) use the same code:
+  - if |+104 − +112| < 1e-10: V = +96 − +88 and R = +16;
+  - else: V = +112 − +88 and R = +16 + +24;
+  - 电压 = V, 电流 = V/R, otherwise V·V/R.
+- **fact_hdbzq** (50 × 224 B, live when r[3] != 0):
+  - 左电压 = +192 − +160; 左电流 = that / +64, or "0" when +64 < 1e-10;
+    左电阻 = +64.
+  - 右电压/右电流/右电阻 likewise from +216 − +184 and +72.
+  - Any other property is the power: "0" when both resistances are
+    < 1e-10; (V1 + V2)² / (R1 + R2) when exactly one is; otherwise
+    |V1|²/R1 + |V2|²/R2.
+- Remaining differences are register allocation and the induction
+  variables: the vendor keeps `&s` in a stack slot and walks each
+  table with a pointer.
+- Checked against disassembly only. Nothing in the gate run reaches it.
+
+**Side effect:** openFromFile no longer calls the empty doing() stub,
+because the TU's inline budget changed. This resolves itself once doing
+is reconstructed.
