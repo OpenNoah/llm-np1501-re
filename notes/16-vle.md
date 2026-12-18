@@ -19553,3 +19553,30 @@ VLEBaseAttr::initUI (now IDENTICAL).
 
 All 10 functions are IDENTICAL (S-line-only differences in the moc and
 the ctor). Checked against disassembly only.
+
+## 62. vleFaDianJi (opie-vendor `f1f91be98`)
+
+**vleFaDianJi(FADIANJI_TYPE type, parent, name)** (0x4938E0, 324 B):
+- `NK2Dialog(parent, name, 0, true, 0)`, `setFixedSize(320, 214)`,
+  `move(0, 0)`.
+- Caption: type 0 → 交流发电机, otherwise 直流发电机. procObjectAttribute
+  uses type 0 for adjust_key 93 (and type 1 presumably for 95).
+- Initial values from fact_two_obj[jon]:
+  - strength = (int)+264;
+  - speed = (int)(+272 + 11.0);
+  - angle = (int)(+256 × 0.5 × π / 36). The angle is dead: there is no
+    slider for it and it is never stored.
+- Sliders: `QSlider(0, 10, 1, strength, Horizontal)` and
+  `QSlider(0, 21, 1, speed, Horizontal)`, both `setTickmarks(Below)` and
+  connected to newValueQiangDu/newValueSuLv. newValueJiaoDu exists but
+  is never connected.
+- Labels: 磁感应强度: / 小 / 大 and 线圈的转动和速率: / 快(反) / 0 /
+  (正)快. Checkbox 显示电动势方向 (+12).
+- Pointers +288..+296 and +308 are never set (probably the missing angle
+  row).
+- clieckOk: +264 = strength, +272 = speed − 11, +12 = isChecked, then
+  accept. keyPressEvent is the same switch as vleBaoXianSi.
+
+12 of 13 functions are IDENTICAL; the ctor is refdiff -m equal (it
+differs by y-offset reassociation that GCC canonicalises, whatever the
+source order).

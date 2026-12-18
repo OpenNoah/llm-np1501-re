@@ -1425,3 +1425,9 @@ opie-vendor `460b6ffab`; notes 16 §61. The fuse dialog (10 functions)
 is IDENTICAL. VLLineEdit is padded to the vendor's 224 B, which made
 VLEBaseAttr::initUI IDENTICAL. Gate passes; the sweep shows no
 regressions.
+
+## 2026-12-18 (cont.): vleFaDianJi
+
+opie-vendor `f1f91be98`; notes 16 §62. The generator dialog: 12 of 13
+functions IDENTICAL; the ctor is refdiff -m equal. Gate passes; the
+sweep shows noise only.
