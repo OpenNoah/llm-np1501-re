@@ -1389,3 +1389,8 @@ opie-vendor `9ea5e449a`; notes 16 §56.
   IDENTICAL.
 - VLEMainWindow is padded to 552 B, which improves showMainWindow.
 - Gate passes; the sweep shows only improvements.
+
+## 2026-12-18 (cont.): vleTabLabel / changeBlName
+
+opie-vendor `679219267`; notes 16 §57. 10 functions, all IDENTICAL.
+Gate passes; no sweep changes.

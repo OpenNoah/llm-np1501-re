@@ -19330,3 +19330,23 @@ equal. The remaining two differ only in S-lines (staticMetaObject) or a
 IDENTICAL. Side effects: VLEVariantWnd::procTitleButtonClicked is now
 IDENTICAL, and main (560 → 495) and showMainWindow (38 → 34) moved
 closer. Checked against disassembly only.
+
+## 57. vleTabLabel and changeBlName (opie-vendor `679219267`)
+
+TU 0x46BBA0..0x46CAC0 (moc 0x5B58F0). It starts right after
+VLNoteEdit's weak thunks and ends with the usual nk2pub static
+initialiser.
+- **vleTabLabel** (232 B, QLabel + `int id` at +228):
+  - The ctor `(int w, int h, int id, QWidget*, char*)` calls
+    QLabel(parent, name, 0), then setFixedSize(w, h).
+  - mouseReleaseEvent emits the only signal, labelPlace(id).
+  - The dtor is user-written and empty (GLOBAL D0/D1).
+- **changeBlName(QString old, QString new)** (2412 B): for every myallbl
+  entry it applies `left(old.length() + 1) == old + sep` then
+  `replace(0, old.length(), new)` to three fields: +40 (sep " "), name
+  (sep ".") and text (sep " ").
+  - It differs from the uncalled vlcal helper (§ vlcal.cpp), which
+    looks for the first '.' in the name.
+
+All 10 functions are IDENTICAL; two differ only in S-lines under
+refdiff -m. Checked against disassembly only.
