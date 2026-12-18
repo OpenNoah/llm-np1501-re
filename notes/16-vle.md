@@ -15995,3 +15995,59 @@ documentation, then implement + build + gate + commit.
   the image family; the 2 blocked create*; vleNoteEdit; deleteObject
   REAL; procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38iv. readDataList STRUCTURAL MAP (8gAH — the file-I/O arc's start: the list-entry parser's blueprint; the slot table + the 9-section map + the 2.1 version branch) + THE §38iu COUNT CORRECTION (opie-vendor c6a18bcc5)
+- **§38iu CORRECTION**: the deal_* family status is **8 of 10 REAL**
+  (dcjdq/heuhezi/meters×2/hdbzq/ddszkg/pic/two_obj) + **2
+  comment-only-decoded** (dianxian — the factory 1850/destructor 1744;
+  zhu_shi — the ref-count container) — the §38iu "9 of 10" was a
+  miscount (the detailed lists were right).
+- **8gAH (opie-vendor c6a18bcc5)**: vlecanvasview.cpp — the
+  readDataList @0x529834 (19644 B / 4836 disasm lines / 622 calls)
+  **STRUCTURAL MAP** (comment-only — the REAL is the section-by-section
+  arc). BUILD OK + gate green.
+- **THE SHAPE**: **NO file I/O** — readDataList PARSES the QStringList
+  readDataFromFile already filled (openFromFile — REAL 8fF — calls it).
+  The calls UNIFORMLY distributed (~10-33/600 lines) — a long FLAT
+  sequence of parse blocks, one section per array.
+- **THE SLOT TABLE**: [gp−20468] = 0x55A0E8 (.text) ×192 — **the
+  list-entry accessor** (at(i)-shaped); [gp−31056] = stub #622
+  (**selector 336**) ×133 — **the string→int conversion** (base 10 —
+  toInt/atoi-shaped); [gp−26524] = **f = QString::operator=** (8ft)
+  ×209; the shared-null attach/detach (factory 1850 + #288/**1851** +
+  destructor 1744 ×14 + operator delete 60 ×6 — the dianxian pattern);
+  [gp−24144] = #242 (2064) ×30; [gp−28168] = #462 (1058) ×8;
+  [gp−32096] = #681 (76) ×4; [gp−24688] = 0x5C2FF4 ×3; [gp−27092] =
+  #402 (1327) ×2.
+- **THE PREAMBLE**: the shared-null attach + protect-increment; at(0)
+  → the local + #288(1851); the 'V' search ([gp−29444] — the sb-86
+  pattern) + the mid ([gp−20748]) + the FLOAT conversion ([gp−29944])
+  + cvt.d.s + **c.lt.d vs de+3872 = 2.1** — **THE VERSION BRANCH**
+  (x <= 2.1 → the main parse @52cec; x > 2.1 → the alternate @529c8);
+  the detach dance.
+- **THE COUNT**: at(2) → #622 → **blez → the DEFAULT-CONSTANT path**
+  (the tail's blocks: the sentinels **−15/15/−21/−16/−17/20/12** into
+  the record fields +4/+8/+36/+40/+68/+100/+104 — the missing-entry
+  fallbacks).
+- **THE SECTION MAP**: two_obj 324-880 (record 0: name = at(3) →
+  f(record+0); type = at(4)→+4; flag = at(5)→+8; +12 = at(6); +16 =
+  at(7)... — the s0 = base+36 negative-offset stores; the ×312 stride
+  via 39<<3) → hdbzq 884 → dianxian 1373 → 3_15vbiao 1586 → 06_3abiao
+  1863 → ddszkg 2140 → dcjdq 2391 → heihezi 3191 → pic 4227 → the
+  tail 4350.
+- **THE ARC CONTEXT**: the gate-inert status confirmed — **"decode bad"
+  comes from MAIN.C** (the syscall failure at startup) — the app dies
+  before the UI → the whole file-I/O arc never runs at the gate.
+  **vlsind (1412 B) + the anon fun_graph function: ZERO callers** (dead
+  — documented, not decoded further).
+- **THE REAL PLAN**: section-by-section (9 sections); the open
+  questions: the #622 C form (atoi-shaped stand-in), the at(0)/at(1)
+  header semantics (the 2.1 version branch), the default blocks'
+  triggers. THEN: saveDataList (48964 — the writer, the format's other
+  half), loadOriginalImage (15512), update_v (12604).
+- **REMAINING**: the file-I/O arc (above); runcx + VLEProgramWnd
+  (doing()); the VLEDraw class; the dialogs; allbl/allcx; new_all_data
+  REAL; update_t; the image family; the 2 blocked create*; vleNoteEdit;
+  deleteObject REAL; procTiming REAL; the anon fun_graph identity
+  (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
