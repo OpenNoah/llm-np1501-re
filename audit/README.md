@@ -1561,3 +1561,9 @@ opie-vendor `61fea9c3e`; notes 16 §82. Fixes: the component name and
 the default doubles are now stored (the old code dropped them). The
 commit message also claims fixes to the terminal tables and the QImage;
 §82 corrects that (those were already right). Gate passes.
+
+## 2026-12-18 (cont.): createDianZhuShi / createDianLing / createXinHaoDeng
+
+opie-vendor `f92468bd9`; notes 16 §83. Same fix as §82: the names and
+default doubles are now stored. Gate passes. Open: the rest of the old
+create* family probably has the same bug (§83).

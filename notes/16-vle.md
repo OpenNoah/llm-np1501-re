@@ -20567,3 +20567,25 @@ at +40/+52/+64/+68/+80/+92, and has no dialog.
 Generator `crgen.py` (scratch tool) emits the create shape from a
 spec. Sweep baseline VLE.cur130; gate passes. Checked against the
 disassembly only.
+
+## 83. createDianZhuShi / createDianLing / createXinHaoDeng (opie-vendor `f92468bd9`)
+
+Numbered-name creators (types 13 / 62 / 61). Shape: as createDengPao,
+but with no dialog and no blank QImage:
+`make_fact_two_obj_pic(i); dingyibl(i, creat_key); creat_key = 0;
+return 1`.
+- Diff lines 540/521/535 → 102/128/128; same length; refm=0.
+- An ascending pal store order beats Ghidra's emitted order (134/168
+  vs 102/150).
+- **Fixes:** the stored name and the doubles. The old code dropped both
+  (§82 bug class). Doubles:
+  - DianZhuShi: d232 = d264 = 1.0, d256 = d272 = 1e-6;
+  - DianLing: d232 = 20.0, d256 = 0.5;
+  - XinHaoDeng: d232 = d264 = 1.0, d256 = 0.1.
+- New declaration-UID noise pairs: deal_zhu_shi_s_data 6/33 and
+  createZhuShi 22/71 (balanced regalloc swaps in the inlined QString /
+  QStringList derefs).
+- **Open:** every older create* with a dead `fb` union, or with a
+  `QString name` local that is never assigned to the record, probably
+  has the same bug. Sweep them.
+Sweep baseline VLE.cur131; gate passes.
