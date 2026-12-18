@@ -17594,3 +17594,48 @@ documentation, then implement + build + gate + commit.
   the dialogs; allbl/allcx; new_all_data REAL; update_t; the 2 blocked
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38ld. loadFactImage investigated — the jump-table + copy structure FULLY DECODED (gp-relative jump table at de_pool+11328=0x5D2C40, 86 entries/types 0-85; per-case *bmp_fact_two_obj[i] = source_image[type]->copy(); some cases sub-dispatch on e[2]) but STAYS A STUB — the ~20 source QImages are the UNDECLARED RUNTIME-LOADED globals at 0x6484D0..0x648598 = **THE IMAGE-FAMILY BLOCKER** (8gBF — comment-only round) (opie-vendor ca79e559a)
+- **8gBF (opie-vendor ca79e559a)**: vlecanvasview.cpp — the loadFactImage
+  investigation (the 8gBC GOT-key applied). **Comment-only round.**
+  **BUILD OK verified (gated) + gate green.**
+- **THE STRUCTURE (FULLY DECODED)**: type = fact_two_obj[i].e[1] (+4); if
+  (type >= 86) return; else a GP-RELATIVE JUMP TABLE at de_pool+11328
+  (0x5D2C40), 86 entries (types 0-85) — each entry a gp-relative offset
+  (`lw a0,0(tab+type*4); addu a0,a0,gp; jr a0`).
+- **THE PER-CASE PATTERN (×23 distinct cases)**: tmp = (source_image)->
+  copy(); *bmp_fact_two_obj[i] = tmp; ~tmp — i.e. bmp_fact_two_obj[i] =
+  source_image[type]->copy() (the ×23 counts of copy/operator=/~QImage/
+  bmp_fact_two_obj).
+- **SOME CASES SUB-DISPATCH on e[2]** (+8 — the state field): e.g. the
+  58dd64 case: if (e[2]==1) → 58e298; if (e[2]==2) → copy from [gp−31456];
+  else return.
+- **THE SLOTS RESOLVED (8gBC key)**: [gp−30180]=QImage::operator=, [gp−
+  28840]=QImage::copy(), [gp−27188]=QImage::~QImage(), [gp−29872]=
+  fact_two_obj, [gp−23524]=bmp_fact_two_obj, [gp−32736]=the de pool,
+  [gp−30920]=_Unwind_Resume. THE ~20 REMAINING SLOTS ARE ALL DATA
+  POINTERS into the 0x6484D0..0x648598 region — the SOURCE QImages.
+- **THE IMAGE-FAMILY BLOCKER**: the source QImages (0x6484D0..0x648598)
+  are UNDECLARED globals whose file words are 0/40/29/31/0x4378E0 (NOT
+  valid QImage data ptrs) — they are RUNTIME-LOADED image resources (the
+  component bitmaps loaded from the resource files at startup). This SAME
+  0x6484D0 region blocks makeFactImageTurn2's b!=0 path (8gBE). The image
+  family (loadFactImage + makeFactImageTurn2 + makeFactImageSymbol) lands
+  when the image-resource system (the loader populating 0x6484D0..0x648598)
+  is reconstructed.
+- **THE IMAGE-FAMILY STATE**: makeFactImageTurn_90/180 REAL (8gBD);
+  makeFactImageTurn REAL (8fr); makeFactImageTurn2 STUB (8gBE); loadFact
+  Image STUB (8gBF); makeFactImageSymbol STUB (6880 B). The family is
+  blocked on the image-resource system.
+- **THE REAL PLAN — PIVOT**: the image family is blocked (the runtime-
+  loaded image resources). The next arc PIVOTS to the VLEDraw class (the
+  core drawing — the Draw_* members are .dynsym symbols; redraw() is
+  decoded 8fu) — it does NOT depend on the image-resource region. Then
+  loadOriginalImage / runcx + VLEProgramWnd.
+- **REMAINING**: the VLEDraw class; loadFactImage/makeFactImageTurn2/
+  makeFactImageSymbol (BLOCKED — image resources); saveDataList note/
+  phase 1/program (BLOCKED); loadOriginalImage (15512); update_v (12604);
+  runcx + VLEProgramWnd; the dialogs; allbl/allcx; new_all_data REAL;
+  update_t; the 2 blocked create*; vleNoteEdit; deleteObject REAL;
+  procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
