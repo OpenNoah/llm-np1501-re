@@ -20900,3 +20900,113 @@ been run.
 toCreateObject and initGlobalVar are implemented. saveDataList is
 labelled PARTIAL (refm=443). initUI is IDENTICAL; its overview comments
 still say "STUBBED", which is stale.
+
+## 89. VLEDraw: the component renderers (opie-vendor `a43a885b6`..`ad9339be3`)
+
+**Starting point.** The vendor's VLEDraw code (0x55D2F8..0x5893A0) has
+27 per-component renderers and helpers that our build lacked entirely,
+and Draw_two_obj, the switch that calls them, was an empty stub. Eleven
+redraw() callees were empty bodies in vledraw.cpp, so GCC deleted
+redraw's calls to them (gcc 4.1 drops calls to visible empty
+functions). The result: no ordinary component was drawn.
+
+**Scaffolding (ours, temporary).**
+- vledraw.h declares the 27 helpers in vendor address order. The names
+  and signatures come from .dynsym.
+- vledrawx.cpp holds an out-of-line empty stub for every renderer not
+  yet written, including the 11 redraw callees. redraw keeps its calls
+  (123 -> 8, refm 12 -> 0). Each stub moves into vledraw.cpp when it is
+  implemented.
+- Makefile: `vledraw.o: CXXFLAGS += --param inline-unit-growth=400`.
+  While vledraw.cpp is much smaller than the vendor's code, GCC 4.1's
+  whole-unit inline budget (default 50%) runs out, and GCC emits Qt's
+  inline operator+(QString, const char*) out of line, which the vendor
+  never does (seen in Draw_gandianchizu). The sweep showed no other
+  function changed. Remove the parameter once vledraw.cpp is complete.
+- FtoObj/FOBJ moved to vlcanvasdata.h. ZssObj is renamed to the
+  vendor's ZHU_SHI_S (drawZhuShi's parameter type). FtoObj's opaque
+  tail p1[24] is now d280, d288 and d296; the voltmeter shows
+  d296 - d288. The layout is unchanged.
+
+**Draw_two_obj** (0x588A64). For each used fact_two_obj record, it
+calls the type's renderer (the 86-entry jump table at 0x5D2720 maps 24
+types). Then, unless show_sign is set, it draws the two terminal dots
+(black outline, yellow fill), saving and restoring the painter's pen
+and brush. 319 -> 117 diff lines (IV choice).
+
+**The common renderer shape.**
+1. The record's bitmap, centred with the half-size pair
+   pal[32 + 2k], pal[33 + 2k] (k = state - 1). Some types draw it 1 px
+   lower.
+2. With the +12 show flag, blue labels of the form
+   `tr(name) + ": " + number(field, 'g', 6) + " " + tr(unit)`, drawn
+   15, 30 or 45 px above the top-left corner.
+3. The red selection frame when adjust_key equals the type and the
+   record is just_obj_no.
+
+Spelling `FOBJ(i).pal[32 + 2*k]` with `int k = FOBJ(i).flag - 1;` gives
+the vendor's codegen in most renderers. Some (yinchuxian, erjiguan,
+wenduji, shuiweiji, dddzkg) match better with
+`fact_two_obj[(i*39 + k)*2 + 42]`.
+
+**Per renderer.** Types, behaviour, and sweep diff lines before -> after.
+
+| Renderer | Type | What it does | Diff |
+|---|---|---|---|
+| Draw_dianzu | 1 resistor | 电阻值 d232 欧姆 | IDENTICAL |
+| Draw_yinchuxian | 83 lead | frame for key 1 and 83 (vendor) | 125 -> 2 |
+| Draw_erjiguan | 82 diode | +16 follows the sign of d304; each change emits doing(); need_redo when conduction stops | 128 -> 31 |
+| Draw_wenduji | 85 thermometer | black column QRect(x-10, y+d264+1, 7, 46-d264) | 226 -> 16 |
+| Draw_dddzkg | 7 switch | picture from bmp_ddkg0 (+16 == 1) or bmp_ddkg1; sign view; makeFactImageTurn2(i, 0) | 191 -> 20 |
+| Draw_shuiweiji | 84 level gauge | light-blue (168,182,247) column; liquid-surface image | 281 -> 60 |
+| Draw_zhu_shi_s | notes | drawZhuShi per used note; highlighted under adjust_key 1000 | 57 -> 2 |
+| Draw_dianyuan, Draw_9vdianchi, Draw_xudianchi, Draw_gandianchi | 2, 25, 22, 21 | identical code apart from the key: 电压值 d240 伏特, 内阻值 d232 欧姆 | 1006 -> 135 each |
+| Draw_xudianchizu | 24 | 单节电压 d240, 单节内阻 d264, 串联节数 d256 节 | 1378 -> 52 |
+| Draw_gandianchizu | 23 | the same, but the cell voltage is the literal "1.5" (vendor) | 1375 -> 315 |
+| Draw_bianzuxiang | 14 | 电阻值 rounded to 2 decimals (number(d232 + 0.005, 'f', 6), cut 2 digits after '.'); frame 1 px taller (vendor) | 654 -> 4 |
+| Draw_dianzusi | 13 | 电阻率 (no unit), 电阻丝长度 米, 电阻丝截面积 米*米 | 1381 -> 10 |
+| Draw_dianliubiao | 5 ammeter | yellow-on-black readout of -d304: gcvt 4 digits; "0.00" below 1e-4, "max err" above 1e8; sign view "A" | 441 -> 90 |
+| Draw_dianyabiao | 4 voltmeter | the same on the float d296 - d288; sign view "V" | 449 -> 88 |
+| Draw_oumubiao | 53 ohmmeter | R = abs(1/I - 10) as a float (1 V source, 10 ohm internal; 1e10 when I < 1e-10); gcvt 3 digits; "0.00" below 1e-5, "max" above 1e10; sign view "Ω" | 467 -> 104 |
+| Draw_lmdlj | 52 galvanometer | red 30 px needle; angle 143.664 - (-I·d256/6)·10000·110.328 - 53.664 degrees in float steps, clamped to 30..150 | 446 -> 78 |
+| Draw_06_3abiao | 51 | needle from (d112 - d88)/d16/3·107.328; fact_06_3abiao 200 × 144 B | 534 -> 151 |
+| Draw_3_15vbiao | 41 | the same from d96 - d88 | 537 -> 147 |
+| Draw_dianling | 62 bell | picture from bmp_dianling1 when abs(I) >= d256 - 0.001, else bmp_dianling; 电铃内阻, 起震电流 | 1054 -> 16 |
+| Draw_xinhaodeng | 61 signal lamp | colour bitmap by (int)d264 (1..7; other values keep the previous objmap); 电阻值, 起亮电流 | 1151 -> 18 |
+| Draw_diandeng | 6 lamp | burns out above d248 (+16 = 1, need_redo, bmp_deng[10]); otherwise bmp_deng[clamp(abs(U·I)·d264/d256, 0, 9)]; 额定电压 = sqrt(d232·d256) | 1465 -> 294 |
+| Draw_baoxiansi | 8 fuse | blows once abs(I) > d248: plays DATA_PATH "fulmination.mp3" via NK2Mp3::playMp3, need_redo | 831 -> 121 |
+| Draw_baoxiansi_sign, Draw_dddzkg_sign | — | sign views drawn on a QPixmap, stored back with an alpha buffer | IDENTICAL both |
+| Draw_ddszkg | 71 SPDT switch | fact_ddszkg 50 × 104 B; three terminal dots | IDENTICAL |
+
+What remains in these renderers is register allocation, IV choice,
+rodata offsets, and in diandeng a cold block placement.
+
+Draw_heihezi and redrawFunGraph became IDENTICAL as side effects.
+
+**Codegen idioms found.**
+- GCC narrows `(float)fabs(double)` to abs.s. The vendor keeps abs.d,
+  so we write `double w = fabs(...); float p = w;`. Narrowing only
+  applies when the call sits syntactically inside the conversion.
+- The two-range meters use the 2-D view `((int (*)[36])fact)[i][k]`.
+  A walking pointer gives two extra IVs.
+- The vendor's QRect form (`QRect r(x, y, w, h); drawRect(r)`) explains
+  the precomputed `top + h - 1` / `x - 4`.
+- `cos(rad) * 60.0 / 2` must be computed before setPen/moveTo.
+
+**Finding: where the bmp_* globals live (open).** The vendor's static
+initializer at 0x56FF44 (thunks 0x570E60/0x570E80) constructs objmap
+and all 61 bmp_* QImages. It sits between Draw_3_15vbiao and
+Draw_diandeng, inside the VLEDraw code. So in the vendor these globals
+are defined in the VLEDraw TU, but ours are defined in
+vlecanvasview.cpp. GCC 4.1 at -O2 emits functions in call-graph order
+(unit-at-a-time), so this placement does not by itself mark a TU end.
+Moving the definitions is left for later.
+
+**Still stubs** (13): Draw_wanyongbiao (3132 B, eight-way switch),
+DrawWeiAnBiao (5924 B), drawZhuShi (4704 B),
+Draw_qiege_and_jinshugan (20380 B), Draw_dcjdq, Draw_hdbzq,
+Draw_JLFDJ, Draw_ZLDDJ, Draw_ZLFDJ and drawDianXian.
+
+**Verification.** Gate passes after every commit (rc=2, one "decode
+bad", output identical). Everything here was checked against the
+disassembly only. None of the drawing has been seen on screen.

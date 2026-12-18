@@ -1610,3 +1610,20 @@ implemented: 删除 now asks for confirmation, frees the component's
 wires (both ends), clears and compacts its record, removes its program
 variables and stops curves that plot them. A selected wire alone is
 deleted on its own path. Gate passes.
+
+## 2026-12-18 (cont.): VLEDraw component renderers
+
+opie-vendor `a43a885b6`..`ad9339be3`; notes 16 §89. Draw_two_obj was
+an empty stub, so no ordinary component was ever drawn. It now
+dispatches to its renderers. 28 renderers and helpers are implemented
+(the resistor, batteries, meters, lamps, bell, fuse, switches,
+gauges). Four are IDENTICAL; the rest differ in register allocation and
+IV choice only. 13 renderers are still empty stubs in vledrawx.cpp,
+which is temporary.
+
+Open finding: the vendor defines the bmp_* QImages, and builds them in
+its static initializer, in the VLEDraw TU, not the canvas TU.
+
+Gate passes. The drawing itself was checked against the disassembly
+only; it has not been seen on screen.
+
