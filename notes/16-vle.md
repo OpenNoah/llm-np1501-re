@@ -17490,3 +17490,58 @@ documentation, then implement + build + gate + commit.
   the image family; the 2 blocked create*; vleNoteEdit; deleteObject REAL;
   procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38kb. makeFactImageTurn_90/180 REAL — turn90 = TRANSPOSE + the swapped-dimension recreate; turn180 = the IN-PLACE VERTICAL FLIP (8gBD — the 8gBC GOT-key applied: every slot a QImage method) (opie-vendor dbc58e566)
+- **8gBD (opie-vendor dbc58e566)**: vlecanvasview.cpp — the image-rotation
+  transcription (unblocked by 8gBC's GOT-key). **BUILD OK verified (gated)
+  + gate green.** (The forward-decl fix: `extern int bmp_fact_two_obj[];`
+  — the functions predate the globals block; the array decays to int*.)
+- **makeFactImageTurn_90(i) REAL** (@0x5905B8, 632 B):
+  1. q1 = bmp_fact_two_obj[i]->copy() — the deep snapshot.
+  2. THE GUARD: if (q1.width() <= 0) skip to 4 (the empty image).
+  3. dst->create(q1.height(), q1.width(), 32, 0, IgnoreEndian) — the
+     SWAPPED-DIMENSION recreate (a1=q1.h=width, a2=q1.w=height, a3=32=
+     depth, numColors=0, bitOrder=IgnoreEndian=0) + THE TRANSPOSE:
+     dst->scanLine(s2)[a1] = q1.scanLine(a1)[s2] for s2 in [0,q1.width()),
+     a1 in [0,q1.height()) (dst(r,c) = q1(c,r)).
+  4. dst->setAlphaBuffer(true).
+- **makeFactImageTurn_180(i) REAL** (@0x59031C, 668 B):
+  1. q1 = bmp_fact_two_obj[i]->copy().
+  2. THE GUARD: if (dst->data->h <= 0) skip to 4.
+  3. THE VERTICAL FLIP (IN-PLACE — NO create): dst->scanLine(h-1-r)[c] =
+     q1.scanLine(r)[c] for r in [0,q1.height()), c in [0,q1.width()) —
+     the ROW REVERSAL, the columns KEPT (the vendor's "180" = a vertical
+     flip, NOT a 180° rotation — the disassembly is literal).
+  4. dst->setAlphaBuffer(true).
+- **THE 8gBC GOT-KEY APPLIED**: every slot resolved — [gp−28840]=
+  QImage::copy(), [gp−26176]=QImage::create(int,int,int,int,Endian),
+  [gp−27152]=QImage::setAlphaBuffer(bool), [gp−20276]=QImage::
+  warningIndexRange (the scanLine bounds-check — Qt-internal, qimage.h:
+  371), [gp−30920]=_Unwind_Resume (the exception cleanup — Qt-internal).
+- **THE QImage API (qimage.h)**: copy() const (:94), scanLine(int) const
+  (:120), create(int,int,int,int,Endian) (:130), setAlphaBuffer(bool)
+  (:114), the Endian enum {IgnoreEndian=0, BigEndian=1, LittleEndian=2}
+  (:68). QImageData: QShared{ref@0}, w@4, h@8, d@12, ncols@16, nbytes@20,
+  bitordr@24, ctbl@28, bits@32 (the uchar** jump table), alpha@36.
+- **bmp_fact_two_obj[200] = 200 QImage* ptrs** (@0x6485C0) — make_fact_
+  two_obj_pic does `bmp_fact_two_obj[i] = (int)new QImage`; loadFactImage
+  (i) is a STUB → the images are EMPTY → the turn guards skip the pixel
+  loops for now.
+- **THE turnObject PATH A**: makeFactImageTurn (@0x590A2C, 8fr REAL):
+  types 22/24 + state==3 → the TRIPLE turn_90(i) + turn_180(i) + turn_90(i)
+  (so turn_180 sees the 32-depth a prior turn_90's create set). Other
+  types → the tail makeFactImageTurn2(i, false) (@0x590830 — STILL A STUB).
+- **THE CAVEAT (documented in the code)**: the transcription is faithful
+  to the disassembly but UNVERIFIED (the gate does not exercise turnObject;
+  loadFactImage is a STUB so the images are empty → the guards skip the
+  pixel loops). The pixel loops activate when loadFactImage lands.
+- **THE REAL PLAN**: the image family continues — loadFactImage (the image
+  loader — populates bmp_fact_two_obj), makeFactImageTurn2, makeFactImage
+  Symbol. Then the VLEDraw class (the core drawing — the Draw_* members
+  are .dynsym symbols).
+- **REMAINING**: loadFactImage; makeFactImageTurn2; makeFactImageSymbol;
+  the VLEDraw class; saveDataList note/phase 1/program (BLOCKED);
+  loadOriginalImage (15512); update_v (12604); runcx + VLEProgramWnd;
+  the dialogs; allbl/allcx; new_all_data REAL; update_t; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
