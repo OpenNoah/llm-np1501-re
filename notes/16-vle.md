@@ -19814,3 +19814,44 @@ dialog for fact_two_obj[just_obj_no].
 
 All functions are IDENTICAL (normalised); staticMetaObject differs
 only in moc data addresses. rawimm is clean.
+
+## 69. vleYiBiaoPan (opie-vendor `ed62c8cde`)
+
+**vleYiBiaoPan(YIBIAO_TYPE type, parent, name)** (0x47C200, 560 B).
+- Construction:
+  - `NK2Dialog(parent, name, 0, true, 0), m_type(type)`; 320×214 at
+    (0,0); an unused QPainter; +248/+252 = font H/W.
+  - setCaptionIni(); for types 0..5 (an unsigned range check, written
+    as a fall-through switch): dir = PICS_PATH + "obj/", ext = ".bmp",
+    choiceType().
+- setCaptionIni: a switch (jump table 0x5CE320) on the type.
+  - 0 安培表, 1 伏特表, 2 灵敏电流计, 3 微安表, 4 数字安培表,
+    5 数字伏特表, 6 数字欧姆表, default 不明窗体.
+  - The create* stubs in vlecanvasview.cpp agree: createShuZiFuTeBiao
+    passes 5.
+- choiceType: a switch (jump table 0x5CE33C) loads pm0/pm1.
+  - Pictures per type: 0 06_3adlb2/06_3adlb, 1 3_15vdyb2/3_15vdyb,
+    2 lingmindianniuji2/1, 3 haoanbiao2/1, 4 dianniubiao01/00,
+    5 dianyabiao01/00. Any other type returns.
+  - Then:
+    - vleTabLabel(pm0.w, **pm1.h**, 0) (vendor quirk) at
+      ((width/2 − pm0.w)/2, 30);
+    - vleTabLabel(pm1.w, pm1.h, 1) at (width/2 + (width/2 − pm1.w)/2,
+      30);
+    - the radio buttons 接线柱正向/反向 at (pic.x, pic.y + pic.h + 10,
+      w×4, h) in the by-value group +276;
+    - setButton(0), result = 2;
+    - standard 确定/取消;
+    - labelPlace and the group's `released (int)` → choiceRadio;
+    - QAccel Enter/Escape.
+- choiceRadio(id): result = id == 0 ? 2 : 1 (if/else), setButton(id).
+- clieckOk: choiceRadio(group id); accept().
+- keyPressEvent: a switch.
+  - Enter → clieckOk; Escape → reject.
+  - Left/Up/Right/Down → toggle the button without touching the result.
+  - Otherwise NK2Dialog::keyPressEvent.
+- getType() returns +256.
+
+All functions are IDENTICAL (normalised); staticMetaObject differs only
+in moc data addresses. This unblocks the meter create* stubs
+(createShuZi*, createDianLiuJi, …).
