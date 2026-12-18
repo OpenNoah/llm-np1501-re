@@ -17024,3 +17024,43 @@ documentation, then implement + build + gate + commit.
   deleteObject REAL; procTiming REAL; the anon fun_graph identity
   (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jq. readDataList transcription — **THE ARC COMPLETE (as far as faithfully possible)** (8gB2 — comment-only completion: the BLOCKED REGION fully documented (the pic/program gates + the program fields + the version check + the tail + the cold blocks + the epilogue + the default blocks — every piece external/unresolved; NO faithful code possible); the CORE ARRAY PARSING lands, the runtime-graph wiring = the external machinery — documented, not faked) (opie-vendor 866a05018)
+- **8gB2 (opie-vendor 866a05018)**: vlecanvasview.cpp — the readDataList
+  transcription completion (comment-only — the established practice for
+  the missing-external-machinery regions). **BUILD OK verified (gated) +
+  gate green.**
+- **THE TRANSCRIPTION ARC COMPLETE**: the preamble count + sections 1-8
+  + the note (partial) + phase 1 (consumption) + phase 2 (fun_graph
+  fields) REAL — **all faithfully transcribable parts done**:
+  - §1 two_obj 65e + §2 hdbzq 24e + §3 dianxian 7+2Ne + §4+5 the vbiao
+    CLONE PAIR 13e + §6 ddszkg 12e + §7 dcjdq 14e + the note 6+7+N e
+    (partial) + §8 heihezi 7e + phase 1 (consumption-only) + phase 2
+    71e (fun_graph fields).
+- **THE BLOCKED REGION (documented — no faithful code possible)**:
+  - **THE PIC GATE (0x52D948)**: reads at(cur) DIRECTLY; the #402 marker
+    match (semantics unresolved — the #681/#402 selector split + the GBK
+    codec path open) + the [gp−24688] GBK constructor; the pic loop
+    (3 entries/record: cx/cy/B-flag) behind it.
+  - **THE PROGRAM SECTION (0x52E010)**: the "[程序]" target; the
+    [gp−29448] identity open (no matching array); stride 2016 (the
+    s3 += 2016 + s6 += 504 redundant counters); 4 ints + N QStrings.
+  - **THE VERSION CHECK (0x52DBCC)**: 1.0f vs $f20 (the preamble's
+    float — BLOCKED); the [[sp+176]+608] store.
+  - **THE TAIL (0x52DC24)**: the two_obj re-walk ([gp−29872]+8, the
+    [gp−32312] external call) + THE CONSUMER (maxTrack → [gp−31772] —
+    the external publish) + the TWO detaches ([sp+72]/[sp+68]).
+  - **THE COLD BLOCKS + THE EPILOGUE + THE DEFAULT-CONSTANT BLOCKS**
+    (the 96-entry type-switch table @de+7824 unmapped).
+- **THE LESSON**: the readDataList transcription lands the CORE ARRAY
+  PARSING (the observable data-load behavior); the runtime-graph wiring
+  (callbacks/shared-null/gates) = the external machinery — documented,
+  not faked.
+- **THE REAL PLAN (the next arc)**: **saveDataList (48964 — THE LARGEST
+  METHOD — the writer-side format reference)**; then loadOriginalImage
+  (15512) / update_v (12604) / runcx + VLEProgramWnd / the VLEDraw
+  class / the dialogs / allbl-allcx / the image family / the blocked
+  create*; vleNoteEdit / deleteObject REAL / procTiming REAL / the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
