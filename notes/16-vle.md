@@ -16627,3 +16627,56 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jg. readDataList SECTION 9 PHASE 2 FULLY DECODED (8gAS — THE FUN_GRAPH-CANDIDATE RECORDS (384-B stride): the 21-entry header (2 doubles + **4 FLOATS via cvt.s.d** + 3 ints + **the "true" BYTE FLAGS via #681/76 == de−1508 = "true"** → +44/+45/+52/+60 + 2 QStrings + 6 ints) + **THE INNER LOOP (5 iterations × 10 entries**: the strided groups +88..+375** + **THE STRIDE SPLIT s4 = i<<7 / s5 = i<<9 (512−128 = 384 — THE 847+1 QUIRK AGAIN)** + the per-record callback pair [gp−21472]/[gp−28476] (3 refs each) + the #462(4) parallel-array objects) (opie-vendor 033d07fb3)
+- **8gAS (opie-vendor 033d07fb3)**: vlecanvasview.cpp — the readDataList
+  section-9 phase-2 (0x52CF10-0x52D944) full decode. BUILD OK + gate green.
+- **THE PREAMBLE**: count2 = at(s0+1) → #622 → **blez → 0x52D948** (the
+  pic gate — the phases CHAIN); s6 = count2; s7 = 0 (i); s3 =
+  [gp−25260]+84; **s8 = [gp−31260]** (0x644CC4 — 6 refs — THE PARALLEL
+  ARRAY). **THE OUTER LOOP** (bne s6,s7 → 0x52CF28; s7 += 1; s3 += 384;
+  s8 += 4 delay):
+  - **[#462(4) → s0 (4-BYTE object); [gp−29568](s0) (0x645360 — 107
+    refs — the common object-init); [s8] = s0]** — per record.
+  - **THE 21-ENTRY HEADER** (the record = 384 B; s3 = record+84):
+    - 2 doubles → +0/+8; **4 FLOATS (#242 + cvt.s.d — double→float
+      conversions!)** → +16/+20/+24/+28; 3 ints → +32/+36/+40.
+    - **THE "true" BYTE FLAGS: K=9/10/12/14 → #681/76 ([gp−32096] —
+      QString operator==, 80 refs) vs de−1508 = "true"** → **bytes
+      +44/+45/+52/+60 = 1 on match, 0 on mismatch** — **THE 4 beqz =
+      THE 4 "true" CHECKS — NOT a type dispatch (the 8gAQ guess
+      CORRECTED)**; the mismatch cold blocks (0x52DF8C-0x52DFA8) do
+      `sb zero` in the delay slots.
+    - QStrings → +48/+56; 6 ints → +64/+68/+72/+76/+80/+84 (**+68 = an
+      INT** — the anon fn's "flag +68" = this int, not a byte).
+  - **THE INNER LOOP (5 iterations × 10 entries = 50; the bound
+    [sp+96]++ vs li v0,5; k=0..4)**: int → +88+4k; int → +108+4k;
+    **QString → +128+4k (f(s5))**; **QString → +148+4k (f(s4))**; int →
+    +168+4k; double → +192+8k; double → +232+8k; int → +272+4k;
+    double → +296+8k; double → +336+8k — with **s0/s4/s5 += 4 + s2 += 8
+    per iteration** (0x52D8F8-0x52D908; s2's += 8 = the bne DELAY slot).
+    **THE STRIDE SPLIT: s4 = s7<<7 (128i), s5 = s7<<9 (512i) —
+    512−128 = 384 (0x52D2DC-0x52D2F0) — THE 847+1 QUIRK AGAIN (the
+    stride across two shifted counters)!**
+  - **THE PER-RECORD CALLS: [gp−21472](i) (0x647300 — 3 refs) +
+    [gp−28476](i) (0x6457A4 — 3 refs)** (0x52D90C-0x52D930) — the
+    **CALLBACK-PAIR family** (3 refs each, like [gp−29056]/[gp−27912]).
+  - **THE GAPS (never written)**: +46..+51, +53..+55, +57..+59,
+    +61..+63, +85..+87, +376..+383.
+- **THE IDENTITY**: stride 384 + the inner-loop doubles at +192..+375 —
+  **THE FUN_GRAPH ARRAY CANDIDATE (9×384 @0x7FBBA8) STANDS** — the full
+  confirmation needs the 0x7FBBA8 runtime-dump cross-check; [gp−31260]
+  = the **fun_graph_map candidate** (the parallel 4-byte handles).
+- **THE REAL PLAN**: the program section + the tail → the transcription
+  (ALL sections except the program + tail now DECODED); the open
+  questions: the §38jf list + **the fun_graph confirmation (the 0x7FBBA8
+  runtime-dump cross-check) + the #462(4) object's purpose + the
+  [gp−21472]/[gp−28476]/[gp−29568] identities**.
+- **REMAINING**: readDataList the program section + tail → the REAL;
+  saveDataList (48964); loadOriginalImage (15512); update_v (12604);
+  runcx + VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
