@@ -16424,3 +16424,76 @@ documentation, then implement + build + gate + commit.
   image family; the 2 blocked create*; vleNoteEdit; deleteObject
   REAL; procTiming REAL; the anon fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jd. THE MYSTERY SECTION FULLY DECODED (8gAP — **IT'S THE note_array (zhu_shi) SECTION**: [gp−32236] = the note_array base (the stride-56 computations DECISIVE + the field map matches the runtime map EXACTLY) + the circular 12-B-node refcounted list at record+48 (the COW deep-copy detach + the factory-1850 lazy template) + #462 = THE FACTORY (a0 = size) + #288/1851 = THE ATTACH) (opie-vendor 5b3345f01)
+- **8gAP (opie-vendor 5b3345f01)**: vlecanvasview.cpp — the §38jc
+  mystery region (rdl.txt 2651-3170 / 0x52C1BC-0x52C9B4) FULL decode.
+  BUILD OK + gate green.
+- **THE IDENTITY = note_array (@0x7661E8, 100×56)** — **[gp−32236] =
+  0x6448F4 = THE NOTE_ARRAY BASE**: the stride-56 computations
+  (0x52C410/0x52C578/0x52C700: [sp+120]−[sp+116]+X+base = idx×56+X+
+  base) are **DECISIVE** — and the field map matches the runtime
+  note_array map **EXACTLY** (flag +0, QStrings +20/+32/+40/+44, the
+  refcounted container +48). The .got slot is externally-initialized
+  (the runtime value not directly verified). **THE DEAL COUNTERPART**:
+  deal_zhu_shi_s_data (8gAG's comment-only decode — its "ref-counted
+  container at +48" = THIS structure).
+- **THE NOTE PARSER**: the count → [sp+80]; [sp+84] = idx; [sp+92] =
+  base+36; count <= 0 → the heihezi preamble. **THE OUTER LOOP** (bne
+  [sp+80], [sp+84]+1; **[sp+92] += 56 IN THE DELAY SLOT** — the §38jc
+  update mystery resolved): per note = **6 + 7 + N entries** (the
+  record = 56 B = base + idx×56):
+  - **6 entries (s8+0..s8+5)**: 5 ints → +0/+4/+8/+12/+16 (via
+    [sp+92] = record+36: −36/−32/−28/−24/−20); s8+5 → **the +20
+    QString**: the parsed int → the byte buffer (sp+41 = v0, sp+40 = 0)
+    → **[gp−21084](sp+44, sp+40)** (the QString-CONSTRUCTION helper —
+    0x647484, 6 refs binary-wide, ALL calls — the exact signature =
+    open) → f(record+20, sp+44) → the local's refcount-- DETACH (the
+    standard dance, 0x52C450-0x52C498).
+  - **7 entries (s1 = s8+6..s1+6)**: int → +24; int → +28; **QString →
+    +32** (the record ptr RECOMPUTED: idx×56+32+base — 0x52C578); int
+    → +36; **QString → +40** (s2 = record+40); **QString → +44**
+    (s2+4); s1+6 → **the inner count N** → [sp+100] (blez → 0x52C998
+    skip; [sp+88] = i).
+  - **THE INNER LOOP (N iterations; s8 += 1/iter; [sp+108] = at(s8) =
+    the node payload): THE CIRCULAR DOUBLY-LINKED LIST OF 12-BYTE
+    REFCOUNTED NODES AT record+48** — head = [record+48]; head+0 = the
+    refcount. **refcount < 2 (sltiu, 0x52C71C) → THE APPEND PATH
+    (0x52C928): #462(12) = THE FACTORY (a0 = THE SIZE!) → the new
+    node; #288/1851 (node+8, payload) = THE ATTACH (refcount++); the
+    links ([s1] = s2; [s2+4] = s1; ...). refcount >= 2 → **THE COW
+    DEEP-COPY DETACH PATH (0x52C728-0x52C927)**: refcount--; the
+    rebuild via #462(12) ×2 + the traverse-copy (#462 + #288 per old
+    node — the s4/s1 + s6/s3 loop pairs).
+  - **THE SHARED-NULL TEMPLATE at [gp−24332] gets the protect-
+    increment ([v1] += 1, [s0+8] = template)** — and when the template
+    is NULL → **factory 1850 ([gp−25000]) LAZY-CREATES it** (the cold
+    blocks 0x52DDA0/0x52DDBC — the SAME mechanism as the preamble;
+    0x52DD98 = the rejoin `b 0x52C928`).
+  - **THE NODE = 12 B: {link, link, refcounted-payload}** (the circular
+    self-link [s0] = s0/[s0+4] = s0 on the template node; +8 = the
+    payload slot).
+  - **NEVER WRITTEN: +52** (the map's "byte +52" — the parser doesn't
+    touch it; runtime/deal_* — open).
+- **THE SLOTS, FINAL**: **#462 = THE FACTORY (a0 = size)**; **#288/1851
+  = THE ATTACH/refcount++**; [gp−21084] = the QString-construction
+  helper; **[gp−32236] = the note_array base**; [gp−24332] = the
+  shared-null TEMPLATE slot (the factory-1850 lazy-init inside the
+  section too).
+- **THE REAL PLAN**: heihezi → pic → tail → the transcription (ALL
+  sections except heihezi/pic/tail now DECODED — 8 of 10 + the note
+  structure-builder); the open questions: the #622/#242 C forms, the
+  at(0)/at(1) header (the 2.1 version branch), the count<=0 entry, the
+  96-entry type table, the boundary-filler verification,
+  [gp−31772]/[gp−32312]/[gp−29056]/[gp−27912] identities,
+  **[gp−32236]'s runtime value (pending direct verification) + the
+  [gp−21084] signature + the note +52 origin**, the dianxian +4
+  sentinel origin, the points-count <= 100 guarantee.
+- **REMAINING**: readDataList heihezi/pic/tail → the REAL;
+  saveDataList (48964); loadOriginalImage (15512); update_v (12604);
+  runcx + VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
