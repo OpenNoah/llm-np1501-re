@@ -17792,3 +17792,51 @@ documentation, then implement + build + gate + commit.
   the dialogs; allbl/allcx; new_all_data REAL; update_t; the 2 blocked
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38lh. VLEDraw::redraw() IMPLEMENTED (the 8fu DECODED hub) + the 15 Draw_* members it calls DECLARED + STUBBED — the drawing family's entry point is now functional (8gBJ — concrete structural progress; the members are stubs — the bottom-up reconstruction fills them) (opie-vendor 7358790aa)
+- **8gBJ (opie-vendor 7358790aa)**: vledraw.h + vledraw.cpp — the VLEDraw
+  redraw(). **BUILD OK verified (gated) + gate green.**
+- **redraw() IMPLEMENTED** (@0x588FE8, 688 B — the 8fu DECODED hub):
+  1. THE GUARD: pm.isNull() (== the vendor's [pm+12]/[X+4] — !data ||
+     data->w == 0 — qpixmap.h:234).
+  2. m_painter.begin(&pm); setFontSize(12); setPenWidth(1) (the VLPainter
+     member @+40 — 8gBH).
+  3. Draw_pic().
+  4. LOOP 1 (the fact_two_obj flag-walker: e = fact_two_obj + i*78; e[2]
+     (+8 — the flag; == 0 breaks); e[1] (+4 — the type)): type 91 →
+     Draw_xianquan_and_citie(i); 92 → Draw_qiege_and_jinshugan(i).
+  5. Draw_two_obj(); Draw_ddszkg(); Draw_dcjdq(); Draw_hdbzq();
+     Draw_3_15vbiao(); Draw_06_3abiao().
+  6. LOOP 2 (the fact_two_obj walker again): type 93 → Draw_JLFDJ(i);
+     94 → Draw_ZLDDJ(i); 95 → Draw_ZLFDJ(i).
+  7. Draw_zhu_shi_s(); drawDianXian(); Draw_heihezi().
+  8. m_painter.end().
+- **THE 15 Draw_* MEMBERS DECLARED (vledraw.h, PRIVATE — only redraw()
+  calls them; VLECanvasView calls only m_draw.redraw/redrawFunGraph) +
+  STUBBED** (the bottom-up reconstruction fills them — the leaf helpers
+  first, per the 8gBI dependency analysis): Draw_pic, Draw_xianquan_and_
+  citie(int), Draw_qiege_and_jinshugan(int), Draw_two_obj, Draw_ddszkg,
+  Draw_dcjdq, Draw_hdbzq, Draw_3_15vbiao, Draw_06_3abiao, Draw_JLFDJ(int),
+  Draw_ZLDDJ(int), Draw_ZLFDJ(int), Draw_zhu_shi_s, drawDianXian,
+  Draw_heihezi.
+- **THE extern fact_two_obj[]** (@0x7677C8 — the definition is in
+  vlecanvasview.cpp; redraw()'s walkers read it; the stride = 78 ints /
+  312 B; e[1] = the type, e[2] = the flag).
+- **THE CAVEAT**: the 15 Draw_* members are STUBS — redraw() runs but
+  draws nothing yet (the members' bodies land in the VLEDraw rounds,
+  bottom-up per the 8gBI plan). The gate does not exercise redraw()
+  (it is the paintEvent path) — the structure is what lands.
+- **THE VLEDraw STATE**: the class structure (8gBH) + redraw() (8gBJ) +
+  the 15 member declarations/stubs (8gBJ). The remaining: redrawFunGraph()
+  + the 53 Draw_* member bodies (the bottom-up reconstruction — a LONG
+  multi-round effort; the leaf helpers first).
+- **THE REAL PLAN**: the VLEDraw Draw_* member bodies (bottom-up — the
+  leaf helpers: drawZhuShi, drawDianXian, ... then the Draw_* members).
+  Then loadOriginalImage / runcx / the dialogs / allbl-allcx.
+- **REMAINING**: the VLEDraw Draw_* member bodies (MULTI-ROUND, bottom-up);
+  redrawFunGraph(); loadFactImage/makeFactImageTurn2/makeFactImageSymbol
+  (BLOCKED — image resources); saveDataList note/phase 1/program (BLOCKED);
+  loadOriginalImage (15512); update_v (12604); runcx + VLEProgramWnd;
+  the dialogs; allbl/allcx; new_all_data REAL; update_t; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
