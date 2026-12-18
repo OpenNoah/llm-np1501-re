@@ -16313,3 +16313,52 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jb. readDataList SECTION 6 (ddszkg) FULLY DECODED (8gAN — THE ALL-INT SECTION: 12 entries/record, no doubles, no callback + the out-of-order stores (+52/+56 before +48) + **THE TWO-VARIANT MAX-TRACKER PATTERN** complete across 6 sections) (opie-vendor e5ee0ac25)
+- **8gAN (opie-vendor e5ee0ac25)**: vlecanvasview.cpp — the readDataList
+  section-6 (ddszkg, rdl.txt 2120-2370 / 0x52B94C-0x52BD34) full
+  decode. BUILD OK + gate green.
+- **THE ALL-INT SECTION**: the preamble: count = at(s0+1) → #622 →
+  **blez → 0x52BD38** (the dcjdq preamble — count <= 0 skips); s1 =
+  [gp−27692] (the base @0x776B88), s3 = 0, s4 = base+4, s5 = base.
+- **12 ENTRIES PER RECORD** (s0 += 12 at 0x52BCF0; the record =
+  104 B) — **NO doubles (#242 absent) AND NO per-record callback slot**
+  (unlike sections 4/5):
+  - name → +0; ints → +4/+8/+12/+16/+20/+24/**+36** (the 8gAF
+    wire-deletion coupling field ✓ CONFIRMED).
+  - ints → **+52/+56/+48 — THE OUT-OF-ORDER STORES** (the +48 store
+    comes AFTER +52/+56 — a source-order quirk,
+    0x52BC88/0x52BCD0/0x52BCC0).
+  - s0+11 → **THE MAX TRACKER, VARIANT A (0x52BD08): if value >
+    [sp+104]: record+68 = value (THE CONDITIONAL STORE) AND tracker =
+    value.**
+- **THE TWO-VARIANT PATTERN** (now complete across 6 sections):
+  **VARIANT A (conditional record store + update): dianxian +824,
+  ddszkg +68. VARIANT B (tracker-only): two_obj +36 (0x52A518), hdbzq
+  +92 (0x52AD20), 3_15vbiao/06_3abiao +124 (0x52B4CC/0x52B91C).**
+  (The dcjdq site ≈ 0x52C18C — the next round assigns it.)
+- GAPS (never written): +28..+35, +40..+47, +60..+67, **+72..+103**
+  (32 B — the runtime tail).
+- THE LOOP: the parallel s1/s5 += 104 + s4 += 104 (the delay slot) —
+  the same in-sync pair as sections 4/5; s3++ → bne s2(count),s3 →
+  0x52B9AC.
+- **THE BOUNDARY**: the dcjdq preamble @0x52BD38 (= the ddszkg
+  count<=0 target; line 2371): the same shape (count = at(s0+1) →
+  blez → **0x52C1BC**; s1 = [gp−27356] @0x777FD8; s3 = 0; s4 =
+  base+4; s5 = base); the record = **136 B**; its tracker site ≈
+  0x52C18C — the next round.
+- **THE REAL PLAN**: sections 7-9 (dcjdq → heihezi → pic + tail) →
+  the transcription; the open questions: the #622/#242 C forms, the
+  at(0)/at(1) header (the 2.1 version branch), the count<=0 entry, the
+  96-entry type table, the boundary-filler verification,
+  [gp−31772]/[gp−32312]/[gp−29056]/[gp−27912] identities, the
+  dianxian +4 sentinel origin, the points-count <= 100 guarantee, the
+  gap fields' writers (the saveDataList/deal_* cross-check).
+- **REMAINING**: readDataList sections 7-9 → the REAL; saveDataList
+  (48964); loadOriginalImage (15512); update_v (12604); runcx +
+  VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
