@@ -1668,3 +1668,18 @@ opie-vendor `b882f3f18`..`5bbcdeca4`; notes 16 §91.
 
 Gate passes. The editor window is never reached at runtime (the gate
 exits first), so all of this was checked against the disassembly only.
+
+## 2026-12-18 (cont.): VLNoteEdit, NK2Config, createRichText
+
+opie-vendor `e805d6f1a`..`b7257a3be`; notes 16 §92.
+- New: VLNoteEdit (an unused note editor), CRichText::append, and the
+  six uncalled NK2Config members (names from libdms/libcas/VLC).
+- Behaviour fix: CTextEdit::createRichText was a skeleton. It ignored
+  the document's bgcolor/link/text/background attributes and used the
+  wrong margin (8 instead of 4 below 240 px). It is now identical.
+- Codegen: NK2Config now has its own TU, as in the vendor, which makes
+  load identical (565 -> 0). VLTagItem is renamed to the vendor's
+  nodeTag.
+- Every vendor dynsym function now exists in our build.
+
+Gate passes. All of this was checked against the disassembly only.

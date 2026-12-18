@@ -21183,3 +21183,76 @@ from refm 23 to 20 now that it uses the real class.
 **Verification.** Gate passes (rc=2, one "decode bad", output
 identical). The window and toolbox are never reached at runtime, so
 they are checked against the disassembly only.
+
+## 92. VLNoteEdit, the nodeTag rename, NK2Config, createRichText (opie-vendor `e805d6f1a`..`b7257a3be`)
+
+**VLNoteEdit (`e805d6f1a`, `565701af7`).** VLNoteEdit (TU
+0x469040..0x46BBA0, moc 0x5B52E0) is an unused second note editor, new
+in vlnoteedit.h/.cpp. It edits its own QStringList and QColor (+256,
++260) instead of a zhu_shi_s record, and has no variable combo box.
+Nothing constructs it. Both ctors, (lines, colour, parent, name) and
+(parent, name), exist as C1/C2 pairs (0x469A5C/0x469EC8 and
+0x46A524/0x46B678) but are missing from the vendor's dynamic symbol
+table. initUI, the dtors, the thunks and the moc functions are
+identical; saveData differs in register allocation only. `565701af7`
+corrects vlenoteedit.h's cross-reference.
+
+**CRichText::append (`e2fafc7e0`).** Qt 2.3's QRichText::append
+(@0x514784), uncalled. Identical on the first build. Emitting it also
+fixed QMap<QString,QString>::operator[] (58 -> 0) and CTextImage's D1
+(323 -> 10).
+
+**nodeTag (`655ef9fcc`).** The vendor exports QList<nodeTag> instances,
+so the g_nodeTagList item type VLTagItem is renamed nodeTag. All five
+instances are identical.
+
+**NK2Config (`04ac8b861`).** The vendor's NK2Config TU
+(0x446140..0x44DB10) has nine functions without dynamic symbols.
+libdms.so, libcas.so and VLC export the same class; VLC's sizes match
+VLE's. They give the names:
+- NK2Config(const QString&) C1/C2 0x4477E8/0x447878: Config(file,
+  File) + initGroup() (Domain 0 is File; opie's enum is {File, User});
+- removeDefaultGroup 0x4462CC: removeGroup("DefaultGroup");
+- reload 0x447908: clear, git = end(), read, initGroup;
+- readGroupKeys 0x447EE0: the keys of a group (the current one for an
+  empty name) or an empty list;
+- setGroup 0x44A4BC: drops an empty "DefaultGroup" when switching to
+  another group, then Config::setGroup. The tests are nested ifs (each
+  QString temporary dies right after its call);
+- removeAllGroup 0x44A744: clear, git = end(), changed = TRUE;
+- plus the C2 of NK2Config() (0x4461B0) and D2 (0x446A8C).
+setGroup hides Config::setGroup, so initGroup calls Config::setGroup
+explicitly, as the vendor's does.
+
+NK2Config moved from the end of nk2inputdialog.cpp into nk2config.cpp.
+NK2InputDialog's TU ends with its thunks at 0x446140, and NK2Config's
+ends with its QMap instances, so they were separate units. GCC 4.1's
+inlining depends on the whole member set. With all the members, and
+readGroupKeys iterating (*g) directly, it keeps
+QMap<QString,ConfigGroup>::clear() out of line (2632 B, identical) and
+inlines detach(), as the vendor does. With a ConfigGroup copy in
+readGroupKeys, detach() grows past max-inline-insns-single before its
+call sites are considered and is outlined. In the combined TU, the new
+members also exhaust inline-unit-growth (115 QString dtors not inlined).
+`-fdump-ipa-inline` shows the decision order. Results: load 565 -> 0,
+groupIsEmpty and initGroup stay 0. Compared by address range: the
+ctors, D2, reload and removeAllGroup differ only in gp setup; setGroup
+and removeDefaultGroup only in rodata offsets; readGroupKeys only in
+loop-header copying in the inlined minimum()/maximum() loops. write and
+createDir keep their earlier stack-slot diffs (30/12).
+
+**CTextEdit::createRichText (`b7257a3be`).** Qt 2.3's
+QTextView::createRichText; the warning reads "CTextImage: cannot load
+%s". Field mapping: m_cg24 = mypapcolgrp, m_paper = papcolgrp,
+m_color40 = mylinkcol, m_color48 = paplinkcol, m_cachePt76 = cursor.
+The skeleton lacked the document attributes, the setBackgroundColor
+sync and the cursor reset, and had the margin reversed (8 below 240 px;
+correct is 4). Now 994 -> 0. It brings in the vendor's out-of-line
+QMap<QString,QString>::~QMap(), also identical.
+
+**Coverage.** Every function in the vendor's dynamic symbol table now
+exists in our build.
+
+**Verification.** Gate passes after every commit. None of these paths
+runs under the gate, so all of this is checked against the disassembly
+only.
