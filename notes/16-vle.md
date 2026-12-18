@@ -16218,3 +16218,51 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38iz. readDataList SECTION 4 (3_15vbiao) FULLY DECODED (8gAL — THE FLAT SECTION: 13 entries/record + the parallel in-sync record pointers (s1 == s5, both += 144) + the per-record call [gp−29056](counter) (only 3 refs binary-wide) + the tracker-only max update + the flag rec[8]=+32 CONFIRMED) (opie-vendor eacd23235)
+- **8gAL (opie-vendor eacd23235)**: vlecanvasview.cpp — the readDataList
+  section-4 (3_15vbiao, rdl.txt 1566-1842 / 0x52B0A4-0x52B4F4) full
+  decode. BUILD OK + gate green.
+- **THE FLAT SECTION** (no inner loops): the preamble: count = at(s1+1)
+  → #622 → **blez → 0x52B4F8** (the 06_3abiao preamble — count <= 0
+  skips the section); s2 = count, s1 = [gp−28992] (the base
+  @0x7EDAA8), s3 = 0 (record counter), s4 = base+4, s5 = base.
+- **THE PARALLEL RECORD POINTERS**: s1 AND s5 BOTH += 144 per
+  iteration (0x52B4E8/0x52B4EC) — **ALWAYS IN SYNC (s1 == s5)** — a
+  vendor quirk (the name store uses s5, the field stores use s1, the
+  +4 store uses s4 = record+4).
+- **13 ENTRIES PER RECORD** (s0 += 13 at 0x52B498; the record = 144 B):
+  - name → +0; ints → +4/+8; **2 doubles** (#242) → +16/+24.
+  - s0+5 → **+32 (the FLAG — rec[8]; the array map's "flag
+    rec[8]=+32" CONFIRMED by the decode)**.
+  - ints → +36/+40; **+52/+64/+76/+120** — the GAPS +44..+51/
+    +56..+63/+68..+75/**+80..+119** (the 40-byte gap — the deal_*
+    runtime territory?); **+124**.
+  - **NEVER WRITTEN: +12..+15, +128..+143**.
+- **THE PER-RECORD CALL (0x52B4B8): [gp−29056](s3)** — 0x645560, an
+  externally-initialized call target, **only 3 refs in the WHOLE
+  binary** (0x52B4B8 here + 0x54FD60 + 0x59175C — both other sites in
+  the not-yet-decoded regions) — called with the **RECORD COUNTER**
+  (a per-record index-registration callback? identity = open question).
+- **THE MAX TRACKER (0x52B4CC): TRACKER-ONLY update** from record+124
+  (NO conditional record store — **the dianxian +824 conditional store
+  was special to dianxian**).
+- **THE BOUNDARY**: the 06_3abiao preamble @0x52B4F8 = the 3_15vbiao
+  count<=0 target (the filler-skip pattern continues; the 06_3abiao
+  record = 144 B too — likely a near-duplicate section, next round
+  verifies).
+- **THE REAL PLAN**: sections 5-9 (06_3abiao → ddszkg → dcjdq →
+  heihezi → pic + tail) → the transcription; the open questions: the
+  #622/#242 C forms, the at(0)/at(1) header (the 2.1 version branch),
+  the count<=0 entry, the 96-entry type table, the boundary-filler
+  verification, [gp−31772]/[gp−32312]/**[gp−29056]** identities, the
+  dianxian +4 sentinel origin, the points-count <= 100 guarantee, the
+  3_15vbiao gap fields' writers.
+- **REMAINING**: readDataList sections 5-9 → the REAL; saveDataList
+  (48964); loadOriginalImage (15512); update_v (12604); runcx +
+  VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
