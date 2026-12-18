@@ -17639,3 +17639,71 @@ documentation, then implement + build + gate + commit.
   update_t; the 2 blocked create*; vleNoteEdit; deleteObject REAL;
   procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38le. VLEDraw foundation DECODED — C1/D1 + the +40 VLPainter member + the 53-symbol (~150KB) member map + the layout plan (8gBG — the pivot from the blocked image family; comment-only round — the class is a MASSIVE multi-round effort) (opie-vendor 0e42bceb5)
+- **8gBG (opie-vendor 0e42bceb5)**: vledraw.cpp — the VLEDraw foundation
+  (the pivot from the blocked image family). **Comment-only round.**
+  **BUILD OK verified (gated) + gate green.**
+- **THE PIVOT**: the image family is blocked (the runtime-loaded image
+  resources at 0x6484D0..0x648598 — 8gBE/8gBF). VLEDraw (the core drawing)
+  does NOT depend on that region — it uses the fact arrays + the painter.
+- **THE CONSTRUCTOR (C1 @0x567d9c, 152 B — DECODED)**:
+  1. QObject::QObject(this, 0, 0) — [gp−24272].
+  2. VLPainter::VLPainter(this+40) — [gp−21664] = 0x463424 =
+     _ZN9VLPainterC1Ev. THE +40 MEMBER IS A VLPainter (the thin QPainter
+     subclass — 8eE: no vtable, no own members).
+  3. [this] = _ZTV7VLEDraw + 8 — [gp−27656] = 0x644240 (the vtable; +8 =
+     the Itanium address point past offset-to-top + typeinfo).
+- **THE DESTRUCTOR (D1 @0x567ecc, 144 B — DECODED)**:
+  1. [this] = _ZTV7VLEDraw + 8 (the vtable reset).
+  2. QPainter::~QPainter(this+40) — [gp−21152] (the +40 VLPainter member's
+     destruction — VLPainter adds nothing → ~VLPainter IS ~QPainter).
+  3. TAIL QObject::~QObject(this) — [gp−21808] (the `jr t9` tail).
+- **THE +36..+39 GAP**: the painter lands @+40 (NOT +36) — QPainter's
+  8-byte alignment forces the pad.
+- **THE 53 Draw_* MEMBERS (the sizes — ~150KB total)**: Draw_qiege_and_
+  jinshugan 20380, Draw_ZLFDJ 12168, Draw_JLFDJ 12044, Draw_ZLDDJ 7992,
+  drawDianXian 7548, Draw_diandeng 6872, Draw_dianzusi 6528,
+  Draw_xudianchizu 6512, Draw_gandianchizu 6504, Draw_dcjdq 6016,
+  DrawWeiAnBiao 5924, Draw_hdbzq 5584, Draw_xinhaodeng 5416, Draw_dianling
+  4948, Draw_dianyuan 4724, Draw_9vdianchi 4724, Draw_xudianchi 4724,
+  Draw_gandianchi 4724, drawZhuShi 4704, Draw_baoxiansi 3740,
+  Draw_wanyongbiao 3132, Draw_bianzuxiang 3064, Draw_dianzu 2760,
+  Draw_3_15vbiao 2404, Draw_06_3abiao 2392, Draw_oumubiao 2060,
+  Draw_lmdlj 1980, Draw_dianyabiao 1988, Draw_dianliubiao 1956, Draw_ddszkg
+  1924, Draw_two_obj 1412, Draw_shuiweiji 1184, Draw_dddzkg_sign 1024,
+  Draw_wenduji 952, Draw_baoxiansi_sign 896, Draw_dddzkg 804,
+  Draw_xianquan_and_citie 712, Draw_erjiguan 552, Draw_yinchuxian 536,
+  Draw_pic 416, Draw_heihezi 364, Draw_zhu_shi_s 260, + redraw 688,
+  redrawFunGraph 200, C1 152, D1 144, D0 168.
+- **THE LAYOUT PLAN (for the VLEDraw round)**: the C++ class needs a
+  VLPainter member @+40 — `char m_pad36[4]; VLPainter m_painter; char
+  m_reserved[264 - (int)sizeof(VLPainter)];` → sizeof = 36+4+S+(264−S) =
+  304 (the VLECanvasView m_timer @+520 lock) — verified by a negative-array
+  typedef (sizeof(VLEDraw)==304). The C1/D1 member construction/destruction
+  is then automatic (the C++ ctor/dtor bodies stay empty).
+- **THE redraw() HUB (8fu DECODED — in the vledraw.cpp comment)**: the
+  guard (pm+12, data->w) + painter.begin/setFontSize(12)/setPenWidth(1) +
+  Draw_pic + LOOP 1 (fact_two_obj flag-walker: type 91 → Draw_xianquan_and_
+  citie, 92 → Draw_qiege_and_jinshugan) + Draw_two_obj + Draw_ddszkg +
+  Draw_dcjdq + Draw_hdbzq + Draw_3_15vbiao + Draw_06_3abiao + LOOP 2 (type
+  93 → Draw_JLFDJ, 94 → Draw_ZLDDJ, 95 → Draw_ZLFDJ) + Draw_zhu_shi_s +
+  drawDianXian + Draw_heihezi + painter.end().
+- **WHY STUBBED (the 8gBG decision)**: the foundation (C1/D1) is DECODED,
+  but the class is ~150KB across 53 symbols — reconstructing it (the class
+  layout + redraw() + the 53 Draw_* members) is a dedicated multi-round
+  effort, not a single-round change. The foundation + the layout plan +
+  the member map are documented for the VLEDraw rounds.
+- **THE REAL PLAN**: the VLEDraw class is the next major arc — a MULTI-ROUND
+  effort: (1) the class layout (the VLPainter member @+40 + the sizeof
+  304 lock); (2) redraw() + redrawFunGraph(); (3) the 53 Draw_* members
+  (smallest-first: Draw_zhu_shi_s 260, Draw_heihezi 364, Draw_pic 416, ...).
+  The Draw_* members use the painter (this+40) + the fact arrays (NOT the
+  blocked image region) — so VLEDraw is UNBLOCKED (unlike the image family).
+- **REMAINING**: the VLEDraw class (MULTI-ROUND); loadFactImage/makeFact
+  ImageTurn2/makeFactImageSymbol (BLOCKED — image resources); saveDataList
+  note/phase 1/program (BLOCKED); loadOriginalImage (15512); update_v
+  (12604); runcx + VLEProgramWnd; the dialogs; allbl/allcx; new_all_data
+  REAL; update_t; the 2 blocked create*; vleNoteEdit; deleteObject REAL;
+  procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
