@@ -1297,3 +1297,21 @@ opie-vendor `96ac9269f`..`309fe5212`; details in notes 16 §48.
   the old new_all_data blueprint were corrected, two of them misread
   delay slots.
 - Side effects: initUI is IDENTICAL; newProject 17 -> 11.
+
+## 2026-12-18 (cont.): dingyibl and the vendor math library
+
+opie-vendor `e7cb994cf`..`3f3812d25`; details in notes 16 §49.
+- dingyibl went from an empty stub to real code in the new interpreter
+  TU vlcal.cpp (20560 → 6904). The remaining gap is which inline
+  QString operator+ sites stay calls (50 ours, 12 vendor). That depends
+  on the TU's inline budget.
+- New TU vlmath.cpp (the vendor's ../vlpublic/vlmath.cpp). Ten of its
+  twelve functions are IDENTICAL, with every FP constant bit-equal.
+  xy_to_rad differs only in block order (refdiff -m equal); the
+  unexported 0x462188 matches in a standalone compile.
+- vlatan/vlatan2 moved there from vlpainter.cpp; vlatan2's 29-line
+  residue is gone.
+- Quirks kept: vlasin2 returns an uninitialised value above 0.78
+  (0.78 in practice); vltan2 recurses without end on NaN.
+- Sweep vs a HEAD build: 6 functions improved, none worse. Gate: rc=2,
+  one "decode bad", output identical.

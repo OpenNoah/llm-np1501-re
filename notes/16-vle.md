@@ -18722,3 +18722,104 @@ update_v, deleteObject's variable path, saveDataList's variable and
 program sections, the VLEVariant*/VLEProgramWnd dialogs, and the
 interpreter (runcx, pancal, nowzx, str_bl_to_str, changeBlName,
 allstotree, sto01).
+
+## 49. dingyibl and the vendor math library (2026-12-18, opie-vendor `e7cb994cf`..`3f3812d25`)
+
+**dingyibl** (0x5927EC, 91592 B; ours 79608 B) is in the new TU
+`vlcal.cpp`. That TU mirrors the vendor's interpreter TU (0x592168..
+~0x5AD000: str_bl_to_str, dingyibl, pantrim, sheadhave, stotree,
+allstotree, alltreecal, pancal, sto01, nowzx, jdpd, pd, runcx). Only
+dingyibl is written so far.
+- It is a 63-way switch (gp-relative table at 0x5D3030) with 20 real
+  cases. Each case defines 1 to 7 myallbl variables named after the
+  object: name + ".u"/".i"/".p", or for the rheostat
+  .lu/.li/.lr/.ru/.ri/.rr/.p.
+- Each variable gets i4 = 1, i8 = 0, and the description name + tr(" 电压")
+  etc. in both +56 and +40.
+- Names come from fact_two_obj, except fact_hdbzq (type 12),
+  fact_3_15vbiao (41) and fact_06_3abiao (51).
+- Calls match the vendor's multiset except the inline
+  `operator+(QString, const char*)` sites that stay out-of-line calls.
+  GCC 4.1 decides which by the unit's inline-growth budget:
+  - with dingyibl in vlecanvasview.cpp, 0 stay calls;
+  - alone in vlcal.cpp, 50 do;
+  - the vendor has 12.
+  The count should converge as the rest of the interpreter joins the TU.
+- 20560 → 6904 diff lines.
+
+**The math library, new TU `vlmath.cpp`.** vltan2's pole message prints
+`[../vlpublic/vlmath.cpp:1224]:vltan2 error` (and line 1246 for 3pi/2).
+So the vendor built this as a separate TU from a shared `vlpublic`
+directory, at 0x4608b0..0x462c9c. In order:
+
+| Function | Addr | Size | Status |
+|---|---|---|---|
+| vlsin | 0x4608b0 | 1412 | IDENTICAL |
+| vlcos | 0x460e34 | 956 | IDENTICAL |
+| vlasin2 | 0x4611f0 | 1316 | IDENTICAL |
+| vlsqrt | 0x461714 | 132 | IDENTICAL |
+| vlasin | 0x461798 | 368 | IDENTICAL |
+| xy_to_rad | 0x461908 | 424 | refdiff -m equal (block order) |
+| vlatan2 | 0x461ab0 | 1536 | IDENTICAL (was 29 lines) |
+| vlatan | 0x4620b0 | 216 | IDENTICAL |
+| (vlround) | 0x462188 | 240 | identical in a standalone compile; no symbol |
+| random(int) | 0x462278 | 156 | IDENTICAL bar the static's .data offset |
+| vltan2 | 0x462368 | 2156 | IDENTICAL |
+| vltan | 0x462bd4 | 200 | IDENTICAL |
+
+Every lwc1 constant matches the vendor bit for bit. fdiff hides lwc1
+offsets, so this was checked separately by resolving each load's
+address in both binaries. For xy_to_rad only the multiset of constants
+matches, because of the block order.
+- **The fits:** each function is a piecewise degree-7 polynomial in
+  Horner form, or a wrapper around one.
+  - vlsin has 5 fits up to 1.6; vlcos 3;
+  - vlasin2 has 6 on [0, 0.78]; vlatan2 7 on [0, 1];
+  - vltan2 has 8 on [0, 0.8], and 1/vltan2(pi/2 - x) above that.
+- **Range reduction:** vlsin/vlcos first loop x into [0, 2pi], then fold
+  by quadrant. vlcos leaves the fourth quadrant positive.
+- **x_sign:** vlasin, vlatan and vltan store the argument's sign in the
+  global x_sign (0x647ae0), and vltan2 negates it in the second and
+  fourth quadrants.
+- **vltan** reduces modulo 2pi as `(d - (int)d) * 2pi` with
+  `d = |x| / 2pi`.
+- **vlasin:** above 0.78 it computes pi/2 - 2 vlasin2(vlsqrt(0.5 - x/2)).
+  It clamps |x| > 1 to 1: the compiler folded that path to vlsqrt(0.0).
+- **vlsqrt** is 1 / the 0x5f3759df inverse square root: single
+  precision, three Newton steps, written with a union.
+- **random(n)** is `rand() % n`. A static bool (0x6442d0, initially
+  true) seeds with srand(time(0)) on first use, and n <= 0 gives 0.
+- **0x462188** has no callers and no .dynsym entry. It rounds half away
+  from zero via floor(x ± 0.5); we name it `vlround`.
+- **Vendor quirks kept as-is:**
+  - vlasin2 has no branch for x > 0.78 and returns an uninitialised r.
+    In practice that is $f0, which still holds 0.78.
+  - In vltan2, x >= 2pi folds to a negative value, which is returned
+    as is. A NaN recurses without end through the last branch.
+  - Out-of-range arguments to vlsin/vlcos/vlatan2 give 0.0.
+- **Source shapes that mattered:**
+  - vlasin2, vltan2 and vlatan2 are a single else-if chain assigning r
+    with one `return r`. Per-branch returns make GCC merge the result
+    through $f12 with a trailing mov.d. That was vlatan2's old 29-line
+    residue.
+  - vlsin, vlcos and vltan2 start with an empty first-quadrant test,
+    `if (x <= pi/2) {} else if ...`: `if (x > pi/2)` emits c.lt.d
+    instead of c.le.d. sign/x_sign = 1 comes before the test.
+  - vltan keeps |x| in a separate variable (`double d = x`). Reusing x
+    hoists the 2pi load into the entry block.
+  - -O2 is right. -Os happens to reproduce vlasin2's shape but breaks
+    everything else.
+- **Who calls them:** calArc calls vlatan. The other callers (the
+  interpreter's function table: sin/cos/tan/asin/... in stotree's
+  prefix chain) are still to be written.
+
+**Interpreter decode so far** (for the next round). Globals:
+- myzx @0x765358 (20 B): +4 idx, +8 statement, +0xc lhs, +0x10 rhs;
+- myallcaltree @0x725BB0 (0x3f7a8 B): +0 count, node stride 0x208,
+  +0x1c expression text;
+- errortype/errorbh/errorhs/runbh at 0x725BA0..AC.
+
+stotree recognises these function prefixes: clock, geta, cos/acos/arccos,
+sin/asin/arcsin, tan/tg, atan/arctan, signum, fd, exp, fabs/abs,
+log10/log, random, sqrt, pow. Each maps to a skip length and an opcode
+(0x9d etc.).
