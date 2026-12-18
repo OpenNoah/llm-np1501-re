@@ -1431,3 +1431,16 @@ regressions.
 opie-vendor `f1f91be98`; notes 16 §62. The generator dialog: 12 of 13
 functions IDENTICAL; the ctor is refdiff -m equal. Gate passes; the
 sweep shows noise only.
+
+## 2026-12-18 (cont.): vleJiDianQi; raw-immediate audit
+
+opie-vendor `76ca6ee9c`, `e68bbc14c`; notes 16 §63.
+- vleJiDianQi: 9 functions, all IDENTICAL.
+- New scripts/rawimm.py. fdiff/refdiff -m can mask small immediates
+  that look like rodata addresses. The whole-tree run found misread
+  constants in refdiff -m-equal functions:
+  - NK2* initUI cleared WType_TopLevel (behaviour fix);
+  - the NK2* resetCaption budget was off by one (now IDENTICAL);
+  - this round's dialog x offsets were wrong.
+- No function claimed IDENTICAL was affected. Gate passes; the sweep
+  shows improvements only.

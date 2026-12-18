@@ -19580,3 +19580,50 @@ the ctor). Checked against disassembly only.
 12 of 13 functions are IDENTICAL; the ctor is refdiff -m equal (it
 differs by y-offset reassociation that GCC canonicalises, whatever the
 source order).
+
+## 63. vleJiDianQi; the raw-immediate audit (opie-vendor `76ca6ee9c`, `e68bbc14c`)
+
+**vleJiDianQi** (0x497FC0, 280 B): 电磁继电器.
+- Geometry (80, 52, 160, 142).
+- Rows:
+  - 线圈电阻: [VLLineEdit +24] (欧姆);
+  - 吸合电流: [VLLineEdit +32] (安培);
+  - 显示参数 (+16).
+- The record is fact_dcjdq[jon], 136 B.
+- clieckOk checks each value in turn: `!ok || v <= 0.0` → its own
+  warning (电磁线圈的电阻必须是正实数 / 吸合电流必须是正实数) and
+  refocus. Otherwise it stores both and the flag, then accepts.
+  Nested if/else, single exit.
+- Enter/Escape go through a QAccel (unlike vleBaoXianSi/vleFaDianJi,
+  which use a keyPressEvent switch).
+- All 9 functions are IDENTICAL. The row step needs a separate
+  temporary (`int dy = m_fontH + 15; y += dy;`). `y += m_fontH + 15`
+  reassociates to (y+15)+h.
+
+**Raw-immediate audit (new `scripts/rawimm.py`).**
+- Problem: fdiff/refdiff -m mask immediates that mipsdis annotates as
+  rodata addresses. With the GOT page base at 0x5D0000, small offsets
+  such as `addiu a1,a1,141` show as `= 0x5d008d 'uml'` and are masked.
+  So refdiff -m equality, and even fdiff "IDENTICAL", does not prove the
+  constants match.
+- What rawimm.py does: keeps the immediates of addiu/li/slti/andi/ori/
+  xori/lui raw (only real string references become STR:<text>). It
+  reports paired substitutions.
+- Whole-tree run (2,600+ functions): no function claimed IDENTICAL was
+  affected. Real bugs in refdiff -m-equal functions:
+  - NK2Dialog/NK2Widget/NK2Window::initUI: `li -513`/`li -16385`
+    (~0x200/~0x4000) had been read as ~513/~16385. Ours also cleared
+    WType_TopLevel. Now clearWFlags(WStyle_Minimize) /
+    clearWFlags(WStyle_ContextHelp).
+  - The three resetCaption functions: the budget had +1. It is now
+    `width() - (customButtons + 2) * 22`, and all three are IDENTICAL.
+  - The dialogs from this round: vleBaoXianSi/vleJiDianQi use
+    `x() + width() + 4` (we had +5), and vleFaDianJi's (正)快 label uses
+    +140 (we had 141).
+- Other hits were reviewed:
+  - createObject is a known-incomplete switch;
+  - judge_name differs only in loop strength reduction;
+  - the rest are scheduling or regalloc moves inside already-differing
+    functions.
+- Rule from now on: run `rawimm.py VENDOR OURS SYM...` together with
+  cmp/fdiff on every new function.
