@@ -17431,3 +17431,62 @@ documentation, then implement + build + gate + commit.
   update_t; the image family; the 2 blocked create*; vleNoteEdit;
   deleteObject REAL; procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38ka. **THE GOT-SLOT RESOLUTION KEY** — the custom-ABI chain .got[slot] → .MIPS.stubs → `li t8,SELECTOR` → .dynsym[SELECTOR] = THE SYMBOL (the selector IS the .dynsym index — verified across the board). TWO slot kinds: stub-dispatch (imports) + direct pointer (internal). THE IMAGE-ROTATION SLOTS resolved (all QImage). This RETIRES the "unresolved .got slot" blocker class (8gBC) (opie-vendor f720e5bdf)
+- **8gBC (opie-vendor f720e5bdf)**: vlecanvasview.cpp — THE GOT-SLOT-
+  RESOLUTION discovery. **Comment-only round** (the key documented in the
+  code). **BUILD OK verified (gated) + gate green.**
+- **THE DISCOVERY (the custom-ABI key)**: every vendor .got slot resolves
+  to a function through the stub chain:
+      .got[slot] -> a .MIPS.stubs entry (0x5C8730-0x5CB2C0)
+                 -> the stub's 4th instr `li t8,SELECTOR`
+                 -> .dynsym[SELECTOR] = THE SYMBOL.
+  The stub is `lw t9,[gp−32752]; move t7,ra; jalr t9; li t8,sel` — GOT0
+  ([gp−32752]) is the run-time dispatcher (0 in the file), sel picks the
+  function.
+- **THE SELECTOR *IS* THE .dynsym INDEX** — verified across the board:
+  sel 708 = QImage::QImage(); sel 534 = QString::number(int,int) =
+  _ZN7QString6numberEii (qstring.h: `static QString number(int, int
+  base=10)` — the transcription QString::number(n) is CORRECT, base-10
+  default); sel 2535 = QString::number(double,char,int) =
+  _ZN7QString6numberEdci; sel 614 = QString::toFloat(bool*); sel 145 =
+  QString::arg(double,int,char,int); sel 1303 = QImage::~QImage().
+- **TWO SLOT KINDS**: (1) **STUB-DISPATCH** (the .got target in
+  0x5C8730-0x5CB2C0) = an IMPORTED function (.dynsym UND); (2) **DIRECT
+  POINTER** (the target elsewhere — e.g. [gp−25492] = 0x55A340) = an
+  INTERNAL binary function (resolve the address -> the symtab). The
+  [gp−24332] = 0x000000 (the shared-null external factory) = neither.
+- **THE IMAGE-ROTATION SLOTS RESOLVED (all QImage)**: [gp−29568] =
+  QImage::QImage(); [gp−28840] = QImage::copy(); [gp−30180] =
+  QImage::operator=(QImage const&); [gp−27188] = QImage::~QImage();
+  [gp−27152] = QImage::setAlphaBuffer(bool); [gp−20276] =
+  QImage::warningIndexRange(char const*, int); [gp−30920] =
+  _Unwind_Resume; [gp−26176] = QImage::create(int,int,int,int,Endian).
+  DATA SLOTS: [gp−23524] = bmp_fact_two_obj (0x6485C0); [gp−32736] = the
+  de pool (0x5D0000).
+- **THE IMPACT**: this RETIRES the "unresolved .got slot" blocker class
+  for good. The image-rotation functions (makeFactImageTurn_90/180) are
+  now tractable (the slots are QImage methods); the remaining work = the
+  pixel-loop + the bmp_fact_two_obj element layout. The key is documented
+  in the code (THE GOT-SLOT RESOLUTION KEY comment, before
+  makeFactImageTurn_90) + here.
+- **THE METHOD (for any future slot)**: (1) read .got[slot] (RW seg,
+  va−0x440000) -> the target; (2) if the target in 0x5C8730-0x5CB2C0, read
+  the stub's 4th instr (RO seg, target−0x400000, +12) -> the selector
+  (imm) -> .dynsym[selector]; else the target is an internal function
+  (-> the symtab).
+- **THE saveDataList STATE (unchanged, 8gBB)**: transcribed 10/13; BLOCKED
+  3 (note COW / phase 1 / program). The file-I/O arc at its practical
+  completion point.
+- **THE REAL PLAN**: the image-rotation functions (makeFactImageTurn_90/
+  180) are the next tractable target (the slots are resolved; the
+  remaining work = the pixel-loop + the bmp_fact_two_obj layout). Then the
+  VLEDraw class (the core drawing — the Draw_* members are .dynsym
+  symbols).
+- **REMAINING**: makeFactImageTurn_90/180 REAL (the pixel-loop + the
+  bmp_fact_two_obj layout); the VLEDraw class; saveDataList note/phase
+  1/program (BLOCKED); loadOriginalImage (15512); update_v (12604); runcx
+  + VLEProgramWnd; the dialogs; allbl/allcx; new_all_data REAL; update_t;
+  the image family; the 2 blocked create*; vleNoteEdit; deleteObject REAL;
+  procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
