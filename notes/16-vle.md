@@ -20187,3 +20187,46 @@ Status:
   page offsets (`lwc1 …(v0)` off a GOT page), not code changes.
 
 All 12 procObjectAttribute dialogs now exist.
+
+## 74. VLECanvasView::procObjectAttribute (opie-vendor `dceb4c7cf`)
+
+0x528188, 2816 B. This replaces the §38-era comment-only stub, which
+was waiting for the dialogs of §57–§73.
+- `qDebug("[%s:%d]%s", "vlecanvasview.cpp", 1303, "procObjectAttribute")`,
+  then stop().
+- `vleCellSet* cs = 0; vleDianZu* dz = 0; vleYiBiao* yb = 0;
+  vleOutWin* ow = 0; int r = 0;` then switch (adjust_key):
+
+  | key | dialog |
+  |---|---|
+  | 1 / 12 / 13 / 14 | `new vleDianZu(DZ_PUTONG / HUADONG / SI / XIANG, parentWidget(), 0, 0)` |
+  | 2 / 21 / 22 / 23 / 24 / 25 | `new vleCellSet(CELL_WUXIAN / GAN_1V5 / XU / GAN_GROUP / XU_GROUP / 9V, …)` |
+  | 4 / 5 | `new vleYiBiao(YB_SHUZI_FUTEBIAO / YB_SHUZI_ANPEIBIAO, …)` |
+  | 41 / 51 / 52 / 53 / 55 | vleYiBiao 伏特表 / 安培表 / 灵敏电流计 / 数字欧姆表 / 微安表 |
+  | 6 / 61 / 62 | `new vleOutWin(电灯 / 信号灯 / 电铃, …)` |
+  | 8, 81, 91, 92 | stack vleBaoXianSi, vleJiDianQi, vleXianQuanCiTie, vleQieGeCiLiXian; `r = d.exec()` |
+  | 93 / 95 | stack vleFaDianJi(交流 / 直流) |
+  | 1000 | stack `vleNoteEdit d(parentWidget(), "")` |
+  | default | `run(); return;` |
+
+- After the switch: `if (cs) { r = cs->exec(); delete cs; }`, then the
+  same for dz, yb, ow. Then `if (r == 1) { m_bgFlag = 1; doing(); }` and
+  run().
+- The explicit default is required. With `default: break` GCC leaves
+  ten extra pointer-zeroing moves and an unthreaded default path. The
+  vendor's default jumps straight to run().
+- `[this+12]` is QObject::parentObj, i.e. the inline parentWidget() (as
+  in openHeiHeZi).
+
+Status:
+- refdiff equal; opcode multiset equal. The remaining diffs are
+  register allocation (this in s2 vs s3; declaration orders tried
+  without effect) and the EH landing pads. rawimm is clean.
+- Side effect: including the dialog headers moves openFromFile's EH
+  pads (8 → 42 filtered lines). Including any single header has this
+  effect, with 33–67 lines depending on the header. This fits GCC 4.1
+  ordering by declaration UID (hash order), not header content. The
+  vendor's include set is unknown. Measured over the whole TU, the
+  placements tried were equal, except at the top of the file (worse).
+  Accepted as EH layout.
+- Sweep baseline VLE.cur122. Gate passes.

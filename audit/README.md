@@ -1501,3 +1501,10 @@ passes.
 opie-vendor `117f38697`; notes 16 §73. IDENTICAL apart from clieckOk
 (GOT reloads, regalloc) and the moc addresses. Gate passes. All
 procObjectAttribute dialogs are now reconstructed.
+
+## 2026-12-18 (cont.): procObjectAttribute
+
+opie-vendor `dceb4c7cf`; notes 16 §74. The comment-only stub is
+replaced by real code: refdiff equal, regalloc and EH pads only.
+openFromFile's EH pads moved because of the extra headers (a GCC
+declaration-UID artifact; accepted and documented). Gate passes.
