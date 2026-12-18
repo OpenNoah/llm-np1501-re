@@ -16051,3 +16051,54 @@ documentation, then implement + build + gate + commit.
   deleteObject REAL; procTiming REAL; the anon fun_graph identity
   (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38iw. readDataList SECTION 1 (two_obj) FULLY DECODED (8gAI — 65 entries per record + the 7-double physics group + the type-6 specials (2.0f / 8.3 → 25/3) + the 96-entry type jump table @de+7824 + the max tracker) (opie-vendor 49ebadba7)
+- **8gAI (opie-vendor 49ebadba7)**: vlecanvasview.cpp — the readDataList
+  section-1 (two_obj, rdl.txt 324-880) full re-derivation. BUILD OK +
+  gate green.
+- **65 ENTRIES PER RECORD** (s3 = the entry cursor; s2 = s3 at the
+  record top (0x529D54) + 33 → the Inner-1 bound):
+  - name: at(+0) → f(record+0) — the +0 QString.
+  - **9 ints** at(+1..+9) → #622 (336) → record+4 (type), +8 (flag),
+    +12, +16, +20, +24, +28, +32, **+36** — the s0 = base+36
+    NEGATIVE-offset stores.
+  - **7 doubles** at(+10..+16) → **#242 (2064) = the string→DOUBLE
+    conversion** → dbl@232/240/248/256/264/272/280 (the 7 physics
+    doubles).
+  - **THE TYPE-6 ZERO-COPY SPECIAL** (0x52A21C): parsed dbl@272 == 0.0
+    AND type == 6 → dbl@272/276 = dbl@232/236.
+  - **THE FLOAT CHECK** (0x52A264): the preamble's $f20 (c.le.s —
+    SINGLE) vs **de+7128 = 2.0f**: $f20 <= 2.0 AND type == 6 →
+    **52DCf0**: record dbl@232 == **de+3880 = 8.3** → dbl@232/236 =
+    **de+3888 = 8.333333333333334 (25/3)** — the unit-conversion
+    default.
+  - dbl@280 (#242). **Inner-1**: the pairs → record+40..+100 (8
+    iterations, the record-start+33 bound). **Inner-2a/2b**: 8+8 →
+    record+104..+164 / +168..+228.
+  - **THE MAX TRACKER** (0x52A518): [sp+104] = max(..., record+36) —
+    the +36 (third endpoint id) max across records (the consumer =
+    the open question).
+  - **THE TYPE SWITCH** (0x52A534): type < 96 → **the jump table
+    @de+7824** (96 gp-relative entries): types 0/3 → the no-op;
+    types 1/2/4/5/6/7/... → the SENTINEL DEFAULT BLOCKS (0x52E2xx-
+    0x52E4xx — the −15/15/−21/−16/−17/20/12/7/−18/16 constants; e.g.
+    type 7: +36 = −18, +100 = 16, +104 = 7, +4 = −18, +8 = 7, +68 =
+    16, +72 = 7, +40 = 7).
+  - The record = 312 B; words 72..77 (+288..+311 — write_answer's
+    A/B/C terminals) NOT written here. THE COUNT <= 0 PATH (0x52E2BC)
+    → the next section's start with the cursor = 4 (the open question).
+- **THE SLOT TABLE UPDATE**: [gp−24144] = stub #242 (**selector 2064**)
+  = **the string→DOUBLE conversion** ($f0:$f1 — the atof-shaped C form
+  = the open question).
+- **THE REAL PLAN**: section-by-section (9 sections); the open
+  questions: the #622/#242 C forms (atoi/atof-shaped), the at(0)/at(1)
+  header (the 2.1 version branch), the [sp+104] max consumer, the
+  count<=0 entry, the 96-entry type table's full mapping.
+- **REMAINING**: readDataList sections 2-9 (hdbzq/dianxian/3_15vbiao/
+  06_3abiao/ddszkg/dcjdq/heihezi/pic + tail) → the REAL; saveDataList
+  (48964); loadOriginalImage (15512); update_v (12604); runcx +
+  VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
