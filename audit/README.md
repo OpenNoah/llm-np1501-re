@@ -1400,3 +1400,12 @@ Gate passes; no sweep changes.
 opie-vendor `fbb7c2bb5`; notes 16 §58. 7 functions: 4 IDENTICAL, 3
 refdiff -m equal. A native encrypt/decrypt round trip was checked.
 Gate passes; no sweep changes.
+
+## 2026-12-18 (cont.): VLStorage TU
+
+opie-vendor `3f752fcc6`, `153a05e54`; notes 16 §59.
+- VLStorage (16 functions: 13 IDENTICAL, 3 refdiff -m equal).
+- saveDataToFile (154 → 2 diff lines) and readDataFromFile (298 → 162)
+  moved into the vendor's TU, plus the two uncalled image-list helpers.
+- The gate passes and still exercises both data-file functions; the
+  sweep shows only improvements.

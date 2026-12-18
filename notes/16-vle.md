@@ -19385,3 +19385,87 @@ VLStorage::open (vlDerypt) and VLStorage::save (vlEncrypt).
 Results: 4 IDENTICAL; dealAhead33Byte, getTailKey and dealTailData are
 refdiff -m equal (scheduling, register swap, loop shape). A native
 round-trip test over lengths 0..1999 restores every buffer.
+
+## 59. VLStorage TU (opie-vendor `3f752fcc6`, `153a05e54`)
+
+TU 0x4637F0..0x4661AC, in vendor order:
+- VLStorage;
+- isExistsSDCard, GetDiskFreeSize, CheckDiskFree;
+- VLStorage::save;
+- saveDataToFile;
+- two unnamed image-list helpers;
+- readDataFromFile.
+
+All of it now lives in vlstorage.cpp. isExistsSDCard came from
+vlfree.cpp; the data-file pair came from vlfile.cpp.
+
+**VLStorage** (104 B, no vtable). The first 64 bytes are the file
+header, read and written raw with `fread/fwrite(this, 64, 1, f)`:
+
+| Off | Field |
+|---|---|
+| +0 | "NOAHVL" (open tests int 'NOAH' and ushort 'VL') |
+| +6 | version: 5 from the ctor; open needs ≤ 4; save needs < 5 |
+| +7 | 1 (open: > 1 → 11) |
+| +9 | encrypted flag |
+| +10 | encryption version 1 (open: > 1 → 11) |
+| +12 | char[20] author ("Carl Van" after save) |
+| +32..+44 | offsets: info, data, res, unused (−1) |
+| +48 | end of res |
+| +52 | vlEncrypt key (0xff when no data) |
+| +53 | 11 × 0xff |
+
+- After the header: +64 m_error, then three `tagVLData {uchar*, long,
+  bool owned}` blobs: +68 res, +80 data, +92 info. In the file they are
+  stored info, data, res.
+- Error codes:
+
+  | Code | Meaning | Code | Meaning |
+  |---|---|---|---|
+  | 1 | null path | 8 | file ≤ 64 B or bad header |
+  | 2 | version | 9 | encrypt failed |
+  | 3 | open for read | 10 | decrypt failed |
+  | 4 | open for write | 11 | unsupported version |
+  | 5 | fseek | 14 | no data to output |
+  | 6 | under 1 MiB free | 15 | in progress |
+
+- save checks free space on "/mnt/UsrDisk" or "/mnt/mmc" when the path
+  starts with one of them, otherwise on the path itself.
+- Quirks kept:
+  - a fresh object (version 5) can't be saved;
+  - an encrypt failure leaks the FILE;
+  - an encrypted file with no data blob makes open() return 15.
+- Uncalled members kept with our names: setInfoData, setDataData and
+  setResData (setGeneralData wrappers); outputInfo; setInfoURL.
+- Source-shape findings:
+  - delVLData clears data, size, owned in that order;
+  - open's tail needs a goto to a single `return m_error` (the vendor
+    reloads m_error);
+  - CheckDiskFree is two `return false` tests on a signed long.
+- GetDiskFreeSize returns `f_bsize * f_bfree` (field +16 on MIPS).
+
+**saveDataToFile / readDataFromFile**:
+- saveDataToFile zeroes a 1 KiB buffer, looks up the GBK codec per
+  line, then does strcpy + strcat "\n" + writeBlock, then close and
+  sync().
+- readDataFromFile warns when LANG ≠ zh_CN, clears the list, then reads
+  lines until atEnd() and appends them.
+- Both test open() success-first.
+- The gate run reaches both through recent.cfg (the open-failure
+  branches).
+
+**readImageList / saveImageList** (our names; 0x464CB4 and 0x465310,
+uncalled):
+- File format: a uint count, then for each image a long size and that
+  many PNG bytes.
+- The writer saves each QImage to /tmp/tmpimg.png, reads it back and
+  appends it, then removes the temporary file. When malloc fails the
+  temporary FILE leaks.
+
+Results:
+- 13 of 16 class/disk functions are IDENTICAL; save, the ctor and
+  isExistsSDCard differ by schedule or address only.
+- saveDataToFile: 2 lines (a rodata address).
+- readDataFromFile: block layout plus one EH landing pad.
+- saveImageList: addresses only. readImageList: one unmerged destructor
+  tail.
