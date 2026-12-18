@@ -452,3 +452,56 @@ d[20]) else accept; n>2 → done(b); then activate d[32+4b]. RingConfirmBox::set
 setRingTimer store d(+180)[48]/[52], and its procButtonEvent activates d[36+4b].
 NMMessageDialog::exec: [156] = −1, QDialog::exec(), return [156].
 
+
+## Class rewrites 2026-12-18 (batches 3-6)
+
+All checked with fdiff.sh (normalised per-function diff) and `make check VENDOR=…` (NEEDED and
+exports identical after every commit). opie-vendor commits on `noah-libs-work`:
+
+- `cc60b391d`: NMStyle drawToolButton, drawSlider; NMPopupMenu procPolish, drawContents. All
+  identical.
+- `873d1d5df`: NMInputDialog, whole class. Every function identical.
+- `e17079678`, `ae6a334de`: NMMessageDialog, whole class (private block in
+  nmmessagedialog_p.h). 49 of 53 functions identical. Not identical, behaviour re-traced from
+  the vendor: keyPressEvent (block layout, 18 lines), adjustForm (register allocation, 58),
+  adjustString (code shape, 194: GCC threads our space/tab path), staticMetaObject (data
+  offsets only). D2 is perturbed by the reshaped adjustString/adjustForm (22 lines of register
+  allocation; identical when those two use the older source forms), which suggests those two
+  still differ from the vendor's source.
+- `aa371f224`: NMPopupInputDialog, whole class. All 19 functions identical. Not a Q_OBJECT
+  in the vendor. inputDialog and searchDictionary return QString (hidden result pointer), not
+  int. setLineEditMaxLength ignores its argument and deletes the edit's validator.
+- `129df2c1d`: RingConfirmBox, whole class. 48 of 52 identical; keyPressEvent (block
+  layout), adjustForm (register allocation), D1 (register allocation) and staticMetaObject
+  (data offsets) differ only in those ways. The Icon enum values were wrong (vendor: 1 info,
+  2 question, 3 "wrong"). preClose is an empty slot, not a signal. Nothing in libnm plays a
+  ring: setRing/procStopRing/setAutoStopRing/setAutoClose only store or ignore.
+- `6df6bb033`: moc tables. staticMetaObject had never been compared beyond data offsets. Six
+  classes had wrong slot access levels, slot sets or signal order (NMInputDialog,
+  NMImageSets, NMSlider, NMFontSetting, NMAnimationDialog, NMPopupMenu). These tables matter
+  at run time (connect checks slot access; signal indices follow the order). Every libnm
+  staticMetaObject now matches apart from data offsets, and every libnm vtable was compared
+  slot by slot (vtab.py) and is identical.
+
+Library status after these batches: 482 of 611 exported functions identical (normalised).
+Remaining placeholders (ours / vendor bytes): NMStyle drawScrollBarControls 28/5976,
+drawPushButton 28/1336, drawPopupMenuItem 40/1092; NMAnimationDialog setText 24/588,
+adjustForm 84/796, focusInEvent/focusOutEvent 28/84; NMPopupMenu adjustMenuString 52/1052,
+dispHeight 88/352, keyPressEvent 164/448; NMDialog::keyPressEvent 164/536;
+NMLineEdit::text 124/260. The rest of the non-identical list is codegen-level (see the
+round-7 section) or not yet re-read.
+
+Pitfalls found in this pass:
+- QChar under Qt/Embedded (`_WS_QWS_`, qstring.h:190) is {rw, cl}: byte +0 is the ROW. An
+  earlier note had this backwards; the code had used row() correctly.
+- The disassembly filter used for reading (`grep -v 'addiu v0,v0,-?1'`, meant for refcount
+  noise) also hides real `+1`s, such as the `+1` of QRect::width(). Read the raw listing
+  before deciding on an off-by-one.
+- `#line` restore numbers go stale after every edit above them. The fixer
+  (`fixlines.py FILE…` in the RE scratch tools) recomputes them; run it before committing.
+- Unit-wide GCC decisions: changing one function's source can change another function's
+  register allocation (NMMessageDialog D2). Re-run the whole class diff after each change.
+- Stack-slot sharing tells named locals from temporaries: the vendor's sibling-block locals
+  share frame slots (RingConfirmBox::adjustForm's image pixmap shares the button strip's
+  slot), so a temporary in our source where the vendor had a named local shows up as a
+  larger frame.

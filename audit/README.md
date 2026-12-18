@@ -906,7 +906,8 @@ Fixes in this pass came after that check.
 | libnmturnon 2a–2f | RESOLVED | `8be8548cf` |
 | libnmturnon 2g–2k | OPEN, cosmetic | layout of exec/showText/eventFilter and function order. Behaviour was already verified. |
 | libnm 1–12, RCBButton, round-7 items | RESOLVED | `8fb3205d6`, `b4ebbf2fe` |
-| libnm paused classes | PARTIAL | 2026-12-18 batches `1c51c70d7` and `987d0262f` (note 12, "Placeholder sweep 2026-12-18"); **26 placeholder functions remain** |
+| libnm paused classes | PARTIAL | 2026-12-18 batches `1c51c70d7`, `987d0262f`, `cc60b391d`; class rewrites NMInputDialog `873d1d5df`, NMMessageDialog `e17079678`/`ae6a334de`, NMPopupInputDialog `aa371f224`, RingConfirmBox `129df2c1d` (note 12, "Class rewrites 2026-12-18"). 482 of 611 libnm functions identical; **11 placeholder functions remain** (NMStyle ×3, NMAnimationDialog ×4, NMPopupMenu ×3, NMDialog::keyPressEvent; plus NMLineEdit::text) |
+| **libnm moc tables** | **FIXED 2026-12-18** (`6df6bb033`) | never compared before. Six classes had wrong slot access, slot sets or signal order (NMInputDialog, NMImageSets, NMSlider, NMFontSetting, NMAnimationDialog, NMPopupMenu); RingConfirmBox fixed in its rewrite. All libnm vtables compared slot by slot: identical |
 | libmadplayer D2 | RESOLVED | `player.c:2422` |
 | libmadplayer D1 | documented | `mp3wrap.h` |
 | libmadplayer D3–D9 | OPEN, layout/codegen | mp3_cmd_filter position, `volatile signed char mp3_cmd`, `buf[40008]`, play_one form, the wrong "MB" comment at `player.c:1950`; get_free_mem unreviewed |
@@ -940,8 +941,8 @@ Fixes in this pass came after that check.
 
 ### Still open, ranked
 
-1. libnm: the 26 placeholder functions (note 12), and the NMMessageDialog/RingConfirmBox class
-   rewrites.
+1. libnm: the 11 remaining placeholder functions (note 12, "Class rewrites 2026-12-18").
+   The NMMessageDialog/RingConfirmBox/NMPopupInputDialog rewrites are done.
 2. bin/qpe class audit.
 3. libqpe 2c.3 source form; libmadplayer D3–D9; librecorder D9–D12; libnmturnon 2g–2k
    (codegen/cosmetic: apply them or record them as kept deviations).
