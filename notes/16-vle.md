@@ -19926,3 +19926,65 @@ Status:
 - The ctor and initCellGroup differ only in scheduling and
   EH-pad/block layout.
 - clieckOk differs in register allocation plus one vendor GOT reload.
+
+## 71. vleOutWin (opie-vendor `5effead8b`)
+
+**vleOutWin(OUT_TYPE type, parent, name)** (0x4806C0, 416 B). Types
+(names ours): 0 电灯, 1 信号灯, 2 电铃; captions …参数设置, otherwise
+不明窗体 (a switch).
+- Construction:
+  - `NK2Dialog(parent, name, 0, true, 0), m_type(type)`; 320×214 at
+    (0,0); setCaptionIni.
+  - `(uint)m_type < 3`: QPainter; font; QTabWidget setFixedSize(width,
+    height − 30); createAttr, createValue, createData.
+  - Buttons at (width/8, tab.h) and (width − width/3, …).
+  - textChanged → nameChanged; QAccel Enter/Escape.
+- Members: `QString m_labelText[5]` (+248), `m_unitText[5]` (+268),
+  m_oldName (+288), `double m_val[3]` (+296).
+  - Pointer arrays m_label[5] (+336), m_unit[5] (+356), m_edit[5]
+    (+376; [0] is never set).
+  - m_color (+396), m_show (+400), m_table (+404).
+- createStr: all ten strings = tr(""); label[0] = 名称:.
+  - 电灯: 额定电压:/额定功率:/最大电流:/显示参数 with units 伏特/瓦特/安培.
+  - 信号灯: 电阻值:/起亮电流:/发光颜色:/显示参数 with units 欧姆/安培.
+  - 电铃: 电铃电阻:/起震电流:/(none)/显示参数 with units 欧姆/安培.
+- createAttr: after createStr, the page and frame, and addTab(基本属性),
+  rows i = 0..4 at y = 5 + k×(h + 10). An empty label is skipped
+  (`operator==` against tr("")).
+  - i == 4: QCheckBox(label[4]) at (name.x, y, label[4].length × w, h),
+    then return.
+  - Otherwise a QLabel at (15, y, 4w, h) with setAlignment(AlignRight).
+    Then:
+    - i 0 → the name QLineEdit (label right + 20, 80 wide, maxLength 32,
+      input methods 0x1f/8);
+    - i 1/2 → VLLineEdit;
+    - i 3 → a VLLineEdit (电灯) or the colour QComboBox 红/橙/黄/绿/青/
+      兰/紫色 (信号灯).
+  - A non-empty unit (`operator!=`) gets a QLabel at m_edit[i] right
+    + 20.
+- createValue: as vleCellSet::initValue, but addTab comes first, the
+  table height is tab.h − 10 and row 2 is 消耗功率.
+- getValue(VLLineEdit* e, QString msg): `bool ok = true`;
+  `!ok || d <= 0` → warning(msg), focus, return −1000.0. NaN passes.
+- clieckOk:
+  - The name checks are as in vleCellSet.
+  - Then a switch on the type. Each m_val[k] = getValue(m_edit[k+1], …);
+    if it equals −1000.0, return.
+    - 电灯: +232 = +272 = v0²/v1, +256 = v1, +248 = v2.
+    - 信号灯: +232 = v0, +256 = v1, +264 = currentItem + 1.
+    - 电铃: +232 = v0, +256 = v1.
+  - Then changeBlName, the name, +12 and accept().
+- nameChanged uses `s + ".u"` (no tr, unlike vleCellSet).
+- createData:
+  - 电灯: sqrt(+272 × +256), +256, +248;
+  - 信号灯: +232, +256, setCurrentItem((int)+264 − 1);
+  - 电铃: +232, +256;
+  - then m_oldName and nameChanged.
+
+Status:
+- Everything is IDENTICAL except three functions.
+- createAttr: same references and allocation multiset, different block
+  placement of the i == 3 dispatch. Not resolved by the loop-shape
+  variants tried.
+- clieckOk: one extra vendor GOT reload.
+- staticMetaObject: moc addresses only.

@@ -1484,3 +1484,8 @@ opie-vendor `8fb77a478`; notes 16 §70. Correction: NK2Table's +328 flag
 is live (vleCellSet sets it), not dead as §38ed said; it is now a public
 bool. vleCellSet is mostly IDENTICAL; the rest has accepted diffs only.
 Gate passes.
+
+## 2026-12-18 (cont.): vleOutWin
+
+opie-vendor `5effead8b`; notes 16 §71. Mostly IDENTICAL; createAttr
+differs only in block layout. Gate passes.
