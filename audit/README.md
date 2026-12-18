@@ -1508,3 +1508,9 @@ opie-vendor `dceb4c7cf`; notes 16 §74. The comment-only stub is
 replaced by real code: refdiff equal, regalloc and EH pads only.
 openFromFile's EH pads moved because of the extra headers (a GCC
 declaration-UID artifact; accepted and documented). Gate passes.
+
+## 2026-12-18 (cont.): createDengPao
+
+opie-vendor `31e949c99`; notes 16 §75. Stub → real code. refdiff equal,
+same length; scheduling, EH pads and one block placement remain. Adds
+bmp_deng[11] and the FtoObj typed record view. Gate passes.

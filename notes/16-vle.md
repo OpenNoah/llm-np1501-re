@@ -20230,3 +20230,49 @@ Status:
   placements tried were equal, except at the top of the file (worse).
   Accepted as EH layout.
 - Sweep baseline VLE.cur122. Gate passes.
+
+## 75. VLECanvasView::createDengPao (opie-vendor `31e949c99`)
+
+0x5534E4, 2632 B. This was the dialog-gated create stub, waiting for
+vleBulbChoice (§63).
+- Search: `int* p = &FOBJ(0).flag; for (i = 0; i < 200; i++, p += 78)
+  if (*p == 0) break;`. The vendor's loop steps a pointer to +8 and
+  rebuilds the record address from i afterwards; a loop with the body
+  inside gives a different loop.
+- `if (i >= 198)`: NK2MessageBox::warning(this, QString(""), tr(实验室中的
+  电灯已经用完了。), QString::null ×3, 0, -1); return 0. Writing the guard
+  as `>= 198 → warn` first, with the strings as temporaries, is what
+  makes the stack slots match (QImage temp 40, name temps 44–64, warning
+  68/72, dialog 76).
+- Claim: type 6, x/y = m_icoords576[2]/[3] (+584/+588), palette
+  [40]=-7 [104]=9 [228]=10 [108]=4 [48]=-12 [112]=12 [116]=0,
+  [168..224]=10, [44]=4 [52]=0.
+- Name: 电灯N, the first N ≥ 1 that judge_name rejects. Junctions
+  jd+1/+2/+3, then jie_dot_no += 3. flag=1, just_obj_no=i.
+- Doubles: d248=1.5, d272=10, d264=8, w16=0, d232=10, d256=10.
+- Image: `new QImage` → bmp_fact_two_obj[i], `= bmp_deng[0].copy()`.
+- `vleBulbChoice dlg(parentWidget(), 0)`:
+  - exec() == 1: make_fact_two_obj_pic(i) + dingyibl(i, creat_key).
+  - otherwise: delete the image and zero its slot, flag=0,
+    adjust_key=0, adjustObject(0).
+  - Either way: creat_key=0, return 1.
+- New definitions:
+  - `bmp_deng[11]` (@0x648908, 44 B = 11 QImage). It is also used by
+    loadOriginalImage and VLEDraw::Draw_diandeng. Default-constructed
+    until the loader exists.
+  - `struct FtoObj` (312 B typed record) + `FOBJ(i)` through an array
+    type (`*(FtoObj(*)[200])fact_two_obj`). The pointer-cast form keeps
+    the base in a temporary and costs ~200 lines.
+
+Status: refdiff equal, same length (658), rawimm clean. 175 filtered
+lines remain:
+- Store scheduling: the vendor reloads `this` from the stack between the
+  +584/+588 reads. No statement order reproduces this; the best order is
+  in the source.
+- EH pad order.
+- The cancel path's `if (q) delete q` block is inline in the vendor and
+  out of line in ours. `== 1`/`!= 1`, re-read and explicit-dtor forms
+  were tried; all are the same.
+
+Gate passes; sweep baseline VLE.cur123 (makeFactImageTurn_90: addu
+operand swaps only).
