@@ -1514,3 +1514,8 @@ declaration-UID artifact; accepted and documented). Gate passes.
 opie-vendor `31e949c99`; notes 16 §75. Stub → real code. refdiff equal,
 same length; scheduling, EH pads and one block placement remain. Adds
 bmp_deng[11] and the FtoObj typed record view. Gate passes.
+
+## 2026-12-18 (cont.): createShuZiFuTeBiao
+
+opie-vendor `5b88284b5`; notes 16 §76. Stub → real code (vleYiBiaoPan
+gated). refdiff equal, scheduling only. Adds bmp_dianyabiao{,2}. Gate passes.

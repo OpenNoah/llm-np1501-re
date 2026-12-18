@@ -20276,3 +20276,28 @@ lines remain:
 
 Gate passes; sweep baseline VLE.cur123 (makeFactImageTurn_90: addu
 operand swaps only).
+
+## 76. VLECanvasView::createShuZiFuTeBiao (opie-vendor `5b88284b5`)
+
+0x54CECC, 3152 B; the shape of §75.
+- Guard: `i >= 198` → warning 实验室中的数字伏特表已经用完了。 (0x5D14F8),
+  return 0.
+- Claim: type 4, x/y, pal[32..35] = 18/17/18/17 (+168..+180).
+- Name 数字伏特表N (0x5CE120); junctions as in §75; just_obj_no = i.
+- d232 = 1e8 (rodata 0x5CE1D0, the meter resistance), d240 = 0,
+  w16 = 0. The flag is NOT set before the dialog.
+- `vleYiBiaoPan dlg(YB_SHUZI_FUTEBIAO, parentWidget(), 0)`:
+  - exec() != 1: flag=0, adjust_key=0, adjustObject(0).
+  - else: flag = dlg.getType(); new QImage → bmp_fact_two_obj[i].
+    - flag 1 (正向): pal[0..3] = -8/15/-8/15, pal[16..19] = 9/15/9/15,
+      picture bmp_dianyabiao.
+    - flag 2 (反向): pal[0..5] = 9/15 ×3, pal[16..21] = -8/15 ×3,
+      picture bmp_dianyabiao2.
+    - Any other value: no picture. Then dingyibl(i, creat_key).
+  - Either way: creat_key=0, return 1.
+- New globals: bmp_dianyabiao / bmp_dianyabiao2 (@0x648518/0x64851C,
+  QImage), default-constructed (loader not reconstructed).
+
+Status: refdiff equal, same length (660), rawimm clean. 100 filtered
+lines remain: scheduling and the inline QString-release register
+choice. Gate passes; sweep baseline VLE.cur124 (openFromFile back to 8).
