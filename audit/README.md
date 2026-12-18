@@ -1178,3 +1178,23 @@ Ranked open list (VLE): VLEMainWindow (skeleton); the simulator/draw
 core; CTextEdit::createRichText (stub, 4608 B); CTextTable::draw;
 ~CTextImage and the image ctors; CRichText::init/ctor and
 makeTextFormat; NK2MessageBox adjustSize/resizeEvent.
+
+## 2026-12-18 (cont.): rich-text tail and moc-table pass
+
+opie-vendor `e50af3454`..`09e121883`; notes 16 section 44. Disassembly-
+level only; the VLE gate passed after every commit.
+
+- About 20 more rich-text functions are now identical as Qt 2.3 bodies
+  (table and cell ctors/realize/size hints, CRichText ctor/init,
+  makeTextFormat, small formatter and flow helpers).
+- Behaviour fixes: rightOneItem had its branches swapped; CRichText::init
+  could skip a character after a recovered tag; CTextTable::realize
+  dropped a null painter; cell size hints were wrong.
+- CRichText::parse had the wrong mangled name (const& vs by-value
+  format) and had never been compared. Sweeps must also check the
+  missing-symbol list.
+- moc tables: 19 VLE classes had slots or signals in the wrong order or
+  access, or missing. All VLE staticMetaObjects now match. qpe, libqpe,
+  the noah libs, rmanager and libopie*2 had no differences.
+- `09e121883`'s message uses Qt 3 terms (qt_invoke/qt_emit); corrected
+  in section 44.

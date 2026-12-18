@@ -18285,3 +18285,74 @@ drawLine 114, createKey-free CTextCharFormat ctors 4, CTextEdit::
 staticMetaObject 117 (moc version), CTextTableCell ctor 63, parseTable 62,
 adjustHorizontalMargins 51, CTextImage::realize 46, CTextTable ctor 42,
 sizeHint 27, CTextHorizontalLine::realize 26, minimumSize 11.
+
+## 44. Rich-text tail and moc-table pass (2026-12-18, opie-vendor `e50af3454`..`09e121883`)
+
+Verification: disassembly (fdiff/refdiff against the vendor VLE); the
+VLE gate passed after every commit. None of this is GUI-runtime
+verified.
+
+**Rich text, Qt 2.3 bodies, now identical:** table-cell sizeHint/
+minimumSize (max and 2*cellspacing were wrong), both realize methods,
+adjustHorizontalMargins, makeTextFormat, CRichText ctor and init,
+the CTextCharFormat() default ctor, CTextTable::draw (through
+geometry()), CTextTable ctor (4848 B, no member-init list: the painter
+at +60 stays unset until draw/realize), CTextTableCell ctor,
+CTextLineBreak ctor, CTextCustomItem's inline base ctor (count 1, x/y
+0, width -1, height 0), prevInDocument, CTextFlow ctor/initialize,
+lazyRightOneItem, gotoLineStart, pastEndOfLine.
+
+**Behaviour fixes** (old decode misreads):
+- CRichTextFormatter::rightOneItem had its branches swapped: gotoNextLine
+  when current < last, gotoNextItem plus a new line layout otherwise.
+  This affected the cursor iterator's right() and left(). The fdiff was
+  only 10 lines: small diffs can hide control-flow errors, so inspect
+  them rather than dismissing them as scheduling.
+- CRichText::init lacked Qt's `pos < len-1` guard and `pos == oldpos`
+  advance around the tag skip, and could skip a character after a
+  recovered tag.
+- CTextTable::realize stored the painter only for non-null p; Qt and the
+  vendor always store it.
+- Table-cell size hints used the wrong bounds.
+
+**Mangled-name mismatches hide functions from sweeps.** CRichText::parse
+took its format by const& (Qt and the vendor take it by value), so our
+symbol had a different name and the 16040 B function was never
+compared. Sweeps only compare names present in both binaries; the
+missing-symbol list must be checked as well.
+
+**moc tables.** A decoder (scratch `mocdec.py`) reads each
+staticMetaObject's slot names, the set_slot_access values (0 private,
+1 protected, 2 public) and signal names in order. 19 VLE classes
+differed in order, access or membership:
+- CTextEdit: copy and selectAll are public slots; clipboardChanged is
+  private, between doResize and doAutoScroll (Qt's qtextview.h).
+- NK2TabBar: reNew and initUI are slots; leftKeyPress and rightKeyPress
+  are not. There is a signal isSelected(NK2TabItem*) (moc body
+  identical, 500 B; VLE never emits it).
+- VLECanvasView: initGlobalVar, initUI, initPopupMenu and deleteObject
+  are not slots.
+- VLPkgBrowser procSearchPkg and VLFileBrowser procEnter/procUp are
+  slots.
+- The rest are access or order changes only; see `09e121883`.
+Every staticMetaObject in VLE now matches apart from data addresses. The
+same check over bin/qpe, libqpe, libnm, libnmturnon, libnmdesktopbase,
+libscical, rmanager and the five libopie*2 libraries found no
+differences. (rmanager showed two artefacts: a table address annotated
+as the string 'OK()', and an access constant the decoder did not track.)
+
+Correction: commit `09e121883`'s message says the change fixes
+"qt_invoke and qt_emit indices". Those are Qt 3 terms. In Qt 2 the moc
+tables hold member-function pointers. What the change fixes is the
+table order and access as seen by connect(), QTimer::singleShot() and
+QMetaObject lookups, and the slot access checks.
+
+**Accepted codegen leftovers added:** VLECanvasView::saveToFile register
+swing (refdiff -m equal), gotoParagraph scheduling (4 lines),
+CTextParagraph::init one store scheduled differently.
+
+**Remaining rich-text list:** createRichText (stub, 4608 B vs 476 B),
+~CTextImage D1/D0, drawLine 114 (EH pad sharing), CTextEdit::setText 5
+(alias-order reload), parsePlainText 6, adjustHorizontalMargins 6,
+CTextCharFormat copy and (font, color) ctors 4 each, gotoNextLine 4.
+The rest are data-address-only.
