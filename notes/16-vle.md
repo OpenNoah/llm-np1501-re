@@ -20359,3 +20359,41 @@ effect, accepted. Gate passes.
 With this, every procObjectAttribute dialog and every meter create* is
 reconstructed. The remaining create* stubs are createZhuShi and
 createTuPian.
+
+## 78. createZhuShi / createTuPian (opie-vendor `044dde5d9`)
+
+The last two create* stubs.
+
+**createZhuShi** (0x53259C, 1196 B), the 注释 note box.
+- zhu_shi_s: 100 × 56 B (ZssObj): flag +0, x/y +4/+8, QStringList
+  lines +48.
+- Search on the flag (pointer walk); `i >= 98` → warning
+  您已经使用完了100个注释筐。 (0x5D1200; 筐 for 框 is the vendor's typo).
+- Then `lines.clear()` (the inline QValueList clear: detach, or free
+  the nodes), flag = 0 (the vendor writes 0, not 1), x/y,
+  just_obj_no = i, `vleNoteEdit dlg(parentWidget(), ""); dlg.exec();`,
+  creat_key = 0, return 1. The exec() result is ignored.
+- Writing clear() before the flag store gives the vendor's register
+  allocation (102 → 22 lines). The remaining diff is s7/s8 and one store.
+
+**createTuPian** (0x5319E0, 1572 B), the 图片 object.
+- pic: 200 × 16 B (PicObj): QImage* +0, x/y +4/+8, flag +12.
+- `i >= 198` → 您已经用完了实验室中的图片对象。 (0x5D1174).
+- `NMFileBrowser* fb = new NMFileBrowser(this, 0, TRUE, 0)`;
+  setMultiSelection(FALSE); changeCaption(tr(选择图片));
+  setDir(VLE_PICTURE_DIR); setNameFilter("*.bmp;*.png;*.gif;*.jpg").
+- `fb->exec(FALSE) == 1` (NMQDialog::exec(bool)):
+  - path = ((NMFileItem*)selectedItem())->getFilePath() (the QFileInfo at
+    item +36); new QImage → pic[i].img; load(path, 0); flag = 1; x/y;
+    just_obj_no.
+  - else: adjust_key = 0, adjustObject(0).
+- `delete fb` (virtual), creat_key = 0, return 1.
+- Status: 2 lines (one move scheduled differently).
+
+vlnmfilebrowser.h holds the libnmui declarations. In vldeps.h they
+changed other TUs' codegen (VLEProgramWnd::initTitleWidgets merged two
+refcount increments; procTitleButtonClicked lost IDENTICAL) because the
+declaration-UID order shifted. A header private to the canvas TU avoids
+this.
+
+Sweep baseline VLE.cur126; gate passes. Every create* is now real code.

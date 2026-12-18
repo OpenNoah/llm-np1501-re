@@ -1526,3 +1526,9 @@ opie-vendor `54c3cb489`; notes 16 §77. The last three meter create*
 stubs are now real code. rawimm clean. Two vendor quirks kept:
 WeiAnBiao's 灵敏电流计 warning and DianLiuJi's blank QImage.
 PuTongFuTeBiao has an unexplained 8-byte frame hole. Gate passes.
+
+## 2026-12-18 (cont.): createZhuShi / createTuPian
+
+opie-vendor `044dde5d9`; notes 16 §78. The last create* stubs are now
+real code (TuPian 2 lines, ZhuShi 22). The NMFileBrowser declarations
+live in a canvas-only header so the other TUs are unaffected. Gate passes.
