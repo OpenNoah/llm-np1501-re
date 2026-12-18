@@ -16563,3 +16563,67 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jf. readDataList SECTION 9 — PHASE 1 FULLY DECODED + **THE MARKER GATES — THE FILE FORMAT IS TAG-BASED** (8gAR — phase 1: the stride-68 do-while + the count into [base+0] + the count<=0 constant-init; **the pic section + the "[图片]"/"[程序]" GBK marker gates via #402 + the version check (1.0f vs the version float) + the program section first look**; **THE GBK CONSTANTS: de+4172 = "文件版本过高，请" = THE VERSION-BRANCH WARNING MESSAGE**) (opie-vendor 2d6f04eb3)
+- **8gAR (opie-vendor 2d6f04eb3)**: vlecanvasview.cpp — the readDataList
+  section-9 phase-1 + the pic/gate-region decode. BUILD OK + gate green.
+- **PHASE 1 (0x52CC1C-0x52CEA4) — THE STRIDE-68 DO-WHILE**: the count →
+  **sw [base+0]** (the object's own field!); the loop condition = [s4] =
+  [base+0] = the count **RELOADED EVERY ITERATION** vs s2+1 (slt; bnez →
+  0x52CC90); **7 entries per iteration** (s0 += 7): 2 ints → +8/+12
+  ([s3−4]/[s3], s3 = record+12); **5 QStrings** → [s8] (+56), [s7+4]
+  (+60), [s7+8] (+64), **[s6] (THE ±4 AMBIGUITY: record_i+64 if the
+  records start at base+4, or record_{i+1}+0 if at base+0 — the latter
+  makes the LAST iteration write base+68×count (ONE PAST) — the
+  structure identity decides; OPEN)**, [s5] (+44/+40); the tail s2 += 1
+  + s3/s5/s6/s7/s8 += 68. **THE COUNT<=0 PATH (0x52CEA8): [gp−30896]
+  (base+64, de−8060)** — the constant-init of base+64 ([gp−30896] =
+  0x644E30, 110 refs; de−8060 = bytes 30 00 00 00 'X 1000' 00 00 —
+  identity OPEN), then FALLS THROUGH to the phase 2 count read —
+  **THE PHASES CHAIN on count<=0**.
+- **THE MARKER GATES — THE FILE FORMAT IS TAG-BASED!**:
+  - **GATE 1 (0x52D948)**: [gp−24688](sp+52, **de+4200 = "[图片]" =
+    "[PICTURE]" GBK!**) — the QString-from-bytes constructor;
+    **#402/1327(entry, local) = THE MARKER MATCH**; the local's
+    refcount-- detach; **beqz result → GATE 2**.
+  - **GATE 1 HIT**: count = at(s1+1) → #622 → s2 (**blez → GATE 2**);
+    **THE PIC LOOP (0x52DA44-0x52DB28)**: s0 = pic base+12; **3
+    entries/record** (cx → +4 ([s0−8]), cy → +8 ([s0−4]), B-flag → +12
+    ([s0]); s0 += 16; s1 += 3); **the loop EXIT falls through into
+    GATE 2** (the sections CHAIN).
+  - **GATE 2 (0x52DB2C)**: the same shape with **de+4208 = "[程序]" =
+    "[PROGRAM]"**; **bnez result → 0x52E010 = THE PROGRAM SECTION**;
+    else → the version check.
+  - **THE VERSION CHECK (0x52DBCC)**: lwc1 de−9736 = **1.0f
+    (0x3F800000!)**; **c.lt.s $f0,$f20** (the preamble's version
+    float) — **if 1.0 < version**: at(s1) → #622 → **[[sp+176]+608]**
+    (the +608 field of the [sp+176] object — the newer-format extra);
+    → **THE TAIL (0x52DC24: s1 = [gp−29872]+8, s2 = 200 — the two_obj
+    re-walk; [gp−29872] = 0x645230, 262 refs — a CENTRAL global)**.
+- **THE PROGRAM SECTION (0x52E010 — FIRST LOOK)**: count = at(s1+1) →
+  #622 → **blez → the version check**; **s5 = [gp−29448]** (0x6453D8 —
+  20 refs — the program array base); **count → [s5+0]** (the phase-1
+  pattern); s3 = base+16; the stores: +4/+8 (−12/−8(s3)) — stride 16 —
+  **THE FULL DECODE = 8gAS**.
+- **THE GBK CONSTANTS (THE ROUND'S HEADLINE)**: de+4172 =
+  **"文件版本过高，请"** ("File version too high, please...") —
+  **THE VERSION-BRANCH WARNING MESSAGE** (the 8gAH alternate path
+  constructs it!); de+4200 = "[图片]"; de+4208 = "[程序]"; de−3200 =
+  "it.node != n" (an assert-style string); de−9736 = 1.0f.
+  **THE FILE FORMAT'S OPTIONAL SECTIONS ARE MARKED BY GBK CHINESE TAGS
+  MATCHED VIA #402 — THE POSITIONAL SECTIONS (1-8) PRECEDE THEM.**
+- **THE REAL PLAN**: phase 2 (8gAS — [gp−25260] the fun_graph candidate
+  + the inner loop + the 4-way beqz dispatch) + the program section +
+  the tail → the transcription; the open questions: the §38je list +
+  **phase 1's ±4 record-origin ambiguity + [gp−27840]'s object
+  identity, the program array's identity + loop map, the #402
+  marker-match semantics, the [[sp+176]+608] store's target, the
+  de−8060 constant's identity**.
+- **REMAINING**: readDataList phase 2 + program + tail → the REAL;
+  saveDataList (48964); loadOriginalImage (15512); update_v (12604);
+  runcx + VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
