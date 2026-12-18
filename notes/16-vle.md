@@ -16956,3 +16956,32 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jo. readDataList transcription — THE NOTE SECTION (PARTIAL REAL) + SECTION 8 (heihezi) REAL (8gB0 — the note: 5 ints + 2 ints + 1 int + 3 QStrings, the +20 QString helper + the +48 COW list BLOCKED; heihezi: THE SIMPLEST SECTION — 7 entries/record) (opie-vendor 92c11e80e)
+- **8gB0 (opie-vendor 92c11e80e)**: vlecanvasview.cpp — the readDataList
+  transcription's note + heihezi round. **BUILD OK verified (gated) + gate green.**
+- **THE NOTE SECTION (PARTIAL REAL)** (0x52C1BC-0x52C9B4): 6 + 7 + N
+  entries per note (the note = 56 B = 14 ints): 5 ints → +0 (the flag)
+  ..+16; **2 ints → +24/+28; QString → +32; int → +36; QString → +40;
+  QString → +44**; the inner count N (the placeholder consumes the N
+  entries). **BLOCKED placeholders**: the +20 QString (the [gp−21084]
+  construction helper — int → byte buffer sp+40/41 → construct → f —
+  identity open) + the +48 COW circular 12-byte-node list (factory #462
+  / shared-null [gp−24332] / #288 attach — external). The
+  deal_zhu_shi_s_data counterpart (8gAG) = THIS structure. +52 NEVER
+  WRITTEN.
+- **SECTION 8 (heihezi) REAL** (0x52C9B8-0x52CC18): **THE SIMPLEST
+  SECTION** — 7 entries per record (the record = 28 B = 7 ints): 6 ints
+  → +0 (the flag)..+20 + the QString → +24. The 8gAE heihezi[i*7] scan
+  stride CORROBORATES. NO tracker, NO callback, NO doubles.
+- **THE REAL PLAN**: phase 1 (the ±4 record-origin ambiguity) + phase 2
+  (the fun_graph confirmation) + pic (the #402 marker semantics) + the
+  tail → the transcription; the open questions: the §38jn list.
+- **REMAINING**: readDataList phase 1/2 + pic + tail REAL;
+  saveDataList (48964); loadOriginalImage (15512); update_v (12604);
+  runcx + VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
