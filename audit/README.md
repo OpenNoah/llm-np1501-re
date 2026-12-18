@@ -1379,3 +1379,13 @@ opie-vendor `e79f10888`; notes 16 §55.
   values: their "vtable[102]" counts from the vtable symbol, which is
   offset 400 from the vptr.
 - Gate passes; the sweep shows no regressions (_init only moved gp).
+
+## 2026-12-18 (cont.): VLECurveWnd
+
+opie-vendor `9ea5e449a`; notes 16 §56.
+- VLECurveWnd (15 functions): 13 IDENTICAL or refdiff -m equal, 2
+  noise-only.
+- VLEMainWindow::run/stop and createDefautDir (now exported) are
+  IDENTICAL.
+- VLEMainWindow is padded to 552 B, which improves showMainWindow.
+- Gate passes; the sweep shows only improvements.

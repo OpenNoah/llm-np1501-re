@@ -19273,3 +19273,60 @@ then accept); 取消 calls reject. The signal strings are literally
 - File statics: 曲线, 无变量 and an unused QColor(Qt::blue).
 
 Every one of these TUs also has the usual unused nk2pub static QString.
+
+## 56. VLECurveWnd, VLEMainWindow::run/stop, createDefautDir (opie-vendor `9ea5e449a`)
+
+**VLECurveWnd** (0x4B99A0..0x4BC978, 192 B, plain QWidget; three public
+slots procRecClicked, procStopClicked, procSaveClicked):
+- Layout: +156..+168 the 记录/停止/保存/关闭 NK2SkinButtons; +172 the
+  title QLabel; +176 the VLEVarbCurve; +180/+184 the press position;
+  +188 a recording flag (set by 记录, cleared by 停止, never read).
+- initUI: setFixedSize(160, 146), then the curve at (0, 26), then
+  initTitleWidgets.
+- initTitleWidgets builds the title label: text " 变量曲线", the filter
+  installed, height 26, background "titlebar_bg".
+  - Each button loads `s`, `s + "_clk"` and `s + "_gry"` for s =
+    CurveRec, CurveStop, save and close.
+  - 停止 starts disabled. 关闭 is connected to both procStopClicked and
+    close().
+- resizeEvent: the title gets the full width and the buttons go at
+  x = w−90/−68/−46/−24, y = 1. The curve is resized to (w, h−26).
+- eventFilter (title only):
+  - press records the position;
+  - release snaps the window to y = 0 if it is above the screen;
+  - move drags the window;
+  - any other event calls `o->eventFilter(o, e)` on the label itself
+    (vtable slot 12; quirk kept).
+- procSaveClicked: stops the main window and calls createDefautDir.
+  - On first use it creates `m_pSaveFileDlg = new NMSaveFileDialog(0, 0,
+    true, 0)` with its directory set to VLE_DEFAULT_DIR.
+  - It then reparents the dialog to itself (WType_Modal), sets the dir
+    from cd(), filter "*.png", caption 保存图片 and size 320×214 at
+    (0, 0), and calls exec(false).
+  - If ".png" had to be appended and the file exists, it asks 文件已存在…
+    (是/否). Choosing 否 aborts. When the name already ended in .png
+    there is no overwrite check (quirk kept).
+  - It saves `curve->pixmap()` as "PNG", shows the message 保存图片成功,
+    reparents the dialog back to 0 and restarts the main window.
+- Source shape: the overwrite test needs nested ifs. With `&&` GCC adds
+  conditional cleanups for the information() temporaries.
+
+**VLEMainWindow** (still a stub in vldeps): run/stop @0x51c254/0x51c274
+forward to the VLECanvasView at +288. The stub is padded to the
+vendor's 552 B.
+
+**NMSaveFileDialog** (libnmui, not reconstructed): NMQDialog subclass,
+268 B. It is declared in vldeps.h with only cd, setDir, setNameFilter,
+changeCaption and GetSaveFileName. The global `m_pSaveFileDlg` is
+0x647F10.
+
+**createDefautDir** is exported, so it is no longer static. The vendor
+calls `QTextCodec::codecForName("GBK")` once per directory. A 504-byte
+buffer reproduces the 584-byte frame.
+
+Results: VLECurveWnd has 13 of 15 functions IDENTICAL or refdiff -m
+equal. The remaining two differ only in S-lines (staticMetaObject) or a
+2-line schedule (eventFilter). run/stop and createDefautDir are
+IDENTICAL. Side effects: VLEVariantWnd::procTitleButtonClicked is now
+IDENTICAL, and main (560 → 495) and showMainWindow (38 → 34) moved
+closer. Checked against disassembly only.
