@@ -17162,3 +17162,39 @@ documentation, then implement + build + gate + commit.
   family; the 2 blocked create*; vleNoteEdit; deleteObject REAL;
   procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jt. saveDataList hdbzq SECTION DETAIL (8gB5 — the writer mirrors reader §2 (24 entries: name + 16 ints + 7 doubles) + **THE TERMINATED FIELD = record+12** (different from two_obj's +8!) + THE NAME STRIDE SPLIT (256i−32i = 224i — yet another variant) + **[gp−22260] RESOLVED: the format-based double→string (sprintf-shaped: mfc1 a2/a3 + format 103 'g' + precision 6 — ROUND-TRIP LOSSY)**) (opie-vendor fe1ef97ff)
+- **8gB5 (opie-vendor fe1ef97ff)**: vlecanvasview.cpp — the saveDataList
+  hdbzq section detail. **BUILD OK verified (gated) + gate green.**
+- **THE HDBZQ SECTION (0x536EA0-0x5388DC) — MIRRORS READER §2**: the
+  count scan: **THE TERMINATED FIELD = record+12** (DIFFERENT from
+  two_obj's +8! — s2 = the first [record+12]==0 index, max 50) → the
+  count write (the same pattern).
+- **THE RECORD LOOP**: s3 = record+156 (the reader's anchor), += 224;
+  s1 += 1; beq s2,s1 → exit; **THE STRIDE SPLIT FOR THE NAME (s1<<8 −
+  s1<<5 = 224i — the 256−32 split, yet another variant!)**.
+- Per record = **THE READER'S 24 ENTRIES**: name + **16 ints**
+  (+4..+16, +80..+96, +108..+156 — [gp−30264] ×16 + count) + **7
+  doubles** (+24..+72 — the lwc1 $f0/$f1 pairs at −132..−84(s3) →
+  [gp−22260] ×7).
+- **THE DOUBLE→STRING CONVERTER RESOLVED**: [gp−22260] = the
+  FORMAT-BASED number→string (sprintf-shaped: (out, double via mfc1
+  a2/a3, stack: format code + precision)) — the hdbzq doubles use
+  **format 103 ('g') + precision 6** (the external sites use 102
+  ('f')) — **THE PRECISION-6 FORMAT = A ROUND-TRIP LOSSY CONVERTER**
+  (the reader's toDouble parses what the writer's %g formats — the
+  vendor's faithful behavior).
+- THE LOOP CONTROL FLOW is non-contiguous (the body spans a wide
+  address range) — the REAL round's detail.
+- **THE REAL PLAN**: the remaining 11 sections (dianxian → ... →
+  program) — a SURVEY of the terminated fields + strides (the per-
+  section count-scan anchors vary: two_obj +8, hdbzq +12, ...) → the
+  REAL (the writer's mirror transcription); the open questions: the
+  [gp−25492] ABI, the loop control flows.
+- **REMAINING**: saveDataList sections 3-13 + REAL; loadOriginalImage
+  (15512); update_v (12604); runcx + VLEProgramWnd; the VLEDraw class;
+  the dialogs; allbl/allcx; new_all_data REAL; update_t; the image
+  family; the 2 blocked create*; vleNoteEdit; deleteObject REAL;
+  procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
