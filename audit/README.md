@@ -1331,3 +1331,10 @@ opie-vendor `47d3361ec`; details in notes 16 §50.
 - dingyibl 6904 → 6217. Gate: rc=2, one "decode bad", output
   identical; sweep shows no regressions.
 - One line of the commit message is wrong; it is corrected in §50.
+
+## 2026-12-18 (cont.): saveDataList variable/program sections
+
+opie-vendor `05be09f87`; notes 16 §51. The writer's [变量] and [程序]
+sections and its trailing m_bgColor entry went from placeholder to
+code, mirroring readDataList. refdiff -m 913 → 861. Gate passes. The
+note section is still missing.

@@ -18941,3 +18941,19 @@ open.
 
 **Next:** VLECanvasView::doing (the poll loop calling runcx) is still
 a stub. It waits for the HLS cluster and VLEProgramWnd::error.
+
+## 51. saveDataList: the variable and program sections (opie-vendor `05be09f87`)
+
+- `[变量]` (0x53DFF0..0x53E438): `myallbl.num`, then for each b[i] from
+  i = 0: i4, i8, name, text, value, s64, s40. The loop is rotated (the
+  first QString::number sits at the bottom, 0x53E320).
+- `[程序]` (0x54007C..0x540480): `myallcx.num`, then for each c[i]: n,
+  i4, i8, i12 and line[0..n-1].
+- After the program section the writer appends `tr("%1").arg(m_bgColor)`
+  (this+608; arg(long) with base 10). This is the entry the reader
+  loads into m_bgColor.
+- The vendor's markers go through `tr()` with GBK bytes, and every
+  value goes through one named QString (the 1652(sp) pointer) before
+  `list.append`.
+- Still a placeholder: the `[多行注释]` note section.
+- refdiff -m 913 → 861. Checked against disassembly only.
