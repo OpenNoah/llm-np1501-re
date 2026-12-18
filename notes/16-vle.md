@@ -20652,3 +20652,58 @@ bmp_fact_two_obj store (the order matters for length).
 With this, every create* in the canvas TU is in the template shape.
 Sweep baseline VLE.cur133; gate passes. Checked against the disassembly
 only.
+
+## 85. createQuXian, string-literal audit, vlfactdata TU (opie-vendor `6c4d065bc`, `7e170cb78`)
+
+**createQuXian** (0x532004): 298 → 42 diff lines, refm=0, rawimm
+clean. **Fix:** the curve's default x range (the floats −60.0 / 60.0
+at fun_graph +24/+28) was never set.
+
+**TU finding.** The vendor's 0x58BE80..0x591E74 range is a separate
+free-function TU. It holds init*JieXianZhu, make_fun_graph_bitmap,
+NK2_Write_hls, NK2_HLS_fun, deal_*_data, free_all_data, loadFactImage,
+makeFactImage*, makeImageTransparent, judge_name, makeFactImageTurn*,
+make_fact_two_obj_pic, prepar_fun_graph and new_all_data; it comes
+after allbl's TU.
+- Evidence: the empty make_fun_graph_bitmap is still called from
+  createQuXian, readDataList and mouseMoveEvent in the vendor. With the
+  body visible in the same TU, gcc 4.1 deletes those calls.
+- New file `vlfactdata.cpp` stands for this TU. Only
+  make_fun_graph_bitmap has moved; the three callers now call it as the
+  vendor does.
+- The rest of the group still lives in vlecanvasview.cpp. Moving it is
+  pending; check for other bodies that callers could see.
+
+**String-literal audit.** Two new scratch checks:
+- `gbkcheck.py` compares every `@0x`-annotated literal or macro with
+  the vendor rodata (75 checked, now 0 mismatches).
+- `strscan2.py` compares, per function, the set of string literals
+  referenced by vendor vs ours.
+
+Fixes found by the audit:
+- GBK_QUXIAN_FULL: one wrong byte (您揖经… instead of 您已经…).
+- GBK_HDBZQ: 可变电池 instead of 可变电阻. Visible since §84, because
+  the rheostat's name is now stored.
+- vlinstructor.cpp GBK_GUIDE_PLAIN: UTF-8-encoded latin-1 characters in
+  the source, so the compiled caption was mojibake. Both raw-byte
+  macros are now `\x` escapes; no other literal in the VLE sources has
+  raw high-bit bytes.
+- SIGNAL/SLOT spellings in VLFileBrowser::initIconView
+  ("QListViewItem *"; now IDENTICAL) and VLPkgBrowser::toProcSearchPkg
+  ("const QString &"). Behaviour is unchanged (Qt 2 strips whitespace).
+- **saveToFile (fix not yet committed):** the vendor saves each
+  embedded picture with format "PNG" (0x5CDAF4). Ours passed "" (a
+  misread of 0x5CD9F4), so Qt 2 finds no format, the save fails, and
+  the pictures are missing from the blob file. The vendor also copies
+  the temp-file path into a local `char[16]` and starts `size` at 0.
+  The fix gives refm=0 and 266 → 170 diff lines.
+  - It is held because the diff contains the vendor's temp-file path
+    literal (under the system temp directory), which trips the leak
+    scan. It waits for the user's decision.
+
+The remaining strscan2 differences are noise (HTML-entity names,
+colliding data addresses, tail-merged strings) or known-incomplete
+functions: procTiming, deleteObject, VLEDraw::Draw_*, main,
+VLEMainWindow, CTextEdit::createRichText.
+
+Gate passes. Checked against the disassembly only.

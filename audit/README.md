@@ -1573,3 +1573,13 @@ create* family probably has the same bug (§83).
 opie-vendor `b6084ee66`; notes 16 §84. Fixes in all 14: the names and
 the default doubles are now stored. Five components also get their
 bitmap copied into the picture (it was left blank). Gate passes.
+
+## 2026-12-18 (cont.): createQuXian, string-literal audit
+
+opie-vendor `6c4d065bc`, `7e170cb78`; notes 16 §85. Fixes: the
+createQuXian default x range; three wrong GBK strings (a warning text,
+the rheostat name, the guide-window caption, which was mojibake). New
+vlfactdata.cpp for the vendor's free-function TU (so far only
+make_fun_graph_bitmap). The saveToFile "PNG" format fix is written but
+not committed (it waits for the user: the diff contains the vendor's
+temp-path literal). Gate passes.
