@@ -1567,3 +1567,9 @@ commit message also claims fixes to the terminal tables and the QImage;
 opie-vendor `f92468bd9`; notes 16 §83. Same fix as §82: the names and
 default doubles are now stored. Gate passes. Open: the rest of the old
 create* family probably has the same bug (§83).
+
+## 2026-12-18 (cont.): the remaining 14 create* functions
+
+opie-vendor `b6084ee66`; notes 16 §84. Fixes in all 14: the names and
+the default doubles are now stored. Five components also get their
+bitmap copied into the picture (it was left blank). Gate passes.
