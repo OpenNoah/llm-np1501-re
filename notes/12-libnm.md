@@ -505,3 +505,102 @@ Pitfalls found in this pass:
   share frame slots (RingConfirmBox::adjustForm's image pixmap shares the button strip's
   slot), so a temporary in our source where the vendor had a named local shows up as a
   larger frame.
+
+## Placeholders finished, imports check, class passes (2026-12-18, batches 7-14)
+
+opie-vendor commits on `noah-libs-work`, in order: `6d4ac2bb8` (NMAnimationDialog),
+`db57458dd` (NMDialog, NMPopupDialog, NMLineEdit), `af10725bf` (NMPopupMenu), `c817aa51b`
+(NMStyle drawPushButton, drawPopupMenuItem), `b047e29e1` (NMStyle ctor, drawPopupPanel, masks),
+`df4157921` (drawScrollBarControls), `d02877341` (imports check, g_BackgroundPath,
+NMFontSetting labels, button classes), `ac8a46310` (NMCheckBox/NMRadioButton), `1617ab35a`
+(NMSlider, NMImageSets, NMRadiosView), `c96b8c937` (NMFontSetting), `0bc12d63d` (RCBButton).
+Each passed `make check VENDOR=…` and the VLE gate.
+
+**No placeholders are left.** Library status: 567 of 611 exported functions identical
+(normalised fdiff). The 44 others are listed under "Remaining differences" below.
+
+### Behaviour fixes (each was different from the vendor)
+
+- `g_BackgroundPath` (exported QString) was empty. The vendor's static initialiser (0x34750)
+  sets it to `QPEApplication::qpeDir() + "/data/system/turnon/bg/"`. NMImageSets loaded its
+  previews from bare file names.
+- NMFontSetting: the Chinese labels go through a file-local helper (0x36b98) that decodes
+  GBK with `QTextCodec::codecForName("GBK")`. Ours used `tr()`, whose result depends on the
+  application's default codec. The size numbers "10".."20" do use `tr()` in the vendor.
+- NMStyle ctor: `setButtonMargin(buttonMargin())` and `setScrollBarExtent(...)` were missing.
+- NMStyle::drawPopupPanel draws nothing (it saves and restores the pen). Ours drew a panel.
+- NMStyle::drawPopupPanelMask(QRegion&): the two top-left corner bands are cut for both mask
+  kinds (they come before the shadow test). **The round-7 section above is wrong here.** It
+  counted the 20 subtraction sites but did not check where they sit.
+- NMStyle::drawPushButtonMask: the 8-point array is left uninitialised apart from the corner
+  points, as in the vendor (`QPointArray(8)` does not clear). drawPoints() plots the
+  uninitialised points too. This reverses the round-30 deviation (zeroed points) under the
+  reproduce-literally rule.
+- NMStyle::drawScrollBarControls was a QWindowsStyle forwarder. The vendor draws a pixmap
+  skin (scrollbar_arrow_*, scrollbar_bg_*, scrollbar_slider_*), never paints the page areas,
+  ignores activeControl, and with focus calls drawFocusRect(sliderR, g, "#E5E5E5", TRUE). The
+  source comment lists the vendor quirks that are reproduced.
+- NMCheckBox/NMRadioButton::drawButton: the focus rectangle colour is `shadow()` (br[11]),
+  not `background()`.
+- NMPushButton/NMTapButton::setEnabled reads the palette's active group (QPalData +20), not
+  `normal()` (+4). These are separate copies.
+- NMDialog::bodyRect height is `height() - top`. **The round-7 claim above that the `subu` is
+  dead was wrong.**
+- NMAnimationDialog and NMPopupMenu: see the commit messages. NMAnimationDialog: show() delay
+  schedules close(), the ctor forces modal, setText creates an NMLabel, focusOut calls the
+  base focusIn. NMPopupMenu::contentsRect reads two never-written private words (vendor
+  bug, reproduced).
+
+### Symbol-level fixes (same behaviour)
+
+- `convertFromImage(img, 0)` called the int-flags overload. The vendor calls the ColorMode
+  overload (`QPixmap::Auto`). Four sites.
+- `QRect::setCoords` was imported only by us. The vendor assigns inline `QRect(x, y, w, h)`.
+
+### The imports check
+
+`make check` compared only NEEDED and exports. It now also compares the imported (UND)
+symbols (`imports.vendor` / `imports.ours`), and libnm's imports are identical. Every item
+above under "Behaviour fixes" for g_BackgroundPath, NMFontSetting and convertFromImage was
+found only by this comparison. Running the same comparison on the other six noah-libs, VLE,
+rmanager and SciCal found no differences.
+
+To find which vendor function uses an import, `dis2.py` over a whole range needs per-function
+gp. dis2.py computes gp from the range start. A copy that takes gp from each `lui gp`
+address (dis3.py in the RE scratch tools) annotates the whole .text correctly.
+
+### Source-form findings (useful for the rest)
+
+- Many NMStyle functions are Qt 2.3 source with NoMobile constants (QWindowsStyle,
+  QCommonStyle, QPlatinumStyle). Starting from the Qt source text gives identical output
+  much faster than writing from the disassembly.
+- Codegen depends on unit-wide state. An edit in one function can shift another function's
+  register allocation by a few lines (drawIndicator 0↔16, drawRiffles 0↔6, labelRect 0↔40
+  seen). nmstyle.cpp is kept in the vendor's emitted order. Only call sequences and
+  constants are claimed for functions that move this way.
+- Common vendor forms: `isOn()` (andi 0x18) rather than `state() == Off` (srl+andi);
+  `QColor(r, g, b)` rather than `QColor c; c.setRgb()`; `if (!isFlat() && pressed)`;
+  `switch` for key handling; temporaries passed straight to setPen/setBrush/convertFromImage
+  (the destruction order shows them); `drawText(QRect, …)`; nested `if` for an out-of-line
+  then-block; separate members rather than arrays when construction/destruction is unrolled;
+  `m_info = info` struct copies (lwl/lwr).
+- `QPixmap pix[4]` destroys through the virtual destructor in a loop. The vendor's four
+  direct `~QPixmap()` calls mean four members.
+- NMRadioButton keeps the label pixmap at +0x30 and the focus pixmap at +0x40, the reverse of
+  NMCheckBox.
+
+### Remaining differences (44 functions; none is a known behaviour difference)
+
+- moc `staticMetaObject` ×12: data offsets only.
+- Register or stack-slot allocation, scheduling or block placement, with call sequences
+  and constants checked: drawPopupPanelMask(QRegion&) 160,
+  drawScrollBarControls 36, drawPopupMenuItem 13, drawFocusRect 12, drawIndicator 16,
+  drawRiffles 6, drawTabMask 4; NMSlider::paintContent 36; NMTapButton::drawButton 55;
+  setSelected ×2 12; buttonRect ×2 6; NMPushButton/NMTapButton init 2; NMMessageDialog D2 22,
+  keyPressEvent 18, adjustForm 58; RingConfirmBox D1 11, keyPressEvent 22, adjustForm 94;
+  NMPopupMenu ctor ×2 2; NMImageSets/NMSlider paintEvent 2; NMMsgButton::drawButton 4.
+- RCBButton::drawButton 163: induction-variable choice (GCC derives j/a/b from i; the vendor
+  keeps them separate). The draw calls and arguments were checked one by one.
+- NMMessageDialog::adjustString 194 (1512 vs 1628 B): code shape. Behaviour was re-traced
+  branch by branch in batch 5.
+- `_init`/`_fini`: CRT, not source.

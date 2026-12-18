@@ -906,8 +906,10 @@ Fixes in this pass came after that check.
 | libnmturnon 2a–2f | RESOLVED | `8be8548cf` |
 | libnmturnon 2g–2k | OPEN, cosmetic | layout of exec/showText/eventFilter and function order. Behaviour was already verified. |
 | libnm 1–12, RCBButton, round-7 items | RESOLVED | `8fb3205d6`, `b4ebbf2fe` |
-| libnm paused classes | PARTIAL | 2026-12-18 batches `1c51c70d7`, `987d0262f`, `cc60b391d`; class rewrites NMInputDialog `873d1d5df`, NMMessageDialog `e17079678`/`ae6a334de`, NMPopupInputDialog `aa371f224`, RingConfirmBox `129df2c1d` (note 12, "Class rewrites 2026-12-18"). 482 of 611 libnm functions identical; **11 placeholder functions remain** (NMStyle ×3, NMAnimationDialog ×4, NMPopupMenu ×3, NMDialog::keyPressEvent; plus NMLineEdit::text) |
+| libnm paused classes | RESOLVED | 2026-12-18 batches `1c51c70d7`, `987d0262f`, `cc60b391d`; class rewrites NMInputDialog `873d1d5df`, NMMessageDialog `e17079678`/`ae6a334de`, NMPopupInputDialog `aa371f224`, RingConfirmBox `129df2c1d`; batches 7-14 `6d4ac2bb8` … `0bc12d63d` (note 12, "Placeholders finished, imports check, class passes"). **No placeholders left**; 567 of 611 libnm functions identical, the other 44 are codegen-level (listed in note 12) |
 | **libnm moc tables** | **FIXED 2026-12-18** (`6df6bb033`) | never compared before. Six classes had wrong slot access, slot sets or signal order (NMInputDialog, NMImageSets, NMSlider, NMFontSetting, NMAnimationDialog, NMPopupMenu); RingConfirmBox fixed in its rewrite. All libnm vtables compared slot by slot: identical |
+| **libnm imports** | **FIXED 2026-12-18** (`d02877341`, `ac8a46310`) | `make check` never compared imported symbols. The comparison found g_BackgroundPath empty (vendor static initialiser), the NMFontSetting GBK label helper replaced by tr(), the wrong convertFromImage overload, and an extra QRect::setCoords import. libnm imports now identical; the other noah-libs, VLE, rmanager and SciCal were compared and match |
+| libnm round-7 claims | CORRECTED 2026-12-18 | NMDialog::bodyRect `subu` is not dead (height = height() − top); drawPopupPanelMask(QRegion&) cut the top-left bands only with the shadow (the vendor cuts them for both); drawPushButtonMask now reproduces the uninitialised points (the round-30 deviation is reversed) |
 | libmadplayer D2 | RESOLVED | `player.c:2422` |
 | libmadplayer D1 | documented | `mp3wrap.h` |
 | libmadplayer D3–D9 | OPEN, layout/codegen | mp3_cmd_filter position, `volatile signed char mp3_cmd`, `buf[40008]`, play_one form, the wrong "MB" comment at `player.c:1950`; get_free_mem unreviewed |
@@ -941,7 +943,7 @@ Fixes in this pass came after that check.
 
 ### Still open, ranked
 
-1. libnm: the 11 remaining placeholder functions (note 12, "Class rewrites 2026-12-18").
+1. libnm: done apart from codegen-level residue (note 12). Add an imports comparison to the other noah-libs Makefiles (a manual comparison found them identical).
    The NMMessageDialog/RingConfirmBox/NMPopupInputDialog rewrites are done.
 2. bin/qpe class audit.
 3. libqpe 2c.3 source form; libmadplayer D3–D9; librecorder D9–D12; libnmturnon 2g–2k
