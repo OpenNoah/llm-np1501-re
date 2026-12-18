@@ -28,7 +28,8 @@ imms() {
   python3 "$D" "$1" "$2" | awk '{print $2, $3}' \
     | sed -nE -e 's/^li (a[0-3]),(-?(0x)?[0-9a-f]+)$/\1 \2/p' \
               -e 's/^move (a[0-3]),zero$/\1 0/p' \
-              -e 's/^addiu (a[0-3]),zero,(-?[0-9]+)$/\1 \2/p' | sort
+              -e 's/^addiu (a[0-3]),zero,(-?[0-9]+)$/\1 \2/p' \
+              -e 's/^lui (a[0-3]),((0x)?[0-9a-f]+)$/\1 hi:\2/p' | sort
 }
 vcalls() {
   # lw R,N(base) where base was last written by "lw base,0(x)" (a vptr load,

@@ -10556,6 +10556,8 @@ documentation, then implement + build + gate + commit.
     pattern; QPixmap bg(QSize(w,h), -1, DefaultOptim); **bg.fill(parent,
     fpos.x, fpos.y)** (qpixmap.h:88 — fill(const QWidget*, int, int) ✓);
     p->drawPixmap(QPoint(0,0), bg).
+  - (**Corrected 2026-12-18, section 40:** QPixmapData+4/+8 are w/h, not
+    clut/numcols; this path is the sensible size-to-pixmap path.)
   - **THE CLUT SIZE PATH @0x43e04c (!ctorFlag + clut pixmap) — THE VENDOR'S
     NONSENSE (reproduced literally + documented)**: w = **(int)clut +
     2·margin** (the POINTER as the width!), h = **numcols + 2·margin** —
@@ -18059,3 +18061,36 @@ documentation, then implement + build + gate + commit.
   up/own button: behaviour fix, the title buttons were dead in ours.
 - `refdiff.sh -v` VLE: 47 functions still differ (dtor/`delete` +4 slots, NK2MessageBox,
   NK2InputDialog, CTextEdit, loadRecent...), not yet triaged.
+
+## 40. Virtual-call pass continued (2026-12-18, opie-vendor `001b0ad28`..`aad134439`)
+
+Disassembly only unless stated; the VLE gate passed after every commit.
+
+**Two systematic misreadings, now corrected:**
+- **QPixmapData layout.** `{QShared count@0; QCOORD w@4, h@8; short d@12; bitfields;
+  ser_no@16; mask@20; QWS id@24, clut@28, numcols@32, ...}`. The earlier notes read
+  +4/+8 as clut/numcols. The vendor's Qt header patches `QPixmap::isNull()` to
+  `!data || data->w == 0`, so the raw `[pm+12]`/`[data+4]` reads are isNull(), and
+  `[data+4]`/`[data+8]` are width()/height(). NK2SkinButton::drawButton's "clut size path"
+  (called vendor nonsense in section 38dx) sizes the button to the pixmap plus margins.
+- **Per-unit static initialisers.** Several nk2public units have file-scope statics
+  built by a `.ctors` initialiser (`__static_initialization_and_destruction_0(1, 0xffff)`
+  reached via a thunk listed in `.ctors`): the picture directory
+  `QString(getenv("OPIEDIR")) + "/pics/np1000/nk2pub/"`, and in some units a QRect.
+  NK2WaitDialog's initialiser 0x452fb8 was called dead; it runs and sets
+  QRect(64,79,192,56). Values "probed" under qemu lack $OPIEDIR, because the gate
+  environment does not set it.
+
+| function | behaviour fix |
+|---|---|
+| NK2SkinButton::pixmap() / pixmap(E_STATE) | return QPixmap* (member address); GetButtonWidth returns pm->width() (0 for a null pixmap) instead of falling back to the base class |
+| NK2MessageBox::setBackgroundColor/Pixmap | also the dialog itself and the embedded icon label; no null check (identical) |
+| NK2MessageBox::setButtonText | sets the text (QButton::setText, vptr+400); a missing widget skips resizeButtons (identical) |
+| NK2MessageBox::init | Qt's QMessageBox::init plus vendor changes: setDefault/setFocus, setAutoDefault, StrongFocus, button pixmap np1000/system/calibrate, full validation, About-Qt text (file static), setGeometry(QRect(57,67,205,79)), auto-close only with s_iCloseTime > 0 and fewer than 2 buttons (m_b184 = 1) |
+| nk2LoadPixmap | prefix $OPIEDIR/pics/np1000/nk2pub/ (was missing $OPIEDIR) |
+| NK2WaitDialog ctor | geometry QRect(64,79,192,56) (was (0,0,1,1)); WFlags 0x00802013 (lui 0x80; was misread 0x80002013) |
+| NK2SearchFileDialog ctor | geometry QRect(57,67,205,79); the corners had been passed as width/height (261x145) |
+| VLFrameInit | PICS_PATH and DATA_PATH are $OPIEDIR + suffix; under qemu with OPIEDIR set, vendor and ours print the same lines |
+
+Tools: `refdiff.sh -i` now also compares `lui aN,imm` (the WFlags bug was a lui
+argument); `-v` follows `move t9,R` and requires a vptr-loaded base.

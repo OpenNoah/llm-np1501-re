@@ -1096,3 +1096,19 @@ dealStdBtnGrp layout), VLE 47.
 3. rmanager GBK form in NMFileView::paste (restructure first), privateLaunch.
 4. libmadplayer `-i` (85), D3-D9; librecorder D9-D12; libnmturnon 2g-2k.
 5. libqte-mt callseq sweep; older tool fixes; .gitignore hygiene.
+
+## 2026-12-18: VLE nk2public pass (`-v`, `-i` with lui)
+
+Commits: opie-vendor `001b0ad28`, `fc4ae9f2e`, `5b87e57fc`, `88280fc09`, `6bcbb0dbb`,
+`aad134439`. Details in notes/16 section 40. Behaviour fixes: NK2SkinButton::pixmap
+pointer return (GetButtonWidth for null pixmaps); NK2MessageBox setters, setButtonText,
+init (buttons, validation, geometry, auto-close rule); nk2LoadPixmap, PICS_PATH and
+DATA_PATH missing $OPIEDIR; NK2WaitDialog geometry and WFlags; NK2SearchFileDialog
+geometry. Two earlier readings were wrong across several files: QPixmapData +4/+8 are
+w/h (the vendor-patched isNull()), and the nk2public units' static initialisers run
+from `.ctors`. qemu "probes" of OPIEDIR-derived strings are unreliable because the gate
+does not set OPIEDIR.
+
+`-i` lui sweep: the only real hit was the NK2WaitDialog WFlags. The rest are magic
+division constants, bitfield masks, the Draw_hdbzq stub and libqpe
+NMCustomTiltebar::drawButton (now in QImage-API form, multiset equal).
