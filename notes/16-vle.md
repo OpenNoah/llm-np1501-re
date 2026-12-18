@@ -19776,3 +19776,41 @@ one extra vendor GOT reload).
   are unaffected.
 
 The ctor and clieckOk are IDENTICAL (normalised); rawimm is clean.
+
+## 68. vleXianQuanCiTie (opie-vendor `38ff6eb64`)
+
+**vleXianQuanCiTie(parent, name)** (0x488E00, 832 B): the 线圈与磁铁
+dialog for fact_two_obj[just_obj_no].
+- Pictures: `QPixmap pm[4]` is loaded from `PICS_PATH + "obj/"` + a
+  function-local `static const char* names[4]` (xianquan0,
+  xianquan1, citie0, citie1; .data.rel.ro 0x63C504) + ".bmp".
+- Construction:
+  - setFixedSize, move, caption; an unused QPainter.
+  - +244/+248 = font H/W; +236 = (int)fabs(+264) − 1.
+- Left QGroupBox 选择线圈 at (0, 0, width()/7×4, height() − 30):
+  - 线圈电阻: with a VLLineEdit(double +232) and 欧姆;
+  - 线圈匝数: with a QSlider(0, 11, 1, +236, Horizontal), tickmarks
+    Below, valueChanged → newValueXianQuan, and 少/多 under its ends;
+  - radio buttons 绕线法一/二 in the by-value group +252,
+    setButton(+264 >= 0 ? 0 : 1);
+  - vleTabLabel(pm.w, pm.h, id 0/1) pictures under the buttons,
+    labelPlace → choiceRadioXQ (setButton).
+- Right box 选择磁铁 at (box1 right + 2, 0, width() − box1.w − 4, …):
+  the same layout with 磁性强弱:, 弱/强, 磁铁一/二 (+496, +272),
+  newValueCiTie and choiceRadioCT. +240 is set from +272 just before
+  this box.
+- Standard 确定/取消 and QAccel Enter/Escape.
+- clieckOk:
+  - `bool ok = false`; `!ok || r <= 0.0` → 线圈的电阻必须是正实数 and
+    focus. A NaN is accepted.
+  - Otherwise +232 = r, and +264/+272 = ±(slider + 1) from the selected
+    ids (0 positive); accept().
+- Moc slot order: clieckOk, newValueXianQuan, newValueCiTie,
+  choiceRadioXQ, choiceRadioCT (all public).
+- Source shape:
+  - store order fontH, fontW, then the slider value;
+  - `dy` temporaries for every `y +=`;
+  - field x is `x() + width() + 4` (the raw `(x2 − x1) + 5`).
+
+All functions are IDENTICAL (normalised); staticMetaObject differs
+only in moc data addresses. rawimm is clean.
