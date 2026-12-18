@@ -16362,3 +16362,65 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jc. readDataList SECTION 7 (dcjdq) FULLY DECODED + **THE MYSTERY SECTION DISCOVERED** (8gAO — dcjdq: 14 entries/record + the out-of-order +64 + VARIANT A at +92; the mystery @0x52C1BC-0x52C9B4: NOT a flat parse — a STRUCTURE BUILDER with no array-base stores, the shared-null mechanism INSIDE the section, [gp−32236] the central global with 31 refs; the heihezi preamble identified: s4 = base+24 = the QString name cursor) (opie-vendor cb4c44f82)
+- **8gAO (opie-vendor cb4c44f82)**: vlecanvasview.cpp — the readDataList
+  section-7 (dcjdq, rdl.txt 2371-2650) full decode + the mystery-section
+  discovery. BUILD OK + gate green.
+- **SECTION 7 (dcjdq) — 14 ENTRIES PER RECORD** (s0 += 14; the record =
+  136 B; the loop 0x52BD98-0x52C1B4, the parallel s1/s5/s4 += 136):
+  - name → +0; ints → +4..+20; **2 doubles** (#242) → +24/+32; ints →
+    +40/+52/+68/+80; **+64 — THE OUT-OF-ORDER STORE (AFTER +80 — the
+    SAME quirk as the ddszkg +48; 0x52C144)**.
+  - **THE MAX TRACKER, VARIANT A (0x52C18C): record+92 = value (the
+    conditional store, 0x52C1A0) + tracker update.** **THE PATTERN
+    NOW COMPLETE**: **A (conditional store + update): dianxian +824,
+    ddszkg +68, dcjdq +92; B (tracker-only): two_obj +36, hdbzq +92
+    (THE SAME OFFSET, A DIFFERENT VARIANT!), 3_15vbiao/06_3abiao +124.**
+  - GAPS (never written): +44..+51, +56..+63, +72..+79, **+96..+135**
+    (40 B — the runtime tail).
+- **THE MYSTERY SECTION (0x52C1BC-0x52C9B4, ~520 lines) — DISCOVERED,
+  NOT A FLAT PARSE — A STRUCTURE BUILDER**:
+  - the count → **[sp+80] (a STACK slot, not s2!)**; [sp+84] = 0;
+    **[sp+92] = [gp−32236] + 36** (0x52C20C-0x52C218); the outer loop
+    0x52C21C-0x52C9B0 (**bne v0,a0** — not the s2/s3 pattern); the
+    entry cursor = **s8**; count <= 0 → 0x52C9B8 (the heihezi preamble).
+  - **THE STORES GO NOWHERE NEAR A KNOWN ARRAY** — no array-base slot
+    loads in the whole region: the stores are NEGATIVE-OFFSET stores
+    through pointers (sw v0,-36(v1) with v1 = [sp+92] → the
+    [gp−32236] global's +0 field; -32/-28/-24/-20 through a0/a1/v1) +
+    stack slots ([sp+74..120]) + call-returned pointers (sw v0,0(s0)/
+    0(s5), sw s0,4(s5), sw s0,0(s0)/4(s0), sw v1,8(s0), sw zero,8(s5),
+    sw s2,0(s0) — a **LINKED-STRUCTURE build**).
+  - **THE SHARED-NULL MECHANISM APPEARS INSIDE THE SECTION**
+    (0x52C46C/0x52C768/0x52C86C: [gp−24332] ×3 + #288/1851 ×3 + the
+    destructor ×1 — the refcounted-container pattern, the same as the
+    preamble/dianxian).
+  - Inner loops: the s4/s1 pair (0x52C7AC/0x52C810) + the s6/s3 pair
+    (0x52C8B0/0x52C914) + the 0x52C6DC/0x52C990 pair. **#462 (1058)
+    ×7** (the section's heaviest slot); **[gp−21084] = 0x647484 ×1
+    call** (0x52C428; 6 refs binary-wide, ALL calls — an
+    externally-registered function pointer). **[gp−32236] = 0x6448F4 —
+    31 refs BINARY-WIDE** (0x49DA80+ — a CENTRAL global object
+    pointer). **THE IDENTITY = OPEN** (the runtime graph build —
+    wires/edges/fun_graph? — the fun_graph array 0x7FBBA8 is a
+    candidate). **THE FULL DECODE = ITS OWN ROUND** (520 lines, ~13
+    branches, pointer-chasing — too tangled for a side decode).
+- **THE HEIHEZI PREAMBLE @0x52C9B8** (= the mystery count<=0 target;
+  line 3171): count = at(s8+1) → #622 → **blez → 0x52CC1C**; s0 =
+  s8+2; s2 = count; v0 = [gp−24232] (@0x7656F8); s3 = 0; **s4 =
+  base+24 = THE QString NAME CURSOR** (the heihezi record = 28 B:
+  flag +0, QString +24).
+- **THE SECTION COUNT: 10 sections + the tail** (not 9 — the mystery
+  section was never in the original map).
+- **THE REAL PLAN**: the mystery section (its own round) → heihezi →
+  pic + tail → the transcription; the open questions (the §38jb list
+  + **the mystery identity + [gp−32236]'s target/consumers**).
+- **REMAINING**: the mystery section FULL DECODE; readDataList
+  heihezi/pic/tail → the REAL; saveDataList (48964); loadOriginalImage
+  (15512); update_v (12604); runcx + VLEProgramWnd; the VLEDraw
+  class; the dialogs; allbl/allcx; new_all_data REAL; update_t; the
+  image family; the 2 blocked create*; vleNoteEdit; deleteObject
+  REAL; procTiming REAL; the anon fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
