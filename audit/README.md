@@ -1374,6 +1374,8 @@ opie-vendor `777f0c41a`; notes 16 §54.
 opie-vendor `e79f10888`; notes 16 §55.
 - Six TUs (106 functions) went from missing to real code: 88 IDENTICAL,
   11 refdiff -m equal, and 7 noise-only (S-lines, GOT reloads, EH).
-- The vtable probes need `-DQWS -fno-rtti`; the QLineEdit slots in
-  earlier notes taken without it are off by 12.
+- The vtable probes need `-DQWS -fno-rtti`. Without -DQWS, QLineEdit's
+  slots come out 12 lower. Earlier notes agree with the corrected
+  values: their "vtable[102]" counts from the vtable symbol, which is
+  offset 400 from the vptr.
 - Gate passes; the sweep shows no regressions (_init only moved gp).
