@@ -1532,3 +1532,13 @@ PuTongFuTeBiao has an unexplained 8-byte frame hole. Gate passes.
 opie-vendor `044dde5d9`; notes 16 §78. The last create* stubs are now
 real code (TuPian 2 lines, ZhuShi 22). The NMFileBrowser declarations
 live in a canvas-only header so the other TUs are unaffected. Gate passes.
+
+## 2026-12-18 (cont.): the fact-image family + a make_fact_two_obj_pic fix
+
+opie-vendor `c47a99b68`; notes 16 §79. The 60 source QImages are named
+from the dynsym. loadFactImage, makeFactImageSymbol, makeFactImageTurn2
+and make_fact_two_obj_pic are IDENTICAL.
+
+Behaviour fix: make_fact_two_obj_pic's symbol-type set came from a
+jump table read 16 bytes off; the set was wrong and types 79–82
+returned early. It is now the vendor's. Gate passes.

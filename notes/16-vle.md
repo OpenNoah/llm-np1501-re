@@ -20397,3 +20397,88 @@ declaration-UID order shifted. A header private to the canvas TU avoids
 this.
 
 Sweep baseline VLE.cur126; gate passes. Every create* is now real code.
+
+## 79. The fact-image family (opie-vendor `c47a99b68`)
+
+**The source images.** The dynsym names every word in
+0x6484D0..0x6485BC: objmap, bmp_dianzu, bmp_hdbzq, bmp_hk, …,
+bmp_jinshugan, bmp_djctn, bmp_djcts (60 QImage objects, 4 B each).
+The §38-era "image-family blocker" (undeclared 0x6484D0 region) is
+resolved. They are defined in address order; loadOriginalImage
+(15512 B, not yet reconstructed) loads them from the picture files.
+
+**loadFactImage** (0x58DC40, 2044 B): IDENTICAL.
+- `switch (FOBJ(i).type)` over an 86-entry jump table (0x5D2C40).
+- Each case: `*(QImage*)bmp_fact_two_obj[i] = bmp_X.copy()`.
+
+  | type | image |
+  |---|---|
+  | 1 | dianzu |
+  | 13 | dianzusi |
+  | 14 | bianzuxiang |
+  | 2 | dianyuan |
+  | 21 | gandianchi |
+  | 22 | xudianchi |
+  | 23 | gandianchizu |
+  | 24 | xudianchizu |
+  | 25 | 9vdianchi |
+  | 4 | dianyabiao / dianyabiao2 |
+  | 5 | dianliubiao / dianliubiao2 |
+  | 53 | oumubiao |
+  | 54 | wanyongbiao |
+  | 55 | haoanbiao / haoanbiao2 |
+  | 61 | xinhaodeng |
+  | 62 | dianling |
+  | 82 | erjiguan |
+  | 83 | yinchuxian |
+  | 84 | shuiweiji |
+  | 85 | wenduji |
+
+  The pairs choose by +8 == 1 / == 2.
+- Each case's temporary has its own stack slot, allocated in source
+  order, so the slot addresses (112 down to 24) give the vendor's case
+  order (the table order above).
+- The record must be accessed as `FOBJ(i)` (a byte stride of 312);
+  `fact_two_obj[i*78+k]` and char* forms CSE differently.
+
+**makeFactImageTurn2** (0x590830): IDENTICAL.
+`if (b) *bmp[i] = objmap.copy();` then switch on +8: 3 → 90, 180;
+5 → 90, 180, 90, 180; 7 → 180, 90. Here `fact_two_obj[i*78+2]` is the
+matching form.
+
+**makeFactImageSymbol** (0x58E43C, 6880 B): IDENTICAL on the first
+build.
+- Setup: `QPixmap pm(img->size(), -1, DefaultOptim); VLPainter p(&pm);
+  p.setPen(QPen(black, 1, SolidLine)); p.setBrush(NoBrush);`.
+- Then switch (type) over an 83-entry table at 0x5D2D98 with 13 cases
+  (62, 1, 2, 6, 13, 14, 21–25, 61, 82). Each is a moveTo/lineTo
+  sequence around (pal[34], pal[35]), with terminal ticks at pal[0]/[16],
+  [2]/[18] or [6]/[22].
+- Drawing primitives: Rectangle (1, 14), Ellipse (6, 61), Arc (62),
+  setPenWidth(2) for the short battery plate, DotLine pairs for the
+  battery groups (23/24), and the image width for type 6's edge ticks.
+- Finish: `p.end(); *img = pm; img->setAlphaBuffer(TRUE);`.
+- The vendor cross-jumps shared tails between cases (2/24 → 1's last
+  lineTo, 13/21/23/25/82 → 1's tick block, 61 → 2's); the source
+  writes every case out in full.
+- Transcribed with /tmp/opencode/vlm/symemu.py, a symbolic register
+  emulator over mipsdis output that prints painter calls with symbolic
+  arguments.
+
+**make_fact_two_obj_pic** (0x590AF4): FIXED, now IDENTICAL.
+- The §38 reading took the jump table at 0x5D2EF4 instead of
+  de + 12004 = 0x5D2EE4. It therefore had the wrong symbol-type set
+  ({2, 9, 10, 17, …}) and treated types 79–82 as "jumping into dingyibl"
+  (our code returned early for them).
+- The real table sends {1, 2, 6, 13, 14, 21–25, 61, 62, 82} (exactly
+  makeFactImageSymbol's cases) to the show_sign check and everything
+  else to makeFactImageTurn.
+- This changes behaviour for show_sign mode and for types 79–82.
+- `((QImage**)bmp_fact_two_obj)[i] == 0` (a pointer-typed null test)
+  gives the vendor's out-of-line `new QImage` block. GCC's pointer
+  heuristic suggests the vendor array is `QImage*[200]`.
+- The §38 note in this file (make_fact_two_obj_pic, "types 79/80/81/82
+  → … INSIDE dingyibl") is superseded.
+
+Sweep baseline VLE.cur127; makeFactImageTurn 27 → 18 as a side effect.
+Gate passes; the drawing code is checked against the disassembly only.
