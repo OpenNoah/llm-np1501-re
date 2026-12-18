@@ -1263,3 +1263,24 @@ after every commit.
   - the procTiming type-22 comment.
   
   Other components are clean.
+
+## 2026-12-18 (cont.): readDataList and string2img
+
+opie-vendor `7e0a4249e`..`2e5b2b4be`; details in notes 16 §47.
+- Behaviour fixes:
+  - procEnterLab records the package path of recent package labs;
+  - string2img returns null for whitespace-only text;
+  - readDataList:
+    - the version gate (the "version too new" box for files newer
+      than 2.1);
+    - the type-6 fix-ups for old files;
+    - the 96-entry pin-offset switch;
+    - notes +20/+48;
+    - three delay-slot stores that are unconditional (dianxian +824,
+      ddszkg +68, dcjdq +92);
+    - the per-record callbacks;
+    - the picture section, background colour, make_fact_two_obj_pic
+      loop and jie_dot_no.
+- readDataList: 5201 → 2147 diff lines. The multiset gap is exactly the
+  myallbl/myallcx reads. Those are blocked on the unreconstructed
+  allbl/allcx classes.

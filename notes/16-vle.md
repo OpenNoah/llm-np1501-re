@@ -18598,3 +18598,65 @@ delay slot (excluding `jr ra` epilogues). Four VLE decodes were wrong:
 
 The same scan over launcher, library, rmanager, libscical and
 libopiecore2 against their own binaries found nothing.
+
+## 47. readDataList and string2img (2026-12-18, opie-vendor `7e0a4249e`..`2e5b2b4be`)
+
+**Behaviour fixes** (all from disassembly or Ghidra; there is no
+runtime check of GUI code):
+- **procEnterLab:** a recent-list entry for a lab inside a package now
+  records the package path (ours recorded ""). The "lab not found" box
+  runs all three strings through tr().
+- **string2img:** whitespace-only text returns QString::null, as in the
+  vendor. Ours rendered an image for it.
+- **readDataList** (8716 → 18076 B, vendor 19644; 5201 → 2147 diff
+  lines):
+  - **Version gate:** the text after the last 'V' of list[0] is parsed
+    as a float. A file newer than 2.1 gets "文件版本过高，请升级程序"
+    and nothing is parsed.
+  - **Type-6 fix-ups:** these run between the 6th and 7th doubles of
+    each fact_two_obj record. For files of version 2.0 or older, 8.3,
+    12.7, 42 and 806.7 become the exact values (25/3, 38/3, 41.78…,
+    2420/3), and dbl@272 takes dbl@232.
+  - **Type switch:** the 96-entry table @0x5D1E90 sets fixed pin
+    offsets (r[10,11,18,19,26,27,34,35]) for 17 types. Type 24 doubles
+    dbl@240 when dbl@240/dbl@256 == 1.5. Types 92 and 93..95 count into
+    this+576/+580.
+  - **Notes:** +20 = QString(QChar(code)) (QWS QChar layout: rw = 0,
+    cl = code). +48 is a QStringList that gets `append(list[i])`. The
+    old "COW 12-byte node list" was QValueList's inlined detach and
+    append.
+  - **Delay-slot stores:** dianxian +824, ddszkg +68 and dcjdq +92 are
+    stored for every record. The `sw` sits in the `beqz` delay slot.
+    The old "variant A conditional store" reading was wrong; this is
+    the §46 addendum lesson again.
+  - **Callbacks:** 3_15vbiao and 06_3abiao call initPuTong{FuTe,AnPei}
+    BiaoJieXianZhu(i) per record. Each fun_graph record gets
+    `fun_graph_map[i] = new QImage`, then make_fun_graph_bitmap(i) and
+    prepar_fun_graph(i).
+  - **Tail:** the "[图片]" section (compared with
+    `list[cur] == tr(...)`) fills pic[i] +4/+8/+12. Then comes the
+    "[程序]" section. Files newer than 1.0 read m_bgColor straight off
+    list[]. make_fact_two_obj_pic(i) runs while fact_two_obj[i]+8 != 0.
+    jie_dot_no = the max tracker.
+
+**Source-shape lessons:**
+- readDataList routes every entry through one scratch QString:
+  `tmp = list[i]; field = tmp.toInt(0, 10);`. The exceptions are the
+  QStringList append, the two gates and the background colour, which
+  use list[i] directly.
+- Scalar fields are written out one statement each. The loops are only
+  the pair/point/inner-record loops.
+- Bounds that the vendor re-reads from memory (dianxian +816,
+  myallbl.num, cx line counts) mean the loop tests the stored field.
+
+**Still blocked:**
+- myallbl and myallcx. `allbl` is 4 + 10000 × 68-B `bl` records
+  (QStrings at bl+40/+52/+56/+60/+64). It has a ctor (2452 B), a dtor,
+  clear, deletebl and nametoindex. `allcx` is 4 + 110 × 2016-B `cx`
+  records (ints at +0..+12, then up to 500 lines at +16).
+- readDataList therefore consumes both sections without storing them,
+  and does not set myallbl.b[0]+60 = "0" after the variables.
+- prepar_fun_graph (1656 B) is a stub, so the call is inlined away.
+
+**Accepted leftovers:** string2img (204, multiset equal);
+procEnterLab (229, EH).
