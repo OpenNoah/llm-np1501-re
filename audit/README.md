@@ -1477,3 +1477,10 @@ rawimm is clean. Gate passes.
 
 opie-vendor `ed62c8cde`; notes 16 §69. All functions are IDENTICAL;
 rawimm differs only in a string address. Gate passes.
+
+## 2026-12-18 (cont.): vleCellSet; NK2Table flag
+
+opie-vendor `8fb77a478`; notes 16 §70. Correction: NK2Table's +328 flag
+is live (vleCellSet sets it), not dead as §38ed said; it is now a public
+bool. vleCellSet is mostly IDENTICAL; the rest has accepted diffs only.
+Gate passes.

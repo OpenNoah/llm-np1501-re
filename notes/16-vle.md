@@ -19855,3 +19855,70 @@ only in moc data addresses. rawimm is clean.
 All functions are IDENTICAL (normalised); staticMetaObject differs only
 in moc data addresses. This unblocks the meter create* stubs
 (createShuZi*, createDianLiuJi, …).
+
+## 70. vleCellSet; the NK2Table flag (opie-vendor `8fb77a478`)
+
+**vleCellSet(CELLTYPE type, parent, name)** (0x46E2A0, 324 B).
+- Types (names ours): 0 1.5V 干电池, 1 蓄电池, 2 9V 电池, 3 无限电源,
+  4 干电池组, 5 蓄电池组; any other value gets the caption 不明窗体.
+- Construction:
+  - `NK2Dialog(parent, name, 0, true, 0), m_type(type)`; 192×188 at
+    (80, 26); setCaptionIni (a switch).
+  - Types 0..5 only (`(uint)m_type < 6`): QPainter; font H/W;
+    QTabWidget setFixedSize(width, height − 26); initCellOne (type < 4)
+    or initCellGroup; initValue; createData.
+  - Buttons at (width/8, tab.h + 4) and (width − width/3, …).
+  - textChanged of the name → nameChanged.
+- initCellOne (tab 基本属性, QVBox → QFrame):
+  - 名称: with a QLineEdit (setMaxLength 32, setDefInputMethods
+    0x1f/8);
+  - 电压值: with, for type 3 only, a VLLineEdit +304, then a unit label
+    " 1.5 伏特" / "  2  伏特" / "  9  伏特" / "(伏特)" (switch);
+  - 内阻: with a VLLineEdit +300 and (欧姆);
+  - QCheckBox 显示参数. Vendor quirk: an if/else whose branches pick
+    the same string; the width is that text's length × fontW.
+- initCellGroup:
+  - 单节电压值: with the unit " 1.5 伏特" (4) / "  2  伏特" (5);
+  - 单节内阻 with +300;
+  - 电池节数 / 蓄电池节数 with +308 (setMaxLength 4) and (节);
+  - 显示参数, whose width uses the 节数 label's length (vendor quirk).
+- initValue (tab 变量列表):
+  - NK2Table(3, 2): setLeftMargin(0), verticalHeader()->hide(),
+    geometry = the tab widget's size, column widths w/5×2 and w/5×3;
+  - labels 变量说明 / 变量名; setSelectionMode(NoSelection);
+    **m_flag328 = 1**;
+  - pressEnter → clieckOk, pressEsc → reject; rows 电压/电流/输出功率.
+- nameChanged(s): column 1 = s + tr(".u"/".i"/".p").
+- createData:
+  - name; R from +232 (single) or +264 with the count +256 (groups);
+  - for type 3, the voltage +240;
+  - setChecked(+12 != 0);
+  - m_oldName = the name; nameChanged(m_oldName).
+- clieckOk (`bool ok = true`):
+  - name isNull/isEmpty → 对象名称不能为空;
+  - `m_oldName != name && judge_name(name)` → 对象名称名称已经存在
+    (vendor text);
+  - R empty → 电阻值不能为空; `!ok || r < 0` → 电阻值必须为大于或等于0的实数;
+  - type 3: the same pair for the voltage (电压值…);
+  - types 4/5: count empty or `!ok || n <= 0` → 请输入一个大于0的整数.
+  - Each failure: setCurrentPage(0) and focus the field.
+  - Then changeBlName(old, new), store the name and +12, and:
+    - single cells: +232 = r;
+    - groups: +264 = r, +256 = n, +232 = r×n, +240 = n×2.0 (5) or
+      n×1.5 (4);
+    - type 3: +240 = v.
+  - accept().
+- keyPressEvent: a switch (Escape → reject, Enter → clieckOk, default
+  → base).
+
+**NK2Table +328** (§38ed called it dead): vleCellSet writes it, so it is
+a public `bool` (a char store would force the vendor's m_table reload
+away). With it set, NK2Table::keyPressEvent emits pressEsc/pressEnter
+but never forwards keys to QTable.
+
+Status:
+- createData, nameChanged, setCaptionIni, initValue, initCellOne,
+  keyPressEvent and the dtors are IDENTICAL.
+- The ctor and initCellGroup differ only in scheduling and
+  EH-pad/block layout.
+- clieckOk differs in register allocation plus one vendor GOT reload.
