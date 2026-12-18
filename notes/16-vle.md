@@ -16911,3 +16911,26 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jm. readDataList transcription — SECTION 6 (ddszkg) REAL (8gAY — the all-int section: 12 entries/record, the out-of-order +52/+56/+48 stores, the variant-A tracker at +68) (opie-vendor aa87621a0)
+- **8gAY (opie-vendor aa87621a0)**: vlecanvasview.cpp — the readDataList
+  transcription's section-6 round. **BUILD OK verified (gated) + gate green.**
+- **SECTION 6 (ddszkg) REAL** (0x52B94C-0x52BD38): 12 entries per
+  record (the record = 104 B = 26 ints) — **THE ALL-INT SECTION** (no
+  doubles, no callback): name → *(QString*)(void*)r; ints →
+  +4/+8/+12/+16/+20/+24/**+36** (the 8gAF wire-deletion coupling);
+  **+52/+56/+48 — THE OUT-OF-ORDER STORES** (+48 AFTER +52/+56 — the
+  source-order quirk); **THE MAX TRACKER VARIANT A (0x52BD08): if
+  value > maxTrack: record+68 = value (the conditional store) AND
+  tracker = value**.
+- GAPS (never written): +28..+35, +40..+47, +60..+67, +72..+103.
+- **THE REAL PLAN**: sections 7-9 + the tail transcribed
+  section-by-section; the open questions: the §38jl list.
+- **REMAINING**: readDataList sections 7-9 + tail REAL; saveDataList
+  (48964); loadOriginalImage (15512); update_v (12604); runcx +
+  VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
