@@ -5,7 +5,7 @@
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
 status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15;
-**VLE reconstruction in progress — note 16, round 8fK 2026-12-17**: the +36
+**VLE reconstruction in progress — note 16, round 8gBN 2026-12-18**: the +36
 secondary-vptr mystery SOLVED (Qt 2.3.10 `QWidget : QObject, QPaintDevice` —
 standard MI, MyToolBar unblocked) + NK2SkinButton decoded + MyToolBar /
 NK2LineEdit / VLPainter (COMPLETE 8eH — the FP arc trio + vlatan) / NK2Widget /
@@ -70,8 +70,34 @@ discovery) + round 5 (8fF — the save/load FILE pair REAL; the pic[]
 200×16 decoded) + round 6 (8fG — do_found_lian1 REAL; the wire segment) + round 7
 (8fH — createQuXian REAL) + round 8 (8fI — createHeiHeZi REAL) + round 9 (8fJ —
 createErJiGuan REAL) + round 10 (8fK — createJiuLiuFaDianJi REAL;
-bmp_fact_two_obj resolved)**; the NK2 CLASSES COMPLETE; ~743 vendor
-symbols remain (21 VLECanvasView + 50 VLEDraw + the rest) — a complex multi-session front),
+bmp_fact_two_obj resolved)** + **THE CAMPAIGN 8fL→8gBN (§38ew-§38ll;
+note 16's header carries the full state)**: ~18 more create* REAL
+(JiDianQi…DanDanKaiGuan) + the dialog-gated five decoded
+comment-only + **THE MOUSE-INTERACTION PATH COMPLETE** (the mouse trio
+8gA-8gC + findObject 8gD + find_obj_to_move REAL 8gW + the move* family
++ do_creat_dianxian + find_dianxian_xy + make_dlk_* + found_first_jie +
+deleteObject decoded) + **THE SIMULATION CORE COMPLETE** (fact_to_obj/
+write_answer/write_hls/NK2_HLS_fun — the HLS cluster 8gAA-8gAD + the
+deal_* family 8gAE-8gAG) + turnObject/newProject/redraw/
+haveAdjustedObject/procLongPress/setKey/auto_make_dotxy/initPopupMenu/
+initUI REAL + **THE FILE-I/O ARC** (readDataList 19644 FULLY MAPPED +
+REAL-transcribed; saveDataList 48964 — 10/13 sections REAL, the GBK
+marker-table breakthrough) + **THE GOT-SLOT RESOLUTION KEY** (8gBC —
+.got→.MIPS.stubs→li t8,sel→.dynsym) + the image rotation REAL
+(makeFactImageTurn_90/180 — the transpose/vertical-flip quirks;
+loadFactImage BLOCKED on the runtime-loaded source QImages §38ld) +
+**THE VLEDraw CLASS**: the structure COMPLETE (the VLPainter member @+40
++ the sizeof-304 BUILD-VERIFIED lock) + redraw() IMPLEMENTED (the
+13-member hub) + redrawFunGraph/Draw_heihezi/Draw_pic/
+Draw_xianquan_and_citie REAL (4 of the 15) + **THE TWO DEAD COLOUR
+SLOTS** discovered (0x646F10 + 0x647520 — never filled by the vendor's
+link; the redraw family dead-in-practice, mirrored as null globals)**;
+the NK2 CLASSES COMPLETE; vendor-only **670** T/W remain (re-measured
+2026-12-18: VLECanvasView 9 + VLEDraw 27 + the other classes 217
+(VLEProgramWnd 24/VLEToolBox 20/VLEVariantWnd 20/VLKeyboardPanel 16/…)
++ the vle* family 202 + VLEVarbCurve 42 + VLEMainWindow 34 + the free
+functions 35 (the file-crypt family + runcx + the hand-written trig
+family) + NK2 1) — a complex multi-session front),
 constraints, plan.
 
 Topic files:

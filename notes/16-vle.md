@@ -1,10 +1,12 @@
 # 16 — VLE (电学实验室, "Electricity Lab") — baseline + reconstruction plan
 
-Status 2026-12-17: **round 8fK (§38ev)** — THE CAMPAIGN STATE:
-vendor-only **743** / skeleton **1078** T/W / skeleton-only 156 (baseline
-2026-12-15: 1665 vendor T/W). The integrity gate (exit 2 + "decode bad" ×1
-+ identical sorted output) green EVERY round. Nothing pushed; both trees
-clean at every commit.
+Status 2026-12-18: **round 8gBN (§38ll)** — THE CAMPAIGN STATE:
+vendor-only **670** T/W / ours **1147** T/W / ours-only 155 (vendor dynsym
+T/W = 1662 — the `nm --dynamic --defined-only` type-T/W methodology,
+re-measured 2026-12-18; the 8fK/§38ev state was 743/1078/156, the
+2026-12-15 baseline 1665 vendor T/W). The integrity gate (exit 2 +
+"decode bad" ×1 + identical sorted output) green EVERY round. Nothing
+pushed; both trees clean at every commit.
 
 **THE NK2 FRAMEWORK + FAMILY: COMPLETE** — every NK2* symbol name-matched
 (NK2Dialog/Widget/Window/TabBar/TabItem/MessageBox/Table/SkinButton/
@@ -17,7 +19,8 @@ The 7 NK2-adjacent vendor-only symbols remain scoped: the 3
 QValueList<QString> play-body-only template symbols (dead code) + the
 HLS cluster 3 (canvas round) + isSelected 1 (dead).
 
-**VLECanvasView (the electrical-lab canvas — 96 vendor-only → 21)**:
+**VLECanvasView (the electrical-lab canvas — the vendor's 97 T/W;
+vendor-only 96 → 9)**:
 the skeleton (8fB/§38el — QWidget : QObject, QPaintDevice MI; sizeof 616;
 **the QObject = 36 discovery** — the Qt base — which also fixed 8eZ's
 NK2Mp3 member offsets) + 22 methods REAL: C1/D1, run/stop (the 50-ms
@@ -44,11 +47,30 @@ x,y,w,h,QString name@24}, pic[3200] = 200×{QImage-like,ptr}, dianxian
 @+576..+607 + the clock @+612. The claim pattern (×3 confirmed): scan →
 i<N gate → the attribute block → tr(name) → the globals tail → return 1
 / the NK2MessageBox::warning (the caption="" + text=msg slot-pair rule —
-§38es). **Remaining 21**: the find/move + HLS FP cluster (moveCiTie/
-moveHuaPian/moveWenDuJiYeMian/moveShuiWeiJiYeMian/moveOther/findObject/
-find_dianxian_xy/find_obj_to_move + NK2_Write_hls/NK2_HLS_fun/
-write_hls — the blueprints §38er/§38et), ~9 non-dispatched create*,
-deleteObject 9264, initPopupMenu 2824, do_creat_dianxian 5936.
+§38es). **THE CAMPAIGN SINCE 8fK (8fL→8gBN, §38ew-§38ll)**: the create*
+family — JiDianQi/ZhiLiuFaDianJi/ZhiLiuDianDongJi/BaoXianShi/WanYongBiao/
+XianQuanChiTie/DianLing (+judge_name)/GanDianChiZhu/XuDianChiZhu/
+DianChi9V/XinHaoDeng/DianZhuShi/BianZhuXiang/ShuZiOuMuBiao/BianZhuQi/
+WenDuJi/ShuiWeiJi/DanDanKaiGuan REAL; the DIALOG-GATED FIVE decoded
+comment-only (DianLiuJi/WeiAnBiao/DengPao/PuTongFuTeBiao/
+ShuZiFuTeBiao — the vleYiBiao/vleBulbChoice dep) + turnObject/newProject/
+redraw/haveAdjustedObject/procLongPress/setKey/auto_make_dotxy/
+initPopupMenu/initUI REAL + **THE MOUSE-INTERACTION PATH COMPLETE** (the
+mouse trio 8gA-8gC + findObject 8gD + find_obj_to_move REAL 8gW + the
+move* family 8gH + do_creat_dianxian 8gJ + find_dianxian_xy 8gK +
+make_dlk_apart/link 8gM + found_first_jie 8gN + deleteObject 9264
+decoded+declared 8gL) + **THE SIMULATION CORE COMPLETE** (fact_to_obj
+8gAA + write_answer 8gAB + write_hls 8gAC + NK2_HLS_fun 8gAD — the HLS
+cluster; the deal_* family complete 8gAE-8gAG) + **THE FILE-I/O ARC**
+(readDataList 19644 FULLY MAPPED — the 10 sections + the TAG-BASED GBK
+marker format — + REAL-transcribed 8gAU-8gB1, the blocked regions
+comment-completed 8gB2; saveDataList 48964 — the marker-table
+breakthrough 8gB3 + 10/13 sections REAL 8gB7-8gBA, the note-writer TOO
+TANGLED 8gBB, phase 1/program identities open; the openFromFile stride
+bug FIXED 8gAW). **Remaining 9** (vendor-only — the non-dispatched
+create* tail): createChiLiXian/createDanShuangKaiGuan/createDaoXian/
+createDianYuan/createDianZhu/createGanDianChi/createPuTongAnPeiBiao/
+createShuZiAnPeiBiao/createXuDianChi.
 
 **THE MECHANISMS CATALOGUED** (reproduced literally or documented):
 the §9c GOT→dynsym import scheme (sym = got_idx − 88 for the function
@@ -76,18 +98,54 @@ was WRONG; the crash-if-run theory retracted); the colour-dialog family
 COMPLETE (8eI-8eK); NK2SkinButton COMPLETE (8eN); MyToolBar/NK2LineEdit/
 VLPainter/NK2Widget/NK2Window done (8eC-8eF).
 
-**THE REMAINING FRONT** (complex/messy — MULTI-SESSION): VLECanvasView
-21 (above) → VLEDraw (50 — incl. the Draw_baoxiansi→playMp3 caller +
-the vledraw.h placeholder fill) → VLEMainWindow (32 — the canvas's
-owner; new(616) → [mainWindow+288]) → VLEVarbCurve (42) → the vle*
-family (vleHeiHeZi/vleInputPassword — the clieckOk twins) → the 243
-free functions (auto_make_dotxy/make_fact_two_obj_pici/
-make_fun_graph_bitmap/new_all_data/free_all_data/deal_heihezi_data/
-makeFactImageTurn_90/180 + the saveDataList 48964/readDataList 19644
-monsters pending) → readDataFromFile-adjacent. Round log: §9 onward +
-the §38aa-§38ev lettered sections. Everything in §1-§8 is from the
-vendor binary, the firmware resources and the help HTML (verification
-level: read-only inspection unless marked otherwise).
+**THE VLEDraw STATE (8gBG→8gBN)**: the class structure COMPLETE (C1/D1/
+D0 + the VLPainter member @+40 + the sizeof-304 BUILD-VERIFIED lock —
+8gBH/§38lf) + **redraw() IMPLEMENTED** (the 8fu-decoded 13-member hub —
+8gBJ/§38lh) + **redrawFunGraph() + Draw_heihezi + Draw_pic +
+Draw_xianquan_and_citie REAL** (8gBL/8gBK/8gBM/8gBN — 4 of the 15
+redraw-called members; the other 11 DECLARED+STUBBED) + **THE TWO DEAD
+COLOUR SLOTS** discovered (g_color_ptr @0x646F10 §38gq + g_color_ptr2
+@0x647520 8gBM — "0 in the file, ALL loads, NO writer" — the vendor's
+link NEVER filled them; the whole redraw family is dead-in-practice —
+mirrored as null globals + documented derefs) + the image rotation REAL
+(makeFactImageTurn_90/180 8gBD — the transpose/in-place-vertical-flip
+quirks; loadFactImage + makeFactImageTurn2 INVESTIGATED — BLOCKED on
+the ~20 runtime-loaded source QImages, §38ld) + THE GOT-SLOT RESOLUTION
+KEY (8gBC/§38ka — .got[slot] → .MIPS.stubs → `li t8,sel` → .dynsym[sel];
+the selector IS the .dynsym index) + the lwc1-pair/46802021/FCR-dance FP
+conventions confirmed against the findObject precedent (8gBN/§38ll).
+
+**THE REMAINING FRONT** (vendor-only **670** T/W — complex/messy,
+MULTI-SESSION): **VLEDraw 27** (the 26 component Draw_* bodies —
+DrawWeiAnBiao/Draw_9vdianchi/Draw_baoxiansi×2/Draw_bianzuxiang/
+Draw_dddzkg×2/Draw_diandeng/Draw_dianling/Draw_dianliubiao/
+Draw_dianyabiao/Draw_dianyuan/Draw_dianzu/Draw_dianzusi/Draw_erjiguan/
+Draw_gandianchi×2/Draw_lmdlj/Draw_oumubiao/Draw_shuiweiji/
+Draw_wanyongbiao/Draw_wenduji/Draw_xinhaodeng/Draw_xudianchi×2/
+Draw_yinchuxian + the drawZhuShi 4704-B leaf helper — PLUS the 11
+stubbed redraw-called members + the ~38 Draw_two_obj-dispatch members
+to fill bottom-up) → the file-I/O monsters' remaining regions
+(readDataList's blocked sections — the version branch/section-1 type
+switch/per-record callbacks; saveDataList's note/phase-1/program) →
+**VLECanvasView 9** (the create* tail above) → **VLEMainWindow 34**
+(the canvas's owner; new(616) → [mainWindow+288]) → **the OTHER CLASSES
+217** (VLEProgramWnd 24 + VLEToolBox 20 + VLEVariantWnd 20 +
+VLKeyboardPanel 16 + VLLineEdit 15 + VLECurveWnd 15 + VLEVariantEditWnd
+15 + VLEBaseAttr 13 + VLStorage 13 + VLECurveSetup 10 + VLERelatedVarb
+10 + VLNoteEdit 9 + VLEVariantItem 7 + the thunks/templates) →
+**VLEVarbCurve 42** → **the vle\* family 202** (vleHeiHeZi/
+vleInputPassword — the clieckOk twins + the component classes) →
+**the free functions 35** (the FILE-CRYPT family vlEncrypt/vlDerypt/
+dealAhead33Byte/dealTailData/getAhead33ByteXor/getTailKey/reCreateKey +
+runcx + the hand-written trig family vlasin/vlasin2/vlcos/vlsin/
+vlsqrt/vltan/vltan2/xy_to_rad + the pancal/pantrim/stotree/sto01/
+allstotree/alltreecal/jdpd/pd/nowzx/changeBlName/str_bl_to_str
+answer-checker family + prepar_fun_graph/makeImageTransparent/
+CheckDiskFree/GetDiskFreeSize/createDefautDir/random/sheadhave/
+operator+(QString,char)) → **NK2 1** (isSelected — dead). Round log:
+§9 onward + the §38aa-§38ll lettered sections. Everything in §1-§8 is
+from the vendor binary, the firmware resources and the help HTML
+(verification level: read-only inspection unless marked otherwise).
 
 ## 1. Identity and suite context
 
