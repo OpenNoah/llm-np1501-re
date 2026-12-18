@@ -1648,3 +1648,23 @@ The true figures are 1233 -> 12.
 
 Gate passes. The drawing was checked against the disassembly only; it
 has not been seen on screen.
+
+
+## 2026-12-18 (cont.): createObject dispatch, VLEMainWindow, VLEToolBox
+
+opie-vendor `b882f3f18`..`5bbcdeca4`; notes 16 §91.
+- Correction: createObject was misdecoded until `b882f3f18`. The
+  decision tree had been read without applying the branch delay slots,
+  so key 1 created a note (createDianZhuShi, really key 13) instead of a
+  resistor, and three implemented create* functions were never
+  dispatched. It now has all 38 cases and is IDENTICAL. Nine more
+  create* bodies are added.
+- VLEMainWindow, the editor window, was an empty skeleton and is now
+  reconstructed (menus, title buttons, new/open/save, instructions,
+  curve window). VLEToolBox, the floating component box, is new.
+  VL_ERROR_MSG (the VLStorage error texts) is now defined.
+- All new symbols are refm 0. Normalised diffs left are scheduling,
+  stack slots and loop layout.
+
+Gate passes. The editor window is never reached at runtime (the gate
+exits first), so all of this was checked against the disassembly only.

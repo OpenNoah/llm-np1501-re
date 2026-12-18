@@ -21083,3 +21083,103 @@ vlecanvasview.cpp).
 **Verification.** Gate passes after every commit (rc=2, one "decode
 bad", output identical). Everything here was checked against the
 disassembly only. None of the drawing has been seen on screen.
+
+
+## 91. createObject dispatch; VLEMainWindow and VLEToolBox (opie-vendor `b882f3f18`..`5bbcdeca4`)
+
+**createObject (`b882f3f18`, `49f838d9a`).** The earlier decode of
+createObject (0x553F2C) misread its decision tree: mipsdis lists a
+branch's delay-slot instruction after the branch, and the tree was read
+without applying those delay slots. Read with them applied, the
+function has 38 cases. Key 1 goes to createDianZhu; it had been sent to
+createDianZhuShi, which is key 13. createObject is now IDENTICAL
+(154 -> 0). Nine create* bodies were added: createDianZhu, createDianYuan,
+createXuDianChi, createGanDianChi, createShuZiAnPeiBiao,
+createPuTongAnPeiBiao, createDanShuangKaiGuan, createDaoXian and
+createChiLiXian (normalised 46-166, all refm 0). createErJiGuan,
+createJiuLiuFaDianJi and createQuXian were implemented but never
+dispatched before. `49f838d9a` fixes the E_CREATE_KEY comment (no
+binary change).
+
+**VLEMainWindow (`5bbcdeca4`).** The editor window (TU 0x51C0E0..0x522238,
+moc 0x5C2380) is new in vlemainwindow.h/.cpp. It replaces the empty
+skeleton in vldeps.h/.cpp and main.cpp's local stub.
+- Layout (552 B): NK2SkinButton* m_btn[9] +236, QPopupMenu* m_menu[3]
+  +272, VLEToolBox* +284, VLECanvasView* +288, VLECurveWnd* +292,
+  char m_path[256] +296 (GBK).
+- Both ctors call NK2Dialog(parent, "VLEMainWindow", 9, true, 0): the
+  name argument is ignored. The path ctor strcpy's the path and calls
+  singleShot(100, openFromFile()).
+- Title buttons: icons {menu_file, menu_edit, menu_chengxu, "", direct,
+  lead, blqx, turn, del}, tips {"", "", "", "", 试验指导, 导线, 变量曲线,
+  翻转, 删除}. Buttons 0..2 build their QPopupMenu on first use from
+  MENU_TEXTS[3][7] (.data 0x644560). The action is exec() + 100 * menu:
+  0..2 new/open/save, 100..105 current direction / picture-or-symbol /
+  parts box / repair / attribute / background colour, 200..201 variable
+  and program editors. Buttons 4..8 are instructions, wire mode
+  (setKey(-1)), curve, turn and delete. Every action runs between
+  m_canvas->stop() and run().
+- procAdjustObject(key): 删除 is enabled for any selection; 翻转 only
+  for keys {1,2,6,7,8,13,14,21-25,61,62,82,83}.
+- GetButtonWidth(ExtraF = 9) returns the TU static
+  320 - 2*SYSTEM - 9*SPACE - 3*MENU - 5*USER (0x647F18). Menus pop up at
+  s_menuPos {(0,26),(30,26),(64,26),(98,26)} (0x647F1C).
+- VLECanvasView +212 (m_bgFlag) is in effect the "modified" flag.
+  setBackgroundColor and the variable/program editors set it,
+  saveCurrentFile tests it and procSave clears it.
+- Files: procSave writes the canvas to /tmp/vle/tmpfile.bin and
+  resfile.bin, then packs them with VLStorage after setting
+  st.m_version = 2. openFromFile accepts only version 2. Errors show
+  VL_ERROR_MSG[r], a 17-entry table at .data 0x6442E0 that is now
+  defined in vlstorage.cpp.
+- Vendor quirks kept: procSave asks about overwriting only when it had
+  to add ".vle"; its setDataURL error path does not reparent the save
+  dialog back; procOpen disables 试验指导 right after openFromFile set it
+  from hasInstructor(); procNew's curve-window block after newProject()
+  is dead (m_curveWnd was just deleted).
+- keyPressEvent: Escape/Return call close(false) (vtable +0xCC).
+
+**VLEToolBox (`5bbcdeca4`).** The 器件箱 (TU 0x55A880..0x55C3C8, moc
+0x5C3450) is new in vletoolbox.h/.cpp. It is a 29x209 QWidget with
+WStyle_Customize, painted from "toolbox"/"toolbox_clk". s_titleRect
+(0,0)-(11,15) drags it. s_btnRect[0] (10,1)-(27,15) hides it, and
+s_btnRect[1..8] pop up menu i-1 from POP_MENU_TEXTS[8][9] (.data
+0x6445C0), with widths {106,106,106,106,82,140,106,106} (rodata
+0x5D2354). A pick emits setKey(OBJECT_CREATE_VALUES[menu][item])
+(rodata 0x5D2234; 导线 is -1). show/hide emit showOrHide(), which keeps
+the 编辑 menu's 器件箱 check mark in step.
+
+**Match.** All new symbols are refm 0, apart from the moc
+tr(const char*, const char*) artifact every class has. rawimm shows no
+substitutions. Remaining normalised diffs: procPopButtonClicked 122
+(the vendor does not copy the loop test ahead of the loop; no source
+form tried reproduces this), procSave 36 (temporary stack slots),
+procButtonClicked 22 and mousePressEvent 15 (store scheduling),
+openFromFile 10, saveCurrentFile 3, plus rodata/data offsets.
+
+**Codegen and decompiler lessons.**
+- `strcmp(s, "") != 0` folds to an unsigned byte test (lbu), where
+  `*s` gives lb. The vendor's text-table loops use the strcmp form.
+- The order of temporaries' stack slots follows source order. Where the
+  slots come out reversed, the vendor wrote the test the other way
+  round (`if (r != 0) error; else ...`), as in openFromFile and
+  procSave. The two special 编辑 menu items are also tested in the
+  order j == 2, then j == 0.
+- `(s_btnRect + 1)[i]` gives the vendor's `i*16 + 16` address; with
+  `s_btnRect[i + 1]`, gcc reuses an earlier i+1 and spills `this`.
+- Ghidra drops `if` tests on bool results in v0: closeEvent, procNew
+  and procVariableEditor are guarded by saveCurrentFile() /
+  VLEVariantWnd::show(). It also missed the st.m_version store in
+  procSave. Check guards in the disassembly.
+- Declaring a Q_OBJECT class in vldeps.h changed codegen in other TUs:
+  VLEVariantWnd::procNewClicked went from IDENTICAL to 222 lines.
+  vldeps.h therefore only forward-declares VLEMainWindow, and the TUs
+  that use it include vlemainwindow.h.
+
+**Sweep** (cur168 -> cur169): only known noise pairs change, plus
+VLEProgramWnd::initTitleWidgets 96/105 (refm 0, new pair). main goes
+from refm 23 to 20 now that it uses the real class.
+
+**Verification.** Gate passes (rc=2, one "decode bad", output
+identical). The window and toolbox are never reached at runtime, so
+they are checked against the disassembly only.
