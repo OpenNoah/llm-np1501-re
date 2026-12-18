@@ -16882,3 +16882,32 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jl. readDataList transcription — SECTIONS 4+5 (3_15vbiao/06_3abiao) REAL — THE CLONE PAIR (8gAX — the 8gAM 6-difference relationship made concrete in code: the identical 13-entry loop bodies, the only differences = the base + the callback slot) (opie-vendor a5af38d26)
+- **8gAX (opie-vendor a5af38d26)**: vlecanvasview.cpp — the readDataList
+  transcription's sections 4+5 round. **BUILD OK verified (gated) + gate green.**
+- **SECTIONS 4+5 REAL** (0x52B0A4-0x52B4F8 / 0x52B4F8-0x52B94C):
+  13 entries per record (the record = 144 B = 36 ints): name →
+  *(QString*)(void*)r; +4/+8 ints; **2 doubles** → +16/+24; **+32 =
+  the FLAG (rec[8])**; +36/+40; **+52/+64/+76/+120** (the gaps
+  +44/+56/+68/+80..+119); **+124**; the per-record callback
+  ([gp−29056]/[gp−27912] — BLOCKED, external); **THE MAX TRACKER: the
+  tracker-only update from record+124** (no conditional store — the
+  variant-A pattern is NOT here).
+- **THE CLONE RELATIONSHIP IN CODE**: the two loop bodies are
+  identical except the base (fact_3_15vbiao vs fact_06_3abiao) + the
+  callback comment — the 8gAM normalized diff (exactly 6 differences:
+  the cursor register / the blez target / the base slot / the callback
+  slot / the tracker temp / the back-edge) made concrete.
+- **THE REAL PLAN**: sections 6-9 + the tail transcribed
+  section-by-section; the open questions: the §38jk list (the type
+  switch table, the version-branch slots, the shared-null machinery,
+  the callback identities).
+- **REMAINING**: readDataList sections 6-9 + tail REAL; saveDataList
+  (48964); loadOriginalImage (15512); update_v (12604); runcx +
+  VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
