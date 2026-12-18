@@ -19167,3 +19167,109 @@ with flags 1:
 **Status:** 36 functions IDENTICAL; procEditClicked, procOkClicked,
 procTitleButtonClicked and saveData are refdiff -m equal (register and
 cold-block layout only). Checked against disassembly only.
+
+## 55. Variable curve, curve setup, VLLineEdit and VLKeyboardPanel (opie-vendor `e79f10888`)
+
+Six TUs: 106 functions, all new. 88 are IDENTICAL and 11 refdiff -m
+equal. The five moc staticMetaObjects differ only in S-lines.
+VLEVarbCurve::drawCurve and VLERelatedVarb::initUI differ only by extra
+vendor GOT reloads of fun_graph and EH landing pads. Checked against
+disassembly only.
+
+**Probe flags.** vtable probes must be compiled with the VLE flags
+`-O2 -fno-rtti -DQWS`. Without -DQWS, QLineEdit's slots shift down by 12
+(setMaxLength reads 388 instead of 400). Corrected slots: QLineEdit 400
+setMaxLength, 412 setValidator, 424 setText; QCheckBox 428 setChecked;
+QWidget 76 setBackgroundMode, 84 setBackgroundPixmap, 144
+setFocusPolicy, 156 show, 160 hide. QWidget +60 is widget_flags.
+
+**fun_graph record 0** (now `FunGraphRec` in vlfungraph.h):
+
+| Offset | Field |
+|---|---|
+| +0 / +8 | x / y scale (double) |
+| +24 / +28 | origin (float) |
+| +32 / +36 | background / line RGB |
+| +68 | in use |
+| +80 | no-background flag |
+| +84 | run state: 1 recording, 2 stopped, 3 cleared |
+| +88 | colour[5] |
+| +128 / +148 | x / y variable name[5] (QString, 无变量 = none) |
+| +192 / +232 | previous / current x[5] (double) |
+| +296 / +336 | previous / current y[5] (double) |
+| +376 | value used for "t" |
+
+Using struct field access (rather than casts on `int*`) is what makes
+the vendor's base+offset addressing match.
+
+**VLKeyboardPanel** (0x4BFE30, 212 B, QWidget with
+WStyle_Customize|WStyle_Tool):
+- Size 316×44, background "im", pressed keys drawn from "im_clk".
+- 18 key rects come from a static initialiser (.bss 0x647CD0): 1–9, 0
+  and Return on the top row; E + - . Delete Backspace Enter below.
+- A press posts `new QKeyEvent(KeyPress, key, ascii, 0, text)` to
+  `qApp->focusWidget()`. Delete, Backspace and Enter use an empty text
+  with ascii 127/8/13; 'E' becomes 'e'. The pointer is kept in a static.
+- A release posts KeyRelease, except Return, which hides the panel.
+- hideEvent never emits signalHide (quirk kept).
+
+**VLLineEdit** (0x4C12D0, NK2LineEdit with no new members):
+- Statics s_pKbPanel, s_iKbPanelCount and s_bTaskTarVisible. The first
+  instance creates the panel at ((uint)(320 − w)/2, 240 − h) and records
+  taskbarIsVisible from the nearest NK2Window/NK2Dialog ancestor. The
+  destructor deletes the panel when the count drops below 1.
+- Signals: focusIn/clicked → showKbPanel; focusOut → panel hide();
+  panel signalHide → recoverTaskBar. Both slots are empty in the
+  vendor, so the panel is never shown by this code.
+- setMaxLength(16), input methods 29/16.
+- procTextChanged removes a second 'e' or '.', and turns "." into "0.".
+- Constructors: (QWidget*), (QString), (double, via number(v,'g',6)),
+  and an unused (int).
+
+**VLEVarbCurve** (0x4B6690, 592 B, NK2Widget flags 1):
+- 21 slots in moc order. widgetResized and procTiming are private.
+  setBgIsNull(BOOL) and setOriginX/Y(INT32) mangle as long, so INT32 is
+  a macro here (qglobal's typedef is int).
+- Off-screen pixmap (+228) and painter (+248). Grid colour = (3·bg +
+  line)/4 per channel. Grid lines every 20 px from the origin. Axis
+  labels count ±1 per cell (not scaled). Red "X(%1:%1)"/"Y(%1:%1)"
+  captions use arg(1).arg(scale).
+- drawCurve (only when in use and state 1): for each curve that has a
+  variable, read x/y (0 for 无变量, the t value for "t", otherwise
+  `value.toDouble()`). Above 1e20 it sets state 2 and returns without
+  painter.end() (quirk kept). Otherwise it draws prev→cur at
+  `(int)(origin + v/scale·(+20 | −20) + 0.5)` using fun_graph's own
+  origin and scale.
+- procRecClicked resets myallbl.b[0] ("t") value/s64 to "0" and t to 0,
+  then calls prepar_fun_graph(0). Stop sets state 2 and Clear sets
+  state 3.
+- Dragging within 6 px of the origin moves it. It is clamped to
+  [0, width] (the upper clamp sets width − 1) and copied into the
+  fun_graph origin.
+- The uncalled 0x4B7324 is kept as loadStartPoints (toFloat, no "t"
+  case).
+
+**VLECurveSetup** (0x4B55F0, 256 B, NK2Dialog "VLECurveSetup" flags 1):
+a 320×214 dialog (变量曲线设置) with a QTabWidget holding 基本属性 and
+关联变量. 确定 calls saveData (both pages' saveData, then in use = 1,
+then accept); 取消 calls reject. The signal strings are literally
+"2clicked ()" and "1reject ()".
+
+**VLEBaseAttr** (200 B):
+- Five labels, with "坐标底色透明" and its checkbox hidden.
+- x/y scale VLLineEdits start at number(scale). The slots parse via a
+  local QString (the setter runs while the string is still alive).
+- Background/axis vlColorLabels connect retrnColor → the preview's
+  setters.
+- The preview is a 160×130 VLEVarbCurve at (151, 8).
+- saveData writes both scales, the RGBs, the flag and the preview's
+  origin into fun_graph.
+
+**VLERelatedVarb** (280 B):
+- Six 5-element pointer arrays: 曲线N: labels, colour labels, " X:",
+  " Y:", and the X/Y combos (无变量 + every myallbl name, current =
+  nametoindex + 1).
+- Only rows 0–2 are positioned; rows 3–4 are hidden.
+- File statics: 曲线, 无变量 and an unused QColor(Qt::blue).
+
+Every one of these TUs also has the usual unused nk2pub static QString.

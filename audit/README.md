@@ -1368,3 +1368,12 @@ opie-vendor `777f0c41a`; notes 16 §54.
 - 36 functions IDENTICAL; 4 refdiff -m equal.
 - 插入变量 in the program editor now works as in the vendor.
 - Gate passes; the sweep shows no regressions.
+
+## 2026-12-18 (cont.): variable curve / curve setup / VLLineEdit / keypad
+
+opie-vendor `e79f10888`; notes 16 §55.
+- Six TUs (106 functions) went from missing to real code: 88 IDENTICAL,
+  11 refdiff -m equal, and 7 noise-only (S-lines, GOT reloads, EH).
+- The vtable probes need `-DQWS -fno-rtti`; the QLineEdit slots in
+  earlier notes taken without it are off by 12.
+- Gate passes; the sweep shows no regressions (_init only moved gp).
