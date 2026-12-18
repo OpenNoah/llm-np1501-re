@@ -17352,3 +17352,41 @@ documentation, then implement + build + gate + commit.
   update_t; the image family; the 2 blocked create*; vleNoteEdit;
   deleteObject REAL; procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jy. saveDataList transcription — PHASE 2 (fun_graph) REAL (8gBA — the mirror confirmed by the conversion-count reconciliation; the "true"/"false" byte-flag round-trip; the registration/callbacks BLOCKED) — **10 of 13 sections transcribed** (opie-vendor b7bd9c1ca)
+- **8gBA (opie-vendor b7bd9c1ca)**: vlecanvasview.cpp — the saveDataList
+  phase-2 round. **BUILD OK verified (gated) + gate green.**
+- **PHASE 2 (fun_graph — 曲线, CONFIRMED) REAL**: marker "[曲线]" + the
+  terminated-scan count (record+68 = r[17] == 0, max 10) + the records
+  (the 21-entry header + the 5×10 inner):
+  - the header: 2 doubles +0/+8; **4 FLOATS (number((double)float))**
+    +16..+28; 3 ints +32..+40; **the "true"/"false" BYTE FLAGS
+    (((char*)r)[44/45/52/60] ? "true" : "false")**; QStrings +48/+56;
+    6 ints +64..+84.
+  - the 5×10 inner: int +88+4k; int +108+4k; QString +128+4k; QString
+    +148+4k; int +168+4k; double +192+8k; double +232+8k; int +272+4k;
+    double +296+8k; double +336+8k.
+- **THE MIRROR CONFIRMED by the conversion counts**: [gp−30264]×14 = 9
+  header ints + 4 inner ints + 1 count; [gp−22260]×10 = 6 header
+  doubles/floats + 4 inner doubles (the inner loop = a loop → 4 call
+  sites, not 20). **THE "true"/"false" flags: the reader compares the
+  entry vs "true" → byte 1/0; the writer converts byte → "true"/"false"
+  (the ASCII strings de−1508/de+5000 — no encoding issue).**
+- **THE REGISTRATION + CALLBACKS BLOCKED** (#462(4) + [gp−29568] + the
+  parallel array [gp−31260]; [gp−21472]/[gp−28476]).
+- **THE saveDataList STATE**: **transcribed (10 of 13)**: two_obj, hdbzq,
+  dianxian, 3_15vbiao, 06_3abiao, ddszkg, dcjdq, heihezi, phase 2, pic.
+  **PLACEHOLDERS (3)**: note (COW — the ×376 detach storm + the +20
+  helper), phase 1 ([gp−27840] identity open), program ([gp−29448]
+  identity open). **The writer's output is malformed until they land.**
+- **THE REAL PLAN**: the note/phase 1/program identities/factory are the
+  blockers (deep rabbit holes); the file-I/O arc is at its practical
+  completion point. The next arc: loadOriginalImage / update_v / runcx +
+  VLEProgramWnd / the VLEDraw class / the dialogs / allbl-allcx.
+- **REMAINING**: saveDataList note/phase 1/program (BLOCKED);
+  loadOriginalImage (15512); update_v (12604); runcx + VLEProgramWnd;
+  the VLEDraw class; the dialogs; allbl/allcx; new_all_data REAL;
+  update_t; the image family; the 2 blocked create*; vleNoteEdit;
+  deleteObject REAL; procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
