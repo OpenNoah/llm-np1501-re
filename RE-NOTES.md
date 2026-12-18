@@ -81,7 +81,7 @@ write_answer/write_hls/NK2_HLS_fun — the HLS cluster 8gAA-8gAD + the
 deal_* family 8gAE-8gAG) + turnObject/newProject/redraw/
 haveAdjustedObject/procLongPress/setKey/auto_make_dotxy/initPopupMenu/
 initUI REAL + **THE FILE-I/O ARC** (readDataList 19644 FULLY MAPPED +
-REAL-transcribed; saveDataList 48964 — 10/13 sections REAL, the GBK
+REAL-transcribed — §47: all but the allbl/allcx-blocked sections; saveDataList 48964 — 10/13 sections REAL, the GBK
 marker-table breakthrough) + **THE GOT-SLOT RESOLUTION KEY** (8gBC —
 .got→.MIPS.stubs→li t8,sel→.dynsym) + the image rotation REAL
 (makeFactImageTurn_90/180 — the transpose/vertical-flip quirks;

@@ -126,8 +126,8 @@ Draw_wanyongbiao/Draw_wenduji/Draw_xinhaodeng/Draw_xudianchi×2/
 Draw_yinchuxian + the drawZhuShi 4704-B leaf helper — PLUS the 11
 stubbed redraw-called members + the ~38 Draw_two_obj-dispatch members
 to fill bottom-up) → the file-I/O monsters' remaining regions
-(readDataList's blocked sections — the version branch/section-1 type
-switch/per-record callbacks; saveDataList's note/phase-1/program) →
+(readDataList: done except the myallbl/myallcx sections, blocked on
+allbl/allcx — §47; saveDataList's note/phase-1/program) →
 **VLECanvasView 9** (the create* tail above) → **VLEMainWindow 34**
 (the canvas's owner; new(616) → [mainWindow+288]) → **the OTHER CLASSES
 217** (VLEProgramWnd 24 + VLEToolBox 20 + VLEVariantWnd 20 +
