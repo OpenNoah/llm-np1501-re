@@ -17278,3 +17278,38 @@ documentation, then implement + build + gate + commit.
   family; the 2 blocked create*; vleNoteEdit; deleteObject REAL;
   procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jw. saveDataList transcription — 5 MORE SECTIONS REAL (8gB8 — hdbzq + 3_15vbiao + 06_3abiao + ddszkg + dcjdq — the writer's mirrors) + **THE TERMINATED-FIELD TABLE COMPLETE** (the per-section count-scan anchors VARY: two_obj +8, hdbzq +12, 3_15vbiao/06_3abiao +32 (the FLAG), ddszkg +12, dcjdq +12, dianxian +820 (mode), phase2 +68, pic +12 (B-flag)) (opie-vendor 1e03150bf)
+- **8gB8 (opie-vendor 1e03150bf)**: vlecanvasview.cpp — the saveDataList
+  transcription's 5-section round. **BUILD OK verified (gated) + gate green.**
+- **5 MORE SECTIONS REAL** (the writer's mirrors — marker + the
+  terminated-scan count + the records):
+  - **hdbzq** (§2): max 50, terminated record+12; name + 4 ints
+    (+4..+16) + 7 doubles (+24..+72) + 5 ints (+80..+96) + 7 ints
+    (+108..+156) — the gaps skipped.
+  - **3_15vbiao + 06_3abiao** (§4/§5 — THE CLONE PAIR): max 200,
+    terminated **record+32 (the FLAG field)**; name + 2 ints + 2
+    doubles + the FLAG +32 + 7 ints (+36..+124).
+  - **ddszkg** (§6): max 50, terminated record+12; name + 6 ints +
+    +36 + the OUT-OF-ORDER +52/+56/+48 + the +68 tracker.
+  - **dcjdq** (§7): max 50, terminated record+12; name + 5 ints + 2
+    doubles + 4 ints + the OUT-OF-ORDER +64 + the +92 tracker.
+- **THE TERMINATED-FIELD TABLE COMPLETE** (the per-section count-scan
+  anchors — they VARY): two_obj +8, hdbzq +12, 3_15vbiao/06_3abiao +32
+  (the FLAG), ddszkg +12, dcjdq +12, dianxian +820 (the MODE), phase 2
+  +68, pic +12 (the B-flag).
+- **THE WRITER PRIMITIVES (8gB7, applied)**: [gp−30264] =
+  QString::number(int); [gp−22260] = QString::number(double, 'g', 6)
+  (qstring.h:477 — THE EXACT MATCH); [gp−25492] = list.append; the
+  markers = SKIPPED FILLER (encoding round-trip-irrelevant).
+- **THE REAL PLAN**: the remaining sections (note COW / dianxian points
+  / heihezi / phase 1 / phase 2 / pic / program) — the complex parts
+  land in the following rounds; the heihezi terminated field = an open
+  detail (the anchor grep window missed it).
+- **REMAINING**: saveDataList note/dianxian/heihezi/phase1/phase2/pic/
+  program REAL; loadOriginalImage (15512); update_v (12604); runcx +
+  VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
