@@ -19704,3 +19704,43 @@ name edit/vleBulbChoice.cpp comes from its qDebug):
 12 of 14 functions are IDENTICAL; choiceBulb is refdiff -m equal; the
 table bytes are exact. createDengPao (the VLECanvasView caller) is still
 a comment-only stub.
+
+## 66. vleNoteEdit (opie-vendor `d00589ce0`)
+
+**vleNoteEdit(parent, name)** (0x49D980, 260 B; not VLNoteEdit, which
+is the program editor's note box):
+- `NK2Dialog(parent, name, 0, true, 0)`, caption 注释编辑, 320×214 at
+  (0,0), `setInputMethodHint(this, AlwaysOn)`.
+- Children:
+  - QGroupBox (10,5,300,88) holding a QMultiLineEdit at (2, 2,
+    w − 4, h − 4): setWordWrap(WidgetWidth), setFrameStyle(NoFrame)
+    (QFrame vtable +400), setWrapPolicy(Anywhere),
+    setDefInputMethods(0x1d, 0x10);
+  - a local QLabel 字体颜色 at (10, y, 60, 22), with y = group bottom +
+    16;
+  - vlColorLabel(zhu_shi_s[jon×14+6]) beside it (50×20);
+  - QComboBox at x + w + 60 (180×22): 选择变量插入当前位置 plus every
+    myallbl name, activated(int) → procVariantSelected,
+    setCurrentItem(0);
+  - 确定 (80, h − 30, 50, 24) → saveData() and 取消 (160, …) →
+    `SLOT(reject ())` (the vendor string has the space).
+- Then setFocus on the editor and createData().
+- The `height() − 30` local is computed before the 确定 button is
+  created.
+- createData: `for (uint i …) insertLine(lines[i])`, using non-const
+  operator[] (the detach and the Q_ASSERT qWarning are inlined).
+- saveData:
+  - numLines() == 0, or every textLine empty → warning(0, "",
+    请填入注释。) and setFocus.
+  - Otherwise QPainter p(this); lines.clear(); per line
+    `w = p.fontMetrics().width(textLine(i)); lines.append(textLine(i))`.
+  - Then rec[7] = YI_FONT_HEIGHT, rec[3] = w (the last line's width —
+    vendor quirk), rec[4] = (int)(YI_FONT_HEIGHT × 1.1 × n), rec[0] = 1,
+    rec[6] = r×65536 + g×256 + b; accept().
+- procVariantSelected(i > 0): insert("{" + myallbl.b[i−1].name + "}")
+  and reset the combo to 0.
+- zhu_shi_s record words: 0 flag, 3 w, 4 h, 6 colour, 7 line height,
+  12 the QStringList, byte 52 "has variables" (str_bl_to_str).
+
+The ctor is IDENTICAL; the rest are refdiff -m equal (createData has
+one extra vendor GOT reload).

@@ -1456,3 +1456,9 @@ opie-vendor `e1474665d`; notes 16 §64. The resistance-box dial widget
 opie-vendor `e1b38efb1`; notes 16 §65. The bulb picker: 12 of 14
 functions IDENTICAL, the bulb table is byte-exact, rawimm is clean.
 Gate passes.
+
+## 2026-12-18 (cont.): vleNoteEdit
+
+opie-vendor `d00589ce0`; notes 16 §66. The note editor dialog: the
+ctor is IDENTICAL, the other functions are refdiff -m equal, rawimm is
+clean. Gate passes.
