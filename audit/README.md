@@ -1360,3 +1360,11 @@ opie-vendor `cceb3f25b`; notes 16 §53.
 - Correction: J = I happens before NK2_HLS_fun (delay slot).
 - Gate passes. The sweep shows no regressions; the only extra lines are
   S-noise.
+
+## 2026-12-18 (cont.): VLEVariantWnd / VLEVariantEditWnd
+
+opie-vendor `777f0c41a`; notes 16 §54.
+- Two TUs went from missing (and a stub select) to real code.
+- 36 functions IDENTICAL; 4 refdiff -m equal.
+- 插入变量 in the program editor now works as in the vendor.
+- Gate passes; the sweep shows no regressions.

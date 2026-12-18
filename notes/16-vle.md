@@ -19091,3 +19091,79 @@ while (!runcx(0)) {
 
 Checked against the disassembly only. The gate exits before app.exec(),
 so doing never runs there.
+
+## 54. VLEVariantWnd / VLEVariantItem / VLEVariantEditWnd (opie-vendor `777f0c41a`)
+
+These two TUs replace the §53 stub.
+
+**VLEVariantWnd** (0x4A8A78..0x4ACDE0) is an NK2Dialog of 264 B, built
+with flags 1:
+
+| Offset | Member |
+|---|---|
+| +236 | select mode (char) |
+| +240 | the chosen bl* |
+| +244..+252 | the 添加/编辑/删除 NK2SkinButtons, an array |
+| +256 | the QListView |
+| +260 | the changed flag (bool) |
+
+- **Construction:**
+  - Caption: 变量编辑器 or 变量选择器, from the select flag.
+  - Size: 320×214; the list is 214 − 28·select high.
+  - Columns: 名称 105, 初始值 56, 说明 155.
+  - Header: no moving, resizing or clicking.
+  - List: no sorting, setAllColumnsShowFocus(true), and the horizontal
+    scroll bar always off.
+  - Select mode adds 确定/取消 and Enter → procOkClicked. Otherwise
+    Enter → procEditClicked. Escape → reject() in both modes.
+- **Title buttons:** procTitleButtonClicked dispatches through a
+  3-entry constant PTMF table (0x63C958 = New, Edit, Del).
+- **Statics:** select(bl**, parent) is true only when exec() == 1 and
+  a variable is current. show(parent) returns the changed flag.
+- **Item text:** VLEVariantItem's setVariant shows the name, then s64
+  for "t" and the value for everything else, then the text.
+  setVarInitValue writes s64 and copies it into value.
+- **Edit/Delete:** both refuse "t" ("“t”变量不能…") and system
+  variables, i.e. i4 != 0 ("系统变量不能…"). They test in opposite
+  orders: Delete checks "t" first, Edit checks i4 first.
+  - Delete asks 确定要删除所选的变量吗？ (NK2MessageBox::query), then
+    runs allbl::deletebl and loadData. It also keeps a dead copy of
+    the name.
+  - Edit runs VLEVariantEditWnd::edit on a copy (`bl b; b = *m_bl;`)
+    and writes it back through the item setters.
+- **New:** runs add(-1, &b). It then appends b[num++] with i4 = i8 = 0,
+  s64 = value = the entered value, and the name and text.
+- **Quirk kept:** loadData calls m_list->setCurrentItem even when
+  m_list is 0.
+
+**VLEVariantEditWnd** (0x4ACDE0..0x4AEFD0):
+
+| Offset | Member |
+|---|---|
+| +236 | the bl* |
+| +240 / +244 / +248 | the 名称 / 初始值 / 说明 QLineEdits |
+| +252 | "new" flag (char) |
+| +256 | the myallbl index, or -1 |
+
+- **Destructor:** implicit. It is inlined in add/edit, and the
+  out-of-line weak copies sit with the moc code.
+- **Construction:**
+  - Caption: 修改变量 or 新增变量.
+  - Size: 240×130 at (40, 15).
+  - Input methods: 27/1, 18/2 and 27/8.
+  - When editing a system variable, the name field is read-only.
+- **saveData** returns false on any error, after a message, with focus
+  on the offending field:
+  - an empty name (`== ""` or `== QString::null`);
+  - a duplicate name. The edited entry is renamed to "##########"
+    during nametoindex, then restored.
+  - an empty initial value;
+  - a value that toFloat rejects;
+  - a system variable with `f < 0`. The test really is `f < 0`, so NaN
+    passes.
+  On success it writes the name, value and text into the bl.
+- add/edit return `exec() == 1`.
+
+**Status:** 36 functions IDENTICAL; procEditClicked, procOkClicked,
+procTitleButtonClicked and saveData are refdiff -m equal (register and
+cold-block layout only). Checked against disassembly only.
