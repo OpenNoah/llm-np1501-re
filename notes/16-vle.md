@@ -20512,3 +20512,32 @@ Together with §79, the image pipeline (source bitmaps → loadFactImage
 / makeFactImageSymbol → rotation) is reconstructed. Sweep baseline
 VLE.cur128. Gate passes; image code is checked against the disassembly
 only.
+
+## 81. deal_zhu_shi_s_data (opie-vendor `65dbbd754`)
+
+0x5C82A8, 700 B; 6 diff lines (operand order and one load's schedule).
+- `for (i = 0..99) if (ZSS(i).flag == 0) { for (j = i; j < 99; j++)
+  ZSS(j) = ZSS(j + 1); break; }`.
+- The body is the implicit copy-assignment of ZssObj, so the record
+  layout follows from it:
+
+  | offset | member |
+  |---|---|
+  | +0 | flag |
+  | +4/+8 | x/y |
+  | +12/+16 | ints |
+  | +20 | QString |
+  | +24/+28 | ints |
+  | +32 | QString |
+  | +36 | int |
+  | +40/+44 | QStrings |
+  | +48 | QStringList lines |
+  | +52 | char |
+
+- The §38 "custom ref-counted container, NOT a Qt class" is
+  QValueList<QString>'s inline operator= (ref the source, deref the old
+  list and free its nodes).
+- Record 99 keeps its old contents (vendor).
+- Of the loop shapes tried, the nested search-and-copy with `break` is
+  closest.
+Sweep baseline VLE.cur129; gate passes.

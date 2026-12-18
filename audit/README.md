@@ -1548,3 +1548,9 @@ returned early. It is now the vendor's. Gate passes.
 opie-vendor `9aafc2add`; notes 16 §80. Both IDENTICAL. The component
 bitmaps now load (vendor quirks kept: objmap and bmp_diandeng are never
 loaded; one file name contains a space). Gate passes.
+
+## 2026-12-18 (cont.): deal_zhu_shi_s_data
+
+notes 16 §81. Stub → real code (6 lines). ZssObj now has its real
+layout (QStrings + QStringList), derived from the vendor's implicit
+operator=. Gate passes.
