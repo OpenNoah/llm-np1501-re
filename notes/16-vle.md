@@ -17313,3 +17313,42 @@ documentation, then implement + build + gate + commit.
   new_all_data REAL; update_t; the image family; the 2 blocked
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jx. saveDataList transcription — dianxian REAL (the points sub-loop — **fixes THE ORDER GAP**) + heihezi REAL + pic REAL + THE IN-ORDER TAIL STRUCTURE (8gB9 — the complex sections (note COW / phase 1 / phase 2 / program) as documented placeholders; THE TRANSCRIPTION IS INCOMPLETE until they land) (opie-vendor 4bc6ae7b0)
+- **8gB9 (opie-vendor 4bc6ae7b0)**: vlecanvasview.cpp — the saveDataList
+  transcription's dianxian/heihezi/pic round + the order fix. **BUILD OK
+  verified (gated) + gate green.**
+- **THE ORDER FIX**: the writer's section order is two_obj → hdbzq →
+  **dianxian** → 3_15vbiao → ... — the previous transcription was
+  missing dianxian (between hdbzq and 3_15vbiao). FIXED.
+- **dianxian REAL** (the reader §3 mirror): marker "[电线]" + the
+  terminated-scan count (record+820 = the MODE == 0, max 500) + the
+  records (name + 3 ints +4/+8/+12 + the point count +816 + **the
+  points sub-loop (N pairs x,y → +16..+815)** + the mode +820 + the
+  tracker +824). The writer writes the STORED N (the reader's
+  self-referential overflow quirk is the reader's).
+- **heihezi REAL** (the reader §8 mirror): marker "[黑盒子]" + the
+  terminated-scan count (**record+0 = the FLAG == 0**, max 100) + the
+  records (**6 ints +0..+20 THEN the name QString +24** — the reader
+  reads the ints FIRST).
+- **pic REAL**: marker "[图片]" + the terminated-scan count (record+12
+  = the B-flag == 0, max 200) + the records (3 ints: cx +4, cy +8,
+  B +12 — the QImage* at +0 NOT serialized).
+- **THE IN-ORDER TAIL STRUCTURE**: note (PLACEHOLDER — COW) → heihezi
+  (REAL) → phase 1 (PLACEHOLDER) → phase 2 (PLACEHOLDER — fun_graph) →
+  pic (REAL) → program (PLACEHOLDER). **THE TRANSCRIPTION IS INCOMPLETE
+  — the writer's output is malformed until the complex sections land**
+  (documented prominently in the code).
+- **THE TERMINATED-FIELD TABLE (complete)**: two_obj +8, hdbzq +12,
+  dianxian +820 (mode), 3_15vbiao/06_3abiao +32 (flag), ddszkg +12,
+  dcjdq +12, **heihezi +0 (flag)**, phase 2 +68, **pic +12 (B-flag)**.
+- **THE REAL PLAN**: the complex sections (note COW / phase 1 / phase 2
+  fun_graph / program) → the transcription completion; then the file-I/O
+  arc closes.
+- **REMAINING**: saveDataList note/phase1/phase2/program REAL;
+  loadOriginalImage (15512); update_v (12604); runcx + VLEProgramWnd;
+  the VLEDraw class; the dialogs; allbl/allcx; new_all_data REAL;
+  update_t; the image family; the 2 blocked create*; vleNoteEdit;
+  deleteObject REAL; procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
