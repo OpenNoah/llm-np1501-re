@@ -16680,3 +16680,71 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38jh. readDataList COMPLETE — THE PROGRAM SECTION FULLY DECODED + THE TAIL CONTINUATION + THE DEFAULT-BLOCK CATALOG + **THE COMPLETE 21-BLOCK FLOW MAP — READATAList IS NOW FULLY MAPPED; THE REAL TRANSCRIPTION = THE NEXT ARC** (8gAT — program: stride-2016 records, 4 ints + N QStrings, the s6 += 504 redundant-counter stride split; tail: the [sp+68] detach + **THE TYPE-6 SPECIAL @0x52DCF0 = THE 8gAI "52DCf0" TARGET, fully placed**; default blocks: the sentinel catalog {−15,−6}/{13,−16,−9}/...; the return runs through the preamble detach machinery) (opie-vendor e6dd107b8)
+- **8gAT (opie-vendor e6dd107b8)**: vlecanvasview.cpp — the readDataList
+  completion (the program section + the tail continuation + the default
+  blocks + THE MASTER MAP). BUILD OK + gate green.
+- **THE PROGRAM SECTION (0x52E010-0x52E22C) — THE "[程序]" TARGET**:
+  the count → **[[gp−29448]+0]** (0x6453D8 — 20 refs — the program
+  array base — the phase-1 pattern); blez → the version check; **THE
+  OUTER LOOP: stride 2016 (s3 += 2016 + s6 += 504 — THE REDUNDANT
+  PARALLEL COUNTERS, 504×4 = 2016 — ANOTHER STRIDE SPLIT!)**; per
+  record (2016 B; 4+N entries): 4 ints → +4/+8/+12/+16; **record+4 = N
+  (the QSTRING COUNT) — the blez GATE (the field RE-READ every inner
+  iteration)**; **THE INNER LOOP: N QStrings → +20+4k (f(s0 =
+  base+4×s6+20))**; the exit → **b the version check** (chains).
+- **THE TAIL CONTINUATION (0x52DCB4-0x52DCEC)**: **THE [sp+68] DETACH**
+  — the same refcount-- dance jumping INTO the preamble's machinery
+  (0x529B50/64) — the tail performs TWO detaches ([sp+72] @0x52DC84 +
+  [sp+68] @0x52DCB4).
+- **THE TYPE-6 SPECIAL (0x52DCF0-0x52DD94) = THE 8gAI "52DCf0" TARGET,
+  FULLY PLACED**: record dbl@232 ([s0+196], s0 = record+36) ==
+  **de+3880 = 8.3** → dbl@232/236 AND dbl@272/276 = **de+3888 =
+  8.3333 (25/3)** → **b 0x52A294** (the section-1 continuation);
+  0x52DD44: the SECOND check (de+3896/de+3900 pair) → the same stores
+  → 0x52DEE4. **THE 8gAI FLOAT-CHECK SPECIAL, NOW FULLY PLACED.**
+- **THE COLD BLOCKS (0x52DD98-0x52DFA8)**: the note-template rejoin +
+  the factory-1850 paths (8gAP) + the detach paths ([sp+48] etc. →
+  operator delete → b 0x529C34) + **THE "true" MISMATCH BLOCKS** (the
+  8gAS `sb zero` delay slots).
+- **THE DEFAULT-CONSTANT BLOCKS (0x52E244-0x52E3B4) — THE CATALOG**:
+  the two_obj type-switch sentinels **{−15,−6} / {13,−16,−9} / {−12,11}
+  / {−7,9,4} / {−12,12} / {−1,−15} / {−14,14} / {−20,−17,−15,15} /
+  {−1,−21} / {20,−16,−17,12} / {−24}...** written into the record
+  fields +4/+8/+36/+40/+68/+72/+100/+104 → **b 0x52A598** (the
+  record-loop continuation) / 0x52A5AC / 0x52A578 / 0x52E30C;
+  0x52E2BC = THE COUNT<=0 PATH (8gAH); 0x52E234 = the [sp+48] detach.
+  **THE FUNCTION'S RETURN runs through the preamble's detach machinery
+  (the last instruction = 0x52E3B4: li v0,-24; b 0x52E30C).**
+- **THE COMPLETE 21-BLOCK FLOW MAP (address = flow order)**:
+  ① preamble+detach+version (0x529834-0x529CEC) → ② two_obj 65e +
+  the type-switch table (0x529CEC-0x52A5AC) → ③ hdbzq 24e (0x52A5AC) →
+  ④ dianxian 7+2N e (0x52AD50) → ⑤ 3_15vbiao 13e + [gp−29056]
+  (0x52B0A4) → ⑥ 06_3abiao CLONE + [gp−27912] (0x52B4F8) → ⑦ ddszkg
+  12e (0x52B94C) → ⑧ dcjdq 14e (0x52BD38) → ⑨ NOTE 6+7+N e + COW
+  (0x52C1BC) → ⑩ heihezi 7e (0x52C9B8) → ⑪ phase 1 stride-68 7e
+  (0x52CC1C) → ⑫ phase 2 21+50e fun_graph-candidate (0x52CEC4) → ⑬ pic
+  "[图片]"-gated 3e (0x52D948) → ⑭ gate 2 "[程序]" (0x52DB2C) → ⑮
+  version check 1.0f (0x52DBCC) → ⑯ tail: two_obj re-walk [gp−32312] +
+  consumer tracker→[gp−31772] + 2 detaches (0x52DC24) → ⑰ cold:
+  type-6 special + note template + detaches + "true" mismatch
+  (0x52DCF0) → ⑱ PROGRAM stride-2016 4+N e (0x52E010) → ⑲ detach
+  (0x52E230) → ⑳ default-constant blocks (0x52E244) → ㉑ the return
+  via the preamble detach (0x52E3B4).
+- **READATAList IS NOW FULLY MAPPED — THE REAL TRANSCRIPTION = THE
+  NEXT ARC.** The open questions (the §38jg list): the #622/#242 C
+  forms, the at(0)/at(1) header, the 96-entry type table's full
+  mapping, the slot identities ([gp−31772]/[gp−32312]/[gp−29056]/
+  [gp−27912]/[gp−21472]/[gp−28476]/[gp−29568]/[gp−30896]), the
+  fun_graph confirmation, the program array's identity ([gp−29448]),
+  phase 1's ±4 ambiguity + [gp−27840], the dianxian +4 sentinel, the
+  de−8060 constant.
+- **REMAINING**: **readDataList REAL (the transcription arc)**;
+  saveDataList (48964); loadOriginalImage (15512); update_v (12604);
+  runcx + VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
