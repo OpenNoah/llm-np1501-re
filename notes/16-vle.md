@@ -16748,3 +16748,58 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38ji. readDataList REAL TRANSCRIPTION BEGINS (8gAU + 8gAU-FIX — **THE SLOT C FORMS RESOLVED by the exact argument-shape matches**: #622 = QString::toInt(0,10), #242 = QString::toDouble(0), [gp−29944] = QString::toFloat(0), **at(i) = QValueList<QString>::operator[](uint) — the vendor symbol _ZN10QValueListI7QStringEixEj @0x55A0E8, NOT at() — Qt 2.3.10's at() returns a NodePtr!**) + section 1 (two_obj) REAL + **THE BUILD-FAILURE INCIDENT (the 8gAU commit claimed "Build OK" but the build HAD FAILED — the gate PASSED on the STALE binary — the checkpoint's known failure mode — the fix commit restores it)** (opie-vendor 829c5915c + f644f8402)
+- **8gAU (opie-vendor 829c5915c) + 8gAU-FIX (f644f8402)**:
+  vlecanvasview.cpp — the readDataList REAL transcription's first
+  round. **THE FIX: BUILD OK verified + gate green.**
+- **THE SLOT C FORMS RESOLVED** (the exact argument-shape matches — the
+  stub-dispatcher selectors hid the Qt methods):
+  - **#622 (str, 0, 10) = QString::toInt(bool* ok=0, int base=10)**
+    (qstring.h:457 — the (a0, a1=0, a2=10) shape = toInt(0, 10)
+    EXACTLY).
+  - **#242 (str, 0) = QString::toDouble(bool* ok=0)** (qstring.h:462).
+  - **[gp−29944] (→ mov.s $f20) = QString::toFloat(bool* ok=0)**
+    (qstring.h:463 — the preamble's FLOAT conversion).
+  - **at(i) = QValueList<QString>::operator[](uint)** — **RESOLVED via
+    the VENDOR SYMBOL**: [gp−20468] = 0x55A0E8 =
+    _ZN10QValueListI7QStringEixEj (objdump-confirmed) — **NOT at()** —
+    Qt 2.3.10's QValueList::at(uint) returns a **NodePtr**
+    (qvaluelist.h:283)! operator[] (qvaluelist.h:383: `T& operator[](uint i)
+    { detach(); return sh->at(i)->data; }`) **DETACHES (the COW) +
+    returns T&** — the transcription uses **list[i]**.
+  - f = QString::operator= (the 8ft resolution).
+- **THE TRANSCRIPTION (section 1 REAL)**: the preamble's count read REAL
+  (list[2].toInt(0,10)); **SECTION 1 (two_obj) REAL** — the 65-entry
+  record loop: name → *(QString*)(void*)r; 9 ints → r[1..9] (+4..+36);
+  7 doubles → *(double*)((char*)r+232+8k) (+232..+280); **THE TYPE-6
+  ZERO-COPY SPECIAL REAL** (dbl@272 == 0.0 && type == 6 → dbl@272 =
+  dbl@232); Inner-1/2a/2b (the 8+8+8 pairs → +40..+100/+104..+164/
+  +168..+228); the max tracker (max36); the count<=0 path (cur = 4).
+- **THE PLACEHOLDERS (documented)**: the version branch + the
+  shared-null machinery (BLOCKED — the external factory 1850/destructor
+  1744/[gp−24332]; the > 2.1 warning path); THE TYPE-6 FLOAT CHECK
+  (BLOCKED — the version float from the blocked preamble); THE TYPE
+  SWITCH (the 96-entry table @de+7824 UNMAPPED — known: 0/3 no-op,
+  7 → the sentinels, >= 96 no block); sections 2-9 + the tail (the
+  decodes complete — the transcription lands section-by-section).
+- **THE BUILD-FAILURE INCIDENT (the honest record)**: the 8gAU commit
+  (829c5915c) claimed "Build OK (verified)" but **the build had FAILED**
+  (list.at() — QValueListIterator has no toInt) — **the gate PASSED on
+  the STALE binary** — the EXACT failure mode the checkpoint warned
+  about ("ALWAYS verify BUILD OK before committing — the gate can PASS
+  on a stale binary when the build failed"). The fix commit (f644f8402)
+  restored BUILD OK (verified) + the gate. **The lesson re-confirmed:
+  the build check must GATE the commit, not accompany it.**
+- **THE REAL PLAN**: sections 2-9 + the tail transcribed
+  section-by-section; the open questions: the §38jh list (the #622/#242/
+  at(i) C forms now RESOLVED) + the type-switch table mapping + the
+  version-branch slots ([gp−29444]/[gp−20748]).
+- **REMAINING**: readDataList sections 2-9 + tail REAL; saveDataList
+  (48964); loadOriginalImage (15512); update_v (12604); runcx +
+  VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
