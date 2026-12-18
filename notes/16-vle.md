@@ -17545,3 +17545,52 @@ documentation, then implement + build + gate + commit.
   the dialogs; allbl/allcx; new_all_data REAL; update_t; the 2 blocked
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38lc. makeFactImageTurn2 investigated — the b==0 STATE-BRANCH logic FULLY DECODED (state==3 → turn_90,turn_180; state==5 → turn_90,turn_180,turn_90,turn_180; state==7 → turn_180,turn_90) but STAYS A STUB — the b!=0 path copies from the UNDECLARED/RUNTIME-INITIALIZED 0x6484D0 + SIX callers with 5 unresolved b values (8gBE — comment-only round) (opie-vendor d14ff1a90)
+- **8gBE (opie-vendor d14ff1a90)**: vlecanvasview.cpp — the
+  makeFactImageTurn2 investigation (the 8gBC GOT-key applied).
+  **Comment-only round.** **BUILD OK verified (gated) + gate green.**
+- **THE SLOTS RESOLVED (8gBC key)**: [gp−29432] = 0x5905B8 =
+  makeFactImageTurn_90 + [gp−26152] = 0x59031C = makeFactImageTurn_180
+  (the DIRECT function-pointer slot kind — the 8gBC "direct pointer");
+  [gp−29872] = 0x7677C8 = fact_two_obj; [gp−23524] = bmp_fact_two_obj;
+  [gp−28840] = QImage::copy; [gp−30180] = QImage::operator=; [gp−27188] =
+  QImage::~QImage; [gp−30920] = _Unwind_Resume.
+- **THE b==0 PATH (the makeFactImageTurn tail — a1=0 — FULLY CLEAR)**:
+  state = fact_two_obj[i].e[2] (+8); state==3 → turn_90(i), turn_180(i);
+  state==5 → turn_90, turn_180, turn_90, turn_180; state==7 → turn_180(i),
+  turn_90(i); else return. (The state==3 + state==5 tails SHARE the
+  590970 turn_90 + 590988 turn_180 blocks — the t9-sharing trick. The
+  state field = the SAME e[2] rotation-state field makeFactImageTurn
+  checks for the 22/24 triple.)
+- **THE b!=0 PATH (5908b4 — THE BLOCKER)**: tmp = (QImage at [gp−26632] =
+  0x6484D0)->copy(); *bmp_fact_two_obj[i] = tmp; ~tmp; THEN the SAME state
+  rotation. [gp−26632] = 0x6484D0 is an UNDECLARED global (the
+  0x6484CC..0x6485C0 gap — its file words are 0, 40, 29, 31, 0x4378E0 —
+  NOT a recognizable QImage; [0x6484D0] = 0 = a null / BSS-or-runtime-init
+  data ptr).
+- **SIX CALLERS** ([gp−23520] = 0x646B00 = makeFactImageTurn2): 0x55e7b8,
+  0x571034, 0x5841dc, 0x585150, 0x586524, 0x590a78 (makeFactImageTurn —
+  a1=0 CONFIRMED via the tail `lw t9,-23520(gp); jr t9`). The other five
+  callers' b values are NOT visible near the call (a1 set far earlier /
+  clobbered by the preceding ~QImage) — so b!=0 MAY be REACHABLE.
+- **WHY STUBBED**: the b==0 path is clear, but the b!=0 path's copy source
+  (0x6484D0) is undeclared/runtime-initialized AND b!=0 may be reachable
+  (5 unresolved callers). Transcribing b==0 alone would be UNSAFE if any
+  caller passes b=true. The function lands when 0x6484D0's identity + the
+  five callers' b values are resolved.
+- **THE IMAGE-FAMILY STATE**: makeFactImageTurn_90/180 REAL (8gBD);
+  makeFactImageTurn REAL (8fr); makeFactImageTurn2 STUB (8gBE — the b!=0
+  blocker); loadFactImage STUB (2044 B — the image loader); makeFactImage
+  Symbol STUB (6880 B).
+- **THE REAL PLAN**: the image family's remaining stubs (loadFactImage,
+  makeFactImageTurn2's b!=0, makeFactImageSymbol) need the 0x6484D0 /
+  image-resource identities. The next arc: loadFactImage (the image
+  loader) OR pivot to the VLEDraw class (the core drawing — the Draw_*
+  members are .dynsym symbols).
+- **REMAINING**: loadFactImage; makeFactImageTurn2 (b!=0); makeFactImage
+  Symbol; the VLEDraw class; saveDataList note/phase 1/program (BLOCKED);
+  loadOriginalImage (15512); update_v (12604); runcx + VLEProgramWnd;
+  the dialogs; allbl/allcx; new_all_data REAL; update_t; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
