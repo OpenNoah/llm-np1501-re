@@ -16266,3 +16266,50 @@ documentation, then implement + build + gate + commit.
   create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
   fun_graph identity (0x7FBBA8).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38ja. readDataList SECTION 5 (06_3abiao) FULLY DECODED (8gAM — **THE CLONE OF SECTION 4**: the normalized diff = exactly 6 differences + the per-record callback pair ([gp−29056]/[gp−27912], 3 refs each, third sites 46 words apart) + the REAL-round consequence: one loop body instantiated twice) (opie-vendor eab6ef402)
+- **8gAM (opie-vendor eab6ef402)**: vlecanvasview.cpp — the readDataList
+  section-5 (06_3abiao, rdl.txt 1843-2119 / 0x52B4F8-0x52B948) full
+  decode. BUILD OK + gate green.
+- **THE CLONE OF SECTION 4** — the NORMALIZED DIFF (addresses/bytes
+  stripped) is **EXACTLY 6 differences**: (1) the preamble's
+  entry-cursor register (s1 vs s0 — post-preamble BOTH use s0 =
+  cursor / s1 = base); (2) the blez target (0x52B4F8 vs 0x52B94C);
+  (3) the base slot ([gp−28992] @0x7EDAA8 vs [gp−22064] @0x7F4B28);
+  (4) **THE PER-RECORD CALL SLOT ([gp−29056] vs [gp−27912] =
+  0x6459D8)**; (5) the tracker-compare temp register (a0 vs a1 — same
+  semantics); (6) the loop back-edge target.
+- **EVERYTHING ELSE IDENTICAL**: the 13 entries/record, +0 name
+  (f(s5)), +4/+8 ints, +16/+24 doubles, **+32 FLAG**, +36/+40/+52/
+  +64/+76/+120/+124 ints, the tracker-only update from +124, the
+  parallel s1/s5 += 144 pointers, s0 += 13. Both sections = 276
+  instructions.
+- **THE CALLBACK PAIR**: [gp−29056] (0x645560; 3 refs: 0x52B4B8/
+  0x54FD60/0x59175C) + [gp−27912] (0x6459D8; 3 refs: 0x52B90C/
+  0x550680/0x591814) — the 0x59175C/0x591814 sites are **46 words
+  apart** → the two per-record callbacks are likely a **PAIR in one
+  function** (identity = open question; the 0x54FD60/0x550680 sites
+  = the other not-yet-decoded region).
+- **THE REAL-ROUND CONSEQUENCE**: sections 4+5 = **ONE loop body
+  instantiated twice** (different base + callback) — transcribe once,
+  call twice (or two copies).
+- **THE BOUNDARY**: the ddszkg preamble @0x52B94C (= the 06_3abiao
+  count<=0 target): the same shape (count = at(s0+1) → blez →
+  0x52BD38; s0 += 2; s2 = count; s1 = [gp−27692]; s3 = 0; s4 =
+  base+4) BUT the ddszkg record = **104 B** (not 144) — the loop body
+  differs (next round).
+- **THE REAL PLAN**: sections 6-9 (ddszkg → dcjdq → heihezi → pic +
+  tail) → the transcription; the open questions: the #622/#242 C
+  forms, the at(0)/at(1) header (the 2.1 version branch), the
+  count<=0 entry, the 96-entry type table, the boundary-filler
+  verification, [gp−31772]/[gp−32312]/[gp−29056]/[gp−27912]
+  identities, the dianxian +4 sentinel origin, the points-count
+  <= 100 guarantee, the 3_15vbiao gap fields' writers.
+- **REMAINING**: readDataList sections 6-9 → the REAL; saveDataList
+  (48964); loadOriginalImage (15512); update_v (12604); runcx +
+  VLEProgramWnd; the VLEDraw class; the dialogs; allbl/allcx;
+  new_all_data REAL; update_t; the image family; the 2 blocked
+  create*; vleNoteEdit; deleteObject REAL; procTiming REAL; the anon
+  fun_graph identity (0x7FBBA8).
+- **the gate**: exit 2, "decode bad" x1, output identical.
