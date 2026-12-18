@@ -269,3 +269,24 @@ False reference hits: searching the file for a function's address finds its `.pd
 - Python file edits: a latin-1 decode turns UTF-8 byte 0x85 into NEL, which
   `str.splitlines()` treats as a line break. Edit UTF-8 sources as bytes or UTF-8, and
   write to a temporary name first (open(..., 'w') truncates before an encode error).
+
+## Immediate-argument comparison and the mipsdis gp fix (2026-12-18)
+
+- `scripts/refdiff.sh -i VENDOR OURS SYM` compares the multiset of immediate argument
+  loads (`li aN,imm`, `move aN,zero`, `addiu aN,zero,imm`). It catches literal
+  arguments that the reference multiset cannot see: an enum (Config::File 0 vs
+  Config::User 1), a default value, an alignment flag, a geometry, a `new` size.
+- Noise to ignore: `new` sizes 12/24 from QValueList/QMap inlining, constants that the
+  compiler kept in a saved register (an inline strcmp loop, a loop counter), and
+  `qt_check_pointer` line numbers (__LINE__).
+- Worth reading: a `li a0,N` before `operator new` whose N differs from ours. If the
+  class lives in a vendor library, our allocation is the wrong size for the library's
+  constructor (bin/qpe allocated 168 bytes for the 184-byte libnm NMMessageDialog).
+- `mipsdis.py` used to hard-code the vendor VLE's gp (0x64c6e0) for any path
+  containing "VLE", our own build included (gp 0x51cc10). Every GOT name in our VLE
+  was wrong, so VLE fdiff/refdiff results before this fix overstated the differences;
+  no false IDENTICAL was possible. Executables now use the canonical gp from
+  `readelf -A`.
+- Qt 2 trap: the digit in "2released ()" / "1close()" is the SIGNAL()/SLOT() member
+  code, not a string-table artefact. QObject::connect, QTimer::singleShot and
+  QAccel::connectItem reject a member string without it.

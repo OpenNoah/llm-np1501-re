@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Annotated objdump for any MIPS ELF (exe or .so) of this toolchain.
 usage: mipsdis.py ELF SYMBOL_or_ADDR [stop_addr]
-- per-function gp from the lui/addiu/addu gp,gp,t9 prologue (or fixed gp for exes)
+- per-function gp from the lui/addiu/addu gp,gp,t9 prologue (.so), or the
+  canonical gp from readelf -A (executables)
 - lw X,N(gp) -> GOT slot -> local value or global dynsym (GOTSYM + idx - LOCAL_GOTNO)
 - local values resolved to dynsym names; .rodata strings shown when printable
 """
@@ -63,7 +64,14 @@ if 'start' not in globals(): sys.exit('mipsdis: no such symbol: %s' % a)
 stop = int(sys.argv[3], 16) if len(sys.argv) > 3 else start + (size or 256)
 out = subprocess.run([T, '-d', '--start-address=%#x' % start, '--stop-address=%#x' % stop, elf], capture_output=True, text=True).stdout
 gp = None; hi = None; hiv = {}
-EXE_GP = 0x64C6E0 if 'VLE' in elf else None
+# Executables have one canonical gp (readelf -A). This used to be hard-coded
+# to the VENDOR VLE's 0x64c6e0 for any path containing "VLE", which also hit
+# our own VLE build (gp 0x51cc10), so every GOT name in our VLE was wrong
+# (fixed 2026-12-18). Shared objects keep the per-function prologue gp.
+EXE_GP = None
+if re.search(r'Type:\s+EXEC', subprocess.run(['readelf', '-h', elf], capture_output=True, text=True).stdout):
+    m = re.search(r'Canonical gp value:\s+([0-9a-f]+)', subprocess.run(['readelf', '-A', elf], capture_output=True, text=True).stdout)
+    if m: EXE_GP = int(m.group(1), 16)
 for l in out.splitlines():
     m = re.match(r'\s*([0-9a-f]+):\s+([0-9a-f]{8})\s+(\S+)\s*(.*)', l)
     if not m: continue

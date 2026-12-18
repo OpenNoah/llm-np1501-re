@@ -733,6 +733,34 @@ Remaining differences (source form or codegen):
 - QString construction forms in about 30 functions (QString(const char*) vs fromLatin1,
   copies vs assignment).
 - NMFileBrowser::ButtonClicked calls showTip where the vendor inlines it (same two calls).
-- `Config::readEntryDirect` const vs non-const overload in the launch() functions.
 - The `__FILE__` path in qvaluelist.h asserts.
 - Stack slots: NMFileSearch::search, chPerm. Scheduling: NMResultView ctor/dtors, selectAll.
+
+## Multiset and immediate-argument passes 2026-12-18 (opie-vendor `4ec7b6cef`, `2164681aa`)
+
+`scripts/refdiff.sh -m` and `-i` over all 317 common functions (notes/09). Behaviour
+fixes, all verified by disassembly only (no QWS under qemu):
+- **Config domains were all inverted.** "Filebrowser" (NMFileBrowser::init,
+  NMSearchResult::init) and "qpe" (NMFileTypeIconSet::icon) are Config::User
+  (`li a2,1`), i.e. ~/Settings/*.conf. The `$OPIEDIR/apps/resourcemanager.app`
+  association file (NMFileItem/NMResultItem::launch) is Config::File (`move a2,zero`), a
+  literal path. Before the fix the view settings and file-type icons came from
+  cwd-relative files, and the associations from ~/Settings/<path>.conf, which never exists.
+- launch(): the one-argument (const) readEntryDirect, then the launch is gated on
+  `lnk.isValid()` (mLinkFile at +64), not on the exec string.
+- NMSearchResult::init clears WFlag 0x200 with clearWFlags (an inline AND). Ours called
+  setWFlags(getWFlags() & ~0x200), which ORs in Qt 2, so it was a no-op.
+- NMFileBrowser::setMultiSelection is an empty body (0x40e328 is `jr ra`).
+- NMResultView::del deletes only selectedItem(); there is no loop over the children.
+- generateDir stores m_fd and makes both fcntl calls even when open() fails, and builds
+  the list iterator without a null check (vendor quirks).
+
+Source form brought to the vendor's: key() return expressions, generateDir structure,
+updateDirMenu, the init functions (temporary AppLnk and pixmap paths, `== "TRUE"`).
+NMFileBrowser::init fdiff went from 468 to 38 lines; generateDir from 680 to 177.
+
+Still differing, source form only: the vendor's per-message GBK idiom
+`QString s("lit"); s = codec->toUnicode("lit");` (paste, privateLaunch, the menus;
+each literal is referenced twice, and paste writes the confirm block out twice);
+`getFileType().lower()` re-evaluated per test in privateLaunch; and the lastDir
+functions, which got worse without being edited (the per-unit inlining budget).

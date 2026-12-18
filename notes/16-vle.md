@@ -18022,3 +18022,25 @@ documentation, then implement + build + gate + commit.
   `addiu v1,v1,312` and `16(v1)`/`256(v1)` + cvt.d.w, the vendor's exact
   addressing), not at runtime.
 
+### 38ln. AUDIT 2026-12-18 (2) -- connect strings, the colour dialog, resizeButtons, the mipsdis gp bug (opie-vendor 277f97326)
+
+- **mipsdis.py used the vendor VLE's gp for our VLE** (any path containing "VLE"). Every
+  GOT name in our build was wrong, so earlier VLE fdiff/refdiff results overstated the
+  differences (never a false IDENTICAL). With the canonical gp: 477/994 identical,
+  349 multiset differences.
+- **The "2released ()" / "1close()" digits are Qt's SIGNAL()/SLOT() codes.** The
+  reconstruction treated them as an artefact and passed plain names, so QObject::connect
+  rejected every one (qobject.cpp:1517). That covered NK2Dialog, NK2Widget and NK2Window
+  (aboutToQuit->close, the title-bar child hooks, repaintTitleBar, the singleShot),
+  vlColorDialog (OK, Cancel, Enter, the colour grid) and vlColorLabel. They now use
+  SIGNAL()/SLOT() with the vendor's spelling. No other reconstructed tree had plain
+  member strings (searched noah-apps, noah-libs, core/launcher).
+- vlColorDialog: setGeometry width and height were swapped. The vendor uses (20,120,40,30)
+  and (80|125,125,40,24). Its members still sit 8 bytes later than the vendor's
+  (m_preview +244 vs +236); open.
+- NK2MessageBox::resizeButtons: 45 is a minimum width, not a zero substitute. Multiset
+  now equal.
+- Still open from the -i list (171 functions, mostly the known create*/Draw_* regions):
+  `new` sizes that differ for VLE-internal classes (VLMainWnd::procOpenAllClick 280 vs
+  288, procDirectLoadFile/VLPkgBrowser 300 vs 308, showMainWindow 552 vs 244). These are
+  self-consistent (our ctor, our allocation) but mean the layouts differ.

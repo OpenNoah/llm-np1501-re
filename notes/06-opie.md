@@ -10028,3 +10028,22 @@ block layout, createIMEGUI layout, Calibrate ctor, FirstUse ctor (stack slots).
 Template inlining, not source: QMap<int,QString>/QMap<QString,int> detach in
 AppLauncher::received/timerEvent/pidForName, QValueList<QString>::detach in nextFile,
 the extra node delete in QCopBridgePI::process.
+
+### 27z-add123 immediate-argument sweep over bin/qpe and libqpe (opie-vendor 1f525f293, 2026-12-18)
+
+`scripts/refdiff.sh -i` over the 672 bin/qpe and 1899 libqpe common functions. Behaviour
+fixes (disassembly evidence only):
+- `core/launcher/nm/nmmessagedialog.h` was a placeholder with sizeof 168. The vendor
+  allocates 184 (`li a0,184` in usbChange), the size of the real libnm class (d at +168,
+  the OK and cancel key lists, m_keyHandled). The libnm constructor wrote 16 bytes past our
+  allocation. The header now forwards to noah-libs/libnm/nmmessagedialog.h. The
+  NMDesktopBase and NMTurnonDisplay placeholders were checked: plugin-created and
+  singleton respectively, with matching vtable order and member offset.
+- rereadVolumes: TouchSound, KeySound and AlarmSound default to TRUE.
+- NMQShutDown label: AlignCenter (0x24). The code passed AlignTop|AlignHCenter (12),
+  although its own comment said 0x24.
+- DirectMovie m_rect = QRect() (x2 = y2 = -1), not QRect(0,0,-1,-1).
+- AppLnk::setIcon and AppLnkSet::typeBigPixmap: big icon at the literal 78x63.
+Remaining -i differences are codegen: `new` sizes from template inlining, constants
+kept in registers, qt_check_pointer __LINE__ values, and QPEDecoration::region's
+GetButtonWidth constant reuse (its metric() calls match one for one).

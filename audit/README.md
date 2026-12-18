@@ -1016,3 +1016,43 @@ Tools: `fdiff.sh` exits 4 without objdump; new `refdiff.sh`, `vtdump.py` (notes/
 4. libqte-mt callseq sweep; strsweep over libqte/libqte-mt and the remaining apps.
 5. Older tool fixes (cmp-callseq `jr t9`, compare-symbols, opie-compare, norm-strace),
    .gitignore hygiene, untracked RE dumps referenced by notes/06.
+
+---
+
+## 2026-12-18: multiset and immediate-argument passes (rmanager, libqpe, bin/qpe, VLE)
+
+`refdiff.sh -m` (GOT/string multiset) over libqpe and rmanager, then a new `refdiff.sh -i`
+(immediate argument loads) over rmanager, bin/qpe, libqpe and VLE. Evidence level:
+disassembly only; the VLE gate passed after every commit (exit 2, one "decode bad",
+output identical). Commits: opie-vendor `4ec7b6cef`, `2164681aa`, `1f525f293`,
+`277f97326`.
+
+| where | behaviour bug fixed |
+|---|---|
+| rmanager | All four Config domains inverted: "Filebrowser"/"qpe" are User, the resourcemanager.app path is File. Settings, icons and file associations never loaded |
+| rmanager | launch() gated on lnk.isValid(), not the exec string; NMSearchResult clearWFlags (setWFlags ORs, so ours was a no-op); setMultiSelection empty; NMResultView::del only the selected item; generateDir m_fd/fcntl unconditional |
+| bin/qpe | Placeholder nmmessagedialog.h gave sizeof 168; the libnm class is 184, so `new` under-allocated and the library ctor overran the heap block |
+| bin/qpe | rereadVolumes sound defaults TRUE; NMQShutDown AlignCenter; DirectMovie QRect() |
+| libqpe | AppLnk::setIcon / typeBigPixmap big icon 78x63 (was bigSize^2); QPEDecoration::paint title brush |
+| VLE | connect/singleShot/connectItem used plain member strings ("released()") where Qt needs SIGNAL()/SLOT() codes: every such connection failed (NK2Dialog/Widget/Window, vlColorDialog, vlColorLabel) |
+| VLE | vlColorDialog geometry width/height swapped; NK2MessageBox::resizeButtons minimum width 45 |
+
+Tool bug: `mipsdis.py` applied the vendor VLE's gp to our VLE build, so every GOT name in
+our VLE was wrong. Earlier VLE comparisons overstated the differences (none could be a
+false IDENTICAL). Fixed: executables use the canonical gp from `readelf -A`. VLE
+baseline is now 477/994 identical. Tools: `refdiff.sh -i`; notes/09.
+
+Counts after this pass: rmanager about 233/317 identical (plus the generateDir/key/init
+reductions); libqpe 1717+/1899; bin/qpe 567+/672.
+
+### Still open, ranked (replaces the list above)
+
+1. VLE: class layouts behind the differing `new` sizes (vlColorDialog +8, VLMainWnd,
+   VLPkgBrowser, showMainWindow 552 vs 244); exports 1336 vs 1986; the earlier VLE
+   blockers (notes/16). Re-triage the 349 VLE multiset differences with the fixed mipsdis.
+2. Run `refdiff.sh -m` and `-i` over noah-libs (not done yet).
+3. Source-form residue: the rmanager GBK idiom (paste, privateLaunch, menus), libscical
+   set differences, libmadplayer D3-D9, librecorder D9-D12, libnmturnon 2g-2k.
+4. libqte-mt callseq sweep; strsweep over libqte/libqte-mt and the remaining apps.
+5. Older tool fixes (cmp-callseq `jr t9`, compare-symbols, opie-compare, norm-strace),
+   .gitignore hygiene, untracked RE dumps referenced by notes/06.
