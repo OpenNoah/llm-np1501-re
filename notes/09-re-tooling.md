@@ -179,3 +179,23 @@ reconstructed. Pair by (function key, rank) not by name.
   device paths are never exercised.
 - **Shape numbers must name the classifier.** cmp-dynfuncs `--disasm` and `--shape` give very
   different counts: rmanager 87 vs 162 identical, libnm 190 vs 263.
+
+## Traps found by the 2026-12-18 VLE audit (see ../audit/README.md)
+
+- **A 0 in a .got slot does not make the slot dead.** Entries at index ≥ `DT_MIPS_LOCAL_GOTNO`
+  are GLOBAL entries for `dynsym[DT_MIPS_GOTSYM + idx − LOCAL_GOTNO]` (VLE: 13 + idx − 101,
+  i.e. sym = idx − 88). ld.so fills them at load time **without relocation records**. A 0 file
+  value only means "UND symbol with no lazy stub": imported data (`Qt::black`, `qApp`,
+  `QString::null`, `QApplication::main_widget`) and functions called without a stub
+  (`QDialog::hide`, `QGList::clear`, `QWidget::showMaximized`). Check this index arithmetic before
+  you call any path "dead", "unresolvable" or "would trap". VLE §38gq/8gBM and §9c got it wrong;
+  Annotation scripts must map global slots through the dynsym, not the file word.
+- **va − 0x440000 is only valid up to the end of .got (VLE 0x6479FC).** .bss is NOBITS from
+  0x647A00. Reading "file words" for .bss addresses returns unrelated trailing file bytes (the
+  bmp_* "garbage" of 8gBD).
+- **FPU convert opcodes**: `46802021` is `cvt.d.w` (fmt 20 = W, int→double); `cvt.d.s` is
+  `460000a1`-style (fmt 16). An `lwc1` followed by `cvt.d.w` reads an **int** through the FPU. It
+  is not a float field.
+- **Walker-relative offsets**: when a loop walks `v1 = base + 8`, the `lw/lwc1 N(v1)` offsets are
+  relative to the walker, not the record. findObject 8gD mixed the two. Also note that
+  `int* w; w += 312` steps 1248 bytes: write byte strides as `w = (int*)((char*)w + 312)`.

@@ -103,11 +103,12 @@ D0 + the VLPainter member @+40 + the sizeof-304 BUILD-VERIFIED lock —
 8gBH/§38lf) + **redraw() IMPLEMENTED** (the 8fu-decoded 13-member hub —
 8gBJ/§38lh) + **redrawFunGraph() + Draw_heihezi + Draw_pic +
 Draw_xianquan_and_citie REAL** (8gBL/8gBK/8gBM/8gBN — 4 of the 15
-redraw-called members; the other 11 DECLARED+STUBBED) + **THE TWO DEAD
-COLOUR SLOTS** discovered (g_color_ptr @0x646F10 §38gq + g_color_ptr2
-@0x647520 8gBM — "0 in the file, ALL loads, NO writer" — the vendor's
-link NEVER filled them; the whole redraw family is dead-in-practice —
-mirrored as null globals + documented derefs) + the image rotation REAL
+redraw-called members; the other 11 DECLARED+STUBBED) + ~~THE TWO DEAD
+COLOUR SLOTS~~ **CORRECTED by the 2026-12-18 audit (§38lm)**: 0x646F10
+and 0x647520 are the loader-bound imports **Qt::black / Qt::red**
+(global .got entries — sym = got_idx − 88, as stated under THE
+MECHANISMS above), NOT dead NULL slots; the redraw family is LIVE; the
+null-mirror globals are removed (opie-vendor c1488b579) + the image rotation REAL
 (makeFactImageTurn_90/180 8gBD — the transpose/in-place-vertical-flip
 quirks; loadFactImage + makeFactImageTurn2 INVESTIGATED — BLOCKED on
 the ~20 runtime-loaded source QImages, §38ld) + THE GOT-SLOT RESOLUTION
@@ -378,6 +379,16 @@ exec. Cleanup: `if (g_pMainWindow) { delete g_pMainWindow; g_pMainWindow = 0; }`
 (vtable D0 observed), ~tr, ~app, return exec's rc.
 
 ### 9c. The vendor linker's zero-slot artefacts (documented, NOT reproduced)
+
+> **SUPERSEDED (8eP/§38dz, and fully applied by the 2026-12-18 audit,
+> §38lm).** These are not artefacts. Every .got entry at index ≥
+> DT_MIPS_LOCAL_GOTNO (101) is a GLOBAL entry for dynsym[13 + idx − 101],
+> bound by ld.so at load time with no relocation records; a 0 file value
+> just means "UND symbol, no lazy stub". 0x6451bc = QString::null,
+> 0x645710 = qApp, 0x6465a8 = QWidget::showMaximized(); the vtable[15]
+> call on qApp = QApplication::setMainWidget. main.cpp now makes both
+> calls (the window was never shown before). The text below is kept as
+> history.
 
 **Zero of the .got relocations in ALL FOUR suite binaries** (and in bin/qpe —
 checked; their 5933/6040ish R_MIPS_REL32 relocs all target .data.rel.ro
@@ -14382,7 +14393,10 @@ documentation, then implement + build + gate + commit.
      end; **m_original(+188) = m_screen**; repaint; m_bgFlag = 1.
      (f) byte600 == 1 && moving == byte600 → m_bgFlag = moving +
      **moveOther()** (2140). (g) else epilogue.
-- **g_color_ptr — THE DEAD NULL COLOR SLOT (the discovery)**:
+- **[AUDIT 2026-12-18 — WRONG, see §38lm: 0x646F10 is a global .got
+  entry → dynsym[2480] = Qt::black (UND OBJECT, loader-bound). None of
+  the users below are dead; the preview draws a black dashed rect.]**
+  **g_color_ptr — THE DEAD NULL COLOR SLOT (the discovery)**:
   [gp-22480]→0x646F10 = **0 IN THE FILE** — **34 refs, ALL loads, NO
   writer**; no reloc (.rel.dyn covers ONLY .data.rel.ro 0x63DDBC+);
   **no .init_array section** — and EVERY user DEREFERENCES it
@@ -17905,7 +17919,7 @@ documentation, then implement + build + gate + commit.
   - **THE heihezi LAYOUT (28 B = 7 ints)**: {flag@0, x@4, y@8, w@12, h@16, **color@20**, name@24} — §38em/§38fH. The array @0x7656F8 (100×28 = 2800 B; `int heihezi[700]` in vlecanvasview.cpp). **§38em's "?@20" is NOW IDENTIFIED = the QRgb fill colour** (rec[5]).
   - **THE WALKER (the note_array / Draw_zhu_shi_s flag-walker pattern)**: s1=heihezi; s5=s1 (the bound base); s6=this; s3=this+40 (the m_painter member — set in the CHECK's bnez delay slot). CHECK @0x55f73c: flag=rec[0], bnez flag → BODY, else done. BODY @0x55f684: draw; rec += 7 (the 28-B stride); the bound `rec == base+100` (`addiu v0,s5,2800` / `beq s1,v0`). **Break on flag==0** (the same dead-path break as note_array).
   - **THE BODY (per live entry)**: setPen(s4); **QColor c(rec[5])** — **the QRgb ctor** (qcolor.h:84 `QColor(QRgb rgb, uint pixel=0xffffffff)`; the vendor's `li a2,-1` IS that pixel default); **QBrush b(c, Qt::SolidPattern=1)** (qbrush.h:53 `QBrush(const QColor&, BrushStyle=SolidPattern)`; the vendor's `li a2,1` = SolidPattern — qnamespace.h:558 NoBrush=0/SolidPattern=1); setBrush(b); ~QBrush(b) @0x55f6ec; **Rectangle(rec[1], rec[2], rec[1]+rec[3], rec[2]+rec[4])** = (x, y, **x+w**, **y+h**) — the TWO CORNERS (VLPainter::Rectangle @0x46345c normalises them; the 4th arg rides the stack via `sw v0,16(sp)` + the a3=x+w delay-slot `addu`).
-  - **THE DEAD PEN COLOUR (§38gq's slot, re-confirmed)**: [gp-22480]=0x646F10=g_color_ptr=**0** (§38gq line 14327: "0 IN THE FILE — 34 refs, ALL loads, NO writer"; the neighbours hold real function addresses — the slot was NEVER FILLED by the vendor's link). The vendor loads s4=*v0 **UNCONDITIONALLY at ENTRY** (@0x55f674, BEFORE the loop / the `b CHECK`) — a NULL deref that **faults on EVERY call**. Dead-in-practice: the gate never calls redraw() (the paintEvent path), and a painted canvas carrying a black box is never reached. **Mirrored literally** (the 8gBT hhz-preview `*g_color_ptr` pattern, vlecanvasview.cpp:3982 — `QColor* g_color_ptr = 0;` @:422). NOTE: **§8eQ's "Qt::black" (line 10761, vlColorLabel::paintEvent) was a DIFFERENT context-guess, SUPERSEDED by §38gq's dead-slot discovery** — the two analyses conflict on 0x646F10; §38gq (later, with the hexdump + the no-writer proof) wins.
+  - **[AUDIT 2026-12-18 — WRONG: Qt::black, §38lm]** **THE DEAD PEN COLOUR (§38gq's slot, re-confirmed)**: [gp-22480]=0x646F10=g_color_ptr=**0** (§38gq line 14327: "0 IN THE FILE — 34 refs, ALL loads, NO writer"; the neighbours hold real function addresses — the slot was NEVER FILLED by the vendor's link). The vendor loads s4=*v0 **UNCONDITIONALLY at ENTRY** (@0x55f674, BEFORE the loop / the `b CHECK`) — a NULL deref that **faults on EVERY call**. Dead-in-practice: the gate never calls redraw() (the paintEvent path), and a painted canvas carrying a black box is never reached. **Mirrored literally** (the 8gBT hhz-preview `*g_color_ptr` pattern, vlecanvasview.cpp:3982 — `QColor* g_color_ptr = 0;` @:422). NOTE: **§8eQ's "Qt::black" (line 10761, vlColorLabel::paintEvent) was a DIFFERENT context-guess, SUPERSEDED by §38gq's dead-slot discovery** — the two analyses conflict on 0x646F10; §38gq (later, with the hexdump + the no-writer proof) wins.
   - **THE SLOT MAP (this function)**: [gp-21668]=QPainter::setPen(QColor const&); [gp-31756]=QColor::QColor(uint,uint) (the QRgb ctor); [gp-25152]=QBrush::QBrush(QColor const&,BrushStyle); [gp-30936]=QPainter::setBrush(QBrush const&); [gp-29016]=QBrush::~QBrush(); [gp-23288]=0x46345C=VLPainter::Rectangle; [gp-24232]=heihezi @0x7656F8; [gp-22480]=0x646F10=g_color_ptr=0 (DEAD). The exception-handling tail @0x55f774 (~QBrush + `_Unwind_Resume` [gp-30920]) is COMPILER-GENERATED (the LSDA cleanup) — NOT reproduced (the C++ scope-exit destruction is automatic).
   - **The reconstruction's loop shape**: `for(;;){ if(rec[0]==0)break; setPen(*g_color_ptr); {QColor c(rec[5]); QBrush b(c,Qt::SolidPattern); setBrush(b);} Rectangle(...); rec+=7; if(rec==end)break; }` — the QBrush scoped so its destruction runs before the Rectangle (the vendor's ~QBrush @0x55f6ec order); the pen deref at the setPen site vs the vendor's entry-hoist (the fault reproduces on the same dead path either way — documented).
 - **WHAT LANDED (vledraw.cpp)**: the externs `heihezi[]` (@0x7656F8) + `g_color_ptr` (the 0x646F10 equivalent) + `#include <qcolor.h>`/`<qbrush.h>`; the Draw_heihezi body (the 8gBJ stub removed). +60/−1.
@@ -17935,7 +17949,7 @@ documentation, then implement + build + gate + commit.
   - **HEAD @0x55d83c**: `if (pic[i][3]==0) RETURN` — the break; the i==200 bound rides the two loop tails (`li v0,200` + beq/bne).
   - **THE drawImage PATH**: v0 = [pic[i][0]] (the QImage's data member = the QImageData* {ref@0, w@4, h@8}); w = data->w / h = data->h — **the RAW reads == img->width()/height() (qimage.h:101-102 inline `return data->w;`)**; then **drawImage(cx − w/2, cy − h/2, \*(QImage\*)pic[i][0], 0, 0, −1, −1)** ([gp−27248] = QPainter::drawImage(int,int,const QImage&,int sx=0,int sy=0,int sw=−1,int sh=−1) — qpainter.h:205; the args are EXPLICIT = the defaults; the CENTRED top-left placement). **THE DIVISION IDIOM**: the vendor's `srl 31 / addu / sra 1` = (w + (w<0))>>1 = **TRUNCATING w/2 == the C++ int division** (verified: w=−5 → −2 both ways).
   - **THE HIGHLIGHT PATH** (iff **adjust_key == 4000** — [gp−29680], the `li v1,4000`/bne — AND **just_obj_no == i** — [gp−26912]): setPen(s5) ([gp−21668]); setBrush(**Qt::NoBrush=0**) ([gp−27132] = setBrush(Qt::BrushStyle) — the outline-only selection frame); **Rectangle(cx−w/2, cy−h/2, cx+w/2, cy+h/2)** ([gp−23288] — the image's bounding box). The pen/brush state CARRIES to later iterations (harmless — drawImage ignores them; the next highlight re-sets both). In the selected path the vendor's i++ rides the setPen jalr's delay slot (codegen — nothing reads i in between).
-  - **THE SECOND DEAD COLOUR SLOT (THE DISCOVERY)**: [gp−20928] = **0x647520 = 0 IN THE FILE** — **42 refs, ALL `lw`, NO `sw`** (the instruction-type scan) — the SAME §38gq dead-NULL pattern as 0x646F10 (g_color_ptr). **THE USERS = THE DRAWING FAMILY**: Draw_pic's s5 + Draw_ddszkg/drawDianXian/Draw_06_3abiao/Draw_3_15vbiao/Draw_dcjdq/... — all `lw v0,-20928(gp); lw sX,0(v0)` → the QColor into QPen::C1 ([gp−31700])/setPen. The vendor loads s5 = \*v0 UNCONDITIONALLY at entry (@0x55d808-0x55d810) — **a NULL deref that faults on EVERY Draw_pic call** → the whole redraw family (which calls these unconditionally) is DEAD-IN-PRACTICE (§38gq + 8gBK + 8gBM — consistent). Mirrored literally: the new global **`QColor* g_color_ptr2 = 0;`** (vlecanvasview.cpp, beside g_color_ptr) + the use-site `*g_color_ptr2` (the vendor hoists the load to entry; the use-site deref faults on the same dead path — the 8gBK-documented difference).
+  - **[AUDIT 2026-12-18 — WRONG: 0x647520 = dynsym[2868] = Qt::red, §38lm]** **THE SECOND DEAD COLOUR SLOT (THE DISCOVERY)**: [gp−20928] = **0x647520 = 0 IN THE FILE** — **42 refs, ALL `lw`, NO `sw`** (the instruction-type scan) — the SAME §38gq dead-NULL pattern as 0x646F10 (g_color_ptr). **THE USERS = THE DRAWING FAMILY**: Draw_pic's s5 + Draw_ddszkg/drawDianXian/Draw_06_3abiao/Draw_3_15vbiao/Draw_dcjdq/... — all `lw v0,-20928(gp); lw sX,0(v0)` → the QColor into QPen::C1 ([gp−31700])/setPen. The vendor loads s5 = \*v0 UNCONDITIONALLY at entry (@0x55d808-0x55d810) — **a NULL deref that faults on EVERY Draw_pic call** → the whole redraw family (which calls these unconditionally) is DEAD-IN-PRACTICE (§38gq + 8gBK + 8gBM — consistent). Mirrored literally: the new global **`QColor* g_color_ptr2 = 0;`** (vlecanvasview.cpp, beside g_color_ptr) + the use-site `*g_color_ptr2` (the vendor hoists the load to entry; the use-site deref faults on the same dead path — the 8gBK-documented difference).
   - **THE SLOT MAP (this function — 8 slots, ALL resolved)**: [gp−20928]=0x647520 (DEAD colour #2); [gp−21540]=0x648934=pic; [gp−27248]=QPainter::drawImage(int,int,QImage,int,int,int,int); [gp−29680]=adjust_key (0x7656EC); [gp−26912]=just_obj_no (0x7656F4); [gp−21668]=setPen(QColor); [gp−27132]=setBrush(Qt::BrushStyle); [gp−23288]=VLPainter::Rectangle.
 - **WHAT LANDED**: vlecanvasview.cpp — `QColor* g_color_ptr2 = 0;` (+ the analysis comment). vledraw.cpp — `#include <qimage.h>` + the externs pic[]/adjust_key/just_obj_no/g_color_ptr2 + the Draw_pic body (the 8gBJ stub removed). +84/−1.
 - **THE VLEDraw STATE**: structure (8gBH) + redraw() (8gBJ) + Draw_heihezi (8gBK) + redrawFunGraph (8gBL) + **Draw_pic (8gBM)** — 3 of the 15 redraw-called members REAL. Remaining: Draw_two_obj/ddszkg/dcjdq/hdbzq/3_15vbiao/06_3abiao/JLFDJ/ZLDDJ/ZLFDJ/xianquan_and_citie/qiege_and_jinshugan/zhu_shi_s + drawDianXian + the leaf helpers (drawZhuShi/drawDianXian).
@@ -17946,7 +17960,7 @@ documentation, then implement + build + gate + commit.
 - **8gBN (opie-vendor 718df6efc)**: vledraw.cpp + vlecanvasview.cpp (the four QImage OBJECT decls). Gate green (exit 2, "decode bad" ×1, output IDENTICAL). BUILD OK verified (gated).
 - **Draw_xianquan_and_citie (@0x55d510, 712 B — REAL)**: the type-91 drawer (redraw()'s LOOP 1). Registers: s1=i*32, s2=i*8, s3=i, s4=fact_two_obj (@0x7677C8), s0=this+40 (m_painter); **the entry = fact_two_obj + (i*8+i*32−i)*8 = fact_two_obj + i*312** — the compiler's **i*39*8** index arithmetic (the 78-int stride — the same entry the walkers use).
   - **ref = fact_two_obj + (i*39 + (e[2]−1))*8 = e + (flag−1)*2 ints** (== e when flag==1 — the normal claim value); **dx = ref's word@168** (the half-width), **dy = ref's word@172** (the half-height).
-  - **IMAGE 1 (the MAGNET 磁铁)**: CHECK @0x55d558-574 — the lwc1 pair (f2←W@272, f3←W@276) + `mtc1 zero` ×2 + c.le.d(0.0, f2) + bc1f ⟺ **(*(double*)(e+272) >= 0.0)** — the lwc1-pair = the double convention. BOTH arms share the position chain: **46802021(lwc1(W@24))** — **THE SAME ENCODING as findObject @0x531038** (the precedent: (double)(\*(float\*)(rec+16)), vlecanvasview.cpp:4192) — then sub.d − \*(double\*)(e+256); **the FCR dance (cfc1/ori 3/xori 2/ctc1) + cvt.w.d + mfc1 = the (int) TRUNCATION** (the fotm_collinear/cvtconv precedent); x = e[5] − 16. drawImage(x, y, img, 0, 0, −1, −1) ([gp−27248]); img = **bmp_citie0** (0x6485A4, THEN) / **bmp_citie1** (0x6485A8, ELSE).
+  - **[AUDIT 2026-12-18 — the magnet y is (int)((double)e[6] − double@256): 46802021 = cvt.d.w (int→double), NOT (double)*(float*); the "e[6] read as both float and int" quirk does not exist; findObject's "precedent" carried the same misdecode plus walker-relative offset errors — §38lm]** **IMAGE 1 (the MAGNET 磁铁)**: CHECK @0x55d558-574 — the lwc1 pair (f2←W@272, f3←W@276) + `mtc1 zero` ×2 + c.le.d(0.0, f2) + bc1f ⟺ **(*(double*)(e+272) >= 0.0)** — the lwc1-pair = the double convention. BOTH arms share the position chain: **46802021(lwc1(W@24))** — **THE SAME ENCODING as findObject @0x531038** (the precedent: (double)(\*(float\*)(rec+16)), vlecanvasview.cpp:4192) — then sub.d − \*(double\*)(e+256); **the FCR dance (cfc1/ori 3/xori 2/ctc1) + cvt.w.d + mfc1 = the (int) TRUNCATION** (the fotm_collinear/cvtconv precedent); x = e[5] − 16. drawImage(x, y, img, 0, 0, −1, −1) ([gp−27248]); img = **bmp_citie0** (0x6485A4, THEN) / **bmp_citie1** (0x6485A8, ELSE).
   - **IMAGE 2 (the COIL 线圈)**: CHECK 2 (the same shape — the pair (W@264, W@268)) ⟺ **(\*(double\*)(e+264) >= 0.0)**; the position **x2 = e[5] − dx, y2 = e[6] − dy + 1** — **the +1 = the vendor's delay-slot `addiu a2,a2,1` @0x55d670 (BOTH arms — the shared tail)**; img = **bmp_xianquan0** (0x64859C, THEN) / **bmp_xianquan1** (0x6485A0, ELSE).
   - **THE HIGHLIGHT**: **adjust_key == 91** ([gp−29680] — `li v1,91` — **THE TYPE-91 MARKER, NOT Draw_pic's 4000**!) **&& just_obj_no == i** ([gp−26912]) → setBrush(**Qt::NoBrush**) → setPen(**\*g_color_ptr2** — the DEAD deref **HERE ONLY**: the [gp−20928] load sits at 0x55d6e4 INSIDE the highlight path — **the entry does NOT fault** (unlike Draw_heihezi/Draw_pic)) → Rectangle(e[5]−dx, e[6]−dy, e[5]+dx, e[6]+dy) — the selection frame around the coil's rect (the +1 quirk NOT here).
   - **THE FOUR SOURCE-QImage OBJECTS (the dynsym names — official)**: **bmp_xianquan0 @0x64859C / bmp_xianquan1 @0x6485A0 / bmp_citie0 @0x6485A4 / bmp_citie1 @0x6485A8** — the 4-B dynsym OBJECTs ("the misreport pattern" §38fp): **sizeof(QImage) == 4** — the ONE member `QImageData *data` (qimage.h:218 `} *data;`) — the vendor's 4-B-stride layout is COHERENT. The GOT slots hold the OBJECT addresses (a3 = &object = the const QImage& arg). **RUNTIME-LOADED (§38ld's IMAGE-FAMILY BLOCKER)**: the file words are garbage (0x1F / 0x437BA0 / 0x80030000 / 0xFFFFFFF8) — the skeleton declares them **default-constructed (null)** — the g_color_ptr null-mirror policy. The family continues: bmp_wenduji @0x648598, bmp_qiege0 @0x6485AC, bmp_qiege1 @0x6485B0, bmp_jinshugan @0x6485B4, bmp_djctn @0x6485B8 (§38fp's map — later rounds).
@@ -17956,3 +17970,55 @@ documentation, then implement + build + gate + commit.
 - **THE VLEDraw STATE**: structure (8gBH) + redraw() (8gBJ) + Draw_heihezi (8gBK) + redrawFunGraph (8gBL) + Draw_pic (8gBM) + **Draw_xianquan_and_citie (8gBN)** — 4 of the 15 redraw-called members REAL. Remaining: Draw_qiege_and_jinshugan (type 92 — the twin; its OWN four source objects bmp_qiege0/1 + bmp_jinshugan @0x6485AC-B4!), Draw_two_obj/ddszkg/dcjdq/hdbzq/3_15vbiao/06_3abiao/JLFDJ/ZLDDJ/ZLFDJ/zhu_shi_s + drawDianXian + the leaf helpers.
 - **NEXT CANDIDATES (8gBO)**: **Draw_qiege_and_jinshugan** (@0x5756c8 — 20380 B!! — the type-92 twin — HUGE, multi-round); Draw_two_obj (@0x588a64, 1412 B — the type-dispatch hub); Draw_zhu_shi_s (@0x56eabc, 260 B — wants drawZhuShi 4704 B); Draw_ddszkg (@0x5626b0, 1924 B).
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+### 38lm. AUDIT 2026-12-18 — the first VLE audit: the loader-bound GOT slots, findObject's walker bugs, the cvt.d.w misdecode (opie-vendor c1488b579; the full log: np1501/audit/README.md)
+- **Scope**: the VLEDraw rounds 8gBJ-8gBN re-read against objdump with
+  a slot annotator that maps every `lw rX,-N(gp)` to its symbol (local
+  entries → the stored address; global entries → dynsym[13 + idx − 101]),
+  then every "zero slot / dead / NULL" claim in the VLE sources and this
+  note re-resolved the same way, plus a sweep of every `float*` cast.
+- **VERIFIED EXACT**: redraw() (both loops, the call order, the guard),
+  redrawFunGraph(), Draw_pic() (args, highlight order, Rectangle
+  corners), Draw_heihezi() (apart from the pen colour), the
+  Draw_xianquan_and_citie image selection, +1 quirk and highlight
+  rectangle, saveDataList's four fun_graph floats (4 × cvt.d.s),
+  moveHuaPian's and findObject section 1's float chains.
+- **WRONG → FIXED (LOGIC)**:
+  1. **0x646F10 / 0x647520 = Qt::black / Qt::red**, not dead NULL slots
+     (§38gq, 8gBK, 8gBM, 8gBN). The drawing family and the hhz preview
+     are live. Future Draw_* rounds: `[gp-22480]` → Qt::black,
+     `[gp-20928]` → Qt::red; the full imported-data slot list is in the
+     audit log.
+  2. **main()**: qApp->setMainWidget(&w) + w.showMaximized() on both
+     VLMainWnd paths; the .vle path's vtable[44] = showMaximized(). Our
+     VLE previously never showed a window on the device.
+  3. **NK2Dialog::hide**: qApp->exit_loop() was missing.
+  4. **NK2Widget::done / NK2Window::done**: the `qApp->mainWidget() ==
+     this → qApp->quit()` check restored ([0x645F60] =
+     QApplication::main_widget).
+  5. **NK2SkinButton::enabledChange**: the QButton::enabledChange(e)
+     base call restored ([0x644f24]).
+  6. **findObject**: `int* w; w += 312/224` stepped 1248/896 bytes
+     (every 4th record) — now byte strides; types 84/85 test
+     (double)rec[6] + double@rec+264 (the level offset the
+     moveShuiWei/WenDuJiYeMian drags write), type 91 tests rec[6] −
+     double@rec+256 and y < rec[6] − 22 (the vendor's offsets are
+     relative to the walker w = rec+8).
+  7. **Draw_xianquan_and_citie**: magnet y uses cvt.d.w on word@24.
+- **DOC only** (code already equivalent): [gp-29988] = QString::null
+  (the "NULL-global quirk" comments), [0x644d9c] = QGList::clear (the
+  CTextEdit "latent crash" = the inlined ~QList clear), the NK2Dialog/
+  NK2Widget base-chain slots (QDialog::/QWidget:: hide/closeEvent/
+  resizeEvent/keyPressEvent/setCaption — NMQDialog/NMQWidget override
+  none of them), [0x645720] = QFileInfo::exists (the "qApp via
+  0x645720" reading in nk2widget is a transcription slip; the code uses
+  qApp), the bmp_* QImages live in .bss (NOBITS from 0x647A00) — the
+  "garbage file words" were bytes read past the end of the RW file
+  image; reading the file at va − 0x440000 is only valid up to the .got
+  end 0x6479FC.
+- **Gate** green (exit 2, "decode bad" ×1, identical); BUILD OK (gated).
+  The gate exits before the window/drawing code, so fixes 1-7 are
+  verified by disassembly of both binaries (our findObject now shows
+  `addiu v1,v1,312` and `16(v1)`/`256(v1)` + cvt.d.w, the vendor's exact
+  addressing), not at runtime.
+

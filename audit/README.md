@@ -21,6 +21,7 @@ Conventions:
 | date | scope | detailed reports | verdict |
 |---|---|---|---|
 | 2026-12-15 | noah-libs (librecorder, libnmdesktopbase, libnmturnon, libnm, libmadplayer, libsciparser, libscical, SciCal, rmanager); Qt libqte/libqte-mt and opie libqpe status claims | [2026-12-15/](2026-12-15/) | Builds and recorded tool numbers mostly reproduce. **Several LOGIC differences** from the vendor in every C++ target except libnmdesktopbase and libsciparser. Notes overstate verification in several places. Partial audit: see "Not covered". |
+| 2026-12-18 | VLE app (opie-vendor `noah-apps/VLE`): the VLEDraw rounds 8gBJ–8gBN, every "zero/dead/NULL GOT slot" claim, every `float*` read | this file (below) | **A systematic misreading**: global .got entries were treated as dead because they are 0 in the file. 9 LOGIC findings fixed, including main() never showing the window and findObject visiting only every 4th object. Fixed in opie-vendor `c1488b579`. Partial audit: see "Not covered". |
 
 ---
 
@@ -769,3 +770,114 @@ Qt/C++ behaviour fixes (libnm, libscical Qt classes, libnmturnon, rmanager) are 
 against the vendor disassembly / vtable slots, as the audit's own reports are — none can be
 runtime-tested without QWS/device.
 
+
+---
+
+## 2026-12-18: VLE audit
+
+Source state audited: opie-vendor `718df6efc` (VLE round 8gBN), np1501 `7f3f1a4`. Vendor binary:
+`np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/VLE` (stripped; .dynsym kept). Method: objdump of the
+vendor binary with a slot annotator that maps each `lw rX,-N(gp)` to a symbol (local .got entries
+→ the stored address; global entries → `dynsym[13 + idx − 101]`; stub targets → the stub's
+`li t8` selector), compared against the source by hand. Fixes are in opie-vendor `c1488b579`;
+the notes record the work as note 16 §38lm. Gate after the fixes: exit 2, "decode bad" ×1,
+output identical. Build gated.
+
+### Root cause
+
+VLE's `DT_MIPS_LOCAL_GOTNO` is 101 and `DT_MIPS_GOTSYM` is 13. Every .got entry from index 101
+onward is a global entry that ld.so binds at load time with no relocation record. An undefined
+symbol with no lazy stub has a 0 file value. Several rounds read "0 in the file, no relocation,
+no writer" as "never filled". They then mirrored the slot as a null pointer, omitted the call,
+or declared the path dead. Note 16's header already stated the correct rule (sym = got_idx −
+88), and rounds 8eP/8eQ applied it to vlColorLabel and nk2skinbutton. Later rounds (§38gq,
+8gBK–8gBN) and the older §9c files did not.
+
+The 18 imported-data slots (all 0 in the file, all loader-bound):
+
+| slot | gp | symbol |
+|---|---|---|
+| 0x644c9c | −31300 | Qt::yellow |
+| 0x644d30 | −31152 | Qt::arrowCursor |
+| 0x644f10 | −30672 | Qt::white |
+| 0x645094 | −30284 | objectDict |
+| 0x645098 | −30280 | Qt::blue |
+| 0x6451bc | −29988 | QString::null |
+| 0x645710 | −28624 | qApp |
+| 0x645e64 | −26748 | vtable for QDate |
+| 0x645f60 | −26496 | QApplication::main_widget |
+| 0x6466c4 | −24604 | QApplication::focus_widget |
+| 0x6467d4 | −24332 | QString::shared_null |
+| 0x646f10 | −22480 | Qt::black |
+| 0x647158 | −21896 | vtable for QFrame |
+| 0x64743c | −21156 | QChar::null |
+| 0x6474a0 | −21056 | Qt::gray |
+| 0x647520 | −20928 | Qt::red |
+| 0x6475c4 | −20764 | QApplication::active_window |
+| 0x647610 | −20688 | qt_maxWindowRect |
+
+### Findings (all fixed in `c1488b579`)
+
+Evidence level: disassembly for every item. None of the fixed paths run under the gate, which
+exits before the window and drawing code. Each fix was checked by disassembling our new binary
+next to the vendor's.
+
+- `2026-12-18/vle/V1` LOGIC — **main() never showed the main window.** On both VLMainWnd paths
+  the vendor calls `qApp->setMainWidget(&w)` (vtable entry 15 of libqpe's
+  `_ZTV14QPEApplication`) and `w.showMaximized()` (slot 0x6465a8). On the .vle path it calls
+  `g_pMainWindow->showMaximized()` (VLEMainWindow vtable entry 44). Ours had TODO comments
+  calling these "permanently-zero trap slots" and made none of the calls.
+- `V2` LOGIC — **Qt::black / Qt::red mirrored as NULL** (`g_color_ptr`/`g_color_ptr2`):
+  Draw_heihezi, Draw_pic, Draw_xianquan_and_citie and the mouseMove heihezi preview
+  (`vlecanvasview.cpp`) dereferenced NULL where the vendor draws black or red. The globals are
+  removed. Notes §38gq/§38lk/§38ll called the whole redraw family "dead-in-practice"; it is live.
+- `V3` LOGIC — **findObject walker stride.** `int* w; … w += 312` (and `w += 224` in the hdbzq
+  scan) advanced 1248/896 bytes, where the vendor's `addiu v1,v1,312` advances 312 bytes. Every
+  scan visited only every 4th record, so most objects could not be hit-tested.
+- `V4` LOGIC — **findObject type-84/85 offsets.** The vendor reads `16(w)` and `256(w)` with
+  `w = rec+8`, i.e. the int y at rec+24 (`cvt.d.w`) and the double at rec+264. The double at
+  rec+264 is the level offset that moveShuiWeiJiYeMian/moveWenDuJiYeMian write. Ours read a float
+  at rec+16 and the double at rec+256.
+- `V5` LOGIC — **findObject type-91 offsets.** Same walker-relative error: int y at rec+24 and
+  double at rec+256 (not rec+16 / rec+248), and the bound is `y < rec[6] − 22`.
+- `V6` LOGIC — **Draw_xianquan_and_citie magnet y.** `46802021` is `cvt.d.w`, not `cvt.d.s`.
+  y = `(int)((double)e[6] − double@e+256)`. Ours reinterpreted the int y as a float (≈0). The
+  "e[6] read as both float and int" quirk in §38ll does not exist.
+- `V7` LOGIC — `NK2Dialog::hide`: the vendor calls `QDialog::hide()` and then, inside the
+  `m_state & 1` branch, `qApp->exit_loop()`. Ours omitted the `exit_loop()`.
+- `V8` LOGIC — `NK2Widget::done` and `NK2Window::done`: the vendor checks
+  `if (qApp->mainWidget() == this) qApp->quit()` ([0x645F60] = `QApplication::main_widget`).
+  Ours omitted it as "unresolvable".
+- `V9` LOGIC — `NK2SkinButton::enabledChange`: the vendor calls `QButton::enabledChange(e)`
+  ([0x644f24]) between setPixmap and repaintTitleBar. Ours omitted it.
+- `V10` DOC — the code was already equivalent; only the comments or notes were wrong:
+  - `[gp-29988]` "NULL-global quirk" is QString::null (ours passes `QString()`, equivalent).
+  - `[0x644d9c]` CTextEdit "latent crash" is `QGList::clear` (the inlined `~QList`).
+  - The NK2Dialog/NK2Widget base-chain slots are `QDialog::`/`QWidget::`
+    `hide`/`closeEvent`/`resizeEvent`/`keyPressEvent`/`setCaption`. NMQDialog/NMQWidget override
+    none of them, so our qualified `NMQ*::` calls bind to the same functions.
+  - nk2widget's "qApp via [0x645720]" is a transcription slip: 0x645720 is
+    `QFileInfo::exists`, and the code uses qApp.
+  - The bmp_* QImages are in .bss (NOBITS from 0x647A00). The "garbage file words" were bytes
+    read past the RW file image; va − 0x440000 is valid only up to 0x6479FC.
+
+Checked and found **correct**:
+- `redraw()`: guard, both type-dispatch loops, the 13-call order, and the `end()` tail.
+- `redrawFunGraph()`.
+- `Draw_pic()`: drawImage arguments, setPen→setBrush order, Rectangle corners.
+- `Draw_heihezi()`: everything except the pen colour.
+- `Draw_xianquan_and_citie`: image selection, the +1 quirk, the highlight rect.
+- saveDataList's four fun_graph floats (exactly 4 `cvt.d.s` in the vendor).
+- The float chains in moveHuaPian and findObject section 1.
+
+### Not covered (follow-up scope)
+
+- The rest of the VLE tree was not re-read instruction by instruction. That includes
+  readDataList/saveDataList bodies, the create* family, the simulation core and CRichText.
+  Only the zero-slot claims and the `float*` sites were swept across it.
+- The remaining "zero slot" comments in files whose code was already right (nk2tabbar,
+  nk2waitdialog, mytoolbar, vldeps, vlfilebrowser, vlinstructor) were left as is. Each is either
+  already resolved in its own text or equivalent in code.
+- Other vendor binaries in the suite use the same toolchain. Any "zero slot" conclusion
+  elsewhere in np1501 should be re-checked with the same index arithmetic.
+- No runtime test exercises V1–V9: there is no QWS server under qemu, and the gate exits first.

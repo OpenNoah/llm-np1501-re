@@ -89,7 +89,9 @@ loadFactImage BLOCKED on the runtime-loaded source QImages §38ld) +
 **THE VLEDraw CLASS**: the structure COMPLETE (the VLPainter member @+40
 + the sizeof-304 BUILD-VERIFIED lock) + redraw() IMPLEMENTED (the
 13-member hub) + redrawFunGraph/Draw_heihezi/Draw_pic/
-Draw_xianquan_and_citie REAL (4 of the 15) + **THE TWO DEAD COLOUR
+Draw_xianquan_and_citie REAL (4 of the 15) + **[AUDIT 2026-12-18:
+CORRECTED — the two "dead colour slots" are the loader-bound imports
+Qt::black/Qt::red; see audit/README.md] THE TWO DEAD COLOUR
 SLOTS** discovered (0x646F10 + 0x647520 — never filled by the vendor's
 link; the redraw family dead-in-practice, mirrored as null globals)**;
 the NK2 CLASSES COMPLETE; vendor-only **670** T/W remain (re-measured
