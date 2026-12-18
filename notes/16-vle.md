@@ -17198,3 +17198,42 @@ documentation, then implement + build + gate + commit.
   family; the 2 blocked create*; vleNoteEdit; deleteObject REAL;
   procTiming REAL.
 - **the gate**: exit 2, "decode bad" x1, output identical.
+
+
+### 38ju. saveDataList REMAINING-SECTIONS SURVEY — **THE WRITER MIRRORS THE READER EVERYWHERE** (8gB6 — all 13 sections: the max/stride/terminated-field/field-set table + **phase2 MAX 10 — THE FUN_GRAPH = 10×384 CONFIRMED** + dianxian terminated field = +820 (mode) + all strides confirmed) (opie-vendor 8f49368d3)
+- **8gB6 (opie-vendor 8f49368d3)**: vlecanvasview.cpp — the saveDataList
+  remaining-sections survey. **BUILD OK verified (gated) + gate green.**
+- **THE WRITER = THE READER'S EXACT MIRROR** (the same fields, the same
+  order, the terminated-scan counts) — **THE REAL TRANSCRIPTION = THE
+  READER'S MIRROR** (section-by-section).
+- **THE PER-SECTION TABLE** (max / stride / terminated field / fields):
+  - two_obj: 200 / 312 / **+8** / name+9 ints+7 doubles+48 inner ✓
+    (8gB4); hdbzq: 50 / 224 / **+12** / name+16 ints+7 doubles ✓
+    (8gB5); dianxian: 500 / 848 / **+820 (the MODE!)** / name+3
+    ints+count+mode+tracker + **THE POINTS SUB-LOOP** (the variable
+    2N ints).
+  - 3_15vbiao: 200 / 144 / name+10 ints+2 doubles ✓; 06_3abiao: 200 /
+    144 / **THE CLONE** ✓; ddszkg: 50 / 104 / name+11 ints ✓; dcjdq:
+    50 / 136 / name+11 ints+2 doubles ✓.
+  - note: 100 / 56 / **THE COW LIST HANDLING** (the shared-null detach
+    storm — the +20 QString helper + the +48 COW list — complex,
+    REAL-round); heihezi: 100 / 28 / name+6 ints ✓.
+  - phase 1: short ([gp−27840] ×3); **phase 2: MAX 10 — THE FUN_GRAPH
+    = 10×384 CONFIRMED** / 384 / **+68 (the terminated field)** /
+    name+2 doubles+4 floats+3 ints+4 "true" bytes+2 QStrings+6 ints +
+    the 5×10 inner (lwc1 ×16, [gp−22260] ×10).
+  - pic: 200 / 16 / name+3 ints (cx/cy/B) ✓; program: / 2016 / 4 ints
+    + N QStrings (the sub-loop).
+- **THE STRIDES ALL CONFIRM** (312/224/848/144/144/104/136/56/28/384/
+  16/2016). **THE TERMINATED FIELDS VARY** (two_obj +8, hdbzq +12,
+  dianxian +820, phase2 +68 — the per-section count-scan anchors).
+- **THE REAL PLAN**: the saveDataList REAL (the writer's mirror
+  transcription — section-by-section, the reader's mirror); the open
+  questions: the [gp−25492] ABI, the note COW handling, the loop
+  control flows.
+- **REMAINING**: saveDataList REAL; loadOriginalImage (15512);
+  update_v (12604); runcx + VLEProgramWnd; the VLEDraw class; the
+  dialogs; allbl/allcx; new_all_data REAL; update_t; the image family;
+  the 2 blocked create*; vleNoteEdit; deleteObject REAL; procTiming
+  REAL.
+- **the gate**: exit 2, "decode bad" x1, output identical.
