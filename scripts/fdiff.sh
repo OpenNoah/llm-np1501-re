@@ -2,6 +2,8 @@
 # fdiff.sh VENDOR_ELF OUR_ELF SYMBOL — normalised instruction diff of one function.
 # Exit 0 + "IDENTICAL (normalised)", 1 with the diff, 3 if either ELF lacks the symbol.
 D="$(dirname "$0")/mipsdis.py"
+command -v "${OBJDUMP:-mipsel-linux-objdump}" >/dev/null \
+  || { echo "fdiff: ${OBJDUMP:-mipsel-linux-objdump} not found (set PATH or OBJDUMP)"; exit 4; }
 for e in "$1" "$2"; do
   readelf -W --dyn-syms "$e" | awk -v s="$3" '$8==s && $7!="UND"{f=1} END{exit !f}' \
     || { echo "MISSING symbol $3 in $e"; exit 3; }

@@ -928,7 +928,7 @@ Fixes in this pass came after that check.
 | **qt-2.3.10-mt sync** | **FIXED 2026-12-18** | 6aea536/32f01b3/34f37c5 cherry-picked (MT HEAD `0d0a0b0`), libqte-mt rebuilt: the QWidget ctor now stores the byte like the vendor; size-diff 73 → 72, same-size 13652 → 13653 |
 | libqte-mt callseq sweep | OPEN | not done |
 | bin/qpe stale artifact | FIXED 2026-12-18 | full rebuild (all .o removed). NEEDED identical to the vendor; same size (730289 B), so the old artifact already held the later commits' code |
-| bin/qpe class audit | PARTIAL 2026-12-18 (`8800b6ed0`) | string/call sweep over all 534 functions: FirstUse, DocumentList, NMQUSBMsgBox, ChargeWidget and Calibrate fixed; 4 known inliner differences left. A per-function fdiff table for bin/qpe is not done |
+| bin/qpe class audit | DONE to codegen 2026-12-18 (`8800b6ed0`, `a5b493172`) | string/call sweep over all 534 functions, then a per-function fdiff table: 567/672 identical. Layout (ServerInterface vtable, Launcher m_wifiFlag, ChargeWidget timer offset) and behaviour fixes listed below; the rest is codegen or template inlining (notes/06 add122) |
 | tools: cmp-callseq `jr t9` tail calls, compare-symbols silent 0 and `/opt` path, opie-compare writes into the repo, norm-strace drops return values, vt.py uncommitted, diff-fn hardcoded paths | OPEN | only documented in notes/09 |
 | hygiene: untracked build output | OPEN, worse | opie-vendor has ~165 untracked artefacts (VLE, rmanager, libscical, libsciparser, uic output, bin/qpe); np1501 `scripts/__pycache__` and `re/reports/round-*` |
 | hygiene: untracked RE dumps referenced by notes/06 | OPEN | commit them or drop the references |
@@ -980,6 +980,37 @@ are now in `../scripts/` (notes/09).
 1. bin/qpe: per-function fdiff table (only the call/string sweep is done).
 2. VLE: exports differ from the vendor's even with -rdynamic (1336 vs 1986); unexplained.
    Then the earlier VLE blockers (notes/16).
+3. Source-form residue: rmanager QString forms (~30 functions), libscical set differences,
+   libmadplayer D3–D9, librecorder D9–D12, libnmturnon 2g–2k.
+4. libqte-mt callseq sweep; strsweep over libqte/libqte-mt and the remaining apps.
+5. Older tool fixes (cmp-callseq `jr t9`, compare-symbols, opie-compare, norm-strace),
+   .gitignore hygiene, untracked RE dumps referenced by notes/06.
+
+
+---
+
+## 2026-12-18: bin/qpe per-function fdiff table
+
+`fdiff.sh` over the 672 common functions, the member-offset shift heuristic, and
+`../scripts/refdiff.sh` (ordered and multiset GOT/string references) on each function
+still differing. Committed as opie-vendor `a5b493172`; details in notes/06 add122.
+Result: 567/672 identical (551 before). Evidence level: disassembly only.
+
+| kind | fixed |
+|---|---|
+| layout | ServerInterface vtable order (aboutToAdd* before document*); Launcher m_wifiFlag was really m_taskDict.count(); ChargeWidget read QTimer+24 instead of +0x24; ChargeWidget WFlags 0x00800000 |
+| behaviour | clockMessage and desktopMessage envelope send order; initEnvironment empty QWS_DISPLAY; eventFilter and systemMessage null checks removed (vendor has none); nmExecuteAppByFileName condition and message args; createIMEGUI uninitialised entry (vendor bug); usbChange `cmd =`; qApp reads in apmTimeout/powerChange |
+| source form | findExec ternaries, literal-first compares, temporaries, createGUI loop, Calibrate::paintEvent branch order, initEnvironment theme branches |
+
+Doc corrections: notes/06 add104 (QWS_DISPLAY test), the ChargeWidget "isActive not
+available" and "vendor-only bit" comments, the desktopMessage "e1 sends nothing" comment.
+Tools: `fdiff.sh` exits 4 without objdump; new `refdiff.sh`, `vtdump.py` (notes/09).
+
+### Still open, ranked (replaces the list above)
+
+1. VLE: exports differ from the vendor's even with -rdynamic (1336 vs 1986); unexplained.
+   Then the earlier VLE blockers (notes/16).
+2. Run the refdiff multiset pass over libqpe, noah-libs and rmanager (only bin/qpe so far).
 3. Source-form residue: rmanager QString forms (~30 functions), libscical set differences,
    libmadplayer D3–D9, librecorder D9–D12, libnmturnon 2g–2k.
 4. libqte-mt callseq sweep; strsweep over libqte/libqte-mt and the remaining apps.

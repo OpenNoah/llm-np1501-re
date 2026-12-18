@@ -254,3 +254,18 @@ user-written destructor (rmanager NMFileView/NMResultView/NMFileItem/NMResultIte
 
 False reference hits: searching the file for a function's address finds its `.pdr`
 (procedure descriptor) entry. That is not a caller; check which section the hit is in.
+
+## Reference-sequence comparison (2026-12-18)
+
+- `scripts/refdiff.sh VENDOR OURS SYM` diffs the ordered GOT and string references of
+  one function; `-m` compares them as a multiset. A multiset difference is a real source
+  difference (or QMap/QValueList inlining). An order-only difference is block layout or
+  statement/temporary order; check the destructor positions before calling it layout.
+- `scripts/vtdump.py ELF _ZTV...` prints vtable slots through the relocations. Diffing
+  Launcher's vtable found the ServerInterface slot-order bug that per-function fdiff only
+  showed as two "lw t9,N(v0)" lines.
+- fdiff.sh now exits 4 when mipsel-linux-objdump is not on PATH (it used to report
+  every function as different).
+- Python file edits: a latin-1 decode turns UTF-8 byte 0x85 into NEL, which
+  `str.splitlines()` treats as a line break. Edit UTF-8 sources as bytes or UTF-8, and
+  write to a temporary name first (open(..., 'w') truncates before an encode error).

@@ -9980,3 +9980,51 @@ First class-level pass over bin/qpe (audit item "bin/qpe class audit").
 - Left (known): the QValueList<QString>::detach import (inlined in our nextFile), the QMap
   detach placement in AppLauncher, the LayoutManager exports and the execAutoStart
   anonymous-namespace name.
+
+### 27z-add122 bin/qpe per-function fdiff table (opie-vendor a5b493172, 2026-12-18)
+
+Method: `fdiff.sh` over all 672 functions common to both bin/qpe builds, the member-offset
+shift heuristic, then `scripts/refdiff.sh` (ordered and multiset GOT/string references)
+on every function that still differed. Result: 567 of 672 identical (was 551).
+Evidence level: disassembly. GUI code was not run.
+
+Layout bugs:
+- ServerInterface vtable: aboutToAddBegin/End come before documentAdded/documentRemoved
+  (Launcher's ServerInterface sub-vtable; `scripts/vtdump.py`). DocumentList called the
+  wrong slots through d->serverGui.
+- Launcher: no m_wifiFlag. The vendor's this+0xc4 reads are m_taskDict.count() (QGDict
+  numItems at dict+16). The old member was never set, so procWifiTimeout and
+  procTaskChanged tested a constant 0. The ctor zeroes only m_desktop.
+- ChargeWidget: the "QTimer::isActive() is not available" helper read QTimer+24 decimal;
+  the id is at +0x24, and isActive() is inline (qtimer.h:79). The ctor's WFlags constant
+  is WRepaintNoErase (0x00800000, `lui 0x80`), not a "vendor-only 0x80000000 bit".
+
+Behaviour bugs:
+- Launcher::clockMessage: `QCopEnvelope(...) << -1;` is a temporary, so the message goes
+  out before setStatusIcon/resetQpeLaunchTime (ours sent it at scope exit).
+- Server::desktopMessage: the showTaskBar() envelope is a temporary, sent before
+  activate(). The old comment said it "sends nothing"; ~QCopEnvelope is the send.
+- initEnvironment: `if (env.isEmpty())`. The add104 note read `[3]==0` as a NULL
+  getenv(); +12 is QStringData::len. An empty QWS_DISPLAY is overridden.
+- Launcher::eventFilter: no null check on activeWindow(). systemMessage: no m_desktop
+  null checks in busy()/allNotBusy()/desktopBgChanged(); nmExecuteAppByFileName tests
+  `!val.isNull() && !val.isEmpty()` and formats `QString("%1######%2").arg(lnk.exec())
+  .arg(app)` (sp+216 = AppLnk+40 = mExec; was tr() and .arg(val)).
+- Launcher::createIMEGUI: dlsym runs only on the call that dlopens. A second call uses
+  `entry` uninitialised (the vendor jumps through t9 = createIMEGUI itself). Reproduced.
+- usbChange: `if (ssfdc1) cmd = "kill -25 ..."` assigns (drops the leading " ").
+- apmTimeout/powerChange read the USB dialog pointers through qApp.
+
+Source-form clues worth reusing:
+- strcmp(literal, msg) means `"lit" == msg` (operator==(const char*, const QCString&)).
+- `X(...).findExec(a) ? X().findExec(a) : Y().findExec(a)` shows as findExec twice.
+- A destructor right after its last use means a temporary, not a named local.
+- `qpeDir() + "lit"` (copy, fromLatin1, +=) vs `qpeDir() + QString::fromLatin1(...)`
+  (fromLatin1 first, then copy).
+
+Left as codegen (multiset-equal, order or regalloc only): OpieScreenSaver::save,
+powerChange, usbChange (the compiler duplicates `cmd = " "`), initEnvironment theme
+block layout, createIMEGUI layout, Calibrate ctor, FirstUse ctor (stack slots).
+Template inlining, not source: QMap<int,QString>/QMap<QString,int> detach in
+AppLauncher::received/timerEvent/pidForName, QValueList<QString>::detach in nextFile,
+the extra node delete in QCopBridgePI::process.
