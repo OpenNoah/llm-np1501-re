@@ -11038,6 +11038,10 @@ documentation, then implement + build + gate + commit.
 
 
 ### 38ed. NK2Table RECONSTRUCTED (8eT) — NK2Table : QTable : QScrollView (the OLD Qt 2.x table class — NOT QTableView!); sizeof(QTable) = 328 probed → m_flag328 = the first own member (vestigial — always 0 — the NK2MultiLineEdit pattern); the ctor 96=96 / signals 32=32 / staticMetaObject 324=324 / vtable 836=836 ALL EXACT; keyPressEvent = the Escape/Enter signal emits + the gated base call
+
+> **Correction (§70):** m_flag328 is not vestigial. vleCellSet::initValue
+> sets it to 1, and it is now a public `bool`.
+
 - **8eT (opie-vendor)**: NEW skeleton nk2table.{h,cpp} + Makefile
   GROUPS/MOCGROUPS (Q_OBJECT). Gate green. Skeleton 898→914 T/W,
   vendor-only 899→**887** (−12 — ALL NK2Table symbols), skeleton-only
