@@ -1542,3 +1542,9 @@ and make_fact_two_obj_pic are IDENTICAL.
 Behaviour fix: make_fact_two_obj_pic's symbol-type set came from a
 jump table read 16 bytes off; the set was wrong and types 79–82
 returned early. It is now the vendor's. Gate passes.
+
+## 2026-12-18 (cont.): loadOriginalImage / makeImageTransparent
+
+opie-vendor `9aafc2add`; notes 16 §80. Both IDENTICAL. The component
+bitmaps now load (vendor quirks kept: objmap and bmp_diandeng are never
+loaded; one file name contains a space). Gate passes.

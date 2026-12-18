@@ -20482,3 +20482,33 @@ build.
 
 Sweep baseline VLE.cur127; makeFactImageTurn 27 → 18 as a side effect.
 Gate passes; the drawing code is checked against the disassembly only.
+
+## 80. loadOriginalImage / makeImageTransparent (opie-vendor `9aafc2add`)
+
+**loadOriginalImage** (0x5549B0, 15512 B): IDENTICAL.
+- 58 straight-line pairs `bmp_X.load(bitmap_path + "<file>", 0);
+  makeImageTransparent(bmp_X, 0xffffff);` in the dynsym order, from
+  bmp_dianzu = putongdianzu1.bmp to bmp_djcts = djct_s.bmp. The pairs
+  were extracted mechanically from the decompile, with the strings read
+  from rodata.
+- Then `QString name; for (i = 0..10) { name = bitmap_path + "deng" +
+  QString::number(i + 1) + ".bmp"; bmp_deng[i].load(name, 0);
+  makeImageTransparent(bmp_deng[i], 0xffffff); }`.
+- Vendor details: objmap and bmp_diandeng are never loaded (they stay
+  null images), and the cyan signal-lamp file is "xinhaodeng_cyan .bmp"
+  with a space.
+- rawimm differences are string-literal rodata offsets only (accepted).
+
+**makeImageTransparent(QImage&, int)** (0x58FF1C, 436 B): IDENTICAL.
+- `w/h` are read first, then `QColor c(color, 0xffffffff)` and the
+  bytes `uchar r/g/b = c.red()/green()/blue()`.
+- Then `setAlphaBuffer(TRUE); img = img.convertDepth(32);` and over
+  `bits()` rows (`line = p + y*w*4`): if B/G/R equal the colour,
+  alpha = 0.
+- The byte locals and the indexed inner loop are the matching shape;
+  a walking pointer differs in loop setup.
+
+Together with §79, the image pipeline (source bitmaps → loadFactImage
+/ makeFactImageSymbol → rotation) is reconstructed. Sweep baseline
+VLE.cur128. Gate passes; image code is checked against the disassembly
+only.
