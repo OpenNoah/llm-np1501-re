@@ -1754,3 +1754,23 @@ opie-vendor `84f2842b6`..`0ffe1fa76`; notes 16 §96.
 
 Gate passes. Checked against the disassembly only, apart from main's
 gate path.
+
+## 2026-12-19: hit tests, mouse handlers, delay slots
+
+opie-vendor `3dad7d0f9`..`ab6b594e3`; notes 16 §97.
+- Behaviour fix: VLNodeItem::dirPath stops at a parent without a dir.
+- Behaviour fix: findObject's show_sign 0 rheostat window is 2 px
+  wider each side; the type-84/91 scans no longer lag their index
+  (the old "counter quirk" was a misread delay slot).
+- Behaviour fix: makeFactImageTurn_90 always calls create().
+- Behaviour fix: mouseReleaseEvent treats creat_key -1 like 0 and
+  clears +600 on every path.
+- Behaviour fix: mouseMoveEvent's graph drag search stays within the
+  10 records.
+- Shape only (many identical): getShortPathInfo, procFlashHelpClick,
+  VLPkgBrowser::initTitleWidgets, NK2InputDialog ctor, procEnterLab,
+  procEditClicked/procNewClicked, NK2SearchFileDialog::initUI,
+  vlColorLabel::mouseReleaseEvent, found_first_jie, mousePressEvent,
+  the move* handlers, haveAdjustedObject, NK2_HLS_fun, runcx.
+
+Gate passes. Checked against the disassembly only.

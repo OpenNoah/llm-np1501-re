@@ -21505,3 +21505,64 @@ refm is fact_two_obj GOT-base reloads and double-constant reloads.
 **Verification.** Gate passes after each commit (main's gate path
 included); sweeps show only the changed functions and known noise.
 Everything else is checked against the disassembly only.
+
+## 97. Hit tests, mouse handlers and delay-slot misreadings (opie-vendor `3dad7d0f9`..`ab6b594e3`)
+
+Behaviour fixes (all checked against the disassembly only):
+- **VLNodeItem::dirPath** (`3dad7d0f9`): walking up the DOM stops at
+  the first parent with an empty "dir"; ours skipped it and kept going.
+  Identical.
+- **findObject** (`aebeb03a6`): with show_sign 0 the rheostat x window
+  is `rx + (a0-53)/2 - 2 < x < rx + 2 + (a0-39)/2` (ours had no ±2).
+  The type-84 and type-91 scans had a "counter quirk" (a miss skipping
+  cnt++), which was a misread delay slot: the cnt++ sits in the delay
+  slot of a non-likely branch and always runs. Ours reproduced the
+  quirk, so a later hit reported a lagging index. 377 -> 62.
+- **makeFactImageTurn_90** (`628f0ccf8`): create() runs with no width
+  guard, so an empty image is reset too.
+- **mouseReleaseEvent** (`ba7853653`): creat_key -1 takes the adjust
+  path like 0 (`(unsigned)(ck + 1) < 2`); the +600 byte is cleared on
+  the haveAdjustedObject path too (a delay-slot store). One clear and
+  one adjustObject call end every path. 165 -> 46.
+- **mouseMoveEvent** (`e683cb70a`): the graph drag search is one
+  `for (i < 10)` counter; our second index (another misread delay-slot
+  t1++/t1--) could walk past record 10. 328 -> 59.
+
+No behaviour change, identical or close: getShortPathInfo,
+procFlashHelpClick (vendor dead fallback kept), VLPkgBrowser::
+initTitleWidgets, NK2InputDialog ctor (widgets through m_hub as in Qt's
+QInputDialog d->X), VLInstructor::procEnterLab, VLEVariantWnd::
+procEditClicked, NK2SearchFileDialog::initUI and vlColorLabel::
+mouseReleaseEvent are identical; found_first_jie 198 -> 50, turn_90/180
+130/141 -> 40/80, mousePressEvent 100 -> 8, moveShuiWeiJiYeMian /
+moveWenDuJiYeMian / moveHuaPian / moveCiTie down to constant-pool
+offsets only, haveAdjustedObject 23 -> 7, NK2_HLS_fun 356 -> 340,
+runcx refm 3 -> 0 (shared failure tail; norm up from stack slots).
+
+Idioms:
+- **Delay slots**: an increment in the delay slot of a non-likely
+  branch always runs. A "++ then -- on the other path" pattern is the
+  compiler undoing it, not a source quirk. Re-check every old note
+  that claims a skipped increment.
+- Word-by-word double unions (`uk.w[0] = ..; uk.w[1] = ..`) were
+  plain double literals (e.g. 0.008566863989451466, 22.523); the
+  vendor loads them from the constant pool. None are left.
+- `*(int*)(void*)&m_coords576[n]` makes GCC hoist the address into a
+  register; the int view `m_icoords576[n]` gives the vendor's direct
+  offsets.
+- Records reached through `FOBJ(i).field` (typed struct view) give the
+  vendor's addressing; a byte-offset cast on an int array is
+  reassociated differently.
+- A Qt-derived class (NK2InputDialog) follows the Qt source: members
+  through the private struct each time.
+- VLEVariantWnd: writing int fields of a local bl in one function
+  changed GCC 4.1's code for the inlined bl() constructor in functions
+  compiled later in the same file. Defining procNewClicked before
+  procEditClicked keeps both identical (emission order differs).
+
+Not changed: CTextImage D0 (EH pads), VLERelatedVarb/VLEProgramWnd
+initUI (registers, GOT), new_all_data (IV choice; a whole-array view
+made it worse), Draw_dcjdq (layout).
+
+**Verification.** Gate passes after each commit; sweeps show only the
+changed functions and the known noise pairs.
