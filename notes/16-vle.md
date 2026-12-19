@@ -21384,3 +21384,71 @@ are worth reusing:
 noise pairs (makeFactImageTurn_90 130/132 is new noise from the same
 unit, refm unchanged). None of these paths runs under the gate; checked
 against the disassembly only.
+
+## 95. Recent list, framework TUs, execNEPlayer (opie-vendor `1424d1866`, `503c287fe`, `8c3e926e2`, `9d10d9f1c`)
+
+**loadRecent** (`1424d1866`). Behaviour fixes:
+- an item with a package path is checked on the package path (SD path
+  without a card, or QFile::exists fails); only items without one are
+  checked on the lab-file path. Ours always checked the lab file;
+- a failing item's three strings are removed from the recent list
+  (`remove(at(i * 3))` three times, then `i--, count--`), so the
+  shorter list is written at exit. Ours only skipped the item;
+- isExistsSDCard is called only for a non-empty list.
+Shape: one shared drop block, and the exists result kept in a flag so
+the two QFile locals share a stack slot. norm 926 -> 82, refm 39 -> 0;
+the rest is the store placement in the inlined QValueList detach. The
+old vlfree.cpp note claiming a field swap in the re-append was wrong:
+procRecentClicked passes (labfile, pkg, caption) and the list stores
+[caption, pkg, labfile].
+
+**TU layout** (`503c287fe`). addRecentItemToList reads the recent list
+with a page-relative load, so it shares the list's TU. The vendor's
+vlfile TU is: getRecentList, losetuploop, cleanMountNode,
+createMountRoot, readRecentFromFile, saveRecentToFile, the static
+initialiser @0x4C2C98, execNEPlayer, addRecentItemToList. A second TU
+(@0x55C3D0) holds showMainWindow, createDefautDir and the path globals
+(initialiser @0x55C7EC); main is in a TU of its own @0x51AF80.
+- The initialisers are GCC's __static_initialization_and_destruction_0
+  (initialize_p, priority) with priority 0xFFFF. They build the TU's
+  globals in definition order: first the TU's own copy of the
+  nk2public directory (`QString(getenv("OPIEDIR")) +
+  "/pics/np1000/nk2pub/"`), then the QStrings (`= "literal"` or
+  `= codecForName("GBK")->toUnicode(...)`, VLE_TEMP_DIR included), then
+  in vlfile the QStringList and a static object whose inline ctor
+  calls createMountRoot and readRecentFromFile; its dtor calls
+  cleanMountNode, saveRecentToFile and `rm -rf VLE_TEMP_DIR*` (500-byte
+  buffer).
+- Our VLFrameInit had out-of-line ctor/dtor (four extra exported
+  symbols) that assigned all globals. Now both initialisers match the
+  vendor (the dir one apart from addresses; vlfile's apart from
+  register allocation and EH pads). addRecentItemToList 763 -> 114
+  (data-page offsets only), createDefautDir 0.
+- Init/exit order: vlfree.o is linked after vlfile.o, so its .ctors
+  thunk runs first and its .dtors thunk last. CONFIG_PATH is set before
+  vlfile reads recent.cfg and VLE_TEMP_DIR is still alive for vlfile's
+  `rm -rf`. Checked in .ctors/.dtors; the gate output, which includes
+  these side effects, is unchanged.
+- GCC emits execNEPlayer and addRecentItemToList after the initialiser
+  in both builds. The helpers' order still differs (ours puts
+  createMountRoot first and saveRecentToFile before
+  readRecentFromFile). None of the 120 source orders changes that
+  (cgraph_postorder, ipa.c); cosmetic only.
+
+**execNEPlayer** (`8c3e926e2`). Behaviour fix: ours ran both launch
+commands. The vendor builds `AppLnk lnk(QPEApplication::qpeDir() +
+"apps2/undisplay/" + "neplayer.desktop")`; if `lnk.isValid()` it calls
+Global::terminate(&lnk) and
+`xxExecute(QString("%1######%2").arg(lnk.exec()).arg(gbk->toUnicode(path)))`,
+otherwise `sprintf(buf, "neplayer######%s", path)` into a zeroed 500-byte
+buffer and `xxExecute(gbk->toUnicode(buf))` (codec "gbk"). The arg()
+field widths are 0 (ours passed 1 and 2). Identical.
+
+**showMainWindow** (`9d10d9f1c`). g_pMainWindow is assigned in each
+branch and exec is called through it (the vendor reloads it after the
+join). Identical.
+
+**Verification.** Gate passes after each commit; sweeps show only the
+changed functions and known noise (_init 12/15). Only the static-init
+side effects run under the gate; the rest is checked against the
+disassembly only.

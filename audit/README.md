@@ -1715,3 +1715,23 @@ opie-vendor `dec326e65`, `a908a96b5`, `13d7a41b7`; notes 16 §94.
   (the flag-91/92 stop condition, adjust_key = type, half-size array).
 
 Gate passes. Checked against the disassembly only.
+
+## 2026-12-19: recent list, framework TUs, execNEPlayer
+
+opie-vendor `1424d1866`, `503c287fe`, `8c3e926e2`, `9d10d9f1c`; notes 16 §95.
+- Behaviour fix: loadRecent checks an item's package path when it has
+  one (else the lab file), and removes failing items from the recent
+  list instead of skipping them.
+- Behaviour fix: execNEPlayer runs one launch path (the AppLnk exec
+  when the neplayer .desktop is valid, else "neplayer######path"), not
+  both; arg() field widths are 0.
+- The framework globals are initialised at their definitions in the
+  vendor's two TUs. The static object's ctor/dtor are inline, which
+  removes the four exported VLFrameInit symbols (a documented
+  deviation). execNEPlayer and addRecentItemToList moved to vlfile.cpp,
+  createDefautDir to vlfree.cpp. The init/exit order is unchanged:
+  vlfree must stay linked after vlfile.
+- execNEPlayer, showMainWindow, createDefautDir: identical.
+
+Gate passes (including the init/exit side effects). Everything else is
+checked against the disassembly only.
