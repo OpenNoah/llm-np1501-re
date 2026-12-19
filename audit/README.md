@@ -1938,3 +1938,16 @@ opie-vendor `834e3c75d`; notes 06 add126.
 
 Checked against the disassembly, and at runtime for no regression (10 VLE
 screenshots pixel-identical to the vendor).
+
+## 2026-12-19: helpExists() always TRUE; decoration sweep
+
+opie-vendor `bb5ffdc1e`; notes 06 add127.
+- Behaviour fix: QPEDecoration::helpExists returns TRUE unconditionally,
+  as the vendor's single epilogue does (it still caches the lookup). Apps
+  without <argv0>.html, e.g. SciCal, now show the ? button and place their
+  custom title buttons as the vendor does. Checked at runtime (SciCal).
+- NMTBI drawButton: the cache-key "pressed" digit needs MouseOver and
+  Clicked (cache identity only).
+- Comment corrections: "1accept()" is SLOT(accept()); region uses the
+  intact needsOk strings.
+- The rest of the decoration cluster was reviewed as codegen-only.

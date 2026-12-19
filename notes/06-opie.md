@@ -10181,3 +10181,41 @@ screenshots pixel-identical, vendor vs full tree stack.
 than the threshold). Runtime for no regression: the same 10 VLE
 screenshots (welcome, editor, 编辑 menu, icon and boundary taps, Help)
 pixel-identical, vendor vs full tree stack.
+
+### 27z-add127 helpExists() always TRUE; NMTBI drawButton key; decoration sweep (opie-vendor bb5ffdc1e, 2026-12-19)
+
+Swept every QPEDecoration / QPEManager / NMTitleButtonsInterface export
+against the vendor, since the NMTBI paths are now known to be live.
+
+- QPEDecoration::helpExists, behaviour fix: the lookup (Global::helpPath()
+  x "<argv0>.html") still runs once and caches helpFile and the helpexists
+  bit, but the only epilogue is `li v0,1` @0x80588. The cached-path branch
+  (helpFile not null) and the compute path both return TRUE. Ours returned
+  the lookup result. Windows with WStyle_ContextHelp and no <argv0>.html
+  lost the Help region and button, and every Extra button moved right by
+  helpWidth (region subtracts helpWidth only when helpExists() &&
+  ContextHelp). Now IDENTICAL (normalised). helpexists is write-only.
+  **Runtime:** SciCal (no SciCal.html): the vendor shows ?, the old tree
+  did not (speaker and 科学 shifted right), the new tree matches the vendor
+  (the only differing pixels are a 2x34 strip at the right edge of the
+  display field, consistent with the line-edit cursor).
+- NMTitleButtonsInterface::drawButton: the key's "pressed" digit is
+  `(state & MouseOver) && (state & Clicked)` (vendor: s8 = state&1 ?
+  (state>>1)&1 : 0 at entry); ours tested MouseOver only. Only the cache
+  identity changes, because the source path is also in the key. Size 1872 ->
+  1900 (vendor 1912); call order equal, rest regalloc and layout.
+- Comment corrections: minimize's "1accept()" @0x1801D4 is SLOT(accept()),
+  not a corrupted fragment. region's needsOk chain references only
+  0x1800C0/C8/D4 (QDialog/QMessageBox/QWizard, 61 inherits calls); no
+  "corrupted copy" at 0x1801C0..D4 is used.
+- Checked equivalent (call order equal; regalloc, data offsets, layout):
+  paintButton (82 fdiff lines), minimize (47; the needsOk chain is placed
+  differently, and the inverted condition gives identical code),
+  np1000PaintButton (39), QPEDecoration(const QString&) (34).
+
+Remaining fdiff sizes in the cluster: region 2816, drawButton 374,
+eventFilter 102, paintButton 82, paint 58, minimize 47, np1000PaintButton
+39, ctor 34; all reviewed as codegen-only.
+
+**Verification.** helpExists: runtime (SciCal) and disassembly. Others:
+disassembly. VLE 10-shot run: pixel-identical to the vendor.
