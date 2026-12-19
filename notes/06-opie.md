@@ -10270,3 +10270,31 @@ and small constants (li/slti/sltiu/andi/ori/xori immediates):
   `(state & 1) && (state & 2)` pressed digit, the same vendor pattern
   as the add127 NMTBI fix.
 Verification: disassembly/decompile only.
+
+### 27z-add130 triage of qpe, libopiecore2/mm2/pim2 (opie-vendor 213ed16ed, 2026-12-19)
+
+The add129 multiset triage (calls, virtual slots, small constants), run on
+the other rebuilt components:
+- libopiemm2: 8 non-identical, none flagged. libopiecore2: 91
+  non-identical; flagged only GenuineIntel::setDisplayBrightness and
+  OGlobalSettings::debugMode (one constant each, from duplication).
+  libopiepim2: 53 non-identical; OPimTodoAccessXML::load and
+  OPimContactAccessBackend_XML::load (inlined-template counts) and
+  OPimEvent::setTimeZone (virtual-slot count, duplication).
+- qpe: 107 non-identical, 18 flagged. Template inlining: AppLauncher::
+  timerEvent/pidForName/received, DocumentListPrivate::nextFile,
+  QCopBridgePI::process, Launcher::cardMessage. OpieScreenSaver::save's
+  difference is only `li 1` (270 vs 114, the flat isRunning chain,
+  add99). Two had real shape differences, now matched (behaviour unchanged):
+  - powerChange: strstr(rtcBuf, "ENABLE") is tested before fclose, and
+    fclose is called in each arm.
+  - usbChange (declined path): cmd = " " is assigned in each arm after the
+    INSERT test; the found&&mmcblk0b arm loads the " " in a bnez delay
+    slot (0x46b3e4), which made it look like a single assignment.
+  Call multisets are now equal for both; fdiff 501 -> 477 and 683 -> 580.
+- Vendor-exported symbols missing from our dynamic tables: qpe's
+  LayoutManager ctor (inlined in ours; the methods exist but are not
+  exported), execAutoStart and QValueList<QString>::detach (static or
+  inline in ours), and pim2's anonymous-namespace helpers. Linkage only.
+Verification: disassembly. qpe boot on the VM: desktop and VLE screens
+identical to the vendor.

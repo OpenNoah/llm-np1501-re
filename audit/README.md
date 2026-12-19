@@ -1959,3 +1959,12 @@ path against the vendor decompile: equivalent. Across the 177 non-identical
 libqpe functions, 161 have identical call, virtual-slot and constant
 multisets. The other 16 differ only by template inlining or duplicated
 blocks (checked individually). Checked against the disassembly only.
+
+## 2026-12-19: qpe / libopie triage
+
+opie-vendor `213ed16ed`; notes 06 add130. Multiset triage of qpe,
+libopiecore2, libopiemm2 and libopiepim2: no behaviour differences found.
+Shape only: qpe powerChange closes /proc/jz/rtc in each arm after the
+ENABLE test, and usbChange resets cmd in each arm (vendor delay-slot
+load). Checked against the disassembly; qpe boots on the VM with the
+same screens as the vendor.
