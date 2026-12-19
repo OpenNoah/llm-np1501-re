@@ -1,5 +1,10 @@
 # rmanager (NP1501 file manager) reconstruction
 
+**Status 2026-12-19: 296 of 315 common functions compile identically to the vendor's**
+(fdiff `FD_STRICT=1 FD_DATA=1`; 251 before the matching-compile pass). Seven of the eleven
+classes are fully identical. See "Matching-compile pass" below; the older sections describe
+the earlier behaviour-level reconstruction and are corrected there.
+
 Vendor binary (read-only): `np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/rmanager`
 (300 KB, stripped, EXEC; text 0x346c0 bytes). NEEDED: libqpe.so.1, libopiecore2.so.1,
 libnmui.so.1, libfreetype.so.6, libqte.so.2, libstdc++.so.6, libm.so.6, libgcc_s.so.1, libc.so.6.
@@ -58,6 +63,77 @@ differences found:**
 Source: `opie-vendor/noah-apps/rmanager/` (branch `noah-libs-work`). Build: `make rmanager`
 (MIPS toolchain on PATH); `make partial` (librmanager-partial.so, for classes built so far);
 `make check VENDOR=<vendor rmanager>` (NEEDED and exports).
+
+## Matching-compile pass 2026-12-19 (rmanager)
+
+Goal: rebuild the sources so each function compiles to the vendor's machine code. The
+flags are `-O2 -fno-exceptions -fno-rtti -DQWS -w`, confirmed empirically: the -O2 build
+matches 283 functions in the first sweep. Comparison mode is `fdiff.sh` with
+`FD_STRICT=1 FD_DATA=1`. Plain mode reports false differences on data offsets (moc tables,
+`lwc1` float constants). Over 315 common T/W symbols, 251 were identical at the start and
+296 are now.
+
+Translation units (new finding):
+- The vendor compiled **NMFileView, NMFileBrowser and NMFileItem as one object**, as Opie's
+  filebrowser.cpp does. Their functions interleave in the binary, e.g. NMFileItem::key at
+  0x4117dc sits between NMFileView::copy and ::cut. **NMSearchResult, NMResultView and
+  NMResultItem** were a second object. The moc code was separate objects, linked after
+  everything else (0x43d690 on).
+- g++ 4.1 register-allocation and scheduling tie-breaks depend on the whole unit. Several
+  functions flip when an unrelated function in the same unit is edited; this is the "lastDir
+  got worse without being edited" effect noted earlier. `tu_filebrowser.cpp` and
+  `tu_searchresult.cpp` now `#include` the per-class .cpp files in the vendor grouping. That
+  made the NMFileView D0 and the NMResultView D0/D1 destructors identical.
+- The two vendor units come from different build trees: the qvaluelist.h `__FILE__`
+  strings name two different `.../np1500/source/qt-2.3.10/...` checkouts.
+
+Corrections to earlier notes:
+- "Dialog base flag byte at +0x30, not recovered" (table rows for nmdirectorycreate,
+  nmfilerename, nmsearchresult, nmfilesearch) is **QWidget::qt_vendor_reserved** (qwidget.h,
+  public bool at +48), set to TRUE:
+  - The rename, new-folder and search dialogs construct `NMQDialog(..., TRUE)` (hasTaskBar).
+  - NMSearchResult::init stores it directly, after setWFlags (0x436800).
+- NMFileItem::rename returns FALSE for forbidden characters, a leading dot and a rename(2)
+  failure; the 否 answer returns TRUE.
+- NMFileView::selectAll has only **one** dead local, a QStringList (line 676 says QString +
+  QStringList). The second `operator new(12)` is the list's sentinel node.
+- NMFileSearch::showResult clears the result view **every time**, including right after it
+  creates the dialog: the create path jumps back to the clear() call at 0x42c924. Earlier
+  notes say "on re-search". No visible difference.
+- NMResultView::lastDir also copies `last()` into an unused local (the generateDir argument
+  of the NMFileView version, without the call).
+- `sizeof(NMFileRename)` is 244, from `operator new(244)` in NMFileView::rename at 0x41334c.
+  There is one more trailing word, which no function touches.
+- NMFileView::del: the rm-failure path `break`s into the loop-exit endDeleting(), which is
+  why that call happens twice. Behaviour is unchanged.
+- NMFileView::rename keeps the item only in m_itemToRename and re-reads it after each call.
+  The dialog opens only when exactly one item is selected.
+- "Stack slots: NMFileSearch::search" (remaining-differences list) is resolved. The QRegExp
+  and the `[%1%2]` string are temporaries in the replace() call.
+
+Source-form lessons (g++ 4.1, this code base):
+- The vendor puts the positive or short arm first, `if (x) A else B`. Block layout depends
+  on the written polarity; examples are the ctors, generateDir, showResult and key().
+- A reversed stack-slot order means the vendor passed temporaries as call arguments
+  instead of named locals: gbkString/tr in warning(), and `new QPixmap(qpeDir() + ...)`.
+- Iterating with a typed `NMFileItem*` instead of `QListViewItem*` changes the loop shape.
+- A scoped block or an early `return` changes where destructors are emitted: the
+  privateLaunch `line`/`unused` scopes, and the selectAll early return, which has its own
+  dtor copy.
+- A `uint` argument to `sizeString(double)` gives the cvt.d.w + 2^32 fix-up; there is no
+  explicit int/negative test.
+
+Remaining (19 functions, all register, spill-slot, scheduling or block-layout ties):
+- The QValueList inline clear/remove "move s0,s1" register pattern: both lastDir functions,
+  both del functions, copy, selectAll.
+- NMFileView::paste (1186 lines): the -1/256 warning blocks are laid out the other way round
+  and the prompt blocks are inline (cold in the vendor). The rc-check form that matches the
+  vendor's temporary slots makes the rest worse.
+- privateLaunch x2: only spill-slot offsets differ, because the unipk-arm `&fileInfo`
+  temporary is numbered last.
+- launch x2 (-1/~AppLnk block placement), chPerm x2 (dead QString dtor out of line),
+  currentItemChanged (crossjump merge), itemClicked, the NMFileView ctor (shared_null hoist),
+  rename (count test register), NMFileView D1 and NMFileItem launch.
 
 ## Status
 
