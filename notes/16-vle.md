@@ -21256,3 +21256,78 @@ exists in our build.
 **Verification.** Gate passes after every commit. None of these paths
 runs under the gate, so all of this is checked against the disassembly
 only.
+
+## 93. saveDataList; NK2TabBar; the vlcal inline budget (opie-vendor `038e90c8b`, `51738ab61`)
+
+**saveDataList (`038e90c8b`).** @0x535B4C (48964 B). The old body was a
+mirror of readDataList and had two behaviour gaps: it never wrote the
+多行注释 (zhu_shi_s) notes section, and it left out the final "over"
+entry after the background colour. Files it saved lost their notes.
+It is now transcribed in the vendor's shape:
+- the header is `QString ver = tr("NOAH VLC V%1").arg(2.1)`;
+- every value goes through one `QString s` and `list.append(s)`;
+- section markers come from tr();
+- the curve flags are appended as "true"/"false" with if/else;
+- note lines are appended straight from the zhu_shi_s QStringList.
+The call sequence matches; refm 443 -> 17 (GOT-load counts only),
+normalised 10943 -> 1810 (register allocation and induction-variable
+choice). readDataList already read the notes section and "over", and
+its refm is GOT loads only.
+
+**NK2TabBar (`51738ab61`).**
+- The vendor compiled NK2TabBar (0x4588B8..0x45D178), NK2TabButton
+  (0x45D180..) and NK2TabItem (0x45DF40..) as three units, each ending
+  with its own template instances and thunks. nk2tabbar.cpp is split
+  the same way. The split alone changes no code.
+- reNew walks the map with `begin()`/`end()` iterators. Each call on the
+  non-const map inlines QMap::detach(), which is the "copy churn" the
+  old decode dismissed. The window start is reached by `++it` m_edge192
+  times with no end() check. The old comment claimed the vendor skipped
+  `x = 0` on one path, but that store sits in the blez delay slot
+  (0x45B964) and runs on both. Indexing with operator[] instead had kept
+  QMap::operator[] at 793 insns, above max-inline-insns-single, at every
+  call site.
+- The ctor calls `m_map.clear()` explicitly before initUI (the count==1
+  test at 0x459190; the `new QMapPrivate` branch at 0x459570). The
+  extra QMapPrivate::clear() caller changes GCC's decision order: the
+  recursive inlining of clear(NodePtr) (depth 8) now happens before it
+  is inlined into clear(), so the dtors match too.
+- Ctor behaviour fixes. None affects the only caller,
+  `NK2TabBar(TRUE, TRUE)` in vlinstructor.cpp:
+  - m_pt224 = (m_x176 + 30 + m_x164, m_x180): m_x180 is the y, not
+    part of x (it is 0, so the result is the same);
+  - m_pt232 is set on both paths (its store is in the beqz delay slot
+    at 0x4594DC);
+  - with arg 3 false the scroll view is vertical: the height is
+    (m_x164 + m_btnW184) * m_gate168 + m_x164 + 2 and the width is
+    m_btnW184 + 2. Ours had them swapped.
+- The field stores and the m_pt216/m_pt224 order follow the vendor's
+  schedule (found by local search over source orders).
+- Results: ctor 555 -> 0, D0/D1 257/254 -> 0, reNew 580 -> 4 (one
+  induction-variable increment placement), QMap<long,NK2TabItem*>::
+  operator[] refm 15 -> 0.
+
+**vlcal and inline-unit-growth (open).** dingyibl's QString +
+const char* sites: the vendor leaves 12 out of line, ours 32. The other
+functions in the unit match the vendor in size and call set, and
+VLECanvasView::loadOriginalImage, in another unit that also hits the
+limit, has exactly the vendor's 60 out-of-line calls. So the compiler
+parameters are the defaults and the difference is vlcal's source
+shape. GCC 4.1 (ipa-inline.c) caps the unit at
+1.5 x the summed pre-inlining estimates of the reachable functions, so
+the vendor's estimate must have been about 5900 insns (17%) larger for
+the same output. Replacing dingyibl's `QString& nm` alias with the full
+expression at each use adds 480 and saves 2 calls. Not adopted;
+the cause is still unknown.
+Emission order is a second clue. GCC emits in reverse callers-DFS
+postorder over cgraph_nodes, newest first, and the newest nodes are
+inline clones. The vendor emits this unit in exact source order with
+the static init last; ours emits dingyibl last because its clones are
+the newest. C++ forces unit-at-a-time (cp/lex.c), so
+`-fno-unit-at-a-time` changes nothing. The calc unit's static
+initialiser is at 0x5ADC80 (it builds myzx and the picture-directory
+string), not 0x591E74 (that one belongs to the fact-data unit).
+
+**Verification.** Gate passes after each commit. None of these paths
+runs under the gate; all of this is checked against the disassembly
+only.

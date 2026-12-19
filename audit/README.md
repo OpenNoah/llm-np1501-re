@@ -1683,3 +1683,21 @@ opie-vendor `e805d6f1a`..`b7257a3be`; notes 16 §92.
 - Every vendor dynsym function now exists in our build.
 
 Gate passes. All of this was checked against the disassembly only.
+
+## 2026-12-19: saveDataList, NK2TabBar
+
+opie-vendor `038e90c8b`, `51738ab61`; notes 16 §93.
+- Behaviour fix: saveDataList never wrote the notes (多行注释) section or
+  the final "over" entry, so saved files lost their notes. It is now
+  transcribed in the vendor's shape (refm GOT loads only).
+- NK2TabBar: reNew uses map iterators and the ctor calls m_map.clear(),
+  as the vendor does; ctor and dtors are identical, reNew 580 -> 4.
+  Ctor fixes with no effect for the only caller (TRUE, TRUE): m_pt224's
+  y is m_x180, m_pt232 is set on both paths, and the vertical layout
+  had width and height swapped. The tab bar is split into three files
+  to match the vendor's units.
+- Open: dingyibl keeps 20 more out-of-line QString + char* calls than
+  the vendor because our calc unit's inline budget is smaller (cause
+  unknown).
+
+Gate passes. Checked against the disassembly only.
