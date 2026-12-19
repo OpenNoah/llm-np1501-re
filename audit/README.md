@@ -1877,3 +1877,18 @@ opie-vendor `9706b403e`..`13682ebfc`; notes 16 §104.
 - Shape only: parseTagConfig (601 -> 63), readPackageInfo, update_v.
 
 Gate passes. Checked against the disassembly only.
+
+## 2026-12-19: runtime test on the noah-virt VM
+
+opie-vendor `4af58a24c`; notes 16 §105.
+- Behaviour fix: "create new experiment" crashed in new_all_data. The
+  vendor's vldlk.cpp static initializer constructs the QString members of
+  the canvas data arrays; ours had plain int arrays. The block is now
+  defined in vldlk.cpp with typed records (initializer: same size and
+  instruction count, IV-choice diffs only).
+- Open: the tree libqpe does not draw VLE's custom title buttons (menu and
+  tool icons); it never has. Vendor libqpe draws them with the same VLE.
+
+Gate passes. Checked at runtime (VM screenshots against the vendor
+VLE) and against the disassembly.
+

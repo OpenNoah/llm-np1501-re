@@ -21935,3 +21935,50 @@ Findings:
 **Verification.** Gate passes after each commit; sweeps show only the
 changed functions plus openFromFile noise. Checked against the
 disassembly only.
+
+## 105. Runtime test on noah-virt: the data model's static initializer (opie-vendor `4af58a24c`)
+
+First run of the tree VLE past `app.exec()`, on the noah-virt VM (vendor
+rootfs with only VLE swapped, then with the tree qpe and libraries).
+The start screen matched the vendor pixel for pixel, but **创建新实验**
+(create new experiment) crashed: SIGSEGV in `QString::deref` ←
+`QString::operator=(const char*)` ← `new_all_data` ←
+`VLECanvasView::initUI` (guest core dump, host gdb).
+
+Cause: the vendor's .bss block `now_file` .. `a` (0x7656E0..0x9E7E20)
+belongs to the vldlk.cpp unit. Its static initializer (@0x5C72D8, after
+`make_dlk_apart`; .ctors entry 0x5C8090, the first to run) constructs,
+in order:
+- `now_file`, a QString nothing else references (unused global);
+- `heihezi` 100 × 28 B: the QString @+24;
+- `zhu_shi_s` 100 × 56 B: QStrings @+20/+32/+40/+44, QStringList @+48;
+- `fact_two_obj` 200 × 312, `fact_ddszkg` 50 × 104, `fact_dcjdq`
+  50 × 136, `fact_hdbzq` 50 × 224, `dianxian` 500 × 848,
+  `fact_3_15vbiao` and `fact_06_3abiao` 200 × 144: the QString @+0;
+- `fun_graph` 10 × 384: QStrings @+48, @+56, @+128..+144, @+148..+164.
+
+The exit path destroys them in reverse. Confirmed at runtime too: under
+qemu-user at exit, the vendor's `heihezi[6]` holds `QString::shared_null`.
+Ours defined these as plain int arrays in vlecanvasview.cpp, so the
+members had NULL `d` and `new_all_data`'s first assignment faulted.
+
+Fix: the block is now defined in vldlk.cpp in vendor order. The record
+arrays are typed (`HhzRec`, `ZHU_SHI_S`, `FtoRec`, `DdsRec`, `DcjRec`,
+`HdbRec`, `DxRec`, `F3Rec`, `FunGraphRec`) and bound to the vendor names
+with `__asm__` labels, so all other code keeps its int views unchanged.
+`FunGraphRec` gains the QStrings @+48/+56. `dianxian` is the vendor's
+424000 B (the old 424064 was a gap miscount). Still different in size:
+`bianliang_no` (deliberately oversized, §86) and `a` (vendor 2008008 B,
+ours 2000008; not investigated).
+
+Result: our initializer is the vendor's size (0xd98) with the same
+instruction count; the diffs are IV choice (the vendor stores at
+−stride after the increment) and branch operand order. Sweep:
+openFromFile 41 -> 32 only. Gate passes.
+
+**Verification (runtime).** On the VM with vendor libraries, the editor
+screen after the click is pixel-identical to the vendor VLE's. With the
+tree libqpe, the title bar lacks the custom title buttons (the 文件 编辑
+程序 menu and the five tool icons). Bisected to libqpe (tree libqte and
+tree qpe are fine), and the Dec 15 libqpe lacks them as well, so this is
+an old libqpe decoration gap, not a VLE one. Not fixed yet.
