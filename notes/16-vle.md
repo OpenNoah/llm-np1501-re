@@ -21901,3 +21901,37 @@ tail). vltan2 shows words from .text: a mis-tracked base, i.e. noise.
 Two related checks found nothing: integer loads from .rodata, and the
 bytes at every rodata address formed by `addiu` (after normalising jump
 tables and padded empty strings).
+
+## 104. Opcode-set and FP-count scans (opie-vendor `9706b403e`..`13682ebfc`)
+
+Two more value-level checks over the 344 non-identical functions
+(`opset.py`, `fpcount.py`, `sltuz.sh`, kept outside the repo):
+- **opset**: the set (presence, not count) of FP arithmetic, compare
+  and convert ops, integer compares (with their immediates), multiply,
+  divide, right shifts and sign-tests per function.
+- **fpcount**: the counts of FP arithmetic, compare and convert ops, and
+  of integer multiply/divide.
+
+Findings:
+- **Draw_xudianchizu (behaviour fix).** The first label, 单节电压
+  (per-cell voltage), is `QString::number(d240 / d256)`; the vendor
+  divides by the series count (div.d @0x57fd7c). Ours printed d240.
+  52 -> 20.
+- **parseTagConfig.** `tag == "tags" && e2.attribute("type") == flag`
+  made GCC keep a normalised bool (sltu) across the attribute()
+  temporary; the vendor's nested ifs do not. 601 -> 63. No other
+  function differs in its count of `sltu rX,zero,...`.
+- **readPackageInfo** tests `contains("/mnt/mmc") > 0` (vendor blez).
+  167 -> 141.
+- **update_v**: `fabs(x) * fabs(x)` folds to x*x; the vendor keeps the
+  abs.d. Locals reproduce it (FP counts now equal; score 1204 -> 1228
+  from arm order).
+- Noise: deleteObject's 93..95 range test (the vendor's unfolded
+  compares are reproducible but cost 12 points, so left), atEndOfLine
+  (xori vs sltiu bool negation), mov.d in calArc/alltreecal,
+  fact_to_obj's shared divide tail, and drawDianXian (ours cross-jumps
+  two xy_to_rad argument setups into one tail).
+
+**Verification.** Gate passes after each commit; sweeps show only the
+changed functions plus openFromFile noise. Checked against the
+disassembly only.

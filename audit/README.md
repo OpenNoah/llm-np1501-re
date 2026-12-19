@@ -1868,3 +1868,12 @@ opie-vendor `a63f2b217`; notes 16 §103.
   matches the vendor apart from fact_to_obj's shared tail.
 
 Gate passes (output unchanged). Checked against the disassembly only.
+
+## 2026-12-19: opcode-set scan
+
+opie-vendor `9706b403e`..`13682ebfc`; notes 16 §104.
+- Behaviour fix: Draw_xudianchizu's per-cell voltage label shows
+  d240 / d256 (ours showed the pack total d240).
+- Shape only: parseTagConfig (601 -> 63), readPackageInfo, update_v.
+
+Gate passes. Checked against the disassembly only.
