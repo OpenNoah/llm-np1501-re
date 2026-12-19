@@ -10219,3 +10219,23 @@ eventFilter 102, paintButton 82, paint 58, minimize 47, np1000PaintButton
 
 **Verification.** helpExists: runtime (SciCal) and disassembly. Others:
 disassembly. VLE 10-shot run: pixel-identical to the vendor.
+
+### 27z-add128 qwsEventFilter re-audit (2026-12-19, no code change)
+
+Re-read the vendor QPEApplication::qwsEventFilter (@0x8f354; Ghidra
+scratch decompile, image base +0x10000) path by path against our source,
+because earlier rounds had misjudged the NMTBI paths as dead. All paths match:
+notBusy QCop on the first Focus; GuiServer clientMoused (Mouse, state != 0,
+no local widget); the Up Up Down Down Left Left Right Right Menu counter
+(reset at >= 9, "QPE/Application/test" "raise()"); the device-key set
+(Key_Menu, F1..F20 minus F5/F9/F10); the active-window/winId early returns;
+the grabbed path (QKeyEvent from simpleData, which = grabber > focus >
+active > qApp, qApp->notify, then F11/deviceButton only when notify
+returns 0); the F11 helpbrowser lookup ("<argv0>-<active name>.html", then
+"<argv0>.html", on the detached helpPath()); deviceButton(int,int,int) with
+keycode, is_press, is_auto_repeat; Focus-out popup closing with the
+fixed-point guard; Focus-in modal raise; and the input-method block
+(0xffab without inputMethodDict, AlwaysOn -> showInputMethodNew, else
+0xffaa). The call multiset and every string literal are equal. The
+remaining fdiff (1670 lines) is layout plus a 40-byte larger frame (ours
+496, vendor 456). Verification: disassembly/decompile only.
