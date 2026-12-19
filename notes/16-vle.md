@@ -21870,3 +21870,34 @@ differ. It ran over all 345 non-identical functions.
 **Verification.** Gate passes after both commits; sweeps show only the
 changed function. Neither path is reached by the gate; checked against
 the disassembly only.
+
+## 103. Constant-pool scan: six misread doubles (opie-vendor `a63f2b217`)
+
+fdiff's normalisation hides constant-pool offsets, so a function that
+loads a different double can still compare as identical. A new scan
+(`fconst.py`/`fconst2.py`, kept outside the repo) resolves every FPU
+load from a GOT-page base, either directly or through an `addiu`-derived
+base, reads the value from each binary and compares the multisets per
+function. It ran over all 2631 functions present in the vendor binary.
+
+Six earlier decodings had read a neighbouring pool entry:
+
+| Site | Vendor | Ours before |
+|---|---|---|
+| mouseMoveEvent drag threshold (|dx|,|dy| <= K) | 2.0 @0x5CE1C0 | 22.523 @0x5CE1B8 |
+| findObject type-84 hit band (val ± K) | 2.0 | 22.523 |
+| moveHuaPian upper clamp | 1.0 @0x5CD3B0 | 0.00857 @0x5CD2B0 |
+| moveShuiWeiJiYeMian (d256 + K < d264) | 1.0 | 0.00857 |
+| mouseReleaseEvent adjust_key 54 (*pd -= K) | 1.0 | 0.00857 |
+| new_all_data fact_06_3abiao +6 / fun_graph +0,+2 | 0.1 @0x5CD208 / 1.0 | -0.000189 / 0.00857 |
+
+All are behaviour fixes. The drag, slider and level paths are not
+reached by the gate, and the gate output did not change, so this is
+checked against the disassembly only.
+
+After the fix the only difference left is fact_to_obj, which loads 10.0
+once where the vendor loads it twice (our build shares the divide
+tail). vltan2 shows words from .text: a mis-tracked base, i.e. noise.
+Two related checks found nothing: integer loads from .rodata, and the
+bytes at every rodata address formed by `addiu` (after normalising jump
+tables and padded empty strings).

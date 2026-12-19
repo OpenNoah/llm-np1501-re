@@ -1856,3 +1856,15 @@ opie-vendor `42c2a247a`, `2e2aa6740`; notes 16 §102.
   functions (remaining scan hits triaged as noise).
 
 Gate passes. Checked against the disassembly only.
+
+## 2026-12-19: constant-pool values
+
+opie-vendor `a63f2b217`; notes 16 §103.
+- Behaviour fix: six canvas-view constants had been read from the
+  neighbouring pool entry (drag threshold and type-84 hit band 2.0, not
+  22.523; slider and level clamps 1.0, not 0.00857; new_all_data
+  defaults 0.1 and 1.0).
+- A value-level scan of every FPU constant load in all functions now
+  matches the vendor apart from fact_to_obj's shared tail.
+
+Gate passes (output unchanged). Checked against the disassembly only.
