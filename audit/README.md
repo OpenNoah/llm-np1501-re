@@ -1790,17 +1790,22 @@ Gate passes. Checked against the disassembly only.
 
 ## 2026-12-19: title-bar repaint, base calls, drawButton
 
-opie-vendor `a7731ffd4`..`dc038de36`; notes 16 §99.
+opie-vendor `a7731ffd4`..`4e0330d1d`; notes 16 §99.
 - Behaviour fix: NK2Dialog/NK2Widget/NK2Window::repaintTitleBar post
   the title strip (0,-24)..(width-1,-1), not erased, to the window's
   QWS manager. Ours posted an empty rect, erased, to the widget.
+- Behaviour fix: VLPkgBrowser::initIconView's QIconView settings
+  were each shifted by one call (arguments read from the previous
+  delay slot): updates were left disabled, multi-selection, sorting on,
+  spacing 0. Now the vendor's values; identical.
 - No behaviour change: QDialog::keyPressEvent, QWidget::
   mousePressEvent and QWidget::showEvent are called directly instead of
   through libqte vtable slots (same targets); "zero slot" comments in
   the NK2 classes and NK2SkinButton now name the loader-bound targets.
 - Shape only: showFileBrowser, NK2Config::write,
   NK2SkinButton::drawButton (380 -> 14), NK2TabItem::paintEvent and
-  NK2WaitDialog::start (identical).
+  NK2WaitDialog::start (identical), do_found_lian1, VLRecentListItem
+  ctor, readPackageInfo, string2img.
 - Comments: two "broken tail call" artifacts (NK2TabItem::
   mouseReleaseEvent, NK2TabBar::rightbtnClicked) were off-by-8 slot
   addresses; the other "zero/crash slot" remarks are loader-filled

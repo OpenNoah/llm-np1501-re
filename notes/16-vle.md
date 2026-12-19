@@ -21627,10 +21627,11 @@ per-function check.
 **Verification.** Gate passes after each commit; sweeps show only the
 changed functions and the known noise pairs.
 
-## 99. Title-bar repaint, .got base calls, NK2SkinButton::drawButton (opie-vendor `a7731ffd4`..`dc038de36`)
+## 99. Title-bar repaint, .got base calls, NK2SkinButton::drawButton, initIconView (opie-vendor `a7731ffd4`..`4e0330d1d`)
 
-One behaviour fix in this batch; everything else is source shape or
-comments (checked against the disassembly only; the GUI is not run).
+Two behaviour fixes in this batch (repaintTitleBar, initIconView);
+everything else is source shape or comments (checked against the
+disassembly only; the GUI is not run).
 
 - **Behaviour fix** (`461ffb7fa`): NK2Dialog/NK2Widget/NK2Window::
   repaintTitleBar post a non-erasing `QPaintEvent(QRect(0, -24,
@@ -21706,6 +21707,31 @@ comments (checked against the disassembly only; the GUI is not run).
   per-entry `s3++` changes our strength reduction), parseTagConfig
   (tail duplication), write_hls (registers, IVs), CTextImage D0 (EH
   pads), VLEVarbCurve::staticMetaObject (data offsets).
+
+- **Behaviour fix** (`f7dc9e6a2`): VLPkgBrowser::initIconView. The
+  earlier transcription gave each QIconView setter the argument from
+  the previous call's delay slot, so every value after
+  setShowToolTips was shifted by one. The vendor sets
+  setUpdatesEnabled(TRUE), setItemsMovable(FALSE),
+  setAutoArrange(TRUE), setSelectionMode(Single), setMargin(0),
+  setSpacing(8), setSorting(FALSE, TRUE), setWordWrapIconText(TRUE);
+  ours had left updates disabled, multi-selection, sorting on and so
+  on. Now identical.
+- **Call-argument scan** (to find more of the above): for each call
+  site, collect the constants loaded into a1..a3 since the previous
+  call, including the jalr delay slot; align the two call sequences by
+  target (difflib) and compare. After the fix, no constant/constant
+  mismatches remain in any non-identical function. One-sided cases
+  were all leftover registers (e.g. a2 before the two-argument
+  codecForName).
+- More temporaries and lifetimes: do_found_lian1 49 -> 8 (QPen
+  temporary, `QColor(150, 150, 250)`), VLRecentListItem ctor 160 -> 64
+  (the QFontMetrics lives to the end; the pixmap is a temporary),
+  readPackageInfo 254 -> 167 (`char tsbuf[256] = ""` gives the
+  vendor's one-byte copy plus 255-byte memset; the info path as
+  `m_strMountDir + "/" + PACK_CONFIG_INFO_NAME`), string2img
+  (`QColor c(r, g, b)` is setRgb on an uninitialised temporary, as in
+  the vendor; `QColor c; c.setRgb(...)` adds an initialisation).
 
 **Verification.** Gate passes after each commit; sweeps show only the
 changed functions and the known noise pairs (VLPkgBrowser::
