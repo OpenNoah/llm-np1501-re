@@ -68,6 +68,10 @@ Soname `libsciparser.so` (unversioned, as libscical's NEEDED).
 - Not exported (file-level): trig mode (0 deg, 1 rad, 2 grad, cycles on 3), signif
   (< 15), display mode (default 3 from .data; cycles 0..3 on 4), separator (default 1).
 
+**Current status: see "Natural-source round, 2026-12-19" at the end of this file.**
+The shape counts, behaviour notes and the "Approximate" list below are from the first
+round and are superseded (every item in the list was later fixed or replaced).
+
 Shape counts (vendor vs ours, 61 common names; `cmp-dynfuncs.py`):
 
 - byte-identical: 2 (`_init`, `_fini`).
@@ -601,8 +605,9 @@ Findings and changes:
   Verified with qemu -strace on "1+2)": mmap(1MB) storm -> ENOMEM ->
   SIGSEGV si_addr=NULL. "1+2))" crashes the same way; "(1+2", "1+(2+3)",
   "((2))" are fine.
-  The reconstruction stops at the -1 (its pop-until-'(' loop breaks) and
-  CalcParser returns calpost's 3 -- deviation KEPT: the vendor behaviour is an
+  [REVERSED 2026-12-19: the defect is now reproduced literally; see the
+  natural-source round at the end.] The reconstruction stops at the -1 (its
+  pop-until-'(' loop breaks) and CalcParser returns calpost's 3 -- deviation KEPT: the vendor behaviour is an
   environment-dependent OOM crash (and a stray ')' cannot be produced by the
   calculator's key dispatch), not behaviour worth replicating. The RE comment in
   sciparser.c now carries the full mechanism.
@@ -1066,4 +1071,109 @@ mismatches. VM (image tree1219t = tree1219h + libqte + libscical +
 libsciparser): SciCal startup, 7 + 8 = 15, the scientific page and three
 taps there are pixel-identical to the vendor image (9 screens); VLE 10
 screens identical.
+
+## Natural-source round, 2026-12-19 (libscical and libsciparser)
+
+opie-vendor `583dbb361`, `c7fbdd1f9`, `21b958e4c` (libscical) and the libsciparser
+commit after them. Goal: source that reads like the vendor's and compiles to the
+vendor's code; fdiff is `FD_DATA=1`.
+
+**libscical: 280 of 312 identical.** The rest differ only in register allocation,
+scheduling, block layout, cross-jumping or temporaries' stack slots: FormulaButton
+227, MySelfNewLineClass(char*, uint) 96 (both variants), NK2LineEdit::keyPressEvent
+288 (same call profile; one cross-jumped `t = "0"`), CalcStr2Double16 54,
+NK2ScicalImpl::dealmemoryBtnGrp 47, displayDegreeIcon 45, simplecaDigitDelKeyProcess
+45, ScicalProgram 40, CalButton 36, CalcStr2Double2/8 25, execCalc 20,
+NK2MultiLineEdit::keyPressEvent 18, NK2SimpleCalImpl::keyPressEvent 15, execCalcTwice
+14, InitDspBuf 11, CalParamInit 8, checkpCalDspBufHasDecimal 7, CalSOpr 6,
+CalcDouble2Str2/8/16 6/6/4, and data-label naming only (displayErrorMessage,
+playSoundOneByOne, saveCalcSpeakerSet, callKuPlayMp3File, the three dtors).
+NK2Calculator::GetButtonImage is a switch on the button (case 4, 5, 6); its
+temporaries' slots give the case order.
+
+Behaviour fixes (all from disassembly; C code also by difftest):
+- FormulaButton stores iCalCurKey before the length check (vendor delay slot).
+- simpleCalGetInputValue returns 0.0 when the text does not parse; execCalc maps -0 to
+  +0 (as execCalcTwice).
+- dealFuncBtnGrp: %, sqrt and 1/x always set iCalState = 2 and dOpd (delay slot).
+- displayErrorMessage has no clamp; playResultSound copies into a 25-byte stack buffer;
+  simplecaDigitDelKeyProcess clamps to 13 with two identical 13-entry key tables and
+  13 labels.
+- Angle popup menu at x 257 (was 200).
+- dealConvBtnGrp resets iCalInv and iCalHyp to -1 after keys 0..2; with iCalSort == 1
+  four independent inv/hyp tests.
+- NK2ScicalImpl::dealmemoryBtnGrp refreshes the display on every path; the MR digit
+  loop runs len+1 times (the NUL's key -1 is ignored outside formula mode). This
+  replaces the F5 "deviation kept" entry.
+- execOptCalc returns double; CalKeyTransC/S return int (the C++ caller narrows).
+
+Vendor quirks reproduced: no range checks on button-group ids; key and label tables
+built on the stack per call; no null checks on the page pointers in ButtonClicked and
+closeEvent (closeEvent on the scientific page calls calcStopMp3 through a null
+pSimplePage; not yet run on the VM); a dead store to a file-static byte in
+scical_wm_create_without_clrMr; NK2LineEdit::keyPressEvent searches 17 entries of the
+13-entry key table (every key that gets there is found first).
+Correction: the old note that NMTagButton::drawButtonPixmap was "VERIFIED identical"
+was wrong at the time; it is identical now.
+
+**libsciparser: 50 of 62 identical.** Remaining: calpost 361 and intopost 60 (block
+layout; calpost has the same frame, temporaries' slots and instruction mix within one
+tail-duplicated push), CalcDouble2Str 319 (scheduling, duplicated tests, register
+allocation; 489 vs 503 instructions), push 22 and stackinit 4 (store scheduling),
+CalcExp1Y 18 (block order), CalcStr2Double 6, SciConverSort 4, strtoin 2 (scheduling).
+`factorial` is `jr ra; nop` in both (fdiff shows a tool artefact for 8-byte functions).
+
+Vendor types found on the way:
+- A token is a 16-byte struct `{char type; int aux; double val;}`, passed to push and
+  returned from pop/pop_front BY VALUE (the old "unused" a1 argument of push is the
+  o32 alignment slot of the struct). A list node is the item plus prev/next.
+  strtoin returns the CalcStack by value, intopost takes a pointer and returns one.
+- strtoin/strtoop read the text as `unsigned char *`; CalcDouble2Str writes an
+  `unsigned char *` (it gets pCalDspBuf); the digit buffer is unsigned char[16].
+- NaN tests are isnan() (c.un.d), not `x != x`; results use a `double r = 0.0` that is
+  reset on error.
+- calpost is an if/else chain in the order 3, 4, 6, 5, 7..18, 20, 21, 22, 27..35, 37,
+  36, 40, 39, 23, 24, 25, 38, 26, 19; each operand is `pop(&st).val` (its own temporary,
+  which is why the frame is 896 bytes); the first-popped operand goes through a
+  variable where the vendor passes it second.
+- strtoop sets (op, length) in the 5- and 4-letter tests and has one exit that adds the
+  length; CalcPlus reuses its parameter b for 10^(em-14) and for the rounded value
+  (modf(b, &b)), and recomputes pow(10, em-14) at the end.
+
+Behaviour fixes (from disassembly, checked by run-diff against the vendor):
+- CalcExp tested isinf(exp(x)) instead of isinf(x): exp(-inf) now gives -3 as the vendor
+  (ours gave 0 with no error).
+- CalcStr2Double: the apostrophe (digit-group separator) is skipped like a space (ours
+  gave -7); '/' is an exponent marker like 'e'/'E'; after a sign 'e' is accepted only in
+  the integer or fraction state; the exponent has no cap (ours stopped at 1e8 and left
+  the exponent loop early for 0/inf).
+- CalcAtan/CalcAcos/CalcAsin check the libm result for NaN/inf before the angle
+  conversion (no observable change for finite input).
+
+Vendor defects now reproduced literally (all were deviations or unknown before):
+- intopost: an unmatched ')' underflows the operator stack and pushes type -1 items
+  forever until malloc fails; push writes through NULL (SIGSEGV). Reproduced (round 7
+  had kept a deviation).
+- strtoin reads s[-1] without a bounds check (the byte before the text for "--1").
+- strtoin loops forever (pushing a 0 each turn) on a '-' in sign position or a '.' that
+  strtod cannot read: "-(1)", "--1", "2x-sin(1)", "./6", ".(74". The old code had the
+  same loop.
+- CalcStr2Double: the exponent loop counter is an unsigned short, so an exponent of
+  65536 or more never ends.
+- FormulationCalcParser overwrites pCalDspBuf with its own malloc'd buffer and frees it
+  (libscical's display buffer pointer is left dangling); kept from before.
+
+Tests (new or extended, under libsciparser/tests):
+- gen-parse-cases.py: 3534 seeded CalcParser/FormulationCalcParser expressions over all
+  operator names, numbers, nesting, unary minus, spaces, the GBK pi and 'e', malformed
+  input, and five hang/crash cases (vendor and ours both report signal 14 or 11; numh's
+  alarm is 10 s). The random part leaves out the hang classes above.
+- gen-str-cases.py: the alphabet now includes "'" and '/' (7855 cases).
+
+Results: run-diff cases-num 194 lines, cases-fmt 96 lines, parse corpus 3534 lines,
+str corpus 7855 lines: identical to the vendor; fmt-diff 275968 cases, 0 mismatches.
+make check (NEEDED, exports, imports) identical for both libraries. difftest seeds 11,
+13, 14, 15: 0 mismatches; msnl_test 289 cases, 0 mismatches.
+Not yet done: a VM run of the rebuilt libraries (formula mode, the angle menu position,
+the dealFuncBtnGrp fix, closing from the scientific page).
 

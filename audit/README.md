@@ -915,7 +915,8 @@ Fixes in this pass came after that check.
 | libmadplayer D1 | documented | `mp3wrap.h` |
 | libmadplayer D3–D9 | OPEN, layout/codegen | mp3_cmd_filter position, `volatile signed char mp3_cmd`, `buf[40008]`, play_one form, the wrong "MB" comment at `player.c:1950`; get_free_mem unreviewed |
 | libscical F1–F4, F7, export delta, SciCal imports | RESOLVED | `63e98ec54`, `60ce82ef3` |
-| libscical F5, SciCal F6 | documented deviation | `nk2scicalimpl.cpp:349-356`; notes/14:41 |
+| libscical F5 | RESOLVED 2026-12-19 | the MR loop (len+1, display on every path) is now the vendor's (opie-vendor `c7fbdd1f9`; notes 14 "Natural-source round") |
+| SciCal F6 | documented deviation (equivalent) | notes/14:41 |
 | libsciparser run-diff | RESOLVED | `14d0a75dd` |
 | rmanager S1–S5, NMFileView table, §5 triage, NMFileBrowser methods | RESOLVED | rounds 1-6 commits |
 | **rmanager NMFileBrowser ctor** | **FIXED 2026-12-18** (`3e0124703`) | vendor C1 0x41b3dc: argv[0] == "RM_html" → `QDir().mkdir(<GBK web-page dir>)` + `init(<that dir>)`, otherwise `init(current canonical path)`. Our ctor always used the current directory. Instruction-identical now (936 B). |
@@ -2041,4 +2042,27 @@ crash, shapes", notes 05 "Glyph bearingy".
 
 difftest, run-diff and fmt-diff pass. VM: SciCal (9 screens) and VLE (10
 screens) pixel-identical to the vendor (image tree1219t).
+
+## 2026-12-19: SciCal libraries, natural-source round
+
+opie-vendor `583dbb361`, `c7fbdd1f9`, `21b958e4c` (libscical) and the libsciparser
+commit after them; notes 14 "Natural-source round, 2026-12-19".
+- libscical 280 of 312 functions identical with `FD_DATA=1`; libsciparser 10 -> 50 of
+  62. The rest are register allocation, scheduling, layout, cross-jumping or
+  temporaries' slots (listed in notes 14).
+- Behaviour fixes, libscical: FormulaButton iCalCurKey order, simpleCalGetInputValue
+  0.0, execCalc -0, dealFuncBtnGrp state, displayErrorMessage clamp, playResultSound
+  buffer, simplecaDigitDelKeyProcess tables, angle menu x 257, dealConvBtnGrp flag
+  reset, dealmemoryBtnGrp MR loop (old F5 deviation), execOptCalc/CalKeyTransC/S types.
+- Behaviour fixes, libsciparser: CalcExp(-inf) error code; CalcStr2Double skips the
+  apostrophe, takes '/' as an exponent marker, and has no exponent cap.
+- Reproduced instead of deviating: intopost's unmatched-')' OOM crash (round 7 kept a
+  deviation), strtoin's unchecked s[-1] read, CalcStr2Double's 16-bit exponent loop.
+- Corrections: the old NMTagButton::drawButtonPixmap "VERIFIED identical" was wrong at
+  the time (it is identical now); the libsciparser "Approximate" list in notes 14 was
+  stale and is marked superseded.
+- Tests: new gen-parse-cases.py (3534 parser expressions incl. formula mode), str
+  corpus with ' and / (7855 cases); both identical to the vendor under qemu.
+
+Not yet run on the VM.
 
