@@ -1990,3 +1990,33 @@ opie-vendor `3ee628dc8`; notes 15 "Multiset pass 2026-12-19".
 
 Checked against the disassembly; VM screenshots (browse, copy, paste) are
 identical to the vendor's.
+
+## 2026-12-19: .rodata string sets; VLE without -rdynamic
+
+opie-vendor `30b3ec44b`, `46d176cd8`; qt-2.3.10 `74d59a4`, `b2db4e1`;
+notes 05 "String-set pass", 06 add132, 15, 16 §107.
+- New check: fdiff normalises addiu immediates, so changed literals were
+  invisible. Comparing the `.rodata` string sets (vendor vs ours) found:
+- Behaviour fix: libqpe writeResumeAt writes `/Settings/resumeat`, the
+  file the vendor opiealarm reads (ours wrote `/var/run/resumeat`).
+- Behaviour fix: qpe's FirstUse settingsTable is empty in the vendor
+  (.bss), so the first-use wizard launches no setup app.
+- Behaviour fix: libqte's default application font is `"noah"` 16.
+- Debug-output/shape: VNC discardClient message; qcopReceive x2 use
+  `qstrcmp(lit, ..)`; rmanager isLib uses `qstrncmp("lib", ..)`.
+- VLE is linked without `-rdynamic`, as the vendor is (exports now a
+  subset of the vendor's: 1651 of 1664; the 13 extra are called only from
+  uncalled vendor code). Most "symbol-less" vendor functions are uncalled
+  globals. Added the dead VLEMainWindow::procInsertPicture (0x51c2cc);
+  the other dead vendor code (NK2MessageBox about/aboutQt, CTextEdit
+  rich-text export, CTextImage ctor, NK2_HLS debug dumps) is documented,
+  not rebuilt. mipsdis.py/fdiff.sh fall back to `.symtab`.
+- Remaining string differences are assert paths, suffix merging and
+  bytes glued to neighbouring strings.
+
+VLE gate passes. VM (model=np1501, HOME=/): the 10 VLE screenshots are
+identical to the vendor's with the new libqte, libqpe, qpe, rmanager and
+VLE (images tree1219g, tree1219h).
+Note: usrdisk.img has a "学习" directory dated 2026-12-19 07:38 from an
+earlier test session; left in place.
+

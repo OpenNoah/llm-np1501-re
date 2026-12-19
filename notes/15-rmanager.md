@@ -832,3 +832,15 @@ screens: open 本地磁盘, select Noah-IDE, copy, paste (creates 复件_Noah-ID
 select, paste again. Note: /mnt/UsrDisk is the persistent `vm/virt/img/usrdisk.img`
 (raw, not overlaid). Paste tests write to it; the test copies were removed
 afterwards with mtools (`mdeltree -i usrdisk.img ::/复件_Noah-IDE`).
+
+## .rodata string-set pass 2026-12-19 (opie-vendor `30b3ec44b`)
+
+Compared the `.rodata` string sets, vendor vs ours (fdiff hides literal
+changes). Vendor-only: `/bin/mkdir -p "`, `/bin/touch -r "`, `ThumbSize`,
+`/tmp/filebrowserThumbnailCache`, referenced only from the two uncalled
+drawThumbnail copies (0x414b4c, 0x43ad9c, 4340 B each; see above,
+re-checked: no bal/jal, no GOT page + addiu reference). The rest are
+assert paths and merging artefacts. Shape fix: NMFileItem::isLib uses the
+inline `qstrncmp("lib", base.latin1(), 3)` (literal first); only an
+annotation difference remains. Disassembly only.
+

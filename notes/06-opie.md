@@ -10307,3 +10307,29 @@ libopiecore2 and libopiemm2: all equal. libopiepim2: equal, except 16
 anonymous-namespace objects that the vendor exports and ours keeps local
 (linkage only). VLE: only bianliang_no differs (deliberately oversized,
 notes 16 §86).
+
+### 27z-add132 .rodata string sets (2026-12-19, opie-vendor `30b3ec44b`)
+
+Compared the set of `.rodata` strings, vendor vs ours, since fdiff hides
+literal changes. Findings:
+- **libqpe writeResumeAt** (vendor 0xdbaa8) writes `/Settings/resumeat`,
+  and warns "Failed to write wakeup time to /Settings/resumeat " (with a
+  trailing space). Ours wrote `/var/run/resumeat`, which the vendor
+  opiealarm never reads (it reads `/Settings/resumeat`), so the resume
+  wakeup time was lost. Behaviour fix. opiealarm itself is not rebuilt
+  (upstream source uses `/var/run/resumeat` and `/var/run/opiealarm.pid`;
+  the vendor uses `/Settings/...`); recorded, not changed.
+- **qpe FirstUse settingsTable** is all zeros in the vendor (.bss
+  0x4d3900, 40 bytes = two entries before the next object at 0x4d3930;
+  only FirstUse methods address it, no static initializer writes it). The
+  ctor reads table[0].app, finds 0, and the first-use wizard launches no
+  setup application. Ours had language/doctab/systemtime/addressbook.
+  Behaviour fix; the table now sits at the same .bss offset with the same
+  size.
+- Noise: libqpe "Click to minimize this window." / "QDialog" and the qpe
+  moc names `powerChange(const QString&)`/`usbChange(const QString&)` are
+  present in both binaries; the string-set tool split them differently
+  (suffix merging, a non-NUL byte before the string).
+Checked against the disassembly; VM: the 10 VLE screenshots identical
+with the new libqpe/qpe/libqte (image tree1219g).
+

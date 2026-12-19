@@ -6,6 +6,23 @@ Status as of round ime45 (2026-12-12): non-MT size-diff 69 / same-size 13558;
 MT (qt-2.3.10-mt) mt1: 73 / 13652. All remaining diffs call-verified
 codegen — see the ime44/45 + batch-verification section below.
 
+## String-set pass (2026-12-19) — qt-2.3.10@74d59a4, b2db4e1
+
+fdiff normalises addiu immediates, so changed literals in otherwise equal
+functions were invisible. Compared the set of `.rodata` strings, vendor vs
+ours (`rostr.py`):
+- `QApplication::font()` fallback is `QFont("noah", 16)` (74d59a4). The
+  comment sits on the same line so CHECK_PTR's `__LINE__` stays 1258.
+  Behaviour: the default application font. Now IDENTICAL.
+- `QVNCServer::discardClient` prints "Np1x00 Remote Client Close!"
+  (vendor rodata 0x4cf430); debug output only. IDENTICAL.
+- `QLineEdit`/`QMultiLineEdit::qcopReceive` compare with the inline
+  `qstrcmp("lit", msg.data())` (the NULL path computes 0 - literal, the
+  negu at 0x376914). Behaviour unchanged; fdiff 91 -> 8 each, only the
+  bChooseIME data offset remains.
+libqte's string set now differs only in the qvaluelist.h assert path.
+VM: the 10 VLE screenshots are identical to the vendor's.
+
 ## Audit fix pass (2026-12-16) — libqte debug-output + menu-icon + validateAndSet (qt-2.3.10@32f01b3, 34f37c5)
 
 The 2026-12-15 audit's five libqte same-size callee differences (qt-opie.md §2b), fixed and

@@ -60,6 +60,15 @@ if re.fullmatch(r'(0x)?[0-9a-fA-F]+', a) and not a.startswith('_'):
 else:
     for i, p in syms.items():
         if p[7] == a: start = int(p[1], 16); size = int(p[2]); break
+    else:
+        # Fallback to .symtab (lookup only; annotations stay dynsym-based so
+        # vendor/ours notes compare equal). Our VLE is linked without
+        # -rdynamic like the vendor's, so uncalled globals and statics have
+        # no dynamic symbol.
+        for l in subprocess.run(['readelf', '-W', '-s', elf], capture_output=True, text=True).stdout.splitlines():
+            p = l.split()
+            if len(p) >= 8 and p[7] == a and p[6] != 'UND' and p[3] == 'FUNC':
+                start = int(p[1], 16); size = int(p[2]); break
 if 'start' not in globals(): sys.exit('mipsdis: no such symbol: %s' % a)
 stop = int(sys.argv[3], 16) if len(sys.argv) > 3 else start + (size or 256)
 out = subprocess.run([T, '-d', '--start-address=%#x' % start, '--stop-address=%#x' % stop, elf], capture_output=True, text=True).stdout

@@ -12805,6 +12805,9 @@ documentation, then implement + build + gate + commit.
   every .got slot holds the correct static address of its named global
   (the binary is -rdynamic-linked, so all globals have dynsym entries
   and their .got slots are link-time-resolved; NO relocations needed).
+  [Correction 2026-12-19, §107: the vendor VLE is NOT -rdynamic-linked.
+  Only globals reached through the GOT have dynsym entries; the slot
+  table below is unaffected.]
   LESSON: never convert a decimal gp offset to hex mentally — script it.
 - **THE VERIFIED SLOT TABLE** (offset → slot → value → symbol):
   - -21532 → 0x6472C4 → 0x77C628 → dianxian (the skeleton's decl matches!)
@@ -21997,3 +22000,56 @@ other function changed in the sweep (snapshot VLE.cur254). Gate passes.
 Runtime (VM, model=np1501, HOME=/): the 10 VLE screenshots (welcome,
 create-new, menus, icons, Help) are identical to the vendor's. The overflow
 itself is not reached by these screens.
+
+## 107. .rodata string sets; no -rdynamic; uncalled vendor functions (opie-vendor `46d176cd8`)
+
+fdiff normalises addiu immediates, so a changed string literal in an
+otherwise equal function is invisible to it. New check: compare the set of
+NUL-terminated `.rodata` strings, vendor vs ours (`rostr.py`). For VLE:
+121 vendor-only and 22 ours-only. Most are artefacts: GBK text or float
+constants glued to a neighbouring string, and suffix merging (ours stores
+`clock` after `bmp_jinshugan`, so it is not a separate entry). Each real
+vendor-only string was traced to its referencing code (GOT page + addiu,
+script-computed).
+
+**No -rdynamic.** Ours was linked with `-rdynamic` (1927 exported
+functions); the vendor exports 1664. Linked without it, ours exports 1651,
+all of them in the vendor's set. The 13 extra vendor exports
+(NK2SpinBox::initUI, NK2TabItem::setPixmapData, NK2MessageBox(QWidget*,
+const char*), NK2SkinButton::setIconSet, NK2InputDialog::getText/
+comboBox/editableComboBox/spinBox, CTextCharFormat(), CRichText::append,
+MyToolBar::setChildNo, NK2Window::initUI, CRichTextIterator::format) are
+reached through the GOT only from vendor functions that have no caller.
+On MIPS an executable exports only the globals it reaches through the
+GOT, so most of the vendor's "symbol-less" functions are uncalled
+globals, not statics (gcc 4.1 -O2 drops unused statics; tested). A
+static is recognisable because it is called through a GOT page + addiu
+(for example 0x4e669c, called from 0x4ea9b0). The VLE Makefile now links
+without `-rdynamic`; `.text` and `.got` are unchanged. `mipsdis.py` and
+`fdiff.sh` fall back to `.symtab` for lookup, so functions without a
+dynamic symbol can still be compared by name (annotations stay dynsym-
+based).
+
+**Inventory** (`vle-nosym.txt`): 694 symbol-less function starts, 126
+called (statics) and 563 with no reference. Most of the 563 are the unused
+copy of gcc 4.1's C1/C2 and D1/D2 pairs and moc helper copies, which ours
+also emits. The ones absent from ours (identified by their vendor-only
+strings):
+
+| vendor | size | content |
+|---|---|---|
+| 0x51c2cc | 32 | `qDebug("procInsertPicture()")`. **Added** as VLEMainWindow::procInsertPicture (identical apart from offsets). |
+| 0x4415e4, 0x44195c, 0x441aa8, 0x441bf4 | 888, 332 x3 | NK2MessageBox about/critical/warning/information (static member functions, uncalled) ("simple about box", "critical", "warning", "information"; assert path `../nk2public/src/nk2messagebox.cpp`). |
+| 0x4421c0 | 2444 | NK2MessageBox aboutQt ("about qt", "About Qt", the 50x50 Qt logo XPM `50 50 17 1`). |
+| 0x4e669c (static) + 0x4ea9b0 | 2344 | CTextEdit rich-text export (`color=#%06x `, `size=%d `, `face=`, `<font `, `</p><p>`). |
+| 0x50467c, 0x505dfc | 6016 each | CTextImage ctor, C1 and C2 (`width`, `height`, `src`, `align`, `%1,%2,%3`, `source`, "CTextImage: no mimesource for %s", "CTextImage: cannot decode %s"). |
+| 0x58c4d0, 0x58c61c, 0x58c74c, 0x58c7ec | 332, 304, 160, 2832 | NK2_HLS debug dumps (`over[]`, `answer[]`, `    %s\t%s\t%s\n`, `%03d: %f\t%d\t%f\n`, `(%d,%d):%f\n`, `........%s: %f ms\n`). |
+
+None of these runs, so behaviour is unaffected. Only procInsertPicture is
+reconstructed; the rest stay documented (several KB of dead code each).
+Earlier "symbol-less dead artefact" notes (0x452fb8, 0x468860/0x468980,
+0x4635dc/0x463728) are most likely uncalled globals of the same kind.
+
+**Verification.** Gate passes. VM (image tree1219h, model=np1501,
+HOME=/): the 10 VLE screenshots are identical to the vendor's. The
+reference classification is from the disassembly only.
