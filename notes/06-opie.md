@@ -10298,3 +10298,12 @@ the other rebuilt components:
   inline in ours), and pim2's anonymous-namespace helpers. Linkage only.
 Verification: disassembly. qpe boot on the VM: desktop and VLE screens
 identical to the vendor.
+
+### 27z-add131 global object sizes (2026-12-19, no code change)
+
+Prompted by VLE's `a` (notes 16 §106, a 0x1EA3C8 misread): compared the
+st_size of every exported OBJECT symbol, vendor vs tree. libqpe, qpe,
+libopiecore2 and libopiemm2: all equal. libopiepim2: equal, except 16
+anonymous-namespace objects that the vendor exports and ours keeps local
+(linkage only). VLE: only bianliang_no differs (deliberately oversized,
+notes 16 §86).
