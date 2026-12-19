@@ -10104,3 +10104,11 @@ background without its buttons), and taps needed y x 2. vm/virt/run-virt.sh
 now passes `model=${MODEL:-np1501}`. Re-run at 320x240 with 1:1 taps: VLE
 welcome screen, editor, both menus and an icon press are pixel-identical,
 vendor vs full tree stack (7/7).
+
+Harness note 2 (same day): launch apps by hand with HOME=/, as the VM init
+(and the vendor boot chain) does for qpe. With HOME=/root, Config("qpe")
+reads the missing /root/Settings/qpe.conf, so OThemeStyle falls back to an
+all-black palette (base and background #000000, text #ffffff; measured with
+a test program in the guest). That made VLE's recent-projects QListView and
+its menus black. With HOME=/ the palette is bluestorm's (base #f3f5f7), and
+the re-run is again pixel-identical, vendor vs tree (7/7).
