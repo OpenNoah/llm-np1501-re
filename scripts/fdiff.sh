@@ -27,7 +27,9 @@ for l in lines:
     op,args,note=m.group(2),m.group(3),(m.group(4) or "")
     args=re.sub(r"\b([0-9a-f]{4,}) <[^>]*\+0x([0-9a-f]+)>", lambda x:"+"+x.group(2), args)
     args=re.sub(r"-?\d+\(gp\)","GOT",args)
-    note=re.sub(r"L 0x[0-9a-f]+( \.\w+)?","L",note); note=re.sub(r"= 0x[0-9a-f]+ ","= ",note)
+    # a GOT page entry: drop the address and any symbol that happens to sit
+    # exactly on the page (layout-dependent label)
+    note=re.sub(r"L 0x[0-9a-f]+.*$","L",note); note=re.sub(r"= 0x[0-9a-f]+ ","= ",note)
     if note.startswith("; = ") and op=="addiu":
         # FD_STRICT=1: keep the string note only when the base register holds
         # a GOT page (otherwise the "string" is a struct/vtable offset artefact)
