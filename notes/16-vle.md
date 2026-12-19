@@ -21982,3 +21982,18 @@ tree libqpe, the title bar lacks the custom title buttons (the 文件 编辑
 程序 menu and the five tool icons). Bisected to libqpe (tree libqte and
 tree qpe are fine), and the Dec 15 libqpe lacks them as well, so this is
 an old libqpe decoration gap, not a VLE one. Not fixed yet.
+
+## 106. The model array `a` is 2008008 bytes (opie-vendor `22b7cfd15`)
+
+The open item from §105 is resolved. The vendor's `a` @0x7FDA58 has
+st_size 0x1EA3C8, and initGlobalVar clears the same 0x1EA3C8 bytes
+(`lui a2,0x1e; ori a2,a2,0xa3c8` @0x525570). That is 2008008 = 501 x 501
+doubles. Earlier rounds wrote the hex as "2000008", and ours was declared
+`int a[500002]`, 8000 bytes short. Because the solver addresses `a` as rows
+of 501 doubles (`a[I*501 + ...]`), the last rows (I near 500) ran past
+our array into the next global. Behaviour fix: `int a[502002]`, the same
+size as the vendor. initGlobalVar is now IDENTICAL (normalised), and no
+other function changed in the sweep (snapshot VLE.cur254). Gate passes.
+Runtime (VM, model=np1501, HOME=/): the 10 VLE screenshots (welcome,
+create-new, menus, icons, Help) are identical to the vendor's. The overflow
+itself is not reached by these screens.

@@ -1968,3 +1968,14 @@ Shape only: qpe powerChange closes /proc/jz/rtc in each arm after the
 ENABLE test, and usbChange resets cmd in each arm (vendor delay-slot
 load). Checked against the disassembly; qpe boots on the VM with the
 same screens as the vendor.
+
+## 2026-12-19: VLE model array size
+
+opie-vendor `22b7cfd15`; notes 16 §106.
+- Behaviour fix: VLE's model array `a` is 2008008 bytes (501 x 501
+  doubles), as in the vendor (0x1EA3C8, earlier misread as 2000008). Ours
+  was 8000 bytes short, so solver rows near I = 500 overflowed into the
+  next global. initGlobalVar is now IDENTICAL (normalised).
+
+Gate passes. Checked against the disassembly; VM screenshots identical
+(the overflow path itself is not exercised).
