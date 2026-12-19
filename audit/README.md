@@ -1892,3 +1892,18 @@ opie-vendor `4af58a24c`; notes 16 §105.
 Gate passes. Checked at runtime (VM screenshots against the vendor
 VLE) and against the disassembly.
 
+## 2026-12-19: libqpe custom title buttons (VM run)
+
+opie-vendor `cb5e09d72`..`543e1d4a3`; notes 06 add124.
+- Behaviour fix: np1000PaintButton passed nm + 1 as the custom-button
+  width (a missed delay slot on a path wrongly believed dead), so VLE's
+  title-bar menu and icons were drawn off-screen. Closes the open item
+  from the previous entry.
+- Behaviour fix: Global::setFileTypeToApp set tp only when b was true; the
+  vendor sets it in a delay slot on both branches.
+- Comment corrections: NMTBI helper strings (tail-merged, not corrupted),
+  the ExtraOK mask, setDefaultBlueStormStyle's key, FirstUse's sp+280.
+
+Checked at runtime: VLE editor, menus and an icon press are
+pixel-identical to the vendor on the full tree stack.
+

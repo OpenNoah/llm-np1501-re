@@ -10047,3 +10047,51 @@ fixes (disassembly evidence only):
 Remaining -i differences are codegen: `new` sizes from template inlining, constants
 kept in registers, qt_check_pointer __LINE__ values, and QPEDecoration::region's
 GetButtonWidth constant reuse (its metric() calls match one for one).
+
+### 27z-add124 noah-virt runtime test: libqpe custom title buttons, delay-slot misreads (opie-vendor cb5e09d72..543e1d4a3, 2026-12-19)
+
+Rebuilt the product VM from the latest qemu-virt commits (QEMU 8c4b4fd9fd,
+kernel 3716dac62bfc, initramfs from the kernel repo's init.c) and ran the
+tree stack (qpe, libqpe, libqte, libopiecore2/mm2/pim2, VLE, rmanager,
+SciCal) against the vendor images, comparing VNC screenshots.
+
+- Desktop and VLE start screen: pixel-identical to the vendor's.
+- VLE "create new experiment": fixed in VLE (notes 16 §105).
+- With the tree libqpe, VLE's title bar lacked its custom buttons (the
+  文件 编辑 程序 menu and five tool icons). Swapping one component at a time
+  pinned it on libqpe; no earlier tree libqpe drew them either.
+
+Cause: `QPEDecoration::np1000PaintButton` passed `(int)nm + 1` as the width
+to `NMTitleButtonsInterface::drawButton`, so every image was centred about
+2^31 px off-screen. The vendor passes `brect.width()`: `subu v1,s6,s1` is in
+the delay slot of the `bnez` at 0x8439c and +1 follows at 0x84564. The old
+decode missed the delay slot and took v1 to still hold nm. The error
+survived because these paths were thought dead: the `np1000_titleButtons`
+helper's inherits() strings were read as "corrupted .rodata". They are the
+tail-merged "NMQWidget" @0x1801E0, "NMQDialog", "NMQMessageBox" and
+"NMQMainWindow", so the helper works and every NMTBI path is live.
+np1000PaintButton: 135 -> 29 diff lines.
+
+A search for other "uninitialized / stale register" claims found:
+- `Global::setFileTypeToApp` (behaviour fix): `tp = &*it` is computed in the
+  delay slot of the `beqz` on b (0x42530), so it is set on both branches.
+  Ours dereferenced an uninitialized pointer when b was false. 166 -> 83.
+- Comment-only misreads (code already right): the ExtraOK
+  `WState_Reserved1` mask (its lui is in a beqz delay slot, not stale);
+  setDefaultBlueStormStyle's "corrupted" key (it is "DesktopTabBlueValue"
+  @0x15D524); FirstUse's "uninitialised sp+280" (the cutoff's QTime; QDate
+  has a vtable here, so it is 8 bytes).
+- Confirmed genuine vendor quirks: createIMEGUI's `jalr t9` with t9 unset
+  on the already-loaded path, udcInserted's strstr after a failed fopen,
+  Np1000_mmc_fat_check's missing return, VLE's vlasin2 (above 0.78,
+  unreachable) and CTextTable::verticalBreak's ignored return.
+
+Lesson: a value that seems to come from nowhere is usually written in a
+branch delay slot, and a "corrupted" string pointer is usually a
+tail-merged literal.
+
+**Verification (runtime).** With the full tree stack, VLE's editor screen,
+its 文件 and 程序 menus and a tool-icon press are pixel-identical to the
+vendor's (7 screenshots). Still large in the fdiff tables but behaving the
+same in these paths: QPEDecoration::region (2601 lines), QPEManager::
+eventFilter (201), paint (116).
