@@ -1830,3 +1830,17 @@ opie-vendor `c196f3311`..`13a3c5c24`; notes 16 §100.
 
 Gate passes. Checked against the disassembly only.
 
+
+## 2026-12-19: exported palette, out-of-line dtors, condition shapes
+
+opie-vendor `fce7e41d3`..`a06b5e5f7`; notes 16 §101. No behaviour changes.
+- vlColorDialog uses the vendor's exported global `p_ColorArray` (same
+  values) and clears its widget flags after SetCustomButtons.
+- CTextLineBreak/CTextHorizontalLine destructors are out of line
+  (GLOBAL) as in the vendor. NK2SkinButton's stays implicit because
+  declaring it changes codegen elsewhere (documented).
+- Shape only: NK2WaitDialog ctor, NK2SearchFileDialog::timerEvent,
+  VLEDraw::redraw, VLNodeItem::setNode, makeLineLayout (all identical);
+  VLMainWnd::initUI, pancal, Draw_diandeng.
+
+Gate passes. Checked against the disassembly only.

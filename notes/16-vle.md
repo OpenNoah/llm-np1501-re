@@ -21793,3 +21793,45 @@ One behaviour fix, one literal vendor quirk, the rest source shape
 bad", output identical); sweeps show only the changed functions and
 known noise (openFromFile).
 
+
+## 101. Exported globals, out-of-line dtors, condition shapes (opie-vendor `fce7e41d3`..`a06b5e5f7`)
+
+No behaviour changes in this range.
+
+- **Symbol checks.** Comparing the set of globals each function
+  references (data and calls) found one case: vlColorDialog's ctor
+  indexes the vendor's exported, writable `p_ColorArray` (.data
+  @0x644330, 30 x 3 ints). Ours had a file-static const table with the
+  same 90 values; it is now `int p_ColorArray[30][3]`. The ctor's
+  widget-flag clear also moved after SetCustomButtons, where the
+  vendor's +60 load sits (87 -> 71). Comparing GLOBAL definitions
+  between the two binaries left only three destructor pairs that the
+  vendor defines out of line: CTextLineBreak and CTextHorizontalLine
+  are now out of line, after CRichTextIterator::text as in the vendor
+  (identical; makeLineLayout also becomes identical). NK2SkinButton's
+  stays implicit: declaring it shifts GCC's internal numbering in every
+  TU that includes the header, and VLEVariantWnd::procNewClicked loses
+  identity (0 -> 222 for five declaration placements). Ours also
+  exports more D2 destructors than the vendor's dynsym (99 vs 28); not
+  pursued.
+- **Condition shapes.**
+  - Draw_diandeng clamps the index with `if (n > 9) ... else if (n < 0)`;
+    with two separate ifs GCC duplicates the bitmap copy (294 -> 88).
+  - pancal groups `(s[i-1] >= '0' && s[i-1] <= '9')` in parentheses,
+    which gives the vendor's single unsigned range check (91 -> 85).
+  - VLEDraw::redraw tests type 92 before 91 (identical).
+  - VLNodeItem::setNode handles the non-null node first (identical).
+- **Inline forwarders in ctors.** NK2WaitDialog's ctor calls
+  `setGeometry(QRect)`, whose inline forwarder makes the vendor's
+  virtual call. The four-int form is resolved statically inside a
+  ctor. NK2SearchFileDialog::timerEvent shares one QObject::timerEvent
+  fallback (identical). VLMainWnd::initUI builds its three loop strings
+  before the background pixmap (316 -> 298).
+- Looked at and left: runcx (else-if chain block layout), jdpd (layout
+  only), DrawWeiAnBiao (swapping the show_sign arms made it worse,
+  718 -> 815), Draw_diandeng's w16 arm swap (no gain).
+
+**Verification.** Gate passes after each commit (rc=2, one "decode
+bad", output identical). Sweeps show only the changed functions, plus
+known noise: `_init`, and CTextImage D0, which moves one static data
+address. Checked against the disassembly only.
