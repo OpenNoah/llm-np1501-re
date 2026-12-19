@@ -12,8 +12,12 @@ Sources: `opie-vendor/noah-apps/engspirit/` (`make`, `make check`,
 
 ## The vendor binary
 
-`mnt/ProgFS/QtPalmtop/bin/engspirit`, 3,287,068 bytes, stripped of .symtab but
-every global is in .dynsym (4,627 defined symbols: 2,216 T, 2,142 W, 134 B).
+`mnt/ProgFS/QtPalmtop/bin/engspirit`, 3,287,068 bytes, stripped of .symtab.
+.dynsym has 4,627 defined symbols (2,216 T, 2,142 W, 134 B), but only the
+ones something references through the GOT: functions nothing calls (unused
+accessors, the second constructor/destructor copy) are ordinary non-static
+members missing from .dynsym, so their names are lost and ours are guesses.
+They are compared by address range instead of by the sweep.
 
 - .text 0x463b80..0x6bf4c0 (2.4 MB; about 1.5× VLE). 4,356 functions.
 - **Built -O0**: every function has the s8 frame pointer and keeps all
@@ -39,8 +43,24 @@ every global is in .dynsym (4,627 defined symbols: 2,216 T, 2,142 W, 134 B).
 
 ### Translation units
 
-- GCC 4.1 at -O0 emits functions in source order, so address order is source
-  order. Each TU's weak thunks and static-init functions close it.
+- Address order is **not** source order. This g++ behaves as unit-at-a-time
+  even at -O0 (`-fno-unit-at-a-time` changes nothing; the C compiler does emit
+  in source order). Functions are output in reverse postorder of GCC 4.1's
+  `cgraph_postorder` (ipa.c): a depth-first walk over *callers*, starting from
+  the newest call-graph node. Nodes of defined functions are created in
+  definition order; functions are analysed in reverse definition order (LIFO
+  queue), and a call to a function not defined yet in the TU creates its node
+  then, so external callees are the newest nodes and their callers are
+  pulled together. Net effect: functions calling nothing external keep
+  source order, callers of external functions come after them grouped along
+  call chains, and the cloned constructors/destructors come late. Small test
+  cases (2026-12-19) match this model exactly. The source order that gives
+  the vendor's layout can therefore be computed by simulating it over the
+  TU's call graph (header inline functions are nodes too); not done yet, so
+  our layout differs while each function matches.
+- Each TU's weak functions come last, and the TU's iostream static-init
+  functions sit wherever the call-graph order puts them (often mid-TU), so
+  `.ctors` entries are not exact TU ends.
 - `.ctors` has 78 entries. They are the `ios_base::Init` objects of TUs that
   include `<iostream>`, not real global objects. TUs without iostream (main.cpp,
   the startwin TU) have no entry.
@@ -48,7 +68,10 @@ every global is in .dynsym (4,627 defined symbols: 2,216 T, 2,142 W, 134 B).
   `*_metaObj_Unloader` ones) in the same order: the usual qmake layout with
   separate `moc_*.cpp`.
 - .bss is laid out in reverse definition order within a TU (the static
-  `__ioinit` defined by `<iostream>` is last).
+  `__ioinit` defined by `<iostream>` is last); .data is in definition order.
+- Four `QValueList` instances embed the vendor's include path in their
+  `Q_ASSERT` string (`/home/1500/source/np1500_sdk/qt-2.3.10/include/...`).
+  GCC 4.1 has no prefix map, so matching it needs the headers at that path.
 - Each constructor and destructor has two copies (complete and base object);
   only one is exported, the other fills the "gap" after it.
 
@@ -110,7 +133,22 @@ The vendor app runs on the np1501 VM (`APP=engspirit apptest.sh`): start menu
   adds `lw v0; move aN,v0` instead of `lw aN`.
 - A `QKeyEvent *ke = (QKeyEvent *)e;` local shows as a stack store before
   `key()`.
-- Locals: a variable declared earlier gets the higher stack slot.
+- Locals: scalars whose address is never taken get the lowest slots, in
+  reverse declaration order (a variable declared earlier is higher); class
+  objects and address-taken variables follow in forward order.
+- `if (x) {} else {...}` (empty then-branch) is common in the vendor code; it
+  gives `nor/srl` + `xori/andi`, or keeps a bool across a temporary's
+  destructor and tests it afterwards.
+- An extra `sltiu`/`sltu` before a NULL test means the assignment was inside
+  the condition. A compound `&&`/`||` with a call is saved to a temporary
+  first; direct branches mean nested `if`s. A vendor else-branch placed first
+  means the condition was inverted.
+- A return-value slot that is stored and reloaded means more than one
+  `return` statement (e.g. one per branch).
+- A function's frame grows when results are kept in named locals
+  (`NsrFile *nsr = get_nsrhandle(); nsr->save();` vs a chained call).
+- moc: `private slots` / `protected slots` show in staticMetaObject as
+  `sw zero` / `li 2` access codes, so the slot access is recoverable.
 - `delete p;` has its own null check; Ghidra shows it as `if (p) ...`. An
   explicit `if (p != NULL) delete p;` loads p twice.
 - An unreachable statement after a final `return` leaves no code, but it gives
@@ -139,5 +177,37 @@ Vendor behaviour found (kept literally):
 - main's `InitMp3()` failure message is "**PET**"; the other messages use
   "**pet**".
 
-Not yet: the other 270-odd classes; RPATH; a VM run of our build (needs the
-whole program).
+### Wave 1 (parallel units), 2026-12-19
+
+The work is split into units (u00..u40, by address range; packs in a scratch
+directory). Each unit builds alone (`make unit U=<name>` from
+`unit_<name>.mk`), declares what it needs from other units in `prov_<name>.h`,
+and is checked by the sweep; unexported functions by address range.
+
+| Unit | Contents | Identical |
+|---|---|---|
+| r1 | settings TU (MainHelpWnd, system_set, CaptureHintWnd, SysEnv, CaptureSysKey), startwin, main | 100 / 100 |
+| u03 | IniFile, second half of the maze code, PetPrimp accessors | 53 / 53 |
+| u04 | ResPack, PetPrimp, MissionRes, first ResBase accessors | 69 / 69 |
+| u05–u09 | ResBase, Consume/Decorate/EquipmentObject, hospital | 107 / 107 |
+| u22 | drum and piano games, music list, colour-text and time-info chains | 103 / 103 |
+| u23 | QPianoKey, myButton, myPopMenu, pet-role helpers | 57 / 57 |
+| u36–u37 | LsrFile and review info, WordQueue | 95 / 95 |
+
+Integration still to do: merge the split TUs (petprimp.cpp into respack.cpp,
+resbase_u05.cpp into resbase.cpp, travelmaze.cpp with the u02 maze half,
+gamebasview_b.cpp with game_bas_view), replace the `prov_*.h` declarations
+with the real headers, then compute the source orders for the vendor layout.
+
+More vendor behaviour (kept literally, commented in the sources): IniFile
+never stores its file name and reads words with an unbounded `fscanf("%s")`
+into a 260-byte buffer; TravelMaze `exit(1)`s on allocation failure;
+ResPack::get_delete_decorate deletes through an erased iterator;
+home_listDecorate falls off the end without a return value; the hospital
+measures GBK text as Latin-1 (touch areas too wide); TimeInfoChain never
+closes its file; `rand() % music.Size()` traps when there are no songs;
+the LsrFile constructor leaves members uninitialised on failure that the
+destructor frees.
+
+Not yet: the other units; RPATH; a VM run of our build (needs the whole
+program).
