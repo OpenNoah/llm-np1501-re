@@ -19,6 +19,7 @@ base=None
 import os
 dn=os.environ.get("FD_DATA")=="1"
 page=set()
+call=False
 for l in lines:
     m=re.match(r"([0-9a-f]+): (\S+)\s+(\S*)\s*(;.*)?$",l)
     if not m: continue
@@ -42,6 +43,9 @@ for l in lines:
         d=args.split(",")[0]
         if op=="lw" and "; L" in (m.group(4) or "") : page.add(d)
         elif d in page and not (mm and mm.group(3)==d and op.startswith("s")): page.discard(d)
+        # a call clobbers the caller-saved registers (after its delay slot)
+        if call: page-={"v0","v1","a0","a1","a2","a3"}|{"t%d"%i for i in range(10)}
+        call=op in ("jalr","jal","bal")
     print(op,args,note)
 '
 }
