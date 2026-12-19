@@ -21566,3 +21566,63 @@ made it worse), Draw_dcjdq (layout).
 
 **Verification.** Gate passes after each commit; sweeps show only the
 changed functions and the known noise pairs.
+
+## 98. Record views, compaction loops, pointer-typed null tests (opie-vendor `7ae6871c9`..`7bc251785`)
+
+No behaviour changes in this batch (checked against the disassembly
+only). Results:
+- Identical: repairObject, auto_make_dotxy, free_all_data,
+  vleNoteEdit::procVariantSelected, procLongPress.
+- Close: deal_fact_two_obj_data 186 -> 12, Draw_xianquan_and_citie
+  166 -> 6 (one GOT reload), prepar_fun_graph 96 -> 6, turnObject
+  106 -> 14, deal_fact_{ddszkg,hdbzq,3_15vbiao,06_3abiao}_data
+  55..71 -> 17/18, VLFileBrowser::loadItem 293 -> 186, deal_pic_data
+  72 -> 49.
+
+Idioms:
+- **Compaction loops** (deal_*_data): the vendor finds the free slot,
+  clears the linked wire and shifts the table *inside* the scan loop
+  (`for (i...) if (free) { ...; return; }`), so the scan's induction
+  variables feed the later loops. Records are moved by struct
+  assignment; for fact_two_obj the copy implies a layout of nine
+  scalar words, three int[16] blocks and ten doubles (the new FtoRec
+  view; FtoObj keeps pal[48] because other code indexes across the
+  16-int boundaries). The pic table's 16-B copy is lwl/lwr, which GCC
+  emits for memcpy on char* addresses.
+- **Pointer-typed null tests**: fun_graph_map, bmp_fact_two_obj and
+  pic hold QImage pointers in int arrays. Testing them as `QImage*`
+  lets GCC's "pointer is probably non-null" guess apply, which gives
+  the vendor's block layout (free_all_data became identical; §79 had
+  found the same for make_fact_two_obj_pic).
+- **Flag tests as int-array elements**: in some scans
+  (auto_make_dotxy, deal_fact_ddszkg/hdbzq_data) reading type/flag as
+  `fact_two_obj[i * 78 + 2]` instead of FOBJ(i).flag gives the
+  vendor's induction variable. Not universal: it made
+  deal_fact_two_obj_data and the F3 tables worse.
+- **k = flag - 1 as a local** keeps the -1 inside the index (as in
+  Draw_dianyuan); written inline, GCC folds it into the load offset.
+- Records are re-addressed through typed views (FOBJ, FunGraphRec,
+  the dianxian row view) rather than cached pointers when the vendor
+  reloads after calls (prepar_fun_graph, Draw_xianquan_and_citie,
+  turnObject's just_obj_no).
+- **switch vs if/else**: two identical arms stay separate in a switch
+  but are cross-jumped in an if/else chain (repairObject); turnObject
+  and procLongPress are jump tables, and procLongPress has no
+  separate id >= 9 test.
+- One more delay-slot misread: procLongPress case 3 clears
+  dianxian[jon]+816 before auto_make_dotxy (the store is in the
+  call's delay slot), not after. No effect on the result.
+- A named temporary QString (procVariantSelected) delays the m_edit
+  load until after the string is built, as in the vendor.
+
+Not changed: GetButtonWidth (three tails; no source shape found),
+VLEToolBox::procPopButtonClicked and vleYiBiao::radioChoice
+(scheduling, EH pads), Draw_ZLDDJ/ZLFDJ/JLFDJ (the vendor reloads the
+fact_two_obj GOT entry where we keep it in a register),
+makeFactImageTurn, vleNoteEdit::createData (registers, loop header).
+The vendor's dynsym sizes are larger than the code for some functions
+(e.g. Draw_dianyuan, identical), so size-difference rankings need the
+per-function check.
+
+**Verification.** Gate passes after each commit; sweeps show only the
+changed functions and the known noise pairs.

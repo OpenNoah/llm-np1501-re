@@ -1774,3 +1774,16 @@ opie-vendor `3dad7d0f9`..`ab6b594e3`; notes 16 §97.
   the move* handlers, haveAdjustedObject, NK2_HLS_fun, runcx.
 
 Gate passes. Checked against the disassembly only.
+
+## 2026-12-19: record views and compaction loops
+
+opie-vendor `7ae6871c9`..`7bc251785`; notes 16 §98. No behaviour
+changes. Identical now: repairObject, auto_make_dotxy, free_all_data,
+vleNoteEdit::procVariantSelected, procLongPress. Closer: the deal_*_data
+compaction functions (nested scans, struct copies, pointer-typed null
+tests), Draw_xianquan_and_citie, prepar_fun_graph, turnObject,
+VLFileBrowser::loadItem, deal_pic_data. procLongPress case 3's +816
+clear was a delay-slot misread (it runs before auto_make_dotxy; no
+effect on the result).
+
+Gate passes. Checked against the disassembly only.
