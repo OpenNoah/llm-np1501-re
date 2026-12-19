@@ -21452,3 +21452,56 @@ join). Identical.
 changed functions and known noise (_init 12/15). Only the static-init
 side effects run under the gate; the rest is checked against the
 disassembly only.
+
+## 96. main, VLInstructor::initUI, searchDir and smaller transcriptions (opie-vendor `84f2842b6`..`0ffe1fa76`)
+
+Behaviour fixes:
+- **main** (`9fce7af0d`): the no-argument and non-.vle paths still
+  built a round-1 stub VLMainWnd (an empty QWidget). main now uses
+  the real class: `VLMainWnd(0, "vlmainwnd")` and `VLMainWnd(argv[1],
+  0, 0)`. Unreachable on the device (the gate exits first). main is
+  identical: the two gate failures share one inlined banner+exit tail
+  (`code` variable, a `bad:` label in the `if (i < 48)` block after a
+  break loop), the blobs are plain char (the vendor compares with lb),
+  the buffer is 56 bytes (48 used), and the translator path is
+  `qpeDir() + QString("i18n/") + locale() + "/libnmui.qm"`.
+- **VLInstructor::initUI** (`07f34eb94`): the Enter button and its
+  0x1005 accelerator exist only when m_b (ctor arg 2) is set, else the
+  text is height() - 40 high (not - 80). VLEMainWindow opens the guide
+  with m_b = false, so it showed a stray button. Also setTextFormat
+  (RichText), paper QBrush(Qt::white, SolidPattern), tr() on the
+  captions and the button label. Identical.
+- **NK2SearchFileDialog::searchDir** (`26c88caa1`): the read loop and
+  close() run only inside `if (f.exists())`; ours used an unopened
+  QFile when the list was missing (Qt "not open" warnings). Identical.
+- **VLRecentListItem** (`13faa3bdb`): the elision loop is `while (dw +
+  width(res) < 101 && i < len) res += name[i++]`; it differs from ours
+  only when "..." alone is at least 101 px wide. 403 -> 160, refm 0.
+
+No behaviour change, now identical: procRecentClicked (`84f2842b6`;
+named QFile per path, mount dir through a by-value getter, added as
+VLPackage::mountDir(), name ours), VLPackage::mountISO (`3657849de`;
+one-expression path, conversions inside sprintf, 500-byte buffer),
+VLPkgBrowser::procIconViewItemClicked (`0ffe1fa76`; path rewritten in
+place). Closer: converRichText (`ca2d3e02a`; a temporary QRegExp per
+search; 513 -> 110, stack slots), fact_to_obj (`baf7a7b38`; dianzu
+cleared with 20 stores per entry, refm 1 -> 0, later phases still
+differ).
+
+Idioms: a store in each branch followed by a use through the global
+forces the vendor's reload after the join (showMainWindow); a named
+local inside each branch lets two objects share a stack slot (QFile in
+loadRecent); `if (i < 48)` after a break loop gives the vendor's
+pointer-compare loop, `!=` does not; a frame 8 bytes larger with
+everything above an array shifted means the array is bigger than its
+use.
+
+Filtering for ranking: refdiff `S '...'` entries of up to 5 characters
+are mostly `addiu v0,v0,-1` refcount decrements that happen to land on
+a string address ('lde' at 0x5cffff) and can be ignored; refm on norm-0
+ctors/dtors is the known C2/D2 symbol noise. The Draw_ZLDDJ/JLFDJ/ZLFDJ
+refm is fact_two_obj GOT-base reloads and double-constant reloads.
+
+**Verification.** Gate passes after each commit (main's gate path
+included); sweeps show only the changed functions and known noise.
+Everything else is checked against the disassembly only.

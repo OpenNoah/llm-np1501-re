@@ -1735,3 +1735,22 @@ opie-vendor `1424d1866`, `503c287fe`, `8c3e926e2`, `9d10d9f1c`; notes 16 §95.
 
 Gate passes (including the init/exit side effects). Everything else is
 checked against the disassembly only.
+
+## 2026-12-19: main, VLInstructor::initUI, searchDir
+
+opie-vendor `84f2842b6`..`0ffe1fa76`; notes 16 §96.
+- Behaviour fix: main used a stub VLMainWnd (empty widget) for the
+  recent-list launcher paths; it now uses the real class. main is
+  identical to the vendor.
+- Behaviour fix: VLInstructor::initUI creates the Enter button only
+  when asked (VLEMainWindow's guide had a stray one), sets rich text
+  and white paper, and translates its captions.
+- Behaviour fix: searchDir no longer reads an unopened file when the
+  search list is missing.
+- VLRecentListItem's elision loop now follows the vendor (it differs
+  only for a font where "..." is at least 101 px wide).
+- Identical, no behaviour change: procRecentClicked, mountISO,
+  procIconViewItemClicked.
+
+Gate passes. Checked against the disassembly only, apart from main's
+gate path.
