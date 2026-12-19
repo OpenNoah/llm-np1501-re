@@ -21331,3 +21331,56 @@ string), not 0x591E74 (that one belongs to the fact-data unit).
 **Verification.** Gate passes after each commit. None of these paths
 runs under the gate; all of this is checked against the disassembly
 only.
+
+## 94. Wire hit tests: do_creat_dianxian, find_dianxian_xy, find_obj_to_move (opie-vendor `dec326e65`, `a908a96b5`, `13d7a41b7`)
+
+All three were behavioural decodes built on table-driven helpers. They
+are now written out in the vendor's shape.
+
+**do_creat_dianxian** (`dec326e65`, refined in `a908a96b5`). The
+terminal scans are inline (DCD_SCAN/DCD_HIT/DCD_END1/DCD_END2 macros);
+dcd_find_terminal and dcd_scan_terminals are gone. `int ss =
+show_sign != 0` matches the vendor's sltu. norm 1390 -> 716, refm
+31 -> 7 (GOT reloads only).
+
+**find_dianxian_xy** (`a908a96b5`). Returns void; the old int return
+was a register leftover. Each end (1, 2) has its own six inline scans
+and a hit jumps to that end's dianxian_x/dianxian_y stores. x and y are
+not initialised, as in the vendor: on no match the stores write
+whatever is in the registers. Our build's tail stores v1 (the wire
+record address) and a3 (the last scan's index), the same registers as
+the vendor's (checked at both ends). Any other end returns without
+storing. fdx_scan_array and the DCDTrip tables are removed. norm
+827 -> 18 (induction-variable base), refm 19 -> 0.
+
+**find_obj_to_move** (`13d7a41b7`). Twelve inline scans, the segment
+test written out at its four sites (three sqrt calls each, the vendor's
+12). Behaviour fix: on a miss the vendor sets adjust_key = 0 before
+returning 0; ours left it unchanged. Decode corrections with no
+observable effect: the fact_two_obj scan before the all-records scan
+stops at the first record with flag 91 or 92 (ours stopped at the first
+record that was not 91/92; the next scan covers the same records with
+the same hit code); adjust_key on a fact_two_obj hit is the record's
+type (+4); the hit box half-sizes are a third (dx, dy) array at +168
+indexed by flag - 1. The flag 93..95 scan stops at the first other
+record, so in practice it tests nothing (vendor quirk, kept). norm
+1068 -> 612, refm 52 -> 15 (store merging, GOT reloads; the rest is
+register and induction-variable choice).
+
+**Array-view idioms.** These change the vendor's address arithmetic and
+are worth reusing:
+- A whole-array view `(*(int (*)[500][212])dianxian)[n][k]` keeps an
+  ARRAY_REF, so the address is recomputed in each loop as the vendor
+  does. A pointer-to-row cast gets CSE'd across loops.
+- FtoObjPt (fact_two_obj, 312 B) declares the palette as pt1/pt2/pt3
+  [8][2] at +40/+104/+168; this gives the vendor's folded
+  `(i*39 + k)*8 + 40` addressing. DxRec (wire, 848 B) with pt[100][2]
+  at +16 gives `(106n + k)*8`.
+- Flat `arr[i*26 + n]` in loop tests plus a row view
+  `((int (*)[26])arr)[i][n]` in the hit handlers keeps the vendor's
+  counter + pointer induction variables.
+
+**Verification.** Gate passes after each commit; sweeps show only known
+noise pairs (makeFactImageTurn_90 130/132 is new noise from the same
+unit, refm unchanged). None of these paths runs under the gate; checked
+against the disassembly only.

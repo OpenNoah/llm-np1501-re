@@ -1701,3 +1701,17 @@ opie-vendor `038e90c8b`, `51738ab61`; notes 16 §93.
   unknown).
 
 Gate passes. Checked against the disassembly only.
+
+## 2026-12-19: wire hit tests
+
+opie-vendor `dec326e65`, `a908a96b5`, `13d7a41b7`; notes 16 §94.
+- Behaviour fix: find_obj_to_move now sets adjust_key = 0 on a miss, as
+  the vendor does (ours left it unchanged).
+- do_creat_dianxian, find_dianxian_xy and find_obj_to_move are
+  transcribed in the vendor's shape (inline scans instead of helper
+  tables). find_dianxian_xy returns void and leaves x/y uninitialised
+  on no match, as the vendor does; the stored register values match.
+- Decode corrections with no observable effect in find_obj_to_move
+  (the flag-91/92 stop condition, adjust_key = type, half-size array).
+
+Gate passes. Checked against the disassembly only.
