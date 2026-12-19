@@ -1812,3 +1812,21 @@ opie-vendor `a7731ffd4`..`4e0330d1d`; notes 16 §99.
   imports. Code was already right.
 
 Gate passes. Checked against the disassembly only.
+
+## 2026-12-19: NK2 title buttons, exec result, store scan
+
+opie-vendor `c196f3311`..`13a3c5c24`; notes 16 §100.
+- Behaviour fix: NK2Dialog::exec(bool) resets the result code on both
+  paths (the vendor's store is in a non-likely delay slot); ours only
+  reset it for exec(TRUE), so reused exec(false) dialogs could return
+  a stale result.
+- Vendor quirk reproduced: MyToolBar::childButton has no null test on
+  children() (unreachable: the toolbar always has children).
+- Shape only: NK2 GetButtonImage/GetButtonTip/ButtonClicked/buttonNo/
+  titleBarChild*/initUI and ctors, MyToolBar, ColorPanelButton,
+  VLPainter::Rectangle, vleXiangLabel::mouseReleaseEvent, VLNodeItem,
+  changePictureOrSymbol (all identical); NK2SkinButton::pixmap,
+  prepar_fun_graph, newProject, Ellipse.
+
+Gate passes. Checked against the disassembly only.
+

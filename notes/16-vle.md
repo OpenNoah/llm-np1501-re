@@ -21736,3 +21736,60 @@ disassembly only; the GUI is not run).
 **Verification.** Gate passes after each commit; sweeps show only the
 changed functions and the known noise pairs (VLPkgBrowser::
 initTitleWidgets 0 -> 117 with refm 0, a rodata-offset flip).
+
+## 100. NK2 title-button handlers, exec result, delay-slot stores (opie-vendor `c196f3311`..`13a3c5c24`)
+
+One behaviour fix, one literal vendor quirk, the rest source shape
+(checked against the disassembly only; the GUI is not run).
+
+- **Behaviour fix** (`e890ec996`): NK2Dialog::exec(bool). The
+  vendor's setResult(0) (`sw zero,156(s0)` @0x43a7c0) sits in the delay
+  slot of the non-likely `beqz` on b, so it runs on both paths. Ours
+  only reset the result for exec(TRUE); a reused dialog run with
+  exec(false), such as the save-file dialogs (vlecurvewnd,
+  vlemainwindow), could return the previous result. 29 -> 4.
+- **Vendor quirk reproduced** (`a3f887c51`): MyToolBar::childButton
+  builds its QObjectListIt straight from children() with no null test
+  (buttonChildNum has one). A toolbar without children would crash;
+  MyToolBar always holds its buttons, so no reachable change. Now
+  identical.
+- **Base call laid out first.** GetButtonImage, GetButtonTip and
+  ButtonClicked in NK2Dialog/NK2Widget/NK2Window test
+  `(unsigned)(b - 4) >= 16` and return/tail-call the
+  NMTitleButtonsInterface method first; GetButtonImage constructs its
+  QImage before the button lookup. buttonNo keeps `b - 4` in a local.
+  All identical. GetButtonWidth stays at 39 (its two tail copies do not
+  follow from either source shape tried).
+- **strcmp argument order**: the vendor passes "NK2SkinButton" first
+  (titleBarChildInserted/Removed x3, MyToolBar). A scan of every
+  non-identical function for literals passed in a different argument
+  register found no other case.
+- **Store scan.** Comparing each function's multiset of member stores
+  (op, zero/non-zero source, offset; stack and gp excluded) found:
+  the exec fix above; MyToolBar::init's `setAutoDelete(FALSE)` on the
+  new list (already FALSE); vleXiangLabel::mouseReleaseEvent's two
+  stores (if/else after the loop; identical). The rest were base
+  register or tail-duplication differences (do_creat_dianxian's
+  switch arms, saveToFile via s8, NK2SearchFileDialog's list).
+- **Delay-slot stores** moved before the call they precede:
+  initUI's m_btnBase = 0 (before the aboutToQuit connect; NK2Dialog
+  identical, the other two 10 -> 4), newProject's +601 byte (before
+  free_all_data, which only touches globals).
+- Other shapes: ctors take m_flags/m_centralLayout in the
+  mem-initializer list with `(flags ^ 1) & 1` (NK2Dialog, NK2Widget
+  identical); VLNodeItem(QDomNode&) default-constructs m_node (setNode
+  assigns); changePictureOrSymbol tests `show_sign == 0` first (gcc
+  keeps the source arm order); ColorPanelButton::paintEvent's QBrush
+  temporary; VLPainter::Rectangle/Ellipse swap the corners
+  (Rectangle identical); NK2SkinButton::pixmap overloads use one
+  result variable (23 -> 11, 26 -> 6).
+- Looked at and left: vleOutWin::createAttr (block placement; branch
+  reordering does not move it), dealAhead33Byte (loop rotation; the
+  original form is closest), isValidPkg, saveCurrentFile,
+  VLKeyboardPanel::mouseReleaseEvent, choiceBulb (scheduling or
+  registers), PKGIconViewItem ctor (EH pads).
+
+**Verification.** Gate passes after each commit (rc=2, one "decode
+bad", output identical); sweeps show only the changed functions and
+known noise (openFromFile).
+
