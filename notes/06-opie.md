@@ -916,6 +916,9 @@ ExtraA+i) if >0 (DOUBLE CALL — guard+store, gcc can't CSE), pass2
 rawW[0..10]=[484..444] = GetButtonWidth(ExtraA..ExtraK) unguarded;
 DEAD GetButtonIntervalWidth(ExtraK..N) clamp cascade → s7/s8/s2/s1
 (NEVER read — vendor RE remnant); else: rawW+iv zeroed [444..484]+sregs.
+[CORRECTED 2026-12-18/19: pass 2 is GetButtonIntervalWidth for all 15
+(A..O), and s7/s8/s2/s1 = interval L..O ARE read by ExtraL..ExtraO; see
+27z-add125.]
 QRegion() default-ctor to sret; switch(type) sltiu-117 + table @0x1809B8.
 
 ### Bodies
@@ -10112,3 +10115,37 @@ all-black palette (base and background #000000, text #ffffff; measured with
 a test program in the guest). That made VLE's recent-projects QListView and
 its menus black. With HOME=/ the palette is bluestorm's (base #f3f5f7), and
 the re-run is again pixel-identical, vendor vs tree (7/7).
+
+### 27z-add125 QPEDecoration::region: ExtraL..O interval widths (opie-vendor 33883cdba, 2026-12-19)
+
+With the NMTBI paths known to be live (add124), region's custom-button
+bodies were re-checked operand by operand against the vendor (jump table
+@0x1809B8, gp 0x1D4730; ExtraA 0x85DE0, ExtraC 0x86A80, ExtraO 0x86760,
+ExtraOK 0x868DC).
+
+- Behaviour fix: body k computes x1 = x - closeWidth - Σ(i<k) extraW[i] -
+  Σ(i≤k) interval[i] over all fifteen interval widths. The ExtraL..ExtraO
+  intervals live in s7/s8/s2/s1 and are subtracted by the ExtraL..ExtraO
+  bodies (ExtraO ends `subu s7; subu s8; subu s2; subu s1`). They had been
+  noted as "never read", and our sum stopped at interval[10], so ExtraL..O
+  buttons were placed too far right whenever a widget set those intervals.
+  rawW now has 15 entries; ExtraO's clamp is blez (<= 0, same result).
+- Codegen shape:
+  - every body uses upstream's named `QRect r(...); region = r;`; the vendor
+    shares one QRect slot (sp+332) and has a 552-byte frame (ours was 856
+    with QRegion(QRect(...)) temporaries; now 552)
+  - ExtraOK is the vanilla Minimize body with closeWidth: r built first,
+    then `if (r.left() > rect.left() + titleHeight) region = r;`
+  - the Extra sums use constant indices (the vendor bodies are straight-line,
+    and grow by about 4 instructions per k)
+- Result: 12664 -> 13692 bytes (vendor 13592), fdiff 3536 -> 2816 lines;
+  per-body subtraction operand order is identical to the vendor's. The rest
+  is regalloc, stack-slot order and tail duplication (the vendor duplicates
+  the interval clamp cascade on the negative paths: 28 vs 24 vptr+24 call
+  sites).
+
+**Verification.** Disassembly for the ExtraL..O arithmetic (VLE has eight
+custom buttons, so no runtime path reaches ExtraL..O). Runtime for no
+regression: VLE welcome, create-new, 编辑 menu open/close, icon and
+icon-boundary taps, and the ? button (opens the help window): 10/10
+screenshots pixel-identical, vendor vs full tree stack.

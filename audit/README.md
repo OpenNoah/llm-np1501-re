@@ -1911,3 +1911,17 @@ Harness corrections (np1501 `7ac4f17`, `0e0d721`): the VM must run with
 `model=np1501` (320x240), and apps started by hand need `HOME=/` (with
 `HOME=/root` the theme palette is all black). Re-run with both: still
 pixel-identical, vendor vs tree (7/7).
+
+## 2026-12-19: QPEDecoration::region custom-button positions
+
+opie-vendor `33883cdba`; notes 06 add125.
+- Behaviour fix: the ExtraL..ExtraO title-button regions also subtract the
+  ExtraL..ExtraO interval widths (vendor s7/s8/s2/s1, previously noted as
+  never read). Ours stopped at ExtraK, so those buttons sat too far right
+  when a widget set the intervals.
+- Shape only: named QRect locals (frame now equal, 552), ExtraOK as the
+  vanilla Minimize body, constant-index sums. fdiff 3536 -> 2816 lines.
+
+Checked against the disassembly (ExtraL..O are not reached by VLE's eight
+buttons), and at runtime for no regression: 10 VLE screenshots, including
+menus, icon taps and Help, pixel-identical to the vendor.
