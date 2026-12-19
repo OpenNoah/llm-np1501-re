@@ -1,6 +1,9 @@
 #!/bin/bash
 # fdiff.sh VENDOR_ELF OUR_ELF SYMBOL — normalised instruction diff of one function.
 # Exit 0 + "IDENTICAL (normalised)", 1 with the diff, 3 if either ELF lacks the symbol.
+# FD_STRICT=1 (implies MIPSDIS_STRICT=1): for -O0 executables (engspirit); see
+# the notes at the two uses.
+[ "$FD_STRICT" = 1 ] && export MIPSDIS_STRICT=1
 D="$(dirname "$0")/mipsdis.py"
 command -v "${OBJDUMP:-mipsel-linux-objdump}" >/dev/null \
   || { echo "fdiff: ${OBJDUMP:-mipsel-linux-objdump} not found (set PATH or OBJDUMP)"; exit 4; }
@@ -24,8 +27,14 @@ for l in lines:
     args=re.sub(r"\b([0-9a-f]{4,}) <[^>]*\+0x([0-9a-f]+)>", lambda x:"+"+x.group(2), args)
     args=re.sub(r"-?\d+\(gp\)","GOT",args)
     note=re.sub(r"L 0x[0-9a-f]+( \.\w+)?","L",note); note=re.sub(r"= 0x[0-9a-f]+ ","= ",note)
-    if note.startswith("; = ") and op=="addiu": args=re.sub(r",-?\d+$",",IMM",args)
-    if dn:
+    if note.startswith("; = ") and op=="addiu":
+        # FD_STRICT=1: keep the string note only when the base register holds
+        # a GOT page (otherwise the "string" is a struct/vtable offset artefact)
+        if os.environ.get("FD_STRICT")=="1":
+            src=args.split(",")[1] if args.count(",")>=2 else ""
+            if src not in page: note=""
+        args=re.sub(r",-?\d+$",",IMM",args)
+    if dn or os.environ.get("FD_STRICT")=="1":
         # FD_DATA=1: also normalise data offsets off a GOT page register
         # (lw/sw/lb/lbu/lh/lhu/sh/sb/lwc1/swc1 N(reg) with reg = "L 0x...")
         mm=re.match(r"([^,]+),(-?\d+)\((\w+)\)$",args)

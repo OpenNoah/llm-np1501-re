@@ -21,8 +21,25 @@ def word(va):
         if t != 'NOBITS' and a <= va < a + s and a:
             return struct.unpack('<I', data[o + va - a:o + va - a + 4])[0]
     return None
+# MIPSDIS_STRICT=1: decode strings only in .rodata/.data/.data.rel.ro, and not
+# when the first word is a function address (pointer-to-member constants, moc
+# slot tables); for -O0 executables, whose many "addiu reg,reg,off" on
+# non-string pointers otherwise get bogus string notes.
+STRICT = os.environ.get('MIPSDIS_STRICT') == '1'
+FUNCADDRS = set()
+if STRICT:
+    for _l in subprocess.run(['readelf', '-W', '-s', elf], capture_output=True, text=True).stdout.splitlines():
+        _p = _l.split()
+        if len(_p) >= 8 and _p[3] == 'FUNC':
+            try: FUNCADDRS.add(int(_p[1], 16))
+            except ValueError: pass
 def cstr(va):
     for n, t, a, o, s in secs:
+        if STRICT and n not in ('.rodata', '.data', '.data.rel.ro'):
+            continue
+        if STRICT and t != 'NOBITS' and a <= va < a + s - 3 and a and \
+                struct.unpack('<I', data[o + va - a:o + va - a + 4])[0] in FUNCADDRS:
+            return None
         if t != 'NOBITS' and a <= va < a + s and a:
             b = data[o + va - a:o + va - a + 80].split(b'\0')[0]
             try:
