@@ -43,7 +43,8 @@ Status after this round:
 - Not audited: most of NK2SimpleCalImpl (several real-looking call differences),
   NK2LineEdit::keyPressEvent, and the pixmap/geometry tables.
   [Fix pass 2026-12-15: NK2SimpleCalImpl is now decoded — opie-vendor `b9ef76762`;
-  NK2LineEdit::keyPressEvent verified identical (`ec5325707`); the pixmap/geometry tables
+  NK2LineEdit::keyPressEvent verified identical (`ec5325707`) [2026-12-19: not identical;
+  call-set differences remain, see the last section]; the pixmap/geometry tables
   verified (`e8c4e2656`) and MySelfNewLine runtime-verified (`f7db87701`). See the
   "Fix pass 2026-12-15 (libscical)" section at the end of this file and audit/README.md.]
 
@@ -1009,3 +1010,60 @@ probes) and 1654 generated expressions, all identical (2 differed before).
   iCalState in each, and '=' reading the input unless state 1 has digits pending, then
   dispatching on iCalState 0/1/2. Same behaviour (simpleCalGetInputValue does not
   write iCalState); call multiset now equal, remaining fdiff is layout.
+
+## VM run, startup crash, shapes: 2026-12-19 (opie-vendor `33806fa17`, qt-2.3.10 `ee1abb2`)
+
+**Our SciCal never started on the VM.** First runtime test of our libscical
+(model=np1501, HOME=/): SciCal dumped core at startup, also with the HEAD
+build. Core (copied off via the user disk): PC in QGList::findRef from
+QObject::installEventFilter, called from setCentralWidget in
+NK2CalculatorToSimpleCal. The vendor ctor clears pSciPage (+0xcc),
+pSimplePage (+0xd0) and the two flags (0x10594..0x105a8) before the first
+page switch; ours left the pointers uninitialised, so the
+`pSimplePage == 0` test skipped the `new`. Fixed. Same function: the base
+gets `f | 0x4001` (WType_TopLevel | WStyle_ContextHelp), and +0xd4 is the
+Escape QAccel (ours never set it, and the dtor deleted it). The ctor and
+all three dtors are now IDENTICAL. Lesson: the earlier status ("Qt
+classes read-verified") never ran the Qt side; a few-line fdiff hid two
+missing stores.
+
+**lbl2nd starts hidden** (vendor 0x41fbc, after setSizePolicy). Ours
+showed the "2nd" indicator on the scientific page from the start.
+
+**Shapes** (same behaviour): the four set*ButtonPicDisplay and both
+createAllPushButton are written out call by call with qpeDir() + a full
+literal path, generated from the vendor disassembly (the old tables were
+equal in content and order). This also gives the unit the vendor's size,
+and with it gcc's unit-wide inline budget: with the tables, Oct had 10
+operator+ calls out of line. The four base-switch slots use the vendor's
+test order 3, 1, 0, 2 (empty arms included). NK2SimpleCal ctor: palettes
+at function scope; the iSpeakerOn store is gone (the vendor has none;
+simplecalImplInit -> loadCalcSpeakerSet sets it before use), reversing
+the round-8 deviation. CalcStr2Double2/8/16 written out per base.
+libsciparser: CalcTrigMode/Signif/DispMode/SepFlag and the setter/getter
+types are unsigned char (vendor lbu, andi 0xff).
+
+**Other finding: text one pixel low on our libqte.** SciCal digits were
+drawn one pixel lower than on the vendor image; it was libqte, not
+libscical (the vendor libscical on our stack showed it too).
+QRenderedFontFT::render rounds bearingy up in the vendor
+((horiBearingY + 63) / 64); fixed in qt-2.3.10 (notes 05).
+
+**Status.** libscical identical 213 -> 233 of 312 (241 with
+`FD_DATA=1`, which also normalises data offsets off a GOT page register;
+new fdiff option). libsciparser 7 -> 10 of 61 with FD_DATA=1; its big
+functions (calpost, CalcDouble2Str, strtoop, intopost, strtoin) still
+differ in shape and are covered by run-diff/fmt-diff only. Open in
+libscical: NK2LineEdit::keyPressEvent (the vendor builds a stack table
+of QStrings; 20 QString(const char*) calls vs our 8, so the earlier
+"verified identical" note was wrong), LastType, CalButton, the CalXOpr
+family, simplecaDigitDelKeyProcess, processMinusSubProgram (call-set
+differences), CalcDouble2Str2/8/16, CalKeyTransC/S.
+
+**Verification.** difftest 18 functions x 2000 x 4 seeds, 0 mismatches;
+libsciparser run-diff identical (194 lines), fmt-diff 275968 cases 0
+mismatches. VM (image tree1219t = tree1219h + libqte + libscical +
+libsciparser): SciCal startup, 7 + 8 = 15, the scientific page and three
+taps there are pixel-identical to the vendor image (9 screens); VLE 10
+screens identical.
+

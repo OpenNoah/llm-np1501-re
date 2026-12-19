@@ -6,6 +6,16 @@ Status as of round ime45 (2026-12-12): non-MT size-diff 69 / same-size 13558;
 MT (qt-2.3.10-mt) mt1: 73 / 13652. All remaining diffs call-verified
 codegen — see the ime44/45 + batch-verification section below.
 
+## Glyph bearingy (2026-12-19) — qt-2.3.10@ee1abb2
+
+`QRenderedFontFT::render` stores `bearingy = (horiBearingY + 63) / 64` in
+the vendor (+63, and the signed-division +126 fix-up at 0x1e4814/0x1e49bc);
+vanilla truncates. Glyphs with a fractional bearing were drawn one pixel
+low (found on the SciCal display: "8" and "15" moved, "0" did not).
+Behaviour fix; render is now identical apart from instruction order. VM:
+vendor image + only our libqte gives SciCal screens identical to the
+vendor; VLE 10 screens identical.
+
 ## String-set pass (2026-12-19) — qt-2.3.10@74d59a4, b2db4e1
 
 fdiff normalises addiu immediates, so changed literals in otherwise equal

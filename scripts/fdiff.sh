@@ -13,6 +13,9 @@ norm() {
 import sys,re
 lines=[l.rstrip("\n") for l in sys.stdin]
 base=None
+import os
+dn=os.environ.get("FD_DATA")=="1"
+page=set()
 for l in lines:
     m=re.match(r"([0-9a-f]+): (\S+)\s+(\S*)\s*(;.*)?$",l)
     if not m: continue
@@ -22,6 +25,14 @@ for l in lines:
     args=re.sub(r"-?\d+\(gp\)","GOT",args)
     note=re.sub(r"L 0x[0-9a-f]+( \.\w+)?","L",note); note=re.sub(r"= 0x[0-9a-f]+ ","= ",note)
     if note.startswith("; = ") and op=="addiu": args=re.sub(r",-?\d+$",",IMM",args)
+    if dn:
+        # FD_DATA=1: also normalise data offsets off a GOT page register
+        # (lw/sw/lb/lbu/lh/lhu/sh/sb/lwc1/swc1 N(reg) with reg = "L 0x...")
+        mm=re.match(r"([^,]+),(-?\d+)\((\w+)\)$",args)
+        if mm and mm.group(3) in page: args=mm.group(1)+",DOFF("+mm.group(3)+")"
+        d=args.split(",")[0]
+        if op=="lw" and "; L" in (m.group(4) or "") : page.add(d)
+        elif d in page and not (mm and mm.group(3)==d and op.startswith("s")): page.discard(d)
     print(op,args,note)
 '
 }

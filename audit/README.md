@@ -2020,3 +2020,25 @@ VLE (images tree1219g, tree1219h).
 Note: usrdisk.img has a "学习" directory dated 2026-12-19 07:38 from an
 earlier test session; left in place.
 
+## 2026-12-19: SciCal re-check
+
+opie-vendor `33806fa17`; qt-2.3.10 `ee1abb2`; notes 14 "VM run, startup
+crash, shapes", notes 05 "Glyph bearingy".
+- Behaviour fix: our SciCal crashed at startup on the VM (also at HEAD):
+  NK2Calculator's ctor did not clear pSciPage/pSimplePage, so the page
+  switch used a garbage pointer. Also the base flags (f | 0x4001) and the
+  Escape QAccel member (the dtor deleted an uninitialised pointer).
+- Behaviour fix: the scientific page's "2nd" indicator starts hidden.
+- Behaviour fix (libqte): glyph bearingy rounds up; text with a
+  fractional bearing was one pixel low in every app.
+- Shape: unrolled picture/button setup, mode slots, NK2SimpleCal ctor,
+  CalcStr2Double*, libsciparser unsigned char types. libscical identical
+  213 -> 233 of 312.
+- fdiff: new `FD_DATA=1` option also normalises data offsets off a GOT
+  page register (default output unchanged).
+- Correction: notes 14 called NK2LineEdit::keyPressEvent "verified
+  identical"; it is not (call-set differences remain).
+
+difftest, run-diff and fmt-diff pass. VM: SciCal (9 screens) and VLE (10
+screens) pixel-identical to the vendor (image tree1219t).
+
