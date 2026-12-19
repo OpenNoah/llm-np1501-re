@@ -21627,7 +21627,7 @@ per-function check.
 **Verification.** Gate passes after each commit; sweeps show only the
 changed functions and the known noise pairs.
 
-## 99. Title-bar repaint, .got base calls, NK2SkinButton::drawButton (opie-vendor `a7731ffd4`..`c67c02ca2`)
+## 99. Title-bar repaint, .got base calls, NK2SkinButton::drawButton (opie-vendor `a7731ffd4`..`dc038de36`)
 
 One behaviour fix in this batch; everything else is source shape or
 comments (checked against the disassembly only; the GUI is not run).
@@ -21670,6 +21670,42 @@ comments (checked against the disassembly only; the GUI is not run).
   srl/andi), w and h are read before the pen copy.
 - NK2Widget/NK2Window::setCentralWidget exist in the vendor without
   dynsym entries (0x455640, 0x4378e0); both are identical to ours.
+
+- Identical (`02abc31f8`): NK2TabItem::paintEvent (the two drawPixmap
+  calls as if/else; the QFont a temporary passed to setFont) and
+  NK2WaitDialog::start (the pixmap a temporary passed to
+  setBackgroundPixmap). A temporary argument destroyed right after the
+  call is a recurring idiom: a named local keeps the object (and its
+  register) alive to the end of the scope.
+- **Comment audit of cited .got addresses** (`02abc31f8`,
+  `dc038de36`): every .got address in the VLE comments was mapped to
+  its symbol. Two "broken tail call" artifacts were off-by-8 address
+  errors: NK2TabItem::mouseReleaseEvent calls
+  QWidget::mouseReleaseEvent ([0x64651c], not setFocusProxy at
+  0x646514) and NK2TabBar::rightbtnClicked calls rightKeyPress
+  ([0x645b34], not QListViewItem::setOpen at 0x645b2c). The remaining
+  "zero/crash slot" remarks (QGList::clear in the CTextEdit selection
+  code, QListViewItem::setText/setPixmap, QChar::null, NK2Widget's
+  qApp) are loader-filled imports. Our code already made the right
+  call in every case, so these are comment fixes. The mapping script
+  is `index = (addr - 0x6446f0) / 4; symbol = dynsym[13 + index - 101]`
+  for index >= 101.
+- **dingyibl** (open): both builds inline 60 `operator+(QString,
+  const char*)` sites differently: the vendor keeps 12 as calls, we
+  keep 32. The vlcal.cpp TU already holds exactly the vendor's
+  functions (its range starts at str_bl_to_str; the 756 bytes before
+  it are the previous TU's static initializer), and the rest of the TU
+  inlines the same. Compiled alone, dingyibl keeps 50, so the
+  unit-growth limit binds. `--param inline-unit-growth=58` reproduces
+  the count but not the vendor's pattern of which sites stay calls, so
+  this is not just a size difference. Left as is (no behaviour
+  impact).
+- Looked at and left (accepted categories): update_v (IV choice: the
+  vendor keeps j and a pointer to the flag field), fact_to_obj (the
+  vendor recomputes `s3 * 80` each iteration; neither unsigned s3 nor
+  per-entry `s3++` changes our strength reduction), parseTagConfig
+  (tail duplication), write_hls (registers, IVs), CTextImage D0 (EH
+  pads), VLEVarbCurve::staticMetaObject (data offsets).
 
 **Verification.** Gate passes after each commit; sweeps show only the
 changed functions and the known noise pairs (VLPkgBrowser::
