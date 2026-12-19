@@ -1844,3 +1844,15 @@ opie-vendor `fce7e41d3`..`a06b5e5f7`; notes 16 §101. No behaviour changes.
   VLMainWnd::initUI, pancal, Draw_diandeng.
 
 Gate passes. Checked against the disassembly only.
+
+## 2026-12-19: argument dataflow scan
+
+opie-vendor `42c2a247a`, `2e2aa6740`; notes 16 §102.
+- Behaviour fix: VLPkgBrowser::toProcSearchPkg passed the message text
+  as the message-box button (vendor: QString::null, default "OK").
+- Behaviour fix: Draw_qiege_and_jinshugan's four Chinese labels were
+  UTF-8 bytes in our binary; the vendor's are GBK.
+- No other argument or literal differences in the non-identical
+  functions (remaining scan hits triaged as noise).
+
+Gate passes. Checked against the disassembly only.

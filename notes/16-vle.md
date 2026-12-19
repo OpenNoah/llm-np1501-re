@@ -21835,3 +21835,38 @@ No behaviour changes in this range.
 bad", output identical). Sweeps show only the changed functions, plus
 known noise: `_init`, and CTextImage D0, which moves one static data
 address. Checked against the disassembly only.
+
+## 102. Argument dataflow scan: two behaviour fixes (opie-vendor `42c2a247a`, `2e2aa6740`)
+
+A new scan (`argflow.py`, kept outside the repo) follows register
+values symbolically through each function: GOT symbol, string literal,
+constant, stack address, or the return value of a named call. Values
+are propagated through `move` and callee-saved registers across calls,
+and merged at forward-branch targets. For every call it records a0-a3
+and the outgoing stack words 16..40, then matches calls per callee
+regardless of order and reports arguments known on both sides that
+differ. It ran over all 345 non-identical functions.
+
+- **toProcSearchPkg (behaviour fix).** The "no package found" box is
+  `NK2MessageBox::information(this, null, msg, null, null, null, 0, -1)`.
+  The vendor's a3 is v0, reloaded with &QString::null after tr()
+  returns (tr writes through s0); the old comment read it as the tr
+  result. Ours passed msg as the button, so button 1 was flagged and
+  labelled with the message text instead of the default "OK". Laying
+  the empty-view arm out first also brings the score from 177 to 16.
+- **Draw_qiege_and_jinshugan (behaviour fix).** Four tr() literals
+  (金属杆受到的安培力, 牛顿, 金属杆的速度, 米/秒) were raw UTF-8 in our
+  source; the vendor binary has them in GBK (each once; no UTF-8 form).
+  They are now GBK escapes. A scan of all VLE sources finds no other
+  non-ASCII bytes inside string literals.
+- The other 37 hits were noise: the assert-path literal in qWarning,
+  registers that are not arguments of the callee (operator new's a3,
+  tr's a2), operator= returning `this`, and calls whose literals match
+  but in a different block order (runcx, DrawWeiAnBiao).
+- A per-function multiset of referenced string literals differs only
+  where the disassembler decodes a constant-pool or moc-table address
+  as text (HTML entity names, short garbage).
+
+**Verification.** Gate passes after both commits; sweeps show only the
+changed function. Neither path is reached by the gate; checked against
+the disassembly only.
