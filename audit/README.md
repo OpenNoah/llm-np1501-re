@@ -1907,3 +1907,7 @@ opie-vendor `cb5e09d72`..`543e1d4a3`; notes 06 add124.
 Checked at runtime: VLE editor, menus and an icon press are
 pixel-identical to the vendor on the full tree stack.
 
+Harness corrections (np1501 `7ac4f17`, `0e0d721`): the VM must run with
+`model=np1501` (320x240), and apps started by hand need `HOME=/` (with
+`HOME=/root` the theme palette is all black). Re-run with both: still
+pixel-identical, vendor vs tree (7/7).
