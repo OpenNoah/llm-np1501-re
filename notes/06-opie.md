@@ -10095,3 +10095,12 @@ its 文件 and 程序 menus and a tool-icon press are pixel-identical to the
 vendor's (7 screenshots). Still large in the fdiff tables but behaving the
 same in these paths: QPEDecoration::region (2601 lines), QPEManager::
 eventFilter (201), paint (116).
+
+Harness note (same day): the rebuilt QEMU's noah-virt machine takes
+`-machine model=` and defaults to np1500, a 320x480 panel. The NP1501 image
+lays out at 320x240, so in the first screenshots the lower half was
+framebuffer area outside the screen (stale pixels; e.g. the VLE welcome
+background without its buttons), and taps needed y x 2. vm/virt/run-virt.sh
+now passes `model=${MODEL:-np1501}`. Re-run at 320x240 with 1:1 taps: VLE
+welcome screen, editor, both menus and an icon press are pixel-identical,
+vendor vs full tree stack (7/7).
