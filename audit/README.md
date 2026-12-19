@@ -1951,3 +1951,11 @@ opie-vendor `bb5ffdc1e`; notes 06 add127.
 - Comment corrections: "1accept()" is SLOT(accept()); region uses the
   intact needsOk strings.
 - The rest of the decoration cluster was reviewed as codegen-only.
+
+## 2026-12-19: libqpe triage after the decoration fixes
+
+Notes 06 add128/add129 (no code change). qwsEventFilter was re-read path by
+path against the vendor decompile: equivalent. Across the 177 non-identical
+libqpe functions, 161 have identical call, virtual-slot and constant
+multisets. The other 16 differ only by template inlining or duplicated
+blocks (checked individually). Checked against the disassembly only.

@@ -10239,3 +10239,34 @@ fixed-point guard; Focus-in modal raise; and the input-method block
 0xffaa). The call multiset and every string literal are equal. The
 remaining fdiff (1670 lines) is layout plus a 40-byte larger frame (ours
 496, vendor 456). Verification: disassembly/decompile only.
+
+### 27z-add129 libqpe whole-library triage after the decoration fixes (2026-12-19, no code change)
+
+fdiff over all 1900 exported libqpe functions: 177 not identical. For each,
+compared the vendor and tree multisets of named calls, virtual-call slots
+and small constants (li/slti/sltiu/andi/ori/xori immediates):
+- 161 are equal on all three (regalloc, layout, offsets only).
+- 16 differ, all explained:
+  - Template inlining: AppLnk(const QString&) x2, AppLnk(const AppLnk&),
+    AppLnk::operator=, ~AppLnkSet, DocLnkSet(QString,QString),
+    AppLnkPrivate::updateCatListFromArray. The vendor calls
+    QValueListPrivate<QString>::derefAndDelete out of line where we
+    inline the delete loop. Read AppLnk(const QString&) against the
+    Ghidra decompile: same reads in the same order, the same mExec/mFile
+    logic and the same Categories conversion.
+  - Duplicated blocks: DocLnk::invoke (ours duplicates the append tail),
+    DateBookDB::editEvent (the vendor duplicates the inlined
+    QValueListPrivate::remove compare), Contact(QMap) and
+    DateBookDB::loadFile (the vendor duplicates an inlined QMap insert in
+    a cold tail; the call sequences are otherwise identical), and
+    QPEDecoration::paint (brush tail duplication).
+  - Constant counts from duplication only: PowerStatusManager::getStatus
+    (read in full: voltage sampling, udc INSERT logic, 16-entry history
+    with the 3500/4000 seeds, window[4..13] average, thresholds 4001/3900/
+    3750/3600/3520 -> 90/80/50/20/10/3, unreachable pct 0, all match),
+    qwsEventFilter (add128), Np1000_mmc_fat_check, TrieList::equal.
+- Also read: WindowDecorationInterface::drawArea and NMCustomTiltebar::
+  drawButton are equivalent. NMCustomTiltebar already uses the
+  `(state & 1) && (state & 2)` pressed digit, the same vendor pattern
+  as the add127 NMTBI fix.
+Verification: disassembly/decompile only.
