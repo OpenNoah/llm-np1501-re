@@ -21626,3 +21626,51 @@ per-function check.
 
 **Verification.** Gate passes after each commit; sweeps show only the
 changed functions and the known noise pairs.
+
+## 99. Title-bar repaint, .got base calls, NK2SkinButton::drawButton (opie-vendor `a7731ffd4`..`c67c02ca2`)
+
+One behaviour fix in this batch; everything else is source shape or
+comments (checked against the disassembly only; the GUI is not run).
+
+- **Behaviour fix** (`461ffb7fa`): NK2Dialog/NK2Widget/NK2Window::
+  repaintTitleBar post a non-erasing `QPaintEvent(QRect(0, -24,
+  width(), 24), FALSE)` to `topData()->qwsManager` (QTLWExtra +40,
+  the window's decoration manager). Ours had posted
+  `QRect(0, -24, width(), -1)` (bottom -26, an empty region), erased,
+  to the widget itself. All three identical now.
+- Identical: showFileBrowser (`a7731ffd4`; per-branch tail calls come
+  from the branch order), NK2Dialog::keyPressEvent,
+  NK2MessageBox::mousePressEvent. NK2Config::write is now
+  `Config::write()` (12, `99c0fbc8c`).
+- **.got entries that are zero in the file are loader-bound imports**,
+  not broken slots. Mapping a .got address to its symbol: index =
+  (addr - .got) / 4; entries at or past MIPS_LOCAL_GOTNO (101) are
+  global, symbol = dynsym[MIPS_GOTSYM (13) + index - 101]. With this,
+  the NK2 "zero data slot ... documented approximation" comments name
+  QWidget::setCaption, QDialog::resizeEvent/closeEvent,
+  QWidget::keyPressEvent/resizeEvent/hide; our calls already bound to
+  those, so they were exact (`899315807`, comments only). The
+  NK2SkinButton header's "zero slot 0x647160, crash if disabled" was a
+  transcription error for Qt::gray, which the body already used.
+- **Vtable-read workaround removed** (`c67c02ca2`): QDialog::
+  keyPressEvent, QWidget::mousePressEvent and QWidget::showEvent were
+  called through slots of the exported `_ZTV7QDialog`/`_ZTV7QWidget`
+  on the belief that the symbols were not exported. The build's libqte
+  exports all three and the vendor imports them through .got; a
+  qualified call is non-virtual, so there is no recursion. Same
+  targets, no behaviour change. (This supersedes the earlier note that
+  the nk2_qwVtable workaround had to stay.)
+- **NK2SkinButton::drawButton** 380 -> 14 (`cf23840ee`): the byte
+  flags are bool (the vendor reads them with lbu); w/h live in a
+  `QSize sz = size()` whose address goes to setFixedSize and the QPixmap
+  ctor, with `size() != sz` as the test; the font metrics come from
+  `fontMetrics()` temporaries (the QFont copy dies before the
+  width/height call); parentWidget() is read twice; `yOff =
+  isDown() ? 2 : 0` (as `isDown() * 2`, GCC folds the bitfield into
+  srl/andi), w and h are read before the pen copy.
+- NK2Widget/NK2Window::setCentralWidget exist in the vendor without
+  dynsym entries (0x455640, 0x4378e0); both are identical to ours.
+
+**Verification.** Gate passes after each commit; sweeps show only the
+changed functions and the known noise pairs (VLPkgBrowser::
+initTitleWidgets 0 -> 117 with refm 0, a rodata-offset flip).

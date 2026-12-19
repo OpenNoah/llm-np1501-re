@@ -1787,3 +1787,18 @@ clear was a delay-slot misread (it runs before auto_make_dotxy; no
 effect on the result).
 
 Gate passes. Checked against the disassembly only.
+
+## 2026-12-19: title-bar repaint, base calls, drawButton
+
+opie-vendor `a7731ffd4`..`c67c02ca2`; notes 16 §99.
+- Behaviour fix: NK2Dialog/NK2Widget/NK2Window::repaintTitleBar post
+  the title strip (0,-24)..(width-1,-1), not erased, to the window's
+  QWS manager. Ours posted an empty rect, erased, to the widget.
+- No behaviour change: QDialog::keyPressEvent, QWidget::
+  mousePressEvent and QWidget::showEvent are called directly instead of
+  through libqte vtable slots (same targets); "zero slot" comments in
+  the NK2 classes and NK2SkinButton now name the loader-bound targets.
+- Shape only: showFileBrowser, NK2Config::write,
+  NK2SkinButton::drawButton (380 -> 14).
+
+Gate passes. Checked against the disassembly only.
