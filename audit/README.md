@@ -1925,3 +1925,16 @@ opie-vendor `33883cdba`; notes 06 add125.
 Checked against the disassembly (ExtraL..O are not reached by VLE's eight
 buttons), and at runtime for no regression: 10 VLE screenshots, including
 menus, icon taps and Help, pixel-identical to the vendor.
+
+## 2026-12-19: QPEDecoration::paint caption gate, eventFilter shape
+
+opie-vendor `834e3c75d`; notes 06 add126.
+- Behaviour fix: paint always draws the title caption; the vendor dropped
+  the vanilla `titleWidth > 0` test (it still calls getTitleWidth and
+  discards the result). Ours skipped the caption on narrow windows.
+- Shape only: paint builds rect/tbr after drawPixmap (size now equal);
+  eventFilter's Minimize QCop block, QPoint scope and Close tooltip order
+  (frame now equal; fdiff 284 -> 102).
+
+Checked against the disassembly, and at runtime for no regression (10 VLE
+screenshots pixel-identical to the vendor).

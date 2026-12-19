@@ -10149,3 +10149,35 @@ custom buttons, so no runtime path reaches ExtraL..O). Runtime for no
 regression: VLE welcome, create-new, 编辑 menu open/close, icon and
 icon-boundary taps, and the ? button (opens the help window): 10/10
 screenshots pixel-identical, vendor vs full tree stack.
+
+### 27z-add126 QPEDecoration::paint titleWidth gate; eventFilter shape (opie-vendor 834e3c75d, 2026-12-19)
+
+- paint, behaviour fix: the vendor calls the virtual getTitleWidth() but
+  ignores the result (no compare follows; 0x81b3c). The vanilla
+  `if (titleWidth > 0)` around the title brush/pen/noah font/drawArea
+  (TitleText) block is gone, so the caption is always drawn. Ours skipped
+  it when width < 4*titleHeight+4 (getTitleWidth = width - 4*th - 4).
+- paint, shape: `rect` and `tbr` are built after drawPixmap (the vendor
+  reads crect at 76/84(widget) late); drawPixmap's y is
+  widget->rect().top() - titleHeight. Size 2864 -> 2860 (equal); fdiff
+  195 -> 58 lines (the commit message says 34; that was the
+  normalised count). Rest: regalloc, crect base register, and the
+  brush(Background) call tail-duplicated into the else arm.
+- eventFilter, shape only (call multiset already equal):
+  - Minimize release: `QCString channel = ("QPE/Application/" +
+    appName).latin1(); QCopEnvelope(channel, "hide()");` The concat
+    temporary dies right after channel; the envelope and its "hide()"
+    QCString are one full-expression temporary (destroyed envelope,
+    "hide()", channel, appName).
+  - The release-path QPoint p has its own scope: the vendor shares one
+    slot (sp+88) for every QPoint, which gcc 4.1 only does when the
+    help block's p is not nested inside this p's scope. Frame 224 -> 216
+    (equal).
+  - Close tooltip: `if (!nm && needsOk()) discarding; else if (reserved)
+    back; else close;` (upstream order).
+  - fdiff 284 -> 102; the rest is one block placement and scheduling.
+
+**Verification.** paint's gate: disassembly (VLE's windows are wider
+than the threshold). Runtime for no regression: the same 10 VLE
+screenshots (welcome, editor, 编辑 menu, icon and boundary taps, Help)
+pixel-identical, vendor vs full tree stack.
