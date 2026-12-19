@@ -389,8 +389,9 @@ all verified in the vendor disassembly (addresses in the source comments):
   dialogs (all parented to `parent()`, i.e. QObject::parentObj at +12, cast to QWidget*).
 - **currentItemChanged** (0x40f0ec): state 1 = currentDir == "/mnt" (exact match, operator==
   with a C string), 3 = no selection, 0 = selectedItem()->fileInfo.fileName() == "..", else 2;
-  unchanged state → NMSelectionChanged(FALSE); state 1 clears bytes 197-202 but is NEVER saved
-  (vendor quirk — every selectionChanged at /mnt re-emits TRUE); 0/3 → 202=1, 197/199/200/201=0;
+  unchanged state → NMSelectionChanged(FALSE); state 1 clears bytes 197-202 and IS saved
+  [corrected 2026-12-19: the store at 0x40f164 is in the delay slot of the state-1 branch,
+  so it always runs; a repeated selectionChanged at /mnt emits FALSE]; 0/3 → 202=1, 197/199/200/201=0;
   2 → 197,199,200,201,202=1; 198 never touched here. The qDebug prints the function's own
   signature string (rodata 0x444784), not the directory.
 - **cut/copy** (0x412920/0x41155c): mode stored first; no children → return; m_flist cleared
@@ -790,3 +791,44 @@ imports an out-of-line ~QString.
 
 Identical now also: both addToDocuments, setDir, NMSearchResult D0/D1. Table: 239/317
 identical, 50 multiset differences; `-v` differences 0 (two noise hits).
+
+## Multiset pass 2026-12-19 (opie-vendor `3ee628dc8`)
+
+Triage by call/vslot/constant multisets (notes 06 add129 method), then a screen
+for non-QString calls and literals. Disassembly, plus the Ghidra scratch decompile
+of the vendor binary (imported into the scratch project only).
+
+Behaviour fix:
+- **currentItemChanged**: the m_selState store is in a branch delay slot (above),
+  so state 1 is saved. Ours re-emitted NMSelectionChanged(TRUE) on every
+  selection change at /mnt. (The lesson from notes 16 again: a store "skipped"
+  by a branch is often in its delay slot.)
+
+Shape only, all now multiset-equal to the vendor:
+- sizeString (both): flat `> limit` chain, `QString().sprintf(...) + "X"`;
+  NMResultItem returns from each arm.
+- privateLaunch (both): `getFileType().lower()` per test, one script string
+  reused by assignment (`QString cmd = ""`-style init then `cmd = ...`), gbkString
+  at each use, and a dead `QString` declared after `line` in each arm (ctor/dtor
+  only, never read). Frames equal (1016 / 904).
+- paste: rewritten from the decompile. `QString cmd` first; rc = -1 unless
+  startsWith; `findRev("/")` (const char*, fromLatin1); dirSlash before the name
+  copy; one shared abort exit (same-dir cut, or 否 at either replace prompt);
+  final check `rc == -1` → "Paste failed!", `256` → 粘贴失败, else "Paste failed!"
+  (two separate calls). gbkString now inlines fine here. Frame equal (384).
+- parentDir (both) `m_currentDir + "./.."`; showFileMenu `"Open in " + name()`;
+  keyReleaseEvent and cut/copy call currentItem()/firstChild() once;
+  itemClicked and NMFileBrowser::eventFilter use `compare(QString(...)) == 0`;
+  GetButtonImageSrc uses `s += QString(clk ? "X_clk.png" : "X.png")`.
+- QMessageBox::warning calls rely on the `QString::null` default arguments.
+
+Accepted as codegen: NMFileItem/NMResultItem::launch (the vendor duplicates the
+~AppLnk per return path; an early-return form made no difference), lastDir
+(duplicated block), the rest of the 39 flagged are default-QString/GOT noise.
+
+Table: 242/317 identical (was 239), 39 multiset differences (was 48).
+Runtime (VM, model=np1501, HOME=/): vendor vs ours pixel-identical over 7
+screens: open 本地磁盘, select Noah-IDE, copy, paste (creates 复件_Noah-IDE),
+select, paste again. Note: /mnt/UsrDisk is the persistent `vm/virt/img/usrdisk.img`
+(raw, not overlaid). Paste tests write to it; the test copies were removed
+afterwards with mtools (`mdeltree -i usrdisk.img ::/复件_Noah-IDE`).

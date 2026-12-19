@@ -1979,3 +1979,14 @@ opie-vendor `22b7cfd15`; notes 16 §106.
 
 Gate passes. Checked against the disassembly; VM screenshots identical
 (the overflow path itself is not exercised).
+
+## 2026-12-19: rmanager multiset pass
+
+opie-vendor `3ee628dc8`; notes 15 "Multiset pass 2026-12-19".
+- Behaviour fix: NMFileView::currentItemChanged saves state 1 (/mnt); the
+  store is in a branch delay slot. Corrects the earlier "never saved" note.
+- Shape only: sizeString, privateLaunch, paste, and several small functions
+  are now multiset-equal; identical 239 -> 242 of 317.
+
+Checked against the disassembly; VM screenshots (browse, copy, paste) are
+identical to the vendor's.
