@@ -29,7 +29,7 @@ They are compared by address range instead of by the sweep.
   libpthread, libpcre, libDictEngine, libdictDataParser, libspeakword, libqte,
   libstdc++, libm, libgcc_s, libc, libdl. Nothing is imported from libnmui,
   libopiecore2 or libpcre. RPATH `/home/1500/source/np1500_sdk/qt-2.3.10/lib`
-  (the vendor's SDK path; not reproduced yet).
+  (the vendor's SDK path; every build links with it, see Integration).
 - Imports from the vendor C libraries: libDictEngine (Nkb_DictInit/Final,
   Nkb_GetEntryByIndex, Nkb_GetEntryIndexByHeadword), libdictDataParser
   (ParserBase::ParsePhonetic), libspeakword (7: Speakword_Init/Final, ...ByMp3Name,
@@ -56,8 +56,9 @@ They are compared by address range instead of by the sweep.
   call chains, and the cloned constructors/destructors come late. Small test
   cases (2026-12-19) match this model exactly. The source order that gives
   the vendor's layout can therefore be computed by simulating it over the
-  TU's call graph (header inline functions are nodes too); not done yet, so
-  our layout differs while each function matches.
+  TU's call graph (header inline functions are nodes too); done at
+  integration (below), with real-compile hill climbing where the model
+  mispredicts.
 - Each TU's weak functions come last, and the TU's iostream static-init
   functions sit wherever the call-graph order puts them (often mid-TU), so
   `.ctors` entries are not exact TU ends.
@@ -67,11 +68,17 @@ They are compared by address range instead of by the sweep.
 - The source TUs (to 0x68bf58) are followed by their moc TUs (the
   `*_metaObj_Unloader` ones) in the same order: the usual qmake layout with
   separate `moc_*.cpp`.
-- .bss is laid out in reverse definition order within a TU (the static
-  `__ioinit` defined by `<iostream>` is last); .data is in definition order.
+- .bss within a TU: globals in definition order, then the file statics
+  (`__ioinit` from `<iostream>` among them): each function, in source order,
+  moves the statics it references (in reference order) to the front;
+  unreferenced statics are dropped. (An earlier note here said "reverse
+  definition order"; small test files show the rule above.) .data is in
+  definition order.
 - Four `QValueList` instances embed the vendor's include path in their
   `Q_ASSERT` string (`/home/1500/source/np1500_sdk/qt-2.3.10/include/...`).
-  GCC 4.1 has no prefix map, so matching it needs the headers at that path.
+  GCC 4.1 has no prefix map, so matching it needs the headers at that path
+  (`make VENDORPATHS=1` builds in a private mount namespace where the Qt tree
+  appears there; /home/1500 is never created on the real filesystem).
 - Each constructor and destructor has two copies (complete and base object);
   only one is exported, the other fills the "gap" after it.
 
@@ -116,9 +123,8 @@ The vendor app runs on the np1501 VM (`APP=engspirit apptest.sh`): start menu
   `-finput-charset=UTF-8 -fexec-charset=GBK`; the toolchain's i386 cc1plus
   needs `GCONV_PATH` pointing at the host-i386 sysroot's gconv (set in the
   Makefile).
-- While partial, the link ignores unresolved symbols (`PARTIAL=1`, default);
-  classes not reconstructed yet are declared in `provisional.h` with the
-  vendor's size and virtual order.
+- `PARTIAL=1` makes the link ignore unresolved symbols (test builds only;
+  the default full build resolves everything). `provisional.h` is gone.
 
 ### -O0 source patterns learned (each confirmed by fdiff)
 
@@ -209,5 +215,84 @@ closes its file; `rand() % music.Size()` traps when there are no songs;
 the LsrFile constructor leaves members uninitialised on failure that the
 destructor frees.
 
-Not yet: the other units; RPATH; a VM run of our build (needs the whole
-program).
+(The units and `make unit` were removed at integration, below.)
+
+### Integration, 2026-12-20
+
+One build of the whole program (`make`; `make VENDORPATHS=1` for the vendor's
+header path and RPATH, see below). The unit split, `provisional.h`, the
+`prov_*.h` files and `make unit` are gone; every class has its real header.
+
+TU merges along the vendor's static-init boundaries: petprimp into respack,
+the ResBase/Consume/Decorate/Equipment chain re-split, gamebasview_b into
+gamebasview, petstatus into petrole, startslots into startwin. `main.cpp` and
+11 headers include `<iostream>` (the vendor has an `ios_base::Init` in each of
+those TUs and their moc TUs). The CWJL dictionary code is 10 objects
+(cwjlendian, cwjlfileio, cwjldictfile, cwjlheadinfo, cwjldirtable, cwjlaz,
+cwjlliju, cwjlword, cwjlpic, cwjldictapi): the boundaries show as alignment
+padding in the vendor's .text and in .bss (`g_fileHead` at 0x73b080, a fresh
+16-byte aligned object after T4/T3/T2Bytes).
+
+Layout (how it was matched):
+- Function order: emission order is the reverse of `cgraph_postorder` (see
+  "Translation units"); the source order per TU was searched with a model of
+  it, scored against the vendor order, and checked by compiling. Where the
+  model is wrong, a hill climb on real compiles (single-function moves,
+  Kendall distance) finished the job.
+- Object boundaries: MIPS gas pads each object's .text to 16 bytes. Padding
+  appears at the end of an object's own .text (before its comdats) and at its
+  end; a 16-aligned non-comdat function after padding starts a new object.
+- Vtable order is the reverse of the order in which the key methods are
+  defined; for the moc TUs that is the class order in the header (shop.h,
+  randtrigger.h, sysset.h follow the vendor's moc order).
+- .bss: globals in DEFINITION order (not reverse, as noted earlier), then the
+  file statics: each function, in source order, moves the statics it
+  references (in reference order) to the front. Unreferenced statics are
+  dropped. maze.cpp defines init_Maze after printmaze for this reason. Three
+  unreferenced words in the vendor's .bss (newcreate, randtrigger, after
+  nsr_file) are filled by unreferenced globals named by us.
+
+Checks (vendor binary vs `make VENDORPATHS=1`, 2026-12-20):
+- Strict sweep (FD_STRICT=1 FD_DATA=1, exported functions): 2207 / 2211;
+  the rest: the three documented exceptions below plus
+  T_smart_role::walk_animation_pic_load (identical code; only the decoded
+  bytes of a pointer table differ, since pointers move with .text).
+- Every function, named or not (5220, paired by code): 5212 identical apart
+  from addresses; 6 differ (listed under Open); 2 are libc start-up code.
+- Data each function references: .data/.bss addresses all at one shift from
+  the vendor's (147 functions), .rodata contents equal (1460 functions).
+- Sections: every allocated section has the vendor's size except .text (0xa0
+  short, the exceptions below); addresses are equal up to and including
+  .text. `make check`: NEEDED, imports and exports identical. RPATH and the
+  21 qvaluelist.h path strings as in the vendor.
+- Order: 89 of 100 vendor objects have the vendor's function order. 1552 of
+  5180 functions are at the exact vendor address and 4760 at the address the
+  documented exceptions predict.
+- The vendor's .pdr has 18 more records and .comment one more compiler
+  string: the vendor linked one object more, whose code was all discarded
+  (comdat duplicates). Not identified.
+
+Found by comparing every function (named or not) and the data it references,
+not by the sweep (which normalises branch opcodes and ignores .rodata
+constants): BasketGameWindow::paintpixmapbak had all 27 `length < 13` tests
+inverted; T_smart_role::health_add uses 0.5f (not 0.3f) three times and
+hunger_add 0.5f (not 0.9f); T_head_movie::keyReleaseEvent prints the
+mouseReleaseEvent message ("mouse Release !", one shared literal).
+
+Open:
+- Two functions keep a jump that the RTL jump pass forwards in every source
+  form tried: BasketGameWindow::mouseReleaseEvent and
+  Back_DepositArea::clack_depo_down (one branch target each).
+- QString::unicode() (the copy in the binary comes from myButton's object):
+  the vendor's layout is `if (!d) return &QChar::null; return d->unicode;`;
+  our qt-2.3.10 has `d ? d->unicode : &QChar::null`.
+- StudySelectGradeWnd::selectedGrade and the two NsrSelectLibWnd constructors
+  (documented): they make .text 0xa0 shorter, so everything after them is
+  shifted.
+- Objects not in vendor order (functions out of place): wordqueue+wqwindows
+  44, shop 25, room 12, QScreenWindows 11, respack 8, graph 6, mapitems 3,
+  randtrigger 2, basegamewindow 1, mybutton 1 (gel_link_free), lsrfile 1.
+
+Tools: `scripts/mipsdis.py` crashes on symbol sizes >= 0x10000
+(`int(p[2])`), and fdiff then reports an empty diff as identical
+(game_line_view::Init_window was wrongly "identical"); parse with base 0.
