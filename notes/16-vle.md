@@ -22251,9 +22251,10 @@ so no picture records can be created.
 - **CTextImage D0/D1**: inlining depends on the parse-cluster ctor, which is
   still a stub here (§107).
 - **openFromFile**: register allocation side effects in its unit (§109).
-- **sizeof(NK2MessageBox)**: vendor 188, ours 192. Ours models the clicked
-  widget as a member; the vendor reuses +32 inside the QWidget base. This
-  is documented and has no behavioural effect seen so far.
+- ~~**sizeof(NK2MessageBox)**: vendor 188, ours 192.~~ Fixed (opie-vendor
+  `9deb0101d`): the vendor's [this+32] is QObject::sigSender (sender()),
+  not a reused field; our unused m_clickedWidget member is gone and the box
+  is new(188) like the vendor's.
 - **Uncalled vendor code** (step 4, not done): NK2MessageBox about/aboutQt/
   critical/warning (static, uncalled), the CTextEdit rich-text export, the
   CTextImage ctor C1/C2 (6 KB each) and the NK2_HLS debug dumps (§107).
