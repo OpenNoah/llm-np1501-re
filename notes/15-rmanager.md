@@ -71,6 +71,10 @@ register-allocation and scheduling tie-breaks of every function depend on what w
 before it. Result: 296 of 316 common functions identical (copyFile is new in the set), the
 same count as before. The line total over the differing functions fell from 1989 to 1898.
 `make check` is now fully identical: NEEDED and exports.
+Update (same day): qt-2.3.10 `QString::unicode()` changed to the vendor's if/return form (proved
+by engspirit's -O0 copy; a net gain of 33 identical functions over the libraries and apps). For
+rmanager it costs 2: 294/316 (NMFileView::cut 0 -> 14, the NMFileView/NMResultView destructor
+copies trade s0/s1 again: register-allocation ties, no logic change).
 
 Source layout (changed):
 - `filebrowser.cpp` holds NMFileView, NMFileBrowser and NMFileItem, and `searchresult.cpp`
