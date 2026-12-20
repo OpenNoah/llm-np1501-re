@@ -64,6 +64,87 @@ Source: `opie-vendor/noah-apps/rmanager/` (branch `noah-libs-work`). Build: `mak
 (MIPS toolchain on PATH); `make partial` (librmanager-partial.so, for classes built so far);
 `make check VENDOR=<vendor rmanager>` (NEEDED and exports).
 
+## Function-order pass 2026-12-20 (rmanager)
+
+Goal: match the order in which g++ 4.1 emits each vendor object's functions, because the
+register-allocation and scheduling tie-breaks of every function depend on what was compiled
+before it. Result: 296 of 316 common functions identical (copyFile is new in the set), the
+same count as before. The line total over the differing functions fell from 1989 to 1898.
+`make check` is now fully identical: NEEDED and exports.
+
+Source layout (changed):
+- `filebrowser.cpp` holds NMFileView, NMFileBrowser and NMFileItem, and `searchresult.cpp`
+  holds NMSearchResult, NMResultView and NMResultItem. Each is one translation unit, as in
+  the vendor build and in Opie's filebrowser.cpp. They replace `tu_filebrowser.cpp`,
+  `tu_searchresult.cpp` and the six per-class .cpp files. The per-class headers stay. Older
+  `file:line` references in these notes (nmfileview.cpp, nmfilebrowser.cpp, nmfileitem.cpp,
+  nmsearchresult.cpp, nmresultview.cpp, nmresultitem.cpp) point into the pre-merge files.
+- Functions of the three classes interleave in the merged files: the order cannot be had
+  with per-class blocks. The definition order is the result of a search, not the vendor's
+  source order, which is not recoverable.
+
+Method:
+- Each unit was split into top-level definitions, recombined in a candidate order, compiled
+  at -O2, and the .o layout order compared with the vendor address order (LCS). The search
+  was an insertion-move hill climb over real compiles (about 1 s each).
+- The engspirit cgraph model (cgsim.py) predicts our own -O2 emission order exactly, but it
+  cannot predict a reorder: the inliner's clones are the newest cgraph nodes.
+- Start orders, unit 1: current source order 38/72; vendor address order as source order
+  32/72; vendor order REVERSED 51/72. The reversed order is expected, because the callers-DFS
+  starts from the newest node, which is the last definition.
+- Final: unit 1 69/75 in place, unit 2 67/70 (both local optima of the search). Still out of
+  place: unit 1 NMFileItem::privateLaunch, NMFileBrowser::ButtonClicked, NMFileItem::rename,
+  NMFileView::endRenaming, getFileType and cd; unit 2 NMSearchResult::pcmciaMessage and
+  NMResultItem::rename. The vendor calls privateLaunch and rename directly (GOT calls from
+  launch and endRenaming), so nothing in the binary explains their position.
+- Unexported vendor functions are listed in `.pdr` (file offset 0x47890, 0x33a0 bytes,
+  32-byte records, first word = address; 377 entries). This is how the dead code below was
+  found.
+
+Order changes code (per-function strict fdiff lines, before -> after):
+- NMFileView::lastDir 95 -> 8, selectAll 70 -> 22, del 151 -> 85, copy 19 -> 5.
+- NMFileView D1 46 -> 0.
+- Worse: NMResultView::lastDir 8 -> 72, NMFileItem::privateLaunch 38 -> 66, NMFileView D0
+  0 -> 32, NMResultView D1 0 -> 46. These are s0/s1 swaps in the inlined
+  QValueList loops and spill-slot numbering; they move between functions and between the
+  D0/D1 copies when anything else in the unit changes.
+
+Dead vendor code, now reproduced (nothing calls any of it; behaviour unchanged).
+Instruction-identical by address unless noted:
+- unit 1: NMFileView::copyFile (exported; the upstream FileView::copyFile) and
+  NMFileItem::drawThumbnail (upstream FileItem::drawThumbnail, call for call).
+- unit 2:
+  - NMResultView::setShowHidden/setShowSymlinks/setShowThumbnails (stores only).
+  - NMSearchResult::firstChild/nameFilter/cd/isMultiSelection/isSelected/setNameFilter/setDir
+    (forwarders to m_pView, like NMFileBrowser's).
+  - NMResultItem::getFileSize/getFileDate (as NMFileItem's) and drawThumbnail.
+  - NMResultItem::isLib and ::rename in the UPSTREAM FileItem form: rename has no
+    leading-dot test, no replace prompt and no sync, and also forbids '$'. isLib still
+    differs by 5 lines and rename by 290 (314 vs 317 instructions, same calls; scheduling).
+- `make check` exports are identical with these: the vendor-only NMResultView::nameFilter/
+  setNameFilter exports exist because the dead NMSearchResult forwarders call them.
+- Each unit also has one empty, unreferenced function whose name is not recoverable
+  (0x40e330, after NMFileBrowser::setMultiSelection; 0x42ca88, after
+  NMResultView::setMenuKeepsOpen). Not reproduced.
+
+Tried without gain (lead 2 and lead 3):
+- Include order: hoisting all includes into one block in the same order gives identical
+  code. Opie filebrowser.cpp's include order makes it worse (295; del 85 -> 151, selectAll
+  22 -> 70). There is no other evidence for the vendor's include order.
+- paste rc check: `rc == -1` first, `rc != 256` first, early `return` on rc == 0 and a flat
+  form give 1186 or 1500. Writing the replace-prompt arm positive-first gives 1272.
+- chPerm x2: the residue is the inlined ~QString deleteSelf block, laid out cold in the
+  vendor and inline in ours; no source form found.
+
+Corrections to earlier notes:
+- "copyFile ... documented, not reproduced" and "drawThumbnail ... not reproduced": both are
+  reproduced now, because they are part of the vendor units' call graphs.
+- The three vendor-only exports listed under Status are gone (exports identical).
+- The 2026-12-19 note that the tu_*.cpp include order "made the NMFileView D0 and the
+  NMResultView D0/D1 destructors identical": those flips are unit-wide tie-breaks. With the
+  merged order, NMFileView D1 and NMResultView D0 are identical, and NMFileView D0 and
+  NMResultView D1 are not.
+
 ## Matching-compile pass 2026-12-19 (rmanager)
 
 Goal: rebuild the sources so each function compiles to the vendor's machine code. The
@@ -82,7 +163,8 @@ Translation units (new finding):
 - g++ 4.1 register-allocation and scheduling tie-breaks depend on the whole unit. Several
   functions flip when an unrelated function in the same unit is edited; this is the "lastDir
   got worse without being edited" effect noted earlier. `tu_filebrowser.cpp` and
-  `tu_searchresult.cpp` now `#include` the per-class .cpp files in the vendor grouping. That
+  `tu_searchresult.cpp` now `#include` the per-class .cpp files in the vendor grouping
+  [2026-12-20: replaced by the merged filebrowser.cpp and searchresult.cpp, see above]. That
   made the NMFileView D0 and the NMResultView D0/D1 destructors identical.
 - The two vendor units come from different build trees: the qvaluelist.h `__FILE__`
   strings name two different `.../np1500/source/qt-2.3.10/...` checkouts.
@@ -167,6 +249,8 @@ NMResultView::launch; tr helpers.
 gone -- they were not vendor members. CORRECTED 2026-12-18: copyFile(const QString&, const
 QString&) IS a vendor export (0x40e7d8, 496 B) with no caller in the binary -- dead vendor code,
 documented (decode in nmfileview.cpp) and not reproduced, so it shows up as vendor-only below.]
+[2026-12-20: reproduced in filebrowser.cpp; exports are now identical, see the
+function-order pass.]
 Vendor-only (re-measured 2026-12-18): NMFileView::copyFile (dead, see above);
 Opie::Core::OApplicationFactory<NMFileBrowser> (queryInterface, createMainWindow, addRef, release,
 applications); the QUnknownInterface vtable. (The QPaintEvent vtable/dtor and the NMResultView
