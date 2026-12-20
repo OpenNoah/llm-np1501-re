@@ -12,7 +12,11 @@ for e in "$1" "$2"; do
     || { echo "MISSING symbol $3 in $e"; exit 3; }
 done
 norm() {
-  python3 $D "$1" "$2" | sed 1,3d | python3 -c '
+  # drop the gp set-up (lui gp / addiu gp,gp / addu gp,gp,t9; its constants differ
+  # between binaries). mipsdis prints no header: a blind "sed 1,3d" here dropped
+  # the first 3 instructions of every function, hiding all differences in short
+  # leaf functions without a gp set-up (fixed 2026-12-20).
+  python3 $D "$1" "$2" | grep -Ev "^[0-9a-f]+: +(lui +gp,|addiu +gp,gp,|addu +gp,gp,t9)" | python3 -c '
 import sys,re
 lines=[l.rstrip("\n") for l in sys.stdin]
 base=None
