@@ -28,8 +28,9 @@
   #if 1, configs/linux-mips-g++-shared gcc->g++ (LIKELY WRONG — reverted),
   configure-noah.sh). 2020 build artifacts backed up to build/qt2020/.
   Current HEAD: eb2e0b0 (rounds 1f-1h) — vendor-trim campaign commits.
-- qt-2.3.10-mt/: separate tree (vendor ships libqte-mt.so.2.3.10 too;
-  -thread flow — later phase).
+- libqte-mt (the vendor ships libqte-mt.so.2.3.10 too) is built from
+  qt-2.3.10 by `qt-2.3.10/build-mt.sh` (objects in build/qt-2.3.10-mt; notes 04).
+  The former separate qt-2.3.10-mt clone is no longer used.
 - opie/: git. Was depth-1 shallow (b6b9a8e 2014-02-16); UN-SHALLOWED
   (github.com/opieproject/opie.git → 11955 commits). 25 uncommitted user
   changes (2020 tree-trimming) — preserve; vendor era is 2005 (see 06-opie.md).

@@ -33,9 +33,9 @@
 - qt-iterate.sh TAG — rebuild src (QTDIR=$PWD, PATH=prebuilt bin first),
   link check (NEEDED order), run compare+map+sections, write
   re/reports/round-TAG-*
-- qt-iterate-mt.sh TAG [--build] — same for the MT tree
-  (qt-2.3.10-mt vs ProgFS libqte-mt.so.2.3.10); --build runs the thread
-  make pass (QT_THREAD_SUFFIX=-mt + QT_CXX_MT/QT_LFLAGS_MT/QT_C_MT from
+- qt-iterate-mt.sh [--build] TAG — same for libqte-mt
+  (qt-2.3.10/lib/libqte-mt.so.2.3.10 vs ProgFS); --build runs
+  qt-2.3.10/build-mt.sh (the thread make pass in build/qt-2.3.10-mt,
   04-qt-build-config.md); reports round-TAG-mt-*. NOTE: map-symbols
   writes symmap-detail.txt to CWD → script cds into re/reports first
   (root symmap-detail.txt stays the non-MT snapshot).

@@ -106,13 +106,27 @@ LFLAGS += $(QT_LFLAGS_MT). The configure-generated src-mt.mk does:
 configs/linux-mips-g++-shared: SYSCONF_CFLAGS_THREAD=-D_REENTRANT,
 SYSCONF_CXXFLAGS_THREAD=-D_REENTRANT, SYSCONF_LIBS_THREAD=-lpthread,
 SYSCONF_LFLAGS_THREAD=(empty).
-Tree: qt-2.3.10-mt = git repo, ff-merged to qt-2.3.10 HEAD (852947c),
-commit dd5695f records the -thread configure-noah.sh. 2026-12-18: the later
-main-tree libqte fixes 6aea536, 32f01b3 and 34f37c5 are cherry-picked on top
-(MT HEAD 0d0a0b0), rebuilt with `scripts/qt-iterate-mt.sh --build`. Keep the
-MT tree in sync whenever a main-tree src/ fix lands.
+Tree (2026-12-20): **one source tree.** libqte-mt is built from qt-2.3.10 by
+`qt-2.3.10/build-mt.sh [make args]`: it mirrors the tree (sources, generated
+Makefiles, bin/moc; no objects, rsync keeps mtimes so rebuilds are incremental)
+into `build/qt-2.3.10-mt`, runs the make pass above there, and copies
+libqte-mt.so* into `qt-2.3.10/lib` next to libqte. `scripts/qt-iterate-mt.sh
+--build` calls it with the link environment.
+Why this is enough: the separate qt-2.3.10-mt clone (branch llm-mt) differed
+from the main tree only by `-thread` in configure-noah.sh, and every file
+configure generates (.buildopts, include/qconfig.h, include/qmodules.h, the
+Makefiles) was byte-identical between the two trees: this configure hardcodes
+AUTOTHREAD=no and never writes the threaded src-mt.mk, so `-thread` had no
+effect; the MT build was always the make variables. The clone was also behind:
+it lacked ee1abb2/b2db4e1/74d59a4. Built from the main tree, libqte-mt has
+11,304 of 11,372 vendor functions at the vendor's size (old MT tree: 11,301;
+the three gained are QLineEdit/QMultiLineEdit::qcopReceive and
+QRenderedFontFT::render), and NEEDED/SONAME as the vendor's. The llm-mt history
+is merged into llm with `-s ours` (its commits are cherry-picks of llm's).
+Only `office` in the firmware links libqte-mt.
 
-### Build gotchas hit (all resolved)
+### Build gotchas hit with the old separate tree (all resolved; build-mt.sh
+copies bin/moc and the generated Makefiles itself)
 1. bin/moc (host x86-64, gitignored) must exist → cp from main tree.
 2. src/Makefile, src/moc/Makefile, src/3rdparty/zlib/Makefile are
    gitignored generated files → cp from main tree (paths are $(QTDIR)-
