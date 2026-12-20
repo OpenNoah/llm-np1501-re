@@ -22053,3 +22053,209 @@ Earlier "symbol-less dead artefact" notes (0x452fb8, 0x468860/0x468980,
 **Verification.** Gate passes. VM (image tree1219h, model=np1501,
 HOME=/): the 10 VLE screenshots are identical to the vendor's. The
 reference classification is from the disassembly only.
+
+## 108. Matching pass 2026-12-20: method and numbers (opie-vendor `ad669d98d`, `94b8e93e4`, and the commit after it)
+
+A codegen matching pass over the whole VLE tree, with a hunt for logic bugs
+along the way. Compiler: g++ 4.1.2 -O2, as before. Strict sweep (`FD_STRICT=1
+FD_DATA=1 fdiff.sh`, 1291 vendor T symbols; "lines" = differing lines):
+
+| sweep | identical | 1-10 | 11-100 | >100 | total lines |
+|---|---|---|---|---|---|
+| start (12-19 build) | 1029 | 74 | 109 | 79 | 35310 |
+| `ad669d98d` | 1074 | 57 | 102 | 58 | 31950 |
+| `94b8e93e4` | 1076 | 54 | 105 | 56 | 31651 |
+| final | 1076 | 54 | 105 | 56 | 31653 |
+
+No function that was identical at the start is worse at the end, apart from
+two header-driven changes. The qt-2.3.10 `QString::unicode()` change
+(qt `f6ddb57`, made by another agent during the pass) moved
+VLEMainWindow::initTitleWidgets 4 -> 208 and NK2Mp3::NK2Mp3 0 -> 31. This was
+checked by compiling against a copy of the include tree at `2cbee1b` and at
+`f6ddb57`: both functions change exactly with the header. The gate (§9a)
+passes after every batch.
+
+**Tools.** Besides fdiff/mipsdis:
+- *emu.py*, a differential emulator. It interprets the disassembly of the
+  same function in both binaries on identical pseudo-random global memory,
+  with globals mapped by symbol name and constants read from each ELF. It
+  compares every global word written and every call in order: callee,
+  arguments (string literals by content, stack pointers as STK) and a hash
+  of the globals written so far. It handles jump tables, tail calls, EH
+  landing pads and unnamed statics, and reports coverage. Two negative
+  controls are re-run after every change to the tool: the old write_hls
+  store order, and Draw_xudianchi vs Draw_gandianchi (one constant).
+- *semcheck.py*, a register-insensitive static comparison (calls, loads,
+  stores, branch conditions).
+- *dataref.py*. Per function, it compares what each GOT-page + addiu address
+  points to: string bytes, or for pointer tables the strings they point to.
+  fdiff normalises addiu immediates, so a wrong data address in otherwise
+  equal code is invisible to it (see §109, standardIcon).
+- *vslots.sh*: lists functions whose virtual-call offsets (`lw t9,N(reg)`)
+  differ.
+- *rostr.py* (§107) plus a filter that drops strings present in the other
+  binary as a suffix or glued string.
+
+**Bug hunt.** emu.py ran over every function that still differed (217
+functions, 40 seeds each, arguments random), then again over the flagged ones
+with small values only. Each mismatch was classified as a real logic
+difference (fixed, §109), a source-shape difference (fixed when the codegen
+improved) or an emulator artefact. The artefacts, so they are not
+re-investigated:
+- an out-of-range table index from a random argument (procSentenceSelected,
+  choiceBulb, the bool-indexed captions of VLEVariant(Edit)Wnd);
+- a dead argument register (accept() takes none);
+- Qt template inlining differences (QValueList::detach in NK2Mp3::play,
+  operator+ in dingyibl);
+- bool returns stored directly;
+- a random pointer landing in the stack.
+
+**Codegen causes found again** (on top of §101): store order relative to
+calls (create*: type/palette stores after the name); temporaries vs named
+locals (parseRubric's fromUtf8 string is a full-expression temporary; a named
+`QString lang(getenv("LANG"))` in readDataFromFile, 162 -> 0); chained
+assignments (initUI `base = clk = gry = names[i]`); `if (p) { delete p; p = 0; }`
+(NK2SearchFileDialog D0/D1 77 -> 56); and `switch` vs if-chains
+(vleOutWin::createAttr).
+
+## 109. Behaviour fixes of the 2026-12-20 pass (vendor evidence)
+
+All of these move ours towards the vendor. Each fix has a dated comment in
+the source with the vendor addresses. Verification: emu.py vendor vs ours,
+0 mismatches after each fix (disassembly/emulation level); the last two are
+also confirmed at runtime (§111).
+
+- **NK2_HLS_fun** (the circuit solver). The 8gAD transcription had five
+  errors. Ours looped forever or wrote the wrong rows on many inputs (emu
+  coverage 42% before, 98% after):
+  1. the "row already used" test compares `over[]` with the row counter k,
+     not the constant 1 (`li a0,1` @0x58C124 sets the counter; `beq a2,a0`
+     @0x58C134, `bne v1,a0` @0x58C14C);
+  2. the max block ends with `b 0x58C158` and `k++` in the delay slot,
+     which is K_INC's exit test; ours went back to the phase-A test and
+     skipped the `k > I` exit;
+  3. the reciprocal (0x58C178) sits in a delay slot, so both paths compute
+     it, and the store is `over[k] = s3` (`sll v0,a0,2` @0x58C1A4), not
+     `over[s3] = s3`;
+  4. the scaling skip compares with 0.0 (`mtc1 zero` @0x58C1CC/0x58C1E4),
+     not with the running max;
+  5. the elimination steps one double per column (`addiu a3/a2,8`
+     @0x58C448/0x58C450), not two.
+- **VLMainWnd::initUI**. Vtable slot +148 (`lw t9,148(v0)` @0x4C9744) is
+  QWidget::setFocusProxy in the vendor's own `_ZTV9VLMainWnd` (+144 is
+  setFocusPolicy). The old "view pointer passed as a FocusPolicy" quirk was a
+  misreading. Now `setFocusProxy(m_recentView)`: key presses on the start
+  screen go to the recent list.
+- **VLECanvasView::saveToFile**. Word +0 of a picture record is a `QImage*`
+  (openFromFile stores `rec[0] = new QImage`; VLEDraw reads it as a pointer).
+  The vendor loads it (`lw s1,-12(s2)` @0x541B44) and calls save() on it.
+  Ours called save() on the record itself (garbage, or a crash, when saving
+  pictures).
+- **fact_to_obj** phase 4. `sw t2,80(a2)` @0x5C62C4 sits in the delay slot
+  of the beqz at 0x5C62C0, so the second dianzu record's flag is 1 on both
+  paths.
+- **VLECanvasView::update_v**. All four object scans are terminated scans:
+  an empty slot ends the loop (beqz targets 0x542490, 0x5427FC, 0x542B68,
+  0x544BC8). Ours skipped the slot and went on (`continue`).
+- **NK2MessageBox::standardIcon(Information)**. The vendor loads the real
+  32x32 information XPM @0x63C344 (`addiu s0,v0,-15548` @0x43F4C0, GOT page
+  0x640000). The "vendor data bug" in the old comment (base 0x63C33C =
+  {"Ignore"}) was an 8-byte misreading. Information boxes showed no icon;
+  they now show it. Found through the vendor-only `32 32 5 1` string; fdiff
+  had called the function identical.
+- **NK2MessageBox common implementation** (static showBox, vendor
+  0x440DF4; this is Qt 2.3's textBox()). Button codes are
+  b[0] = 1, b[1] = button1 ? 2 : 0 (`sltu`/`sll` @0x440E50/0x440E74) and
+  b[2] = button2 ? 3 : 0 (`li v1,3` @0x44109C). The default button gets
+  |256 and the escape button |512 (0x4410C4..0x4410DC), and
+  `setButtonText(3, button2)` is called @0x440FF0. Ours had b[1] = 1 or 2,
+  b[2] = 0 and no escape bit. So the "save the current experiment?" prompt
+  showed 是/OK instead of 是/否/取消, and its second button returned the
+  first button's code, i.e. it **saved** where the vendor's 否 discards.
+  Found on the VM (§111).
+- Earlier in the pass, write_hls phase 7 stores in the vendor's order t7,
+  t6, idx (0x5C4E70..0x5C4E88; the cells can alias). See also the batch
+  notes in the commit.
+
+Side effect: the NK2_HLS_fun fix changes register allocation in an EH
+landing pad of openFromFile, in the same unit (7 -> 66). Every equivalent
+spelling of the fix gives the same openFromFile code, so it was accepted.
+
+## 110. Step 3: the asm labels are gone, and what it cost
+
+vldlk.cpp now defines the model arrays (`now_file` .. `a`, §105) under the
+vendor names in plain C++. vlcanvasdata.h and vlfungraph.h hide their int
+views under `VL_DATA_DEFINITIONS`; vldlk.cpp declares the record types and
+arrays, uses explicit `(int*)` casts where it needs the int views, and keeps
+the vendor definition order. `nm` shows the same .bss symbols in the same
+order. The unused crichtext.h declaration lost its label too (deleting the
+declaration altogether costs initTitleWidgets 6 -> 208).
+
+Cost, strict lines: write_answer 428 -> 511, write_hls 444 -> 460,
+deal_zhu_shi_s_data 6 -> 29, and the vldlk static initializer (a local
+symbol, outside the sweep) 76 -> 114. The latter is very sensitive to
+declaration numbering: any extra or missing declaration gives 114..122.
+deal_fact_dcjdq/06_3abiao/3_15vbiao_data went to 0. Every function that got
+worse was checked for logic (semcheck plus emu, 100-400 seeds, coverage
+91-100%). No difference came from step 3; the one difference found
+(write_hls) predates it and is fixed (§109).
+
+## 111. Runtime test on noah-virt with file transfer
+
+VM: the vendor rootfs on scratch overlays, model np1501, with its own
+MAC/VNC/serial/ports (the brief's per-instance settings). Our VLE goes
+into the guest by HTTP from the host (`wget http://10.0.2.2:PORT/...`),
+saved files come back with busybox `nc` to a host listener, and VLE.vendor
+and VLE.ours run in turn from the same directory. Note that
+qemu-virt's vnc-client.py waits 0.4 s after every event, which VLE reads
+as a long press (300 ms timer; it opens the long-press menu). Taps need a
+short script (about 0.15 s hold).
+
+Scenario, same for both builds, each on a fresh boot: welcome; create new;
+the 文件/编辑/程序 menus; a battery, a 2.5 V bulb (vleBulbChoice screen) and a
+digital voltmeter (its option screen), with 4 wires (the bulb lights, the
+meter reads 1.5); save as "tv" (save dialog); close (the recent list shows
+tv); reopen from the recent list; the curve settings window; help; a second
+experiment saved; Down in the recent list (the selection moves: the focus
+proxy, §109); Return (opens the selected file). Result: all 19 screenshots
+pixel-identical, no crash. The saved .vle files are identical after
+decrypting the data block (vlcrypt: the first 33 bytes are XORed with a
+`rand()` key, the rest with a key derived from the plaintext). The only
+differences are the key byte and the time variable `t` (elapsed simulation
+time at save).
+
+The VM also found the message-box bug (§109). With a modified experiment,
+Escape opens the save prompt; the vendor shows (i) 是/否/取消, ours showed
+(i) 是/OK. After the fix the prompt is pixel-identical and 否 discards on
+both builds. The information icon itself confirms the standardIcon fix (the
+previous build drew no icon).
+
+Not reachable from the UI: the picture path of saveToFile/openFromFile.
+VLEMainWindow::procInsertPicture is a `qDebug` stub in the vendor (§107),
+so no picture records can be created.
+
+## 112. What remains, and why
+
+- **Large functions at register-allocation level**: dingyibl (5613
+  lines), saveDataList, readDataList, Draw_qiege_and_jinshugan,
+  fact_to_obj. Their calls, stores and branches match (emu.py 0
+  mismatches); the diffs are register choice and stack slot order. For
+  dingyibl the vendor inlines `operator+(QString, const char*)` at 20 more
+  sites. That decision depends on the unit's inline budget
+  (inline-unit-growth; ours matches at about 58%), so the vendor's vlcal
+  unit was effectively bigger. Even at that setting, 5613 lines remain
+  (slot order shifted by 4).
+- **Frame-size differences**: createPuTongFuTeBiao/AnPeiBiao, createBianZhuQi
+  and update_v have 8 more bytes of frame in the vendor (probably a dead
+  spill slot).
+- **CTextImage D0/D1**: inlining depends on the parse-cluster ctor, which is
+  still a stub here (§107).
+- **openFromFile**: register allocation side effects in its unit (§109).
+- **sizeof(NK2MessageBox)**: vendor 188, ours 192. Ours models the clicked
+  widget as a member; the vendor reuses +32 inside the QWidget base. This
+  is documented and has no behavioural effect seen so far.
+- **Uncalled vendor code** (step 4, not done): NK2MessageBox about/aboutQt/
+  critical/warning (static, uncalled), the CTextEdit rich-text export, the
+  CTextImage ctor C1/C2 (6 KB each) and the NK2_HLS debug dumps (§107).
+  None of it runs. Reconstructing it would remove most of the 91
+  vendor-only .rodata strings but would not change behaviour.
