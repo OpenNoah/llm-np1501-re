@@ -686,3 +686,35 @@ looks like definition order with callees just before their callers. This order a
 the order of three mplayer.o statics in `.data` (`osd_function`, `play_tree_step`,
 `play_n_frames`) and of mplayer.o's strings, so `.rodata` (merged strings) only matches at
 its start and end until it is solved.
+
+### Function order and link details (2026-12-21)
+
+- Function order inside an object follows gcc 4.1's call graph walk (reverse postorder over
+  callers; analysis takes the last-defined needed function first, so external callees of
+  later-defined functions get the older nodes). It can be steered only by definition order.
+  - vo_fbdev.c: the vendor defines the `ipu_*` functions after `draw_frame` and
+    `reset_fb_to_black` before `draw_slice`; vo_fbdev.o's order now matches.
+  - mem_np.c: `get_free_mem` is defined before `reclaim_mem` (emitted the other way round).
+  - mplayer.c/mplayer_np.c: 101 of the 110 functions are now in the vendor's order (was 80). The
+    sixteen from `ChangeValidRect` to `mplayer_decide_avdecoder` are defined last, in the
+    reverse of their order in the binary, and `mplayer_again_play`/`Play_threadfun`,
+    `PlayMp4MediaFile`/`PlayMp4MediaFileA`, `save_pic_buffer`/`desp_pic_buffer` are each
+    defined in the reverse of their binary order. `.data` now has the vendor's layout: the
+    only differing words (4,931, checked 2026-12-21) are pointers into `.text` and `.rodata`,
+    which follow the code and string shifts that remain. Still off:
+    `reinit_audio_chain`, `mp_property_audio`, `mplayer_audio_init` (late in the vendor), the
+    setup group (`audio_setvol` ... `mplayer_base_init`, with the signal handlers) and
+    `mp_property_ontop`/`rootwin`. Moving `mplayer_audio_init` doesn't change them.
+  - Tools: a simulation of the walk on gcc's `-fdump-ipa-cgraph` output gives the real order
+    exactly, so source orders can be tested without linking.
+- libmad's members are in libmad's own source order (bit timer stream frame synth layer12
+  layer3 huffman), which gives the vendor's member order in the link.
+- The library is linked with `-z noexecstack`: the vendor's has a `GNU_STACK` (RW) program
+  header although no object has a `.note.GNU-stack` section. The program headers now match
+  apart from the segment sizes, and `.text` starts at the vendor's address.
+- The `.debug_*` sections in our library come from the toolchain's crt files and libgcc; the
+  vendor library is stripped.
+- The static sweep misplaces some tiny or look-alike statics (`cfg_include`,
+  `mp_property_path`, `child_sighandler`, `mp_property_rootwin`), so its identical count can
+  move by one with layout changes. The vendor starts (by `lui gp` prologues) are 0x29cfc,
+  0x2e3cc, 0x2fa94 and 0x323c8; `cfg_include` and `mp_property_path` are identical there.
