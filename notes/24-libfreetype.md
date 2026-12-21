@@ -90,8 +90,10 @@ vendor's. The file, static function, structure and field names are ours. About 1
 
 Pipeline:
 - `mtf_load_font` → `MTF_Parser_File` reads the table directory and the tables (info, head,
-  glyf, cmap, cbox, lsbw, ebdt, ebct, hint; notes 18 has the container format). A failed read
-  makes it return 1, because the vendor assigns the comparison instead of the error code (`RE:`).
+  glyf, cmap, cbox, lsbw, ebdt, ebct, hint; notes 18 has the container format), one inlined
+  loader per table. A failed read makes it return 1, because the vendor assigns the comparison
+  instead of the error code (`RE:`). Missing `info`, `head` or `cmap` tables are an invalid file;
+  the others are optional.
 - `mt_face_init`: fixed metrics (256 units/EM, ascender 220, descender -36, height 294,
   underline -22/12, bbox 0,-36..256,220). The family name comes from the info name record,
   style "Regular", one Unicode cmap (`mt_cmap_class`). Glyph indices are the font's plus 4, and
@@ -132,26 +134,42 @@ Structure facts that the code generation shows, kept in the reconstruction:
   vendor's `.data.rel.ro` word holding `mt_get_byte`).
 - gcc 4.1 orders commutative operands by SSA version numbers, so struct shapes change the code
   of unrelated functions. For example, a nested table sub-record flips one `addu` in
-  `mt_add_point`. The table pointers are therefore kept flat.
+  `mt_add_point`. The table pointers are therefore kept flat. More generally, operand order and
+  register choice depend on the global declaration numbering (DECL_UID), so editing one function
+  can flip an operand pair in another.
+- Return types decide the block layout. This gcc predicts that a path returning a negative
+  constant is not taken, but one returning another constant (not 0 or 1) is taken. It marks the
+  edge into the block that owns that return. The vendor's layout fits `FT_ULong` errors in
+  `MTF_Parser_File` and its table loaders, and in `get_glyph` and
+  `get_glyph_index_by_encode`, so the `MT_Err_*` codes are positive there. `MT_Load_Glyph` and
+  `MT_Load_EmbeddedGlyph` return `FT_Error`.
+- `MTF_Parser_File` has a separate loader for every table, including `info`, `head` and
+  `hint`: the error constants pass through each loader's return value (copied into the
+  parser's error once), and the parser's own prediction depends on it.
 
 ## Status of the minitype code (strict per-function diff, disassembly)
 
-- Identical (21): mt_get_value, mt_do_hinting_service, mt_get_byte, mt_cmap_init/done/
+- Identical (24): mt_get_value, mt_do_hinting_service, mt_get_byte, mt_cmap_init/done/
   char_index/char_next, mt_driver_init/done, mt_size_init/done/reset, mt_set_char_sizes,
-  free_glyph_slot, mt_face_done, new_glyph_slot, new_font_record, mt_add_point, mtf_load_font,
-  mt_load_glyph, and mt_get_interface (only two addresses differ, a string and a function,
-  which follow from the layout).
-- Differing only in scheduling or operand order (same instructions and control flow):
-  get_embeded_index_by_glyph_index (one swapped `beq` operand pair) and mt_face_init (order of
-  the constant stores).
-- Not identical (11): MT_do_hinting (same size, register allocation), mt_get_range (one block
-  placed inline instead of out of line), mt_add_lines and mt_add_conics (the vendor keeps
-  `start + k < n`; ours rewrites the exit test), get_glyph_index_by_encode (the vendor's search
-  loops are duplicated per encoding, 760 vs 552 bytes), free_font_record, MT_Load_Glyph,
-  MT_Load_EmbeddedGlyph, MTF_Parser_File, get_glyph, mt_decode_glyph (block layout and register
-  allocation in the big functions).
+  free_glyph_slot, free_font_record, mt_face_done, new_glyph_slot, new_font_record,
+  mt_add_lines, mt_add_conics, mt_face_init, mtf_load_font, mt_load_glyph and
+  mt_get_interface. In some of them only addresses that follow from the layout differ (the
+  `gp` setup, a string, a static function).
+- Same instructions and control flow, differing only in operand order or register choice
+  (4): mt_add_point (one `addu`), MT_do_hinting (one `beq`), get_embeded_index_by_glyph_index
+  and mt_get_range (registers). These follow the declaration numbering (above) and are left
+  for a final pass.
+- Not identical yet (6), counted as differing lines of a register-masked compare:
+  get_glyph_index_by_encode (18: loop induction variables), MT_Load_EmbeddedGlyph (35: store
+  order, placement of one call block), MT_Load_Glyph (22: induction variables of the first point
+  loop), MTF_Parser_File (439 of about 1,100 instructions), get_glyph (644) and
+  mt_decode_glyph (565). The big ones differ in block layout and register allocation.
 
-These 13 functions are covered by the behaviour tests above, except for the format 4 and
-non-indexed paths of `get_glyph`. Byte matching was time-boxed (agreed 2026-12-21) and can be
-resumed function by function with `make fd F=<sym>` (exported) or a per-function compare of the
-static ones.
+These 10 functions are covered by the behaviour tests above, except for the format 4 and
+non-indexed paths of `get_glyph` and the table-missing paths of `MTF_Parser_File`. Byte
+matching is in progress (the goal is identical code for all of them), function by function
+with `make fd F=<sym>` (exported) or a per-function compare of the static ones.
+
+A correction found this way: the vendor's parser rejects a font without a `head` table. An
+earlier version of the reconstruction used the last table instead. That path is not exercised
+by the firmware fonts.
