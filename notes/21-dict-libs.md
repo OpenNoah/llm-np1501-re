@@ -38,8 +38,25 @@ Unexported counts are .pdr entries minus exported functions (static functions, C
 Objects = .comment strings minus the four crt files.
 
 libTTS: the engine part is commercial (iFlytek AiSound 5: `ivTTS_*`, 453 `SYM<guid>` symbols,
-`Aisound5_CBLogISNULL.log`, data in `/mnt/Data/tts/Resource.dat`). Not reconstructed pending a
-decision.
+`Aisound5_CBLogISNULL.log`, data in `/mnt/Data/tts/Resource.dat`). Decision: only the vendor's
+glue layer is reconstructed, and the engine stays a vendor binary (see the libTTS section).
+
+## Header requests from the app agents (2026-12-21)
+
+Declarations the app reconstructions needed ahead of the library work. Each was checked in
+the library's disassembly, and cedict was rebuilt byte-identical:
+- dictengine.h: `unsigned int NEC_GetDuplicatedEntryCount()` with no argument. It
+  tail-jumps to a static function that reads only globals and returns an unsigned
+  quotient. With the declaration fixed, the call compiles to the vendor's CALL16 form;
+  newecdic's old cast produced a GOT16 load.
+- dictengine.h: `struct FuzzySearchContext` (277 bytes, packed), layout from
+  FuzzySearchInit/Final/NEC_FuzzySearchIndex. FuzzySearchInit returns 0/1/-1 and clears the
+  context itself. It compiles the word ('*' and '?') with pcre_compile, stores the literal
+  prefix at +1 and the pattern at +0x100. `highest` at +0x111 keeps `total` from counting
+  an entry twice when stepping back and forth.
+- nmcommonwidget.h: E_ButtonFlag 0..23, named after libNMCommonWidget's picture table
+  (0x601a0: per id the normal/_clk/_gry `dui_att_<x>.png`; the lookup maps id 24 to id 0
+  and state 3 to state 0, with no other bounds check).
 
 ## libSysThread
 
@@ -139,3 +156,176 @@ residuals: 15/17 exported functions identical; `make check` identical.
     `audio: /dev/dsp` open attempts from libmadplayer (the VM has no sound device). Screens
     are identical except the blinking cursor and the last frame, where the text auto-scroll
     position depends on timing: ours equals the second vendor run there. No crash.
+
+## libTTS (glue layer)
+
+`noah-libs/libTTS/`: tts.h (the apps' header), tts.c, aitts.c/h, ittsplat.c, ttschar.c,
+ttstag.c, dictmmap.c/h, ivtts.h (our engine interface), ivtts_none.c. Status: glue complete
+with documented residuals. 77 of 82 glue functions are identical (strict sweep), `make check`
+is identical, and on the VM ours with the vendor engine gives the same engine calls and PCM as
+the vendor library. The iFlytek AiSound 5.0.4 engine is not reconstructed (decision: keep it as
+a vendor binary and replace it later with an open-source TTS).
+
+### The glue/engine boundary (disassembly)
+
+- The glue is the first six objects of the library (by `.comment` and .pdr order): ttstag,
+  ittsplat, aitts, ttschar, tts, dictmmap, at .text 0xee40–0x13c0c. The engine starts at
+  0x13c10 (98 objects). The glue has 82 functions. `make check` compares 96 dynamic symbols
+  outside the engine: 9 TTS_*, 33 AiTTS_*, 18 iTTS_* (with the variable iTTS_Range_ary),
+  14 Is*, InsertTag/InsertTagAdd, covert_range, _DictMMap/_DictMMapFd/_DictMMapFdLength/
+  _UnmapDict, the variables hiTTS, pMap and g_tAudioFmt, ivTTS_SetAttrs/ivTTS_GetAttrs, and
+  11 linker/crt symbols. ivTTS_SetAttrs/GetAttrs carry the engine's prefix but are glue:
+  they only loop over ivTTS_SetParam/GetParam.
+- The glue calls six engine entry points and nothing else: ivTTS_CreateG, ivTTS_Destroy,
+  ivTTS_SetParam, ivTTS_GetParam, ivTTS_Run, ivTTS_Exit. Every call goes through the GOT.
+  It calls no SYM* function and reads no engine data. The engine calls back only through
+  the callbacks the glue hands it.
+- Layers: tts.c is the API for the apps (one instance over the mmapped Resource.dat; speed
+  and role are read from `/opt/QtPalmtop/Settings/tts.conf` before each sentence). aitts.c is
+  the AiTTS instance (0x20494 bytes, including the engine's 0x1f400-byte heap) with a
+  synthesis thread. Every call is a message to that thread, and AiTTS_SendMessage blocks
+  until the thread posts the result. ittsplat.c is the platform layer (pthread, semaphores,
+  /dev/dsp). ttstag.c/ttschar.c insert the engine tags into the GBK text.
+
+### Build and source shape
+
+- C, built with gcc, linked with g++ like the other libraries. hiTTS and pMap are common
+  symbols in .sbss, which g++ never emits.
+- `-O2 -fPIC -w -fno-unit-at-a-time` for five objects. Evidence: in all six objects the
+  vendor's function and .rodata order is the source order, and for dictmmap.o no definition
+  order produces it in unit-at-a-time mode (`_UnmapDict` is always emitted first). Building
+  ttstag, ittsplat or aitts in unit-at-a-time mode changes their function order. The flag also
+  fixed the codegen of covert_range and other functions.
+- ttschar.o is the exception (`CFLAGS_ttschar = -O2 -fPIC -w`). The vendor keeps its two
+  never-written `static const char *` variables in .data.rel.ro and loads them through
+  memory. Only unit-at-a-time's "never written" analysis does that: with the flag they land in
+  .data, and as `const char *const` the loads are folded away. ttschar's function order and
+  code are the same in both modes.
+- Shapes taken from the generated code (each changes the code): the instance and the
+  platform handles are integers (`AiTTSHandle`, `iTTSHandle`); the state flags and the
+  message slot are `volatile`; the AiTTSMsg fields and the engine attribute id/value are
+  `unsigned long`; callbacks return `ivStatus` (unsigned short). In AiTTS_Thread the idle
+  `switch` has one `AiTTS_SetResult(h, 0x8005)` per case, and the loop is
+  `while ((msg = AiTTS_GetMessage(h))) { ... if (h->quit) break; }`.
+- Data (2026-12-21, byte comparison): .rodata identical except the jump-table words, which
+  are gp-relative. .data identical except the two crt words (`__dso_handle`, `p`).
+  .data.rel.ro has the same pointer order. .sbss and .bss have the same sizes (the .bss
+  order is not checked).
+- Two data bugs that the code sweep could not show, found by the VM comparison and fixed:
+  the hanzi voice tags were swapped (role 3 is `[g1][mc3]`), and the first entry of the
+  full-width sentence-symbol table is 0xa1a3 (`。`), not 0xa3a1 (`！`). Lesson: compare the data
+  sections byte by byte, not only the code.
+
+### Behaviour (kept, each commented in the source)
+
+- `TTS_Init` allocates a new DictMap on every call (the old one leaks), returns 0 when
+  already initialised, and returns 10 when the resource cannot be mapped. `TTS_Uninit` does
+  not free the DictMap. `TTS_PlaySound`/`PlaySoundAdd` ignore the TTSParam block: speed
+  (VoiceSpeed 0..10) and role (Role 0/1 → engine role 3/4) come from tts.conf, and the volume
+  sent is always 32767. They return 0 (started), 1 (not initialised) or 3 (busy, or the
+  synthesis start failed). `TTS_PlayStop` returns 4 when not initialised or idle and 5 after
+  a cancel; Pause returns 6/7 and Resume 8/9 (VM). `TTS_TtsModeChanged` sets a flag nothing
+  reads.
+- `AiTTS_Create` waits forever when ivTTS_CreateG fails: nothing posts the result.
+  AiTTS_Create leaks the instance when the log file
+  `/opt/QtPalmtop/Settings/Aisound5_CBLogISNULL.log` cannot be created.
+- The pause and output callbacks pass the instance, not the user pointer (they are the same
+  in libTTS). `iTTS_SemDestroy` frees the semaphore only when sem_destroy fails.
+  `covert_range` compares only the first five steps.
+- `_DictMMapFdLength` has an inverted test: when the requested range fits in the file it
+  maps the rest of the file, otherwise the requested length. It compares mmap's result with
+  0 instead of MAP_FAILED and closes fd -1 after a failed open. For `_DictMMap` (the only
+  user) the result is the whole file either way.
+- InsertTag: `[g2][me20]` (role 3) or `[g2][me17]` before letter runs, `[g1][mc3]` (role 3)
+  or `[g1][mc4]` before hanzi runs, `[s<speed>]` after each. A line break becomes `；` plus the
+  break. `]*|<>` (InsertTagAdd: `]*|`) are dropped. Verified on the VM with 13 texts.
+
+### Engine options (Makefile)
+
+- `ENGINE=vendor` (default): `-L. -lTTSengine`, where libTTSengine.so is a copy of the vendor
+  libTTS.so made by the Makefile (gitignored, never committed). It is installed next to our
+  libTTS.so. Our library comes first in symbol lookup, so its TTS_*/AiTTS_*/iTTS_* are used
+  everywhere, also by the copy; the copy only supplies the ivTTS_* engine.
+- `ENGINE=none`: ivtts_none.c. ivTTS_CreateG and Destroy succeed (CreateG must succeed
+  because of the hang above), and SetParam, GetParam, Run and Exit return 0xffff. TTS_Init
+  succeeds and every PlaySound returns 3 before /dev/dsp is opened.
+- `make check` drops the engine's exports (SYM*, the engine's ivTTS_*) on both sides. With
+  ENGINE=vendor it prints, then drops, the extra `NEEDED libTTSengine.so` and the six
+  engine imports. Everything else is identical for both engines.
+
+### Replacing the engine
+
+What a replacement for libTTSengine.so must provide (ivtts.h; contracts from the
+disassembly, and the call sequence and values observed on the VM with the vendor engine):
+- `ivTTS_CreateG(&tts, heap, 0x1f400, user, res, 1, log, key)`. The heap is inside the
+  instance (+0x14) and user is the instance. `res` is one 36-byte ivResPack:
+  `{param, read(param, buf, offset, size), 0, size}` over the mmapped Resource.dat
+  (6797312 bytes). `log` is `{FILE *, write}`, and the glue's write callback discards.
+  `key` is the licence string. It must return 0, otherwise AiTTS_Create hangs.
+- Right after creation the glue calls SetParam in this order: 0x401 output callback, 0x206
+  progress callback, 0x000 parameter-change callback, 0x101 = 936 (GBK), 0x100 = 1,
+  0x102 = 1 (inline tags on), 0x501 = 1, 0x504 = 0, 0x600 = 0 (the vendor engine rejects
+  0x600 with 0x8001, and the glue ignores that).
+- Per sentence: SetParam 0x100 language, 0x500 role (3/4), 0x502 speed, 0x503 pitch,
+  0x504 volume (32767). Then GetParam 0x500, 0x504, 0x502, 0x503 (the tags are built from the
+  values read back), SetParam 0x200 = 0 (text input), 0x201 text pointer, 0x202 length. Then
+  the glue opens /dev/dsp (SETFMT 16, SPEED 16000, CHANNELS 2) and calls `ivTTS_Run`, then
+  `ivTTS_Exit` (the vendor returns 0x8005 after a finished run), then closes /dev/dsp.
+  `ivTTS_Destroy` is called at TTS_Uninit.
+- Callbacks, all called from inside ivTTS_Run on the synthesis thread with the instance as
+  the first argument. Output `(user, 0x210, pcm, bytes)`: 16-bit mono 16 kHz PCM, written
+  to /dev/dsp duplicated to stereo in chunks of 2048 samples. It returns 0, or 0xffff when the
+  write fails. Progress `(user, pos, len)`. Parameter change `(user, id, value)`: the vendor
+  engine reports 0x100 (language 1/2 at each tag switch), 0x510 (voice 3/4), 0x511 (voice
+  17/20) and 0x502 (speed). The glue's state changes are id 0xff. A non-zero return from a
+  callback stops synthesis.
+- Pause, resume and cancel happen inside the callbacks: the glue handles pending messages
+  there. Pause blocks the callback until resume; cancel calls `ivTTS_Exit` from inside the
+  callback and resets /dev/dsp (SNDCTL_DSP_POST, SNDCTL_DSP_RESET). The engine must
+  return from ivTTS_Run after an Exit made during a callback.
+- The engine must understand the inline tags in the text: `[g1]`/`[g2]` (hanzi/letters),
+  `[mc3]`/`[mc4]`/`[me17]`/`[me20]` (voices), `[s<n>]` (speed 0..10). Text is GBK, and line
+  ends arrive as `；` plus the break.
+
+### Residuals (strict fdiff lines; semantics equal)
+
+InsertTag and InsertTagAdd 305 each (one macro; block structure: about 400 lines differ even
+with register names ignored; the VM shows the same output), iTTS_AudioWrite 75 (`count`
+stays live across write(); placement of the pointer increment), IsLangRoute 47,
+AiTTS_DoMessage 17 (register allocation of `msg`; the same detail in AiTTS_Thread was fixed by
+the loop form). Tried without effect: condition orders in InsertTag's character test, case
+orders and per-case bodies, GetMessage return types, loop forms in DoMessage.
+
+### Header
+
+`tts.h` now works from C and C++. It declares `int TTS_Uninit()` (was `void`), a `TTSParam`
+typedef, `TTS_PlaySoundAdd`, and the return codes. All its users (cedict, newecdic,
+gradedic) were built in a copy with the old and the new header: every object and binary is
+identical, and cedict is byte-identical to the reference build.
+
+### VM (2026-12-21, vendor rootfs, fresh overlay)
+
+- Harness `ttstest` dlopens libTTS. The executable (`-rdynamic`) interposes the six
+  ivTTS_* entry points, wraps every engine callback, and interposes open/ioctl/write/close
+  for /dev/dsp (the VM has none). It logs every engine call and callback and hashes the PCM
+  per utterance. In the control section writes are slowed to real time so that pause and
+  stop land mid-utterance. It covers 13 texts (English, hanzi, mixed, line breaks, ASCII
+  and full-width symbols, blanks, single characters) with PlaySound and PlaySoundAdd, two
+  tts.conf settings (VoiceSpeed 9/Role 1 and out-of-range values), busy/pause/resume/stop,
+  and Uninit. Runs: vendor, ours + vendor engine, vendor again. Both the main-thread lines
+  and the synthesis-thread lines (compared separately because they interleave) are
+  identical in all three runs: 1020 lines plus the control section, 31 utterances, 17
+  distinct PCM hashes. Without Resource.dat the vendor and ENGINE=none outputs are
+  byte-identical (TTS_Init 10, PlaySound 1), and ours with the vendor engine differs only
+  in the harness's line naming the engine copy.
+- Harness pitfalls: `dlsym(handle, "ivTTS_*")` on our library returns the MIPS lazy-binding
+  stub of the undefined symbol, which resolves back to the interposer and recurses until
+  the stack overflows in ld.so. The engine has to be looked up in libTTSengine.so.
+  `dlsym(RTLD_NEXT, "open")` crashed the same way, so libc is reached with `syscall()`.
+- newecdic GUI (type "book", open the entry, TTS button (105,13), wait, TTS again;
+  `/proc/<pid>/maps` checked): vendor, ours + engine and ENGINE=none give identical logs, and
+  every frame after the entry opens is identical. The TTS button starts the auto-scroll
+  reader; the VM cannot play sound in any of the three. Vendor without Resource.dat: "Tts_Init
+  failed", the TTS button is greyed out and the tap does nothing. Neither case crashes.
+  So ENGINE=none degrades differently from a missing resource: the button stays enabled and
+  nothing is spoken. TTS_Init cannot fail without the CreateG hang.
