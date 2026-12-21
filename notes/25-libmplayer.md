@@ -260,3 +260,113 @@ Two configuration corrections came out of the data compare:
   writes it. The vendor instead removed `&stream_info_vcd` from `auto_open_streams` in
   `stream/stream.c` (the tree carries that as an `RE:` edit) and doesn't link `stream_vcd.o`.
   `config.h` in the tree is now configure's output without any edit.
+
+Reproducible from the tree: `make sweep-static` (tools/staticcmp.py; places by anchors and then
+by a masked-instruction search, so same-size siblings can be confused: currently 2782 static
+functions, 2625 identical, 122 address-only, 35 differ = the 33 above plus 2 sibling mix-ups in
+`mp_property_*`) and `make sweep-data` (tools/datacmp.py: exported 1046 identical plus the
+`mplayer_opts` size difference; static 1170 identical, 553 bss). Small static objects found
+only by the whole-section search ("moved") are weak evidence: an int matches anywhere.
+
+## Reconstruction step 2: the vendor layer (2026-12-21, first pass)
+
+Sources: Ghidra decompilation of the 62 vendor functions (data named through the
+vendor→ours data-address map, `tools/datamap.py`), the vendor disassembly, and the upstream
+`main()` the vendor cut up.
+
+### What the vendor did to `main()`
+
+`main()` is gone (no export). Its parts became exported helpers, each one a verbatim block of
+`main()` with the `goto goto_next_file` / `goto main` exits deleted (the code then simply
+continues, which makes some error paths crash, e.g. `mplayer_video_init` reads
+`sh_video->codec` after setting `sh_video` to NULL when no codec opens):
+
+| helper | upstream block |
+|---|---|
+| `mplayer_base_init` | `srand`…`GetCpuCaps`, banner `MPlayer-1.0rc1-3.3.1 (CopyRight Noah  MPlayer Team)` |
+| `mplayer_mconfig_setup` | `m_config_new`, register `mplayer_opts`, input options (no config files) |
+| `mplayer_check_codecs` | codecs.conf search, `MPLAYER_CONFDIR` replaced by `/opt/mplayer//etc/mplayer` |
+| `mplayer_catch_term_sig` | input init (`init_input`) and the signal handlers |
+| `mplayer_global_sub_num_init` | sub numbering, per-file config, getch2, EDL, VOB-sub (no idle loop) |
+| `mplayer_stream_init` | the `stream=NULL; demuxer=NULL; …` reset |
+| `mplayer_syncstream_open` | `open_stream`, playlist, `-dumpstream` (no DVD, no cache) |
+| `mplayer_demuxer_open_detecttype` | `demux_open`, MOV reference playlists, `-dumpvideo` etc., video properties, with `puts("yecy …")` traces |
+| `mplayer_decide_avdecoder` | the `ID_*` identify messages |
+| `mplayer_video_init` | libvo, filters, video codec, auto quality |
+| `mplayer_audio_init` | `reinit_audio_chain` (`current_module="audio_setup"`) and `av_init` |
+| `inside_mplayer_pause_handle` | the upstream pause block (not called) |
+| `mplayer_playtree_setup` | command-line parse with a fixed `./lgc-mplayer -fs -framedrop -ac mad -playlist` argv (not called by the vendor code) |
+
+`main`'s locals `file_format`, `opt_exit`, `vf_vo_data` and `was_paused` became globals.
+`PlayMp4MediaFile_` is `main()` from `play_next_file` on: the helpers, then a display-mode
+block (`CalcAutoScale` → `-vf scale=W:H -sws 4` through `m_config_set_option`, or `-fs`/`-nofs`),
+`if(!sh_video) exit(0)` (audio-only files end the process), the playback loop and the
+`goto_next_file` tail ending in `return` instead of `goto play_next_file` /
+`exit_player_with_rc`. Changes inside the loop (all from the disassembly):
+
+- no RTC sleep (`rtc_fd` was a `main` local; the RTC options stay in `mplayer_opts`), no
+  `print_status()` calls, no OSD timeout and no EDL block before the key events;
+- `video_out->draw_osd()` called every frame without the `vo_config_count` check;
+- audio: `while(sh_audio && !is_second_setpos)`, with a volume ramp (`play_curvolume += 10`
+  up to `play_setvolume`, `audio_setvol` on `/dev/mixer` directly);
+- the pause block is replaced by `mplayer_pause_handle()` (waits on `was_paused_flag`, set by
+  the API) and `mplayer_setpos_handle()` (turns `PlayerSetPlayPos` requests into a relative
+  seek);
+- seeking is two-stage: a coarse `demux_seek` (with `demux_set_seekframe` selecting the AVI
+  seek mode), then frames are decoded without display until `PlayTimePos` is reached
+  (`is_second_setpos` 1→3/2→0). The upstream seek-success block (vobsub seek,
+  `resync_video_stream`, `VOCTRL_RESET`, `audio_out->reset`, OSD bar, counters) is gone;
+- `eof == 0xfe` (set by `save_pic_buffer` after `ChangePlayMode`) restarts the file through
+  `mplayer_again_play` at the saved position.
+
+`mplayer.o` is also built without DVB (`HAS_DVBIN_SUPPORT` off): no DVB code in the loop and
+no `dvbin` entry in `mplayer_opts`, while `config.h` and the rest of the library have it.
+`mp_msg()` is empty (all console output disabled).
+
+### API (thread model)
+
+`InitMp4Media(handle)` stores the handle and registers `save_pic_buffer`/`desp_pic_buffer`
+with `dec_video.c`. `PlayMp4MediaFile(name, offset, length, rect, xor)` /
+`PlayMp4MediaFileA(name, rect, mode)` build an argv (`"" -framedrop -nofs -ac mad, name`),
+call `stream_setXORcode(offset, offset+length, xor)` (the file can be a XOR-ed region of a
+container), free memory if `/proc/meminfo` shows < 5 MB free (`reclaim_mem`: malloc/memset/free
+up to 16 MB), run `InitMp4MediaA` (= the upstream init sequence above), start
+`Play_threadfun` as a detached thread and poll `was_playing_flag` (51 resp. 31 × 300 ms).
+Pause/continue/seek/stop/mode change set flags and poll the playback thread with `usleep`
+loops (`play_issetover`). Positions are in 1/10 s (`sh_video->pts * 10`).
+Kept vendor bugs: `CalcAutoScale` mode 1 computes `h*rw/rw` (meant `/w`);
+`mplayer_again_play` uses `PlayTimePos` (1/10 s) as seconds; `PlayMp4MediaFile_` calls
+`exit(0)` for files without video; `Play_threadfun` ends with `exit_player_with_rc("Quit")`
+whenever a video was opened (the vendor's `exit_player_with_rc` is changed, step 3).
+
+### Source layout in the tree
+
+`mplayer_np.c` holds the vendor layer and is `#include`d at the end of `mplayer.c` (it needs
+`mplayer.c`'s statics). `mplayer.c` edits: `#undef HAS_DVBIN_SUPPORT` after `config.h`,
+`#if 0` around `main()`, the include. Small additions in their own files: `ipu_outscale_rect`,
+`ipu_outValid_rect`, `ipu_image_setout`, `reset_fb_to_black` and ten IPU-window statics in
+`libvo/vo_fbdev.c`; `set_video_put`, `set_video_pic_fun` in `libmpcodecs/dec_video.c`;
+`Set_Display_pos`, `x_pos`, `y_pos` in `libmpcodecs/vf.c`; `SEEKMODE`, `demux_set_seekframe`
+in `libmpdemux/demux_avi.c`; `stream_dwoffset`, `stream_dwLength`, `stream_XORCode`,
+`stream_setXORcode`, `stream_Getstoppos` in `stream/stream.c`; `mp_msg` emptied in `mp_msg.c`.
+Their uses inside upstream functions are step 3 (from the GOT references: `open_stream_full`,
+`stream_fill_buffer`, `stream_seek_long`, `read_avi_header`, `demux_seek_avi`,
+`vf_next_put_image`, `decode_video`, vo_fbdev `control`).
+
+Code-generation findings (disassembly, scratch compiles):
+- `save_ab_start_mpi`, `demux_set_seekframe`, `set_video_put`, `set_video_pic_fun` are `int`
+  functions without a return statement (gcc 4.1 then uses `v1` for the address, `v0` for void).
+- The vendor called its cross-file helpers (`ipu_*`, `reset_fb_to_black`, `Set_Display_pos`,
+  `demux_set_seekframe`, `stream_setXORcode`, `set_video_pic_fun`) without prototypes; an
+  implicit declaration changes the delay-slot filling (`ContinueMp4MediaPlay`).
+- `mp_msg` is an empty body (no `va_start`: `va_start` would add a stack frame).
+- The two picture callbacks are an array (`base+4` store).
+
+### Status after the first pass (disassembly, strict `fdiff`)
+
+`make check`: NEEDED, exports and imports identical. Vendor functions: 43 of 62 identical,
+the rest: 2–32 diff lines for 15 (data offsets of the layout, statement order, block
+placement), `mplayer_again_play` 67, `PlayMp4MediaFileA` 140, `CalcAutoScale` 357,
+`PlayMp4MediaFile_` 1680. `make sweep`: 1099 of 1211 identical (the 1149 upstream ones as
+before or better, plus the vendor functions). Behaviour is not verified yet: playback needs
+the step-3 uses (XOR/offset in the stream layer, the IPU window in vo_fbdev).
