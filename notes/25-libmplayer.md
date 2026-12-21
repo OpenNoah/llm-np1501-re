@@ -117,3 +117,81 @@ board-support code (`jz4740_soc.c`, `jz4740_ipu.h`, `jz47_scale.c`, `libmpeg2_jz
   `-4.1.2`). The vendor banner `MPlayer-1.0rc1-3.3.1` therefore suggests configure saw gcc
   3.3.1, although the objects carry `GCC: 4.1.2` comments; check the configure flow before
   relying on either.
+
+## Reconstruction step 1: the upstream build (2026-12-21)
+
+Verification level for everything below: per-function disassembly compare (`fdiff.sh`,
+strict mode, of every exported function defined in both libraries). Nothing has been run yet.
+
+### Compiler
+
+All 453 objects carry `GCC: (GNU) 4.1.2`, i.e. the toolchain used for the other vendor
+libraries. The `-3.3.1` in the banner is a stale `version.h`: the Makefile writes it with
+`version.sh $(CC) -dumpversion` only when `config.h`, `config.mak` or the Makefile change, so it
+dates from an earlier build of the tree with a gcc 3.3.1 cross compiler.
+
+### Configure line
+
+```
+./configure --enable-cross-compile --cc=mipsel-linux-gcc --host-cc=gcc --as=mipsel-linux-as \
+  --target=mips-linux --disable-directfb --disable-x11 --disable-mencoder \
+  --disable-network --disable-ftp --disable-tv --disable-pvr --disable-mpdvdkit \
+  --disable-alsa --disable-ivtv --disable-md5sum --disable-pnm --disable-tga \
+  --disable-faad-internal --disable-libmpeg2 --disable-liba52 --disable-mp3lib \
+  --disable-tremor-internal --enable-mad --disable-termcap --disable-bitmap-font
+```
+plus `#undef HAVE_VCD` in `config.h` / `VCD = no` in `config.mak`. The rc1 configure has no
+switch for VCD on Linux, but the vendor library has no VCD stream. With this, the drivers are
+exactly the vendor's:
+- streams: file, cue, dvb, mf, null;
+- audio out: oss, pcm, null, mpegpes (dvb);
+- video out: fbdev, fbdev2, jpeg, png, yuv4mpeg, mpegpes, null;
+- the vendor's `ad_*`, `vd_*`, `vf_*`, `af_*` and demuxer lists;
+- full libavcodec, and libavformat without muxers.
+
+The exported names of the linked library equal the vendor's except `main` and the 101
+vendor-only names. Also missing are `file_format`, `opt_exit`, `vf_vo_data`, `was_paused`,
+`x_pos` and `y_pos`, which are globals of the vendor's reworked player.
+
+Build-host notes (not vendor settings): configure's X11 header probe adds the host's
+`/usr/include` unconditionally and has to be kept away from it. The host tool `codec-cfg` needs
+`-D_POSIX_C_SOURCE=200112L -D_XOPEN_SOURCE=600 -include strings.h` with a current glibc.
+
+### Compiler flags: three groups
+
+- The subdirectory libraries (libavcodec, libavformat, libavutil, libpostproc, libswscale,
+  libmpcodecs, libmpdemux, libvo, libao2, libaf, input, osdep, stream): rc1's default
+  `-O4 -pipe -ffast-math -fomit-frame-pointer` plus `-mips32` (MIPS32 `mul`, no load-delay
+  `nop`s), without `-fPIC`. MIPS abicalls code is position-independent anyway. `-fPIC` would
+  also stop gcc from inlining global functions (for example `av_vlog` into `av_log`), which the
+  vendor's code does.
+- The top-level files (`mplayer.c`, `m_config.c`, `playtree.c`, `codec-cfg.c`, `mp_msg.c`, ...):
+  `-O4 -fPIC -pipe -ffast-math -fomit-frame-pointer`, without `-mips32`. They keep the MIPS I
+  load-delay `nop`s, and global functions are not inlined (`play_tree_remove`). These were
+  evidently built by the vendor's own makefile for the .so.
+- libmad 0.15.1b, linked as a static archive, so only stream/frame/synth/timer/bit/huffman/
+  layer code is pulled in: libmad's configure flags for gcc on mips (`-O -fforce-addr
+  -fthread-jumps -fcse-follow-jumps -fcse-skip-blocks -fexpensive-optimizations -fregmove
+  -fschedule-insns2 -fstrength-reduce -finline-functions`), `FPM_MIPS`, without `-mips32` and
+  `-fPIC`.
+
+The link uses normal archive semantics, so only referenced members are linked. For example,
+libavcodec's `imgresample.o` is absent, as in the vendor library.
+
+### Result of the sweep (1149 exported functions defined in both)
+
+- 1048 identical in the strict compare.
+- 80 more differ only in data addresses: string notes, or offsets off GOT-page registers that
+  the normaliser loses track of. None of them differs in a small (struct or stack) offset.
+- 2 libmad functions are close: `mad_timer_string` (registers) and `mad_layer_III` (registers
+  plus one extra check block in the vendor's).
+- 19 upstream functions differ for real and are the candidates for vendor edits (step 3):
+  `mp_msg`, `read_avi_header`, `demux_seek_avi`, `demux_avi_fill_buffer_ni` (one operand order
+  only) and `_nini`, `print_index`, `decode_audio`, `decode_video`, `init_video`,
+  `stream_seek_long`, `stream_fill_buffer`, `open_stream_full`, `new_demuxer`,
+  `vf_next_put_image`, `ebml_read_header`, `ebml_read_uint`, `MPV_frame_start` (a zombie-picture
+  `av_log` and release block removed), `m_config_free` (two extra NULL stores, the area of the
+  SIGTERM bug in notes 17) and `codecs_uninit_free` (no longer frees the codec tables).
+
+Not covered yet: static functions (the vendor library has no static symbols; they need an
+address mapping), data objects and tables, and edits that only change message strings.

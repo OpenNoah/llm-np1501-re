@@ -146,6 +146,17 @@ Structure facts that the code generation shows, kept in the reconstruction:
 - `MTF_Parser_File` has a separate loader for every table, including `info`, `head` and
   `hint`: the error constants pass through each loader's return value (copied into the
   parser's error once), and the parser's own prediction depends on it.
+- `mt_decode_glyph` reads its byte stream through an `FT_Char` pointer (the vendor's code has no
+  unsigned byte load at all), and its stroke loop is `while ( j != 0 || dir != -1 )` with the
+  contour closed after the loop. With `for (;;)` and a `return` inside, the RTL PRE pass places
+  a hoisted address after the loop's start note. The old RTL loop optimizer then rejects the
+  loop and does not keep `&points[j]` as a pointer stepped with `j`, which the vendor's code
+  does.
+- The stack slots of spilled locals follow their declaration order (gcc allocates them in
+  reverse), so `mt_decode_glyph` declares its locals in the order that gives the vendor's
+  slots (`RE:` comment). Slots of compiler temporaries follow gcc's internal expression hash
+  table, whose size depends on the function's instruction count. Those settle only when the
+  rest of the function matches.
 
 ## Status of the minitype code (strict per-function diff, disassembly)
 
@@ -161,9 +172,10 @@ Structure facts that the code generation shows, kept in the reconstruction:
   for a final pass.
 - Not identical yet (6), counted as differing lines of a register-masked compare:
   get_glyph_index_by_encode (18: loop induction variables), MT_Load_EmbeddedGlyph (35: store
-  order, placement of one call block), MT_Load_Glyph (22: induction variables of the first point
-  loop), MTF_Parser_File (439 of about 1,100 instructions), get_glyph (644) and
-  mt_decode_glyph (565). The big ones differ in block layout and register allocation.
+  order, placement of one call block), MT_Load_Glyph (12: induction variables of the first point
+  loop), mt_decode_glyph (184 of about 725 instructions: register allocation, two stack
+  slots), MTF_Parser_File (439 of about 1,100 instructions) and get_glyph (644). The last two
+  differ in block layout and register allocation.
 
 These 10 functions are covered by the behaviour tests above, except for the format 4 and
 non-indexed paths of `get_glyph` and the table-missing paths of `MTF_Parser_File`. Byte
