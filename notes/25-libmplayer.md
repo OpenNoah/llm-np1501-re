@@ -138,10 +138,12 @@ dates from an earlier build of the tree with a gcc 3.3.1 cross compiler.
   --disable-network --disable-ftp --disable-tv --disable-pvr --disable-mpdvdkit \
   --disable-alsa --disable-ivtv --disable-md5sum --disable-pnm --disable-tga \
   --disable-faad-internal --disable-libmpeg2 --disable-liba52 --disable-mp3lib \
-  --disable-tremor-internal --enable-mad --disable-termcap --disable-bitmap-font
+  --disable-tremor-internal --enable-mad --disable-termcap --disable-bitmap-font \
+  --enable-linux-devfs
 ```
-plus `#undef HAVE_VCD` in `config.h` / `VCD = no` in `config.mak`. The rc1 configure has no
-switch for VCD on Linux, but the vendor library has no VCD stream. With this, the drivers are
+`--enable-linux-devfs` and the VCD handling were found in the data compare (see "Static
+functions and data"). `config.h` is configure's output unchanged (with `HAVE_VCD`); the
+vendor removed the VCD stream in `stream/stream.c` instead. With this, the drivers are
 exactly the vendor's:
 - streams: file, cue, dvb, mf, null;
 - audio out: oss, pcm, null, mpegpes (dvb);
@@ -201,7 +203,7 @@ address mapping), data objects and tables, and edits that only change message st
 It contains the 1.0rc1 files that the vendor build compiles or includes (629 sources and
 headers found with `gcc -M` over the linked objects), plus `etc/codecs.conf`,
 `help/help_mp-en.h` and the licence files (`LICENSE`, `Copyright`, `AUTHORS`), all unchanged.
-Added files: `config.h` (configure output, HAVE_VCD undefined) and `version.h` (the vendor's
+Added files: `config.h` (configure output, unchanged) and `version.h` (the vendor's
 stale `1.0rc1-3.3.1`). The Makefile generates `help_mp.h` and `codecs.conf.h` as rc1's Makefile
 does. It takes libmad from `../libmadplayer/mad`. Each source is compiled from its own
 directory with rc1's per-directory flags. The archives hold the referenced members and are
@@ -212,3 +214,49 @@ identical in strict disassembly compare. `make check`: NEEDED identical (no SONA
 vendor's); exports differ by `main` and the 105 vendor names; imports differ by
 `pthread_detach` and `pthread_exit` (vendor only, used by the vendor layer) and `fputs`
 (ours only).
+
+### Static functions and data (disassembly / byte compare)
+
+The vendor library has no static symbols, so every static function of ours was placed in the
+vendor by its offset from the neighbouring exported functions. Where a function in between
+changed size, the best-scoring position within ±24 KiB was used instead (instruction words
+with immediates masked, top 6 candidates checked with the strict compare).
+
+- Static functions: 2786 in ours. 2616 are identical in the strict compare, 103 differ only in
+  data addresses, 34 differ only in mis-mapping between same-size siblings or in data
+  immediates the normaliser does not follow. 33 differ for real; they are step 3 candidates,
+  together with the 19 exported ones:
+  - mplayer.o: `print_status`, `update_osd_msg`, `exit_player_with_rc`, `saddf`,
+    `sadd_hhmmssf`; codec-cfg.o `codecs_free` (matches the `codecs_uninit_free` change);
+    asxparser.o `asx_parse_entryref`;
+  - libvo/vo_fbdev.o `config`, `draw_slice`; libao2/ao_oss.o `init`, `reset`;
+    stream/stream_file.o `open_f` (adds 0x400000 to the open flags);
+  - libmpcodecs: ad_libmad.o `read_frame` (an `mp_msg` removed), vd_ffmpeg.o `decode`,
+    vd_raw.o `decode`;
+  - libmpdemux: demux_avi.o `avi_check_file`, demux_mov.o `lschunks`, demux_real.o
+    `demux_real_fill_buffer`, demux_ts.o `ts_parse`, demux_mkv.o `handle_block`,
+    `demux_mkv_seek`, demux_audio.o `get_flac_metadata`;
+  - libavcodec: mpegaudiodec.o `decode_frame`, mpegvideo.o `encode_mb_hq`, svq1.o
+    `svq1_decode_block_intra`, vqavideo.o `vqa_decode_frame`, asv1.o `encode_mb`,
+    flac.o `flac_decode_frame`, gifdec.o `gif_decode_frame` (the last three are 2 lines:
+    probably address artefacts);
+  - libmad: layer3.o `III_decode`, timer.o `scale_rational` (as `mad_layer_III`: the
+    vendor's libmad differs slightly);
+  - playtreeparser.o `play_tree_parser_get_line` (operand order only).
+- Data, compared word by word. A word with a relocation is compared by its target: a symbol
+  name, or the string for pointers into `.rodata`; pointers into `.data` are only checked to
+  be pointers.
+  - Exported objects: all 1046 of equal size are identical. `mplayer_opts` is one entry
+    shorter in the vendor: the `dvbin` sub-option (cfg-common.h) is missing, although
+    `dvbin_opts_conf` and the DVB stream are present (step 3).
+  - Static objects: all 252 in `.data`, 913 in `.rodata` and 5 in `.data.rel.ro` are present
+    with identical contents. 3 and 41 of them sit elsewhere in the vendor's layout; the libmad
+    tables are in a different order. The 553 `.bss`/`.sbss` objects can't be compared.
+
+Two configuration corrections came out of the data compare:
+- `ao_oss`'s `dsp`/`oss_mixer_device` are `/dev/sound/dsp`/`/dev/sound/mixer`, i.e. configure
+  was run with `--enable-linux-devfs` (which affects only `PATH_DEV_DSP`/`PATH_DEV_MIXER`).
+- The vendor's `help_text` has the `vcd://` line, so `HAVE_VCD` was defined as configure
+  writes it. The vendor instead removed `&stream_info_vcd` from `auto_open_streams` in
+  `stream/stream.c` (the tree carries that as an `RE:` edit) and doesn't link `stream_vcd.o`.
+  `config.h` in the tree is now configure's output without any edit.
