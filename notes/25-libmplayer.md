@@ -440,3 +440,55 @@ Result (disassembly, strict compare): `make check` identical; exported 1114/1211
 `handle_block`/`demux_mkv_seek`, `ebml_read_header`/`ebml_read_uint`, mpegaudiodec
 `decode_frame`, `svq1_decode_block_intra`, `get_flac_metadata`, `vqa_decode_frame`, and the
 2-line ones (none on the AVI/XviD/MP3 path).
+
+## Step 4, first part: qemu-user playback harness (2026-12-21)
+
+A test driver (`dlopen` of the library, then the calls engspirit/vainteract make) runs under
+qemu-user with the device root file system and an `LD_PRELOAD` shim. The shim emulates the
+devices and makes the run deterministic:
+- `/dev/fb0`: 320x240 RGB565 frame buffer in a temp file (`FBIOGET_*SCREENINFO` answered);
+  the frame buffer is hashed at every sleep, each change is logged with the virtual time
+  (every 25th changed frame is also dumped for viewing).
+- `/dev/sound/dsp`: OSS emulation (format/channels/speed, `GETOSPACE`, `GETODELAY`) with a
+  32 KiB buffer that drains at the configured rate in virtual time; the accepted PCM is
+  written to a file. `/dev/mixer`: writes logged (the vendor volume ramp).
+- Virtual clock: `gettimeofday`/`time` return it; sleeps advance it; every `gettimeofday`
+  advances it by 10 µs (the vendor playback loop busy-polls the timer, it has no sleep).
+- Threads: the device glibc 2.3.6 uses LinuxThreads, which hangs under qemu-user, and its
+  ucontext functions are stubs. The application and the playback thread run as two
+  coroutines instead (second stack made with `sigaltstack` and a signal handler that
+  `setjmp`s; `pthread_exit` jumps back). The playback side runs until the clock passes
+  the application's wake-up time; the application's API calls (which poll flags with
+  `usleep`) interleave deterministically.
+- libpng/libjpeg/libz are preloaded: libmplayer.so does not list them in NEEDED (its users
+  get them through Qt).
+- Crash signals stay with the shim and log the faulting PC (mplayer's `exit_sighandler`
+  would otherwise hide them; note that since `exit_player_with_rc` returns, SIGTERM no
+  longer ends the process).
+
+Test input: the first 10 s of one of the vendor's XviD/MP3 (22050 Hz stereo) movies from the
+user disk, stream copy (not part of the repository), plus the same file XOR-ed with 0x5a
+inside a container at offset 4096 for `PlayMp4MediaFile`.
+
+Scenarios (each run with the vendor library and ours; stdout, the device/frame log and the
+PCM compared byte for byte): plain playback; embedded XOR file; `PlayerSetPlayPos` forward
+and back; `PauseMp4Media`/`ContinueMp4MediaPlay` and the `A` variants; quick forward/back;
+`PlayerSetPlayPosA` modes 1/3/0 (A-B); `ChangePlayMode` 1/4/0 (restart through
+`mplayer_again_play`); `ChangeValidRect`/NULL; `StopMp4Media`; seek in the embedded file;
+`PlayMp4MediaFileA` display modes 0–4 with several rectangles (scaling through
+`CalcAutoScale` and swscale).
+
+Result (qemu-user, the harness as described): all 16 scenarios identical between the vendor
+library and ours. The output was checked to be real: decoded pictures viewed, PCM level equal
+to a reference decode of the clip (mean −24.5 dB, max −7.3 dB). A deliberately broken build
+(no XOR in `stream_fill_buffer`) is detected. Findings:
+- Fixed in `mplayer_np.c`: the restart argv of `mplayer_again_play` ends with
+  `play_filename`, not NULL. The data word is 0 in the file and filled by a dynamic
+  relocation (`R_MIPS_REL32` against `play_filename`), which the first reading missed. With
+  NULL our library crashed in `m_config_parse_mp_command_line` on a mode change.
+- Fixed: one `puts` string in the seek path had the wrong number of dashes (all string
+  literals of `mplayer_np.c` are now checked against the vendor's strings).
+- Vendor behaviour reproduced, to be confirmed in the VM: display mode 0 with an offset
+  rectangle and mode 3 end with glibc's `free(): invalid pointer` at the end of the file
+  (both libraries, same point); under qemu the following abort hangs in LinuxThreads.
+  `ChangePlayMode` restarts the file and playback ends about 2 s later (both libraries).
