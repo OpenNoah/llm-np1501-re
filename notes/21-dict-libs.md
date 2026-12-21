@@ -57,6 +57,20 @@ the library's disassembly, and cedict was rebuilt byte-identical:
 - nmcommonwidget.h: E_ButtonFlag 0..23, named after libNMCommonWidget's picture table
   (0x601a0: per id the normal/_clk/_gry `dui_att_<x>.png`; the lookup maps id 24 to id 0
   and state 3 to state 0, with no other bounds check).
+- dictengine.h: the 分级词典 (gradedic) `GRADE_*` and 常备 (standingdic) `STD_*` sections.
+  The arity of each function was checked in its code: GRADE_DictInit hands its argument to
+  `fopen(.., "rb")`, and GRADE_FuzzySearchIndex takes a fifth argument on the stack. Every
+  call but GRADE_DictInit takes the grade first. STD_DictFinal returns 0, 3 (not open) or 8
+  (fclose failed). STD_GetEntryCount builds a 24-bit count from three bytes. Return
+  signedness is not visible in the callee, so it follows the NEC_ functions.
+- dictquery.h: E_NM_DICTNAME ids 12..18 (常备: `DICT_CB_*`) and 20 (`DICT_GRADE`), from
+  libdictDataParser's `ParseFactory::Produce`. Its 46-entry jump table constructs a
+  CHANGBEIParser for 12..18 (after storing the id in `g_wCBDict`) and a GradeParser for 20,
+  and returns no parser for 19.
+- Checks for the last two items: cedict, newecdic, gradedic and standingdic were built with
+  the old and the new headers, and every object and binary is identical (cedict also equals
+  the reference build). gradedic and standingdic are also identical with their provisional
+  declarations removed.
 
 ## libSysThread
 
@@ -329,3 +343,62 @@ identical, and cedict is byte-identical to the reference build.
   failed", the TTS button is greyed out and the tap does nothing. Neither case crashes.
   So ENGINE=none degrades differently from a missing resource: the button stays enabled and
   nothing is spoken. TTS_Init cannot fail without the CreateG hang.
+
+## libDictQueryServer
+
+`noah-libs/libDictQueryServer/` (dictqueryserver.h, dictqueryserver.cpp, Makefile running
+Qt 2.3's moc). Status: complete. 23/23 exported functions are identical (strict sweep), and
+`make check` is identical. Every allocated section is byte-identical except where two weak
+comdat functions are swapped (see Residual).
+
+- What it does: a dictionary app creates the process's one server with
+  `DictQueryServer::Instance(id)` (cedict and newecdic do, for 11 and 3). The server listens
+  on the QCop channel `NP1000/Dict_<name>` and re-emits four messages as `ReceiveMessage`
+  signals:
+  - `QueryWordMessage`: QString word.
+  - `QueryWordIndexMessage`: UINT16 dict, UINT32 index.
+  - `AddtoNewWordMessage`: UINT16 flag, UINT32 index, UINT16 dict.
+  - `QueryOtherDictMessage`: UINT16 dict, UINT32 index, QString text.
+  The message name must match exactly, so `QueryWordMessage(QString)` is ignored. Channel
+  names by id (VM-confirmed): 0 concisece, 1 lmdd_dict, 2 and 44 longman, 3 newecdic,
+  4 newstandard, 5 ecdic, 6 eedic, 7 modernchi, 8 idiomdic, 9 chidic, 10 ancientchi,
+  11 cedict, 12 standingdic, 19 classdic, 20 gradedic, 36 userdic, 37 newword, 38 abbrevdic,
+  39 and 40 newtech, 41 prodic, 42 cartondic, 43 graphicdic, 46 multinational, 56 searchall,
+  57 lsjl, 59 translate, 60 WDJK. Other ids get no channel. dictquery.h now names these
+  ids (`DICT_*`).
+- Header: the class moved out of libDictQueryClient's dictquery.h into
+  `libDictQueryServer/dictqueryserver.h`, which now has the full class: the four signals in
+  the vendor's moc order, the private slot `DealQueryMessage`, and the members (layout from
+  the code, 0x40 bytes). dictquery.h includes it, so the apps still include only
+  dictquery.h. dictquery.h also gains `UINT16`, the ids above, and `DICT_NONE = 58` (the
+  initial value of the library's static id).
+- Source shapes taken from the code: the comparisons are written `"QueryWordMessage" == msg`
+  (strcmp(literal, msg)), and `m_channel(0)` is in the initializer list. Each case is
+  written out (`channel += name; m_channel = new QCopChannel(channel, this); break;`, which
+  gcc cross-jumps). Id 44 has its own copy of the longman case, placed before
+  `multinational`: with `case 2: case 44:` sharing a body, gcc lays the blocks out in a
+  different order.
+- Behaviour quirks (kept, commented): `connect()` is also called when no channel was
+  created (unknown id). The destructor deletes the singleton `m_pQueryServer` before
+  clearing it, so deleting the instance would recurse (the apps never delete it). The id
+  is kept in a static that nothing reads.
+- Residual: the two implicit `QCString` destructors (weak comdat functions with no source)
+  are emitted complete-object first; the vendor has the deleting one first. This shifts
+  them by 0x50 and changes two .dynsym values, two .got entries and two .dynstr bytes. The
+  order did not change with definition order (all 24), include order, copy-initialisation,
+  `-fno-unit-at-a-time` or `-O3`. Every other allocated section is byte-identical
+  (.text outside those two functions, .rodata, .data, .data.rel.ro, .bss, .rel.dyn, .hash,
+  .dynamic, .pdr, ...).
+- Header check (2026-12-21): cedict, newecdic, gradedic and standingdic were built with the
+  old (HEAD) and the new headers (this split plus the GRADE_/STD_/id requests). cedict,
+  gradedic and standingdic are identical in every object and binary, and cedict equals the
+  reference build. newecdic changes in one instruction of
+  `NECPropertyWnd::procWordListClicked` (the operand order of an `addu`), which now matches
+  the vendor. The likely cause is the enum's new minimum value 0. Strict fdiff over
+  newecdic's 161 dynamic functions: 157 → 158 identical.
+- VM (2026-12-21): the harness `dqstest` (a QWS client) creates a server for each id 0..62
+  and lists the registered `NP1000/Dict_*` channels. It then sends every message type to
+  `Instance(DICT_NEC)` over QCop and prints the signals. Vendor, ours and vendor again
+  produce identical output (114 lines), except the last case: an empty
+  QueryWordIndexMessage, where the stream reads past its end and the values differ
+  between the two vendor runs as well.

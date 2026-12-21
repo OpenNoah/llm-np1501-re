@@ -27,10 +27,9 @@ written by the libraries: `/mnt/Settings/dictSetup.conf`,
 Sources: `opie-vendor/noah-apps/standingdic/` (`make`, `make check`,
 `make fd F=<mangled>`). One source file per vendor object. Library headers:
 `opie-vendor/noah-libs/<lib>/` (notes 21) through
-`noah-apps/dictcommon/dictinc.mk`. Until the library headers declare them,
-`stdengine.h` holds PROVISIONAL `STD_*` declarations and `cbglobal.h`
-PROVISIONAL casts for the E_NM_DICTNAME ids 12..18; both are requested
-from the library agent.
+`noah-apps/dictcommon/dictinc.mk`; the `STD_*` API comes from
+libDictEngine's `dictengine.h`, the parser ids `DICT_CB_*` (12..18) from
+`dictquery.h`.
 
 ## The vendor binary
 
@@ -234,5 +233,3 @@ settings dialog, the 诺亚词霸 query.
 - The layout residues above (list GetButtonImage/GetButtonTip, detail's
   static initialiser, constructor copies, weak vtables and inline copies,
   dictinfo GetButtonImage, one list string).
-- PROVISIONAL `STD_*` declarations and dictionary ids 12..18 until
-  libDictEngine's and the query client's headers carry them (requested).

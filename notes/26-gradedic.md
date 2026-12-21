@@ -23,10 +23,9 @@ levels). State written by the libraries: `/mnt/Settings/dictSetup.conf`,
 Sources: `opie-vendor/noah-apps/gradedic/` (`make`, `make check`,
 `make fd F=<mangled>`). One source file per vendor object. Library headers:
 `opie-vendor/noah-libs/<lib>/` (notes 21) through
-`noah-apps/dictcommon/dictinc.mk`. Until the library headers declare them,
-`gradeengine.h` holds PROVISIONAL `GRADE_*` declarations and list/detail use
-a PROVISIONAL `GRADE_DICT` (E_NM_DICTNAME 20); both are requested from the
-library agent.
+`noah-apps/dictcommon/dictinc.mk`; the `GRADE_*` API comes from
+libDictEngine's `dictengine.h`, the parser id `DICT_GRADE` (20) from
+`dictquery.h`.
 
 ## The vendor binary
 
@@ -229,5 +228,3 @@ from the menu.
   playTTS, dictinfo GetButtonImage, two detail string positions).
 - The three code differences (detail event, procPrevWord, procNotFound),
   all behaviour-equivalent per emu.py.
-- PROVISIONAL `GRADE_*` declarations and `GRADE_DICT` until libDictEngine's
-  and the query client's headers carry them (requested).
