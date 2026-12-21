@@ -7,7 +7,11 @@
 D="$(dirname "$0")/mipsdis.py"
 command -v "${OBJDUMP:-mipsel-linux-objdump}" >/dev/null \
   || { echo "fdiff: ${OBJDUMP:-mipsel-linux-objdump} not found (set PATH or OBJDUMP)"; exit 4; }
-for e in "$1" "$2"; do
+# FD_ADDR1/FD_ADDR2 ("START STOP", hex): diff these address ranges in ELF 1/2 instead
+# of looking SYMBOL up by name (for local symbols whose name occurs more than once,
+# e.g. __static_initialization_and_destruction_0 in each unit); SYMBOL is then only
+# a label.
+[ -n "$FD_ADDR1" ] && [ -n "$FD_ADDR2" ] || for e in "$1" "$2"; do
   readelf -W -s "$e" | awk -v s="$3" '$8==s && $7!="UND"{f=1} END{exit !f}' \
     || { echo "MISSING symbol $3 in $e"; exit 3; }
 done
@@ -16,7 +20,7 @@ norm() {
   # between binaries). mipsdis prints no header: a blind "sed 1,3d" here dropped
   # the first 3 instructions of every function, hiding all differences in short
   # leaf functions without a gp set-up (fixed 2026-12-20).
-  python3 $D "$1" "$2" | grep -Ev "^[0-9a-f]+: +(lui +gp,|addiu +gp,gp,|addu +gp,gp,t9)" | python3 -c '
+  python3 $D "$1" $2 | grep -Ev "^[0-9a-f]+: +(lui +gp,|addiu +gp,gp,|addu +gp,gp,t9)" | python3 -c '
 import sys,re
 lines=[l.rstrip("\n") for l in sys.stdin]
 base=None
@@ -55,4 +59,4 @@ for l in lines:
     print(op,args,note)
 '
 }
-diff <(norm "$1" "$3") <(norm "$2" "$3") && echo "IDENTICAL (normalised): $3"
+diff <(norm "$1" "${FD_ADDR1:-$3}") <(norm "$2" "${FD_ADDR2:-$3}") && echo "IDENTICAL (normalised): $3"
