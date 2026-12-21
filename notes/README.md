@@ -28,6 +28,7 @@ compiled output matches byte-for-byte.
 | [17-engspirit.md](17-engspirit.md) | engspirit 宠物创世纪 (pet / vocabulary game, -O0 build): baseline, method, reconstruction in progress (round 1: startup path, 61/61 identical) |
 | [18-fonts.md](18-fonts.md) | the firmware font set (fontdir, noah BDF/QPF, HiFont MiniType .mtf), the vendor FreeType 2.1.10 + `minitype` driver, the MiniType format, conversion to TrueType (scripts/fonts; verified identical) |
 | [19-cedict.md](19-cedict.md) | cedict 汉英大辞典 (Chinese-English dictionary, -O2 build): reconstruction complete; 219/224 exported functions identical (the rest documented and emu-checked), layout (unit-at-a-time order search, .bss order), vendor quirks, VM run vendor/ours/vendor |
+| [21-dict-libs.md](21-dict-libs.md) | the dictionary-family vendor libraries (libSysThread, libspeakword, libDictQuery*, libCaptureWord, libDictSetup, libreadafter, libNMCommonWidget, libStudyEngine, libdictDataParser, libNMGui, libDictEngine, libTTS glue): survey, per-library reconstruction; libSysThread complete (12/12, all allocated sections byte-identical, VM) |
 | [../audit/README.md](../audit/README.md) | **audit log** (separate): independent audits of the work and these notes; findings, corrections applied, open fixes |
 
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
