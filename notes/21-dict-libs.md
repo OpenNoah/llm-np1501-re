@@ -82,6 +82,31 @@ the library's disassembly, and cedict was rebuilt byte-identical:
   the old and the new headers, and every object and binary is identical (cedict also equals
   the reference build). gradedic and standingdic are also identical with their provisional
   declarations removed.
+- dictengine.h: the 新科技 (newtech) section, with the newtech agent's amendment. These are
+  NT*/NTCE* over data/NTechCE.bin, plus the shared headword helpers
+  GetSortHeadWordOption, SetSortHeadWordOption, PreprocHeadword and StartsWith, all with C
+  linkage. The types were checked against libDictEngine's entry code (disassembly):
+  - `count` (NT/NTCEGetWordListByIndex) and `n` (NTCEGetAttrIndex) are masked to 16 bits,
+    so `unsigned short`.
+  - StartsWith returns 0 or 1. It is declared `bool` because newtech's `bool IsSubString`
+    returns its result unconverted.
+  - The sort option is a 32-bit word that is loaded and stored unchanged.
+  - PreprocHeadword leaves only a scratch address in v0, so it is declared `void`.
+
+  Declared in addition, though newtech doesn't call them: NTCEGetWordByIndex (shaped
+  like NTGetWordByIndex) and NTFuzzySearchInit/Index/Final. Init is a tail jump to
+  FuzzySearchInit, Index has NEC_FuzzySearchIndex's shape, and Final is an empty function.
+  `NTConvertString(char *dst, const char *src)` is not declared. It lowercases A-Z, maps
+  two GBK lead bytes and writes no NUL.
+
+  The requested section alone flipped newecdic's `procWordListClicked` (hdrcheck.sh:
+  DIFFERS). I tested all 32 subsets of the five uncalled functions. About a third keep
+  newecdic, ancientchi and newtech identical, but declaring all five does not. Check
+  (2026-12-21):
+  - hdrcheck.sh reports all six apps identical, with newtech built as-is.
+  - newtech is also identical with its provisional `ntengine.h` reduced to
+    `#include "dictengine.h"`.
+  - libDictQueryClient.so is unchanged.
 
 ## libSysThread
 
@@ -542,3 +567,278 @@ stripped library differs from the vendor's in one byte: the `sh_addr` of the non
   - the dialog: groups, list contents, Enter in five WB situations, clicks, Escape.
   Vendor, ours and vendor again give identical output (1397 lines, same md5), including the
   Chinese strings and the messages' bytes.
+
+## libCaptureWord
+
+`noah-libs/libCaptureWord/` (captureword.h, cwengine.h, captureword.cpp, Makefile running Qt
+2.3's moc on captureword.h). Status: complete with one residual function. 36/37 exported
+functions are identical (strict sweep), and `make check` is identical (NEEDED, exports,
+imports). .rodata, .data, .data.rel.ro, .bss, .hash, .dynamic and .rel.dyn are byte-identical.
+.text differs only inside `showWordDetail` and in what follows it (321 strict-fdiff lines;
+.dynsym and .dynstr differ through the shifted addresses). Verified 2026-12-21.
+
+- What it does: `CaptureWord` (an NMQDialog, 248 bytes) is the popup the dictionary apps
+  open on a selected word (cedict, newecdic, gradedic, standingdic, ancientchi and newtech
+  all include it). The constructor:
+  - cuts the word to 32 characters, sets the codec to GBK and the caption to
+    `tr("CaptureWord")`;
+  - places itself at x 20, 12 pixels below the selection point, or 121 above it when
+    fewer than 112 pixels remain below (y 240);
+  - makes itself 280x85 with title-bar buttons 4..7 and a rich-text NMQTextView (no frame,
+    no horizontal scroll bar, viewport disabled);
+  - runs `Speakword_Init($OPIEDIR/data/)`, then `showWordDetail`.
+- `showWordDetail`, English (first character below 0x80): 新英汉 (`NEC_DictInit` on
+  data/NewNec.bin and NecSpd.bin) through NECEntryParser.
+  - `NEC_GetEntryIndexByHeadword(word, 0)`. If the headword lists variants ("a,b"), each
+    variant must equal the first, or the word counts as not found.
+  - Up to 10 entries from there are compared with `WordCmp` (sort option 4) and, after
+    `PreprocHeadword` (option 12), with strcmp. The first equal one is taken. If a headword
+    cannot be read, or WordCmp differs, the first entry is kept.
+  - Not found: `BxckInit(data/Morphology.bin)`, then `Bxck_GetOrigiwordByHeadword` (base
+    form). Otherwise, for words of 4 or more letters, the suffixes are stripped: -s then
+    -es; -er as -r then -er; -est as -st then -est. Finally the fuzzy lookup
+    `NEC_GetEntryIndexByHeadword(word, 1)`, or entry 1.
+  - It shows the entry as `<font >%1</font>` in font noah 16. The word becomes the
+    preprocessed, stripped headword. The mp3 name (entry +0xed1) is stored for the speak
+    button.
+- `showWordDetail`, Chinese: the word goes to GBK.
+  - 成语 first: `IdiomInit(data/idiom.bin) == 1`, then `IdiomSearchWordIndexByEnter`, shown
+    through IDIOMParser.
+  - Otherwise 现代汉语: `XH_EngineInit(data/NewXHSJ.bin, 1)`, `XH_GetIndexFromWord`,
+    `XH_GetExplFromIndex`, shown through XHSYParser (its member at +16 set to 1).
+  - In both, `([^)]*)` is removed from the headword.
+- Buttons:
+  - 4 `Query(word, DICT_SOUCI)` and 5 `Query(word, DICT_SOUJU)`; each `accept()`s on
+    success.
+  - 6 `AddWordToNewWord(!english, index, dict)`.
+  - 7 and F5 `SpeakwordByMp3Name`.
+  - Images `/pics/np1000/dict/` jump, souju, save, truevoice (`_clk` when state has bits 1
+    and 2). The speak button shows truevoice_gry for Chinese words and for words without a
+    recording.
+  - Tooltips: three English, one `句子搜学`.
+  - `aboutToQuit` → `procAppQuit`: `XH_EngineUninit(0, 1)` after a 现代汉语 lookup,
+    otherwise NEC_DictFinal and BxckFinal, then Speakword_Final.
+- Vendor quirks (kept, commented):
+  - The idiom engine is never closed.
+  - `m_info` is never freed.
+  - The info block is allocated with plain `new`, so the speak button passes uninitialized
+    heap bytes as the mp3 name after a Chinese lookup.
+  - Two `stripWhiteSpace().ascii()` and one `m_word.ascii()` results are unused.
+  - The rect argument is stored and never used.
+- Source shapes that layout needs:
+  - Definition order: showWordDetail first, then procAppQuit, GetButtonWidth,
+    GetButtonIntervalWidth, keyPressEvent, GetButtonTip, addToWorkbook, GetButtonImage,
+    ButtonClicked, the destructor, the constructor. It was found with the hill climb
+    (tools/osort.py) given the static initializer's vendor address. With it every
+    function, the static initializer included, is emitted in the vendor's order, and
+    .rodata matches.
+  - GetButtonTip's switch lists the cases in the order 7, 6, 4, 5: that orders the strings.
+  - ButtonClicked is an if/else chain.
+  - procAppQuit calls Speakword_Final once, after the if/else.
+  - GetButtonImage picks the image with a pointer conditional (`cond ? a[1] : a[0]`).
+  - The Morphology.bin path is a temporary inside the BxckInit call.
+- Residual `showWordDetail` (8 KB). The call sequence, the stack frame, the block contents
+  (with callee-saved registers normalized: 26 of 236 basic blocks unmatched) and the
+  semantics match. The rest is register allocation: the vendor keeps the loop constant 10
+  in s7 and `qpeDir`'s address in s4, where ours keeps 44 and spills the first index. This
+  shifts registers, delay-slot fills and block placement through the function. Loop
+  forms, declaration order, variable splits, the English/Chinese condition and the idiom
+  fallback's control flow were varied; none changed the allocation (they compile
+  identically).
+- Header: captureword.h now declares the whole class (members at the vendor offsets,
+  `procAppQuit` a protected slot as in the metaobject). That makes newtech's
+  `NTDictInfo::GetButtonImage` identical: newtech goes from 219/221 to 220/221 (the
+  declaration-count effect, in the good direction). The libDictEngine and libdictDataParser
+  API that only this library uses (Idiom*, XH_*, Bxck*, EndsWith, WordCmp, IDIOMParser,
+  XHSYParser) is declared in the private cwengine.h, with types from the libraries' code.
+  Declaring it in dictengine.h or dictdataparser.h changed newecdic's
+  `NECPropertyWnd::procWordListClicked` and, with all three, cedict's hydcdpropertywnd.o.
+  hdrcheck.sh (2026-12-21): ancientchi, cedict, gradedic, newecdic and standingdic are
+  identical. newtech DIFFERS in dictinfo.o, which is the improvement just described.
+  cedict still equals the reference build.
+- VM (2026-12-21): the harness `cwtest` interposes Query, AddWordToNewWord,
+  SpeakwordByMp3Name and the engine finalizers, and uses the real engines and data. For 22
+  words it prints the popup's caption, geometry, word, info, text, font, the button tips
+  and image checksums. It then presses buttons 3..8 (Query returning 0 and 1), F5 and F4,
+  and runs procAppQuit.
+  - The words cover English exact, case, spaces, -s, -es, -er, -est, Bxck base forms,
+    variant headwords, the fuzzy fallback and a long word; Chinese idiom, 现代汉语
+    (one and several characters, a rare character); and the empty word.
+  - Vendor and ours give identical output (1339 lines, same md5). A second vendor run
+    differs only in the uninitialized mp3 bytes after the two idiom lookups.
+
+## libDictSetup
+
+`noah-libs/libDictSetup/` (dictsetup.h, setupdialog.cpp, dictsetup.cpp, Makefile running Qt
+2.3's moc on dictsetup.h). Status: complete. 34/34 exported functions are identical (strict
+sweep), `make check` is identical, and every allocated section is byte-identical, function
+addresses included. The stripped library is 32 bytes longer than the vendor's, in the
+non-allocated `.pdr` (one more procedure record, from our toolchain's crt objects), which
+shifts the section headers after it. Verified 2026-12-21.
+
+- What it does: the shared dictionary settings, `$OPIEDIR/Settings/dictSetup.conf`, group
+  `dictSetup`. Keys and defaults:
+  - SoundModel 0 (0 自动朗读, 1 手动朗读);
+  - RereadNum 5 (0 无限, 1..5);
+  - RereadModel 0 (0 直接复读, 1 间隔复读);
+  - FlashSound 0 (动漫词典声音: 0 开启, 1 关闭);
+  - FontSize 1.
+- `CDictSetup` (4 bytes, a `Config *`):
+  - GetFontSize/SetFontSize;
+  - DefaultConfig writes all five defaults, without `write()`;
+  - GetOptions returns a malloc'ed, zeroed 20-byte block (SoundModel, RereadNum,
+    RereadModel, FontSize, FlashSound) that the caller frees.
+- `SetupDialog` (288 bytes, an NMQDialog, 词典设置, 320x240, shown maximized):
+  - four rows, each an icon (`/pics/np1000/dict/deco_set_*.png` through
+    Dict_qembed_findData), a label and a combo box, for SoundModel, RereadNum, RereadModel
+    and FlashSound;
+  - buttons 恢复默认值 (DefaultConfig: combos and file entries to the defaults), 确定
+    (WriteInConfig: the four combos plus FontSize 1, `write()`, close) and 取消 (close);
+  - Escape as an Accel event closes it;
+  - the constructor runs ReadOutConfig;
+  - GetButtonImageSrc returns a null string;
+  - ButtonClicked does nothing.
+- Vendor quirks (kept, commented):
+  - the RereadModel icon's file name is `deco_set_repeatmode .png`, with a space;
+  - ButtonClicked's only code is an unused QString;
+  - WriteInConfig always writes FontSize 1;
+  - the member at +0x11c is zeroed and never used.
+- Header: dictsetup.h declares both classes, with the members at the vendor offsets and
+  the three public slots in the metaobject's order. `CDictSetup::Options` keeps the apps'
+  field names (`i0`, `soundMode`, `repeat`); comments give the keys. Note that `soundMode`
+  is RereadNum and `repeat` is RereadModel. The block gained the last two fields
+  (fontSize, flashSound). hdrcheck.sh (2026-12-21): no app object that includes
+  dictsetup.h changed. The only DIFFERS is newtech's dictinfo.o, from captureword.h (see
+  libCaptureWord). cedict still equals the reference build.
+- Source shapes that layout needs:
+  - Two compilation units, as in the vendor: setupdialog.cpp (SetupDialog, with the
+    thunks and `QGList::count` after it) and dictsetup.cpp (CDictSetup). Then the moc
+    object, which holds the only static initializer.
+  - GetOptions reads each entry into a local before storing it. With
+    `opt->x = readNumEntry(...)` the store is scheduled before the key's destructor.
+  - Definition orders: setupdialog.cpp ctor, GetButtonImageSrc, dtor, ButtonClicked,
+    event, WriteInConfig, ReadOutConfig, DefaultConfig; dictsetup.cpp ctor, dtor,
+    GetOptions, DefaultConfig, SetFontSize, GetFontSize. Both were found by exhaustive
+    search over definition orders.
+  - `event` calls `close(FALSE)`, not `close()`. Function emission follows the cgraph
+    postorder, and the newest nodes are inline clones. Each constructor has six inlined
+    `operator+(QString, const char *)`. Which constructor gets the newest clone is decided
+    by ties in the inliner's heap, and that is what puts the vendor's C2 before C1. The
+    tie order depends on the other inline call sites in the unit. Dropping the one
+    `QWidget::close()` call site gives the vendor's order. No definition order does it
+    without that change: 5040 orders with the constructor first, and part of the rest,
+    were tried.
+  - A `picPath()` inline helper also gave C2 first, but added a QString temporary to both
+    constructors.
+- VM (2026-12-21): the harness `dstest` runs with a scratch OPIEDIR, `pics` linked to the
+  real one.
+  - CDictSetup: GetOptions with no file, Get/SetFontSize, DefaultConfig.
+  - SetupDialog twice (without, then with a settings file): caption, geometry, flags, the
+    vendor byte, focus proxy, the metaobject slots, every child widget (class, geometry,
+    text, pixmap size, combo items and current item, font) and the title-bar virtuals.
+  - It then runs ReadOutConfig, DefaultConfig and WriteInConfig, presses the three
+    buttons, and sends Accel Return, Accel Escape and KeyPress Escape. The settings file
+    is printed after each step.
+  - Vendor, ours and the vendor again give identical output (141 lines, same md5).
+
+## libreadafter
+
+`noah-libs/libreadafter/` (readafter.h, colorprocessbar.h, readafter.cpp, Makefile running
+Qt 2.3's moc on readafter.h). Status: complete with one residual. 59/60 exported functions
+are identical (strict sweep) and `make check` is identical. The exception is
+`ReadAfter::event`, 33 lines (see Residual). Because `event` is a different size, the
+addresses after it cannot match. Verified 2026-12-21.
+
+- What it does: the read-after (跟读) dialog that the dictionary apps open (10 apps
+  use it, among them newecdic, gradedic and newtech) (`ReadAfter`, an NMQDialog, caption `tr("Follow Me")`, 200x123). Under a ColorProcessBar,
+  a label shows speaking.../recording.../playing....
+  - `readWord(const QString &)` or `readWord(uint)` resets it and runs it modally. The
+    uint form sets the mode to the Longman index.
+  - The Show event starts a 500 ms timer. Its first tick speaks the word through
+    libspeakword. setMode picks how: by headword (mode 0), by Longman index (mode 1), or
+    by MP3 name in GBK (mode 2, used by the apps).
+  - While the word plays, a 100 ms timer advances the bar's 15 steps. When the bar is full
+    and the word has stopped, the recording length becomes 3 x the last play time.
+  - record() records `/tmp/readafter.wav` through librecorder. If InitRecordWAV fails, the
+    dialog closes and shows 'readafter not available' / 'audio device busy'.
+  - When the recording ends, the word is spoken again, then the recording is played.
+    After it, stopPlayRecord, askAction and score set state 4 and accept().
+  - accept() stops whatever the current state runs and calls Speakword_Init again.
+    Escape (as an Accel event), Close and WindowDeactivate all accept.
+  - cancel() sets a flag that the speak and playback checks honour.
+  - The application's aboutToQuit runs Speakword_Final.
+- ColorProcessBar: Qt 2.3's QProgressBar copied into a header, every function inline (the
+  library exports them as weak symbols), with no Q_OBJECT (the vtable uses QFrame's
+  metaobject) and no d pointer (sizeof 208). The vendor's changes:
+  - segmented units coloured by position (green, yellow, red thirds);
+  - unit height 24 (Qt: 12);
+  - the text width forced to 2 and no drawText (the "100%" metrics are still computed);
+  - the segmented bar is used for every style but Motif, and the Motif mask draws nothing.
+- Vendor quirks (kept, commented):
+  - PlayWAVFile is declared with one argument. librecorder's real signature is
+    `(name, loop)`, so loop is whatever is left in a1.
+  - If InitPlayWAV fails, playRecord returns with no timer running. The dialog stays open
+    in state 3 until Escape, Close or deactivation (the VM harness's watchdog rejects it).
+  - m_time, m_index and m_cancelled are not initialized by the constructor.
+  - The destructor deletes only the record timer, the bar and the layout.
+  - The Speakword_Init result is stored but never read.
+  - In ColorProcessBar the colour starts as `QColor(QColorGroup::Highlight)` (a role
+    number used as an RGB value), and the computed text width is overwritten with 2.
+- Header: readafter.h declares the full class (members at the vendor offsets, the six
+  protected slots in the metaobject's order), but only under `READAFTER_LIBRARY`, which the
+  library's Makefile defines. The apps see the constructor, destructor, setMode,
+  readWord(QString) and a padding array that makes the object 264 bytes. The extra
+  declarations add no virtual functions, so the layout and vtable are the same either way.
+  - Declaring the full class to the apps changed newtech's display.o
+    (`NTDisplay::GetButtonImage`, the declaration-count effect above). Each addition was
+    harmless alone. Adding throwaway method declarations to the HEAD header flipped it
+    from 17 to at least 64 and left it alone at 16 or fewer and at 80 or more, so the
+    pattern looks random.
+  - hdrcheck.sh (2026-12-21): ancientchi, cedict, gradedic, newecdic and standingdic are
+    identical. newtech differs only in dictinfo.o, the captureword.h improvement
+    (newtech 220/221). cedict still equals the reference build.
+- Source shapes the code needs:
+  - m_speakInit and m_cancelled are `uchar`, not bool. With bool the byte stores in the
+    constructors and readWord are scheduled differently. With `char`, procPlaywaveCheck
+    and procSpeakwordCheck change.
+  - accept() and event() are if/else chains, not switches, and each branch of event()
+    returns its own `NMQDialog::event(e)`.
+  - init() spells the result as `if (!Speakword_Init(dir)) m_speakInit = FALSE; else
+    m_speakInit = TRUE;`.
+  - drawContents: the thresholds reuse the unit computation's `bar.width() - textw - 2`,
+    and the red test comes first (`if (pos >= w * 2 / 3) red; else if (pos >= w / 3)
+    yellow; else green`). With `pos <` tests, the thresholds from `bar.width() - 4` gave
+    150 lines and the shared subexpression gave 30.
+- Residual: `ReadAfter::event`. The vendor's three `NMQDialog::event(e)` calls are sibling
+  calls (`jr t9`). Our gcc 4.1.2 does not tail-call a member function that returns bool:
+  the gimple returns `(int) D.x`, and that promotion blocks the tail call. Member functions
+  returning int, and free functions returning bool, do get sibling calls. No flag tried
+  changes it. Every other vendor `event`/`eventFilter` checked has no sibling calls, so the
+  vendor's build of this library may have differed. Not resolved.
+- Function order: not the vendor's (unresolved; nm -n, 2026-12-21). The definition order in
+  readafter.cpp is the best the osort hill climb found (from the original order). Four more
+  climbs from random orders did worse (23 to 25 of 54 symbols in common order). What still
+  differs:
+  - procAppQuit and stopPlayRecord are swapped, and record comes later.
+  - The vendor emits the deleting destructor (D0) between accept and event, apart from
+    D1/D2, and its two thunks before the ColorProcessBar block. Its D1 thunks come last.
+    Ours emits D0/D1/D2 together and all four thunks after the weak functions.
+  - The ColorProcessBar destructors come before setIndicator and drawContentsMask in the
+    vendor.
+  Reordering the in-class definitions in colorprocessbar.h moves only the ColorProcessBar
+  functions, not the thunks. The order affects addresses only. The code of every function
+  but `event` is identical.
+- VM (2026-12-21): the harness `ratest` interposes librecorder, libmadplayer and
+  libspeakword (plus usleep, remove and QMessageBox::information). Each stub logs its
+  arguments and the dialog's state: m_state, m_time, the label, the bar's
+  steps/progress/indicator, and a checksum of the bar grabbed into a pixmap. The stubs
+  return scripted values, and the dialog's own timers drive it.
+  - Scenarios: modes 0 and 2, a GBK word, readWord(uint), InitRecordWAV failing,
+    InitPlayWAV failing, Escape while speaking, cancel() while speaking and while playing
+    back, Close while recording, and the bar in a Motif-reporting style with an auto
+    mask.
+  - Two values are not deterministic in the vendor library either, so they are not
+    printed: m_time before the first SpeakwordGetLastPlaytime (uninitialized), and the
+    bar while the progress timer races the speak timer.
+  - Vendor, ours and the vendor again give identical output (443 lines, 193 bar
+    checksums, same md5).
