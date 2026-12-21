@@ -195,3 +195,20 @@ libavcodec's `imgresample.o` is absent, as in the vendor library.
 
 Not covered yet: static functions (the vendor library has no static symbols; they need an
 address mapping), data objects and tables, and edits that only change message strings.
+
+### The reconstruction tree (`opie-vendor/noah-libs/libmplayer`)
+
+It contains the 1.0rc1 files that the vendor build compiles or includes (629 sources and
+headers found with `gcc -M` over the linked objects), plus `etc/codecs.conf`,
+`help/help_mp-en.h` and the licence files (`LICENSE`, `Copyright`, `AUTHORS`), all unchanged.
+Added files: `config.h` (configure output, HAVE_VCD undefined) and `version.h` (the vendor's
+stale `1.0rc1-3.3.1`). The Makefile generates `help_mp.h` and `codecs.conf.h` as rc1's Makefile
+does. It takes libmad from `../libmadplayer/mad`. Each source is compiled from its own
+directory with rc1's per-directory flags. The archives hold the referenced members and are
+linked in rc1's order.
+
+`make sweep` in the tree gives the same per-function result as the scratch build: 1048/1149
+identical in strict disassembly compare. `make check`: NEEDED identical (no SONAME, like the
+vendor's); exports differ by `main` and the 105 vendor names; imports differ by
+`pthread_detach` and `pthread_exit` (vendor only, used by the vendor layer) and `fputs`
+(ours only).
