@@ -75,26 +75,26 @@ revision, `dictcommon/translatecanceler_v1.h`).
 
 ## The second family (Display / WordList / DictInfo)
 
-ancientchi (notes 28), newtech, oxforddict, modernchi, idiomdic,
+ancientchi (notes 28), newtech (notes 29), oxforddict, modernchi, idiomdic,
 newstandard, prodic and lmdd_dict: an entry window `*Display`, a word list
 `*WordList`, an About window and a query-service receiver `*ExtMsg`. One
 column per reconstructed app. Verification: disassembly of the binaries.
 
-| | ancientchi (notes 28) |
-|---|---|
-| Engine API | `GC*` (`GCInit`, `GCGetWordListByIndex`, `GCGetWordContentByIndex`, `GCSearchWordIndexByEnter`, `GCGetAttrNum/Content`); the 诺亚词霸 extension through `CBInit`/`CBSearchWordIndexByEnter` |
-| Parser | `GCParser`, `ParseFactory::Produce(DICT_ANCIENTCHI)` at every use, never deleted |
-| NEEDED | 21, own order: adds libDictQueryServer and libStudyEngine, no libreadafter/librecorder |
-| Imports | 304 |
-| ExtMsg | GCExtMsg: a query by entry index opens the entry window maximised (never deleted); `-EXT` starts only the receiver |
-| Static font family | `static QString` in every TU (gcglobal.h) |
-| Detail | GCDisplay: headword view (cut with "..."), text view, title buttons word book/zoom/previous/next, footer 例证 (attributes) and 学习 (extension study); delSomeWord, isExtendExist, extendStardy |
-| Attributes | GCAttrDisplay: one attribute (a 例 image) or all of them, zoom 24↔16 |
-| List | GCWordList: 8 headwords, a scroll bar over all entries, the current entry on the right; title buttons 生词库/回顾/设置; no fuzzy search |
-| Main | GCMainWindow: input line and four picture buttons (生词库, 回顾, 词典设置, 词典介绍) |
-| DictInfo | GCDictInfo: selection popup, zoom 16→24→12→16, TTS (the stop sequence written out at each place, no stopTTS helper) |
-| TranslateCanceler | the second-family revision, `dictcommon/translatecanceler_v2.h` (display, attribute and About windows) |
-| Keys | entry window: Left, PageUp/F9 → previous entry, Right, PageDown/F10 → next entry, Escape closes; attribute and About windows: Left/F9, Right/F10 → page up/down; F5 TTS in the About window |
+| | ancientchi (notes 28) | newtech (notes 29) |
+|---|---|---|
+| Engine API | `GC*` (`GCInit`, `GCGetWordListByIndex`, `GCGetWordContentByIndex`, `GCSearchWordIndexByEnter`, `GCGetAttrNum/Content`); the 诺亚词霸 extension through `CBInit`/`CBSearchWordIndexByEnter` | `NT*` and `NTCE*` (EC and CE: `NTInit`, `NTGetWordListByIndex`, `NTGetWordContentByIndex`, `NTSearchWordIndexByEnter`, `NTCEGetAttrIndex` for the equivalents), `StartsWith`/`IsSubString`; no extension dictionary |
+| Parser | `GCParser`, `ParseFactory::Produce(DICT_ANCIENTCHI)` at every use, never deleted | `ParseFactory::Produce(DICT_NEWTECH / DICT_NEWTECH2)` at every use, never deleted |
+| NEEDED | 21, own order: adds libDictQueryServer and libStudyEngine, no libreadafter/librecorder | 24, own order: ancientchi's plus libnmui, libreadafter, librecorder |
+| Imports | 304 | 391 |
+| ExtMsg | GCExtMsg: a query by entry index opens the entry window maximised (never deleted); `-EXT` starts only the receiver | NTExtMsg: by index (EC or CE window) or by word, maximised; the previous window deleted, the pointer kept; `-EXT` starts only the receiver |
+| Static font family | `static QString` in every TU (gcglobal.h) | `static QString` in every TU (ntglobal.h) |
+| Detail | GCDisplay: headword view (cut with "..."), text view, title buttons word book/zoom/previous/next, footer 例证 (attributes) and 学习 (extension study); delSomeWord, isExtendExist, extendStardy | NTDisplay (EC): headword view (cut with "..." after three lines), text view, title buttons next/previous/zoom/word book/TTS (read-after, repeat, pronunciation: no-ops); NTCEDisplay (CE): headword and an equivalents list, each opening an EC window |
+| Attributes | GCAttrDisplay: one attribute (a 例 image) or all of them, zoom 24↔16 | none (the CE equivalents list instead) |
+| List | GCWordList: 8 headwords, a scroll bar over all entries, the current entry on the right; title buttons 生词库/回顾/设置; no fuzzy search | NTWordList: 8 headwords (NTListBox), scroll bar over the direction's entries, current entry on the right; title buttons 生词库/回顾/设置; not-found question → all-dictionary search |
+| Main | GCMainWindow: input line and four picture buttons (生词库, 回顾, 词典设置, 词典介绍) | NTMainWindow: input line and four picture buttons; the first character typed picks the direction |
+| DictInfo | GCDictInfo: selection popup, zoom 16→24→12→16, TTS (the stop sequence written out at each place, no stopTTS helper) | NTDictInfo: selection popup, zoom 16→24→12→16 (an if chain), TTS, stopTTS() a slot |
+| TranslateCanceler | the second-family revision, `dictcommon/translatecanceler_v2.h` (display, attribute and About windows) | `dictcommon/translatecanceler_v2.h` (both entry windows and the About window) |
+| Keys | entry window: Left, PageUp/F9 → previous entry, Right, PageDown/F10 → next entry, Escape closes; attribute and About windows: Left/F9, Right/F10 → page up/down; F5 TTS in the About window | entry windows: Left, PageUp/F9 → previous entry, Right, PageDown/F10 → next, Escape closes, Enter: EC → all-dictionary search of the headword, CE → opens the current equivalent; word list: Up/Down, PageUp/F9, PageDown/F10, Enter; About: Left/F9, Right/F10 → page, F5 TTS |
 
 ## Checks (2026-12-21)
 
