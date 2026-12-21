@@ -2088,3 +2088,20 @@ opie-vendor (uncommitted at the time of writing); notes 06 add133.
 
 VM: launcher and app screens (16) pixel-identical to the vendor; key
 input screens within the vendor's run-to-run variation.
+
+## 2026-12-21: qpe (core/launcher) corrections to earlier entries
+
+opie-vendor d6f3f7f53; notes 06 add135. Disassembly level.
+- add45 / add45c were wrong to remove functions as "no vendor symbol". The
+  vendor qpe is stripped and exports only referenced functions, so dead
+  functions have no symbol but are still present (found by .pdr content
+  match). Restored: ServerApplication::checkMemory/recoverMemory/isStarting,
+  Server::cardInfoString/postDirectAccess, ServerInterface::dockWidget,
+  DocumentList::start, QCopBridge::closeOpenConnections,
+  ChargeWidget::setChargeState (name ours), Launcher::aboutToAddBegin/End
+  out of line, empty showLoadingDocs/showDocTab, and a dead global
+  gbkMessage copy in nmqshutdown.cpp.
+- add22's decode of the gbk helper ("np1000_gbk") missed a QString copy
+  constructor and an operator=. The vendor body is `QString str = s;
+  str = codec->toUnicode(s); return str;` (launcher.cpp and serverapp.cpp,
+  now identical).

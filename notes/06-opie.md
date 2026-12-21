@@ -10557,3 +10557,25 @@ source compiles to the same object, which gives 6, register choice).
 Verification: disassembly only (strict fdiff, clean rebuilds). Host g++ -m64
 -fsyntax-only (Qt 2 headers) of the changed launcher sources: no errors, no
 pointer/int casts. opie-vendor: uncommitted at the time of writing.
+
+### 27z-add136 qpe: branch-level check of the big ServerApplication methods (2026-12-21)
+Method: differential emulation (emu.py: both binaries run on the same
+pseudo-random memory, calls stubbed and recorded with their arguments,
+string arguments compared by content, final memory compared). Local copy with
+three options: random .bss/.data statics (the low-battery counters and
+iTmpLightOff/iTmpDim gate whole paths), a chosen set of call return values
+(e.g. readNumEntry < 0), and a dump of uncovered ranges. Float-like random
+words must be off (EMU_FP=0): 0x40200000 falls inside emu.py's synthetic
+object range and gives false mismatches.
+- Fix: usbChange, CABLE-ADD confirmed (U-disk mode) path: the vendor returns
+  after the kill -25 script; ours went on to the trailing
+  `msg.upper() == "CABLE-REMOVE"` test. Behaviour was the same for real
+  messages, but the vendor's control flow is now reproduced. The declined
+  path does reach the tail in both.
+- 0 mismatching seeds after the fix: apmTimeout (1100 seeds; coverage 97%
+  with the battery value pinned at 100), setListenModel (on and off, 300
+  each), reloadNp1000_light (300), powerChange (600, 97-98%), usbChange (700,
+  89%). Uncovered code is the QString shared_null refcount stubs.
+- The remaining fdiff lines of powerChange (350) and usbChange (415) are block
+  layout and register allocation.
+Verification: emulation (emu.py differential) plus disassembly.
