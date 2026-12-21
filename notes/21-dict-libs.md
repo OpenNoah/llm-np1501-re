@@ -512,6 +512,26 @@ stripped library differs from the vendor's in one byte: the `sh_addr` of the non
   An earlier check that reported newecdic identical compared against a stale newecdic
   build and was wrong: with that header set, procWordListClicked had flipped back to the
   non-vendor operand order.
+- `opie-vendor/noah-apps/dictcommon/hdrcheck.sh` (2026-12-21) is that check as a script:
+  `hdrcheck.sh [-r REV] [-d SCRATCH] [-k] [-j N] [APP...]`, with the toolchain on PATH. It
+  builds every dictionary app (each noah-apps directory whose Makefile includes
+  dictinc.mk) from a clean scratch copy of its working-tree sources twice. The first build
+  uses the noah-libs headers of REV (default HEAD), the second the working-tree headers;
+  both go through the app's own Makefile with `DICTLIBS` pointing at the exported set. It
+  cmp's every object and the binary and prints one line per app: `identical (n files)`,
+  `DIFFERS: <files>` or `build failed ...: <first error>`. The exit status is 0 only if all
+  are identical. The scratch directory is a mktemp directory, kept on failure. Verified
+  (2026-12-21):
+  - With the committed headers, all five apps (ancientchi, cedict, gradedic, newecdic,
+    standingdic) are identical, also against `-r 4fd23269c~1`, and cedict equals the
+    reference build.
+  - Removing the `ParseInlinePinyin` declaration gives `newecdic: DIFFERS:
+    necpropertywnd.o newecdic`.
+  - Against 2c303cc02 (before the GRADE_/STD_ additions), gradedic reports a build
+    failure.
+  - One to four throwaway `extern int` declarations before `class DictQueryClient` left
+    newecdic identical. Which counts are bad depends on the whole header set and can't be
+    predicted, so the script has to be run on every header change.
 - VM (2026-12-21): the harness `dqctest` (a QWS client) defines `Global::execute`,
   `QCopChannel::isRegistered`, `usleep`, `QMessageBox::information` and the WB functions
   itself, so the library's calls reach it. Each one logs its arguments and returns scripted
