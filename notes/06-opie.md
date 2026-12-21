@@ -10442,3 +10442,33 @@ data sections start lower) and 35 differ in code (8021 lines).
 
 Verification: disassembly (fdiff, multisets); emu.py as above; VM
 screenshots. opie-vendor: uncommitted at the time of writing.
+
+### 27z-add134 libqpe: 64-bit cleanup of offsets and pointer-size casts (2026-12-21)
+Goal: the same library/ tree also builds correctly natively on LP64 hosts;
+the MIPS build stays byte-identical. Scan: every built .cpp (plus moc
+output) compiled with host g++ -m64 -fsyntax-only (Qt 2 headers), plus
+greps for casts of object pointers to char*/int* with constant indices,
+int-held pointers, fixed-size memcpy/sizeof assumptions.
+- qpedecoration_qws.cpp paintButton / np1000PaintButton: the two
+  `((const unsigned char *)w)[48]` reads are `w->qt_vendor_reserved`
+  (the vendor's public bool QWidget member at +48 in the np1500 Qt/E,
+  zeroed by the QWidget ctor). Same lbu on MIPS.
+- qpeapplication.cpp: void* dict items narrowed through long/ulong
+  instead of int/uint (inputMethodHint, inputMethods, setInputMethods,
+  stylusOperation, eventFilter's stylus mode). long == int width on the
+  32-bit target, so the code is unchanged.
+- backend/vcc.y + vcc_yacc.cpp: the always-on debug printf
+  `"db: bytesLen = %d"` got an unsigned long; now `(unsigned int)bytesLen`.
+  `(int)bytesLen` (and static_cast<int>) changes yylex's MIPS register
+  allocation; `(unsigned int)`, `(long)` do not (tested per object).
+- Left as they are (not offset or size assumptions): np1000_titleButtons
+  (fixed earlier with reference casts); qdawg/sound file structs (fixed-width
+  types); PowerStatusManager placeholder `int np1501_reserved[2]` (sizeof
+  only); np1000_diskSizeOf computes in long like the FileSystem API, so on
+  LP64 the k*blocks product does not wrap at 32 bits as the vendor's does
+  (only matters above 2^31 KB*k).
+Not built and not checked: quickexec.cpp, qprocess*.cpp, proxies.cpp,
+findwidgetbase_p.cpp (not in library.pro).
+Verification: disassembly level. Default and vendorpaths.mk builds: .text
+.rodata .data .data.rel.ro .got .dynsym .dynstr identical to before; host
+g++ -m64 shows no pointer/int cast warnings in the built sources.
