@@ -502,13 +502,20 @@ qemu), a `missing` scenario, and frees that glibc would reject are logged with t
 and for a double free also where the block was allocated and first freed. All 17
 scenarios are identical (qemu-user).
 
-`free(): invalid pointer` in display mode 0 with an offset rectangle and mode 3 (qemu-user,
-both libraries, same virtual time and pointer): a double free. `vf_uninit_filter` (inlined
-`free_mp_image`, `free(mpi->planes[0])`) frees a 0x25d00-byte image buffer allocated by
-`vf_get_image`, and the same call site frees it again for a second image slot of the same
-filter. Two of the filter's image slots share one buffer. `vf_get_image`, `vf_uninit_filter`
-and `vf_next_put_image` are byte-identical to the vendor's, so this is vendor behaviour.
-Which filter and which slots: still to be found (VM).
+`free(): invalid pointer` in display mode 0 with an offset rectangle and mode 3: a write past
+the end of the frame buffer (qemu-user, both libraries, same virtual time). `draw_slice`
+copies the picture to `center + y * fb_line_len + x * fb_pixel_size`. `center` includes the
+display offset from `Set_Display_pos`, and nothing clips the picture to the screen. With
+offset (10,20), a 320x240 picture runs 20 lines past the end of the `/dev/fb0` mapping and
+overwrites whatever is mapped after it. Under the harness that is the mmapped malloc chunk
+of the `vo` filter's 0x25d00-byte temp image, header included: a write-protected header page
+traps a `memcpy` called from `draw_slice` (vendor 0x6e71c) writing 64 bytes before the
+buffer, during the first frame. At the end of the file, `vf_uninit_filter` frees that buffer
+and glibc rejects the zeroed header. An earlier reading of this as a double free was wrong:
+the shim's allocation table had overflowed and reported a stale entry. The VM confirms the
+message at the end of the file for both libraries in both modes. After it, the process hangs
+(glibc's abort under LinuxThreads; all three LinuxThreads processes sleep until killed), so a
+calling application would hang there too.
 
 Missing file: `PlayMp4MediaFileA` on a file that does not exist crashes in
 `mplayer_syncstream_open` (NULL stream, fault address 0x30) in both libraries (qemu-user).
@@ -522,3 +529,42 @@ non-printable byte, so the annotation is empty. Ours moved from 0x467e04 (also e
 the `play_filename` load in `mplayer_again_play` (`.text` grew, so `.rodata` starts 0x20
 later) shift `.rodata` by 0x28. For the same reason `pp_get_mode_by_name_and_quality` went
 from 10 to 8 differing lines. Neither is a code change.
+
+## Step 4, VM check (2026-12-21)
+
+VM runtime: the noah-virt NP1501 model with virtio-sound, the PCM captured by QEMU's wav
+backend, and a 32 bpp 320x240 frame buffer (the harness emulates 16 bpp, so the VM covers the
+`yuv420p -> rgb32` scaler paths). The vendor library and ours were each installed in a
+directory placed first on `LD_LIBRARY_PATH` (the process maps confirm which one was loaded),
+and every case was run as vendor, ours, vendor. The two vendor runs give the spread caused by real-time timing. The movies
+were copied into `/mnt/UsrDisk` on the root image; the applications open them by
+GBK-encoded paths.
+
+- Harness driver run natively (real LinuxThreads, real time, no shim), cases plain, xor,
+  disp0, disp1, disp3, missing: stdout the same, apart from the number of idle polls (real
+  time). For every case and run, the captured PCM contains the qemu-user harness PCM
+  complete and bit-exact (22050 Hz stereo capture, no resampling), with no inserted silence
+  except one 4-byte underrun gap in one vendor run.
+- disp0 and disp3: both libraries print `*** glibc detected *** free(): invalid pointer` at
+  the end of the file, then hang (see above). missing: both exit with status 1 (MPlayer's
+  signal handler catches the SIGSEGV that the harness reports directly).
+- engspirit intro movie (片头动画, `head_movie.avi`, 63 s, MP3 44100 Hz mono): plays full
+  screen to the end and returns to the start window with both libraries, with the same stdout
+  (`PlayMp4MediaFileA`, `play_setvolume=60`, `yecy 4`, `yecy eof`). The captured audio is
+  the qemu-user harness PCM of the same movie, complete and bit-exact, after QEMU's 2x mono
+  downmix (the guest plays the stream as stereo). The vendor's second run lost its last
+  3.6 KB to a third playback that the test's own key presses started. Under qemu-user the
+  intro and `demo.avi` (153 s) are identical between the libraries (frames, PCM, log).
+  App behaviour, the same with both libraries: the first click after startup usually does
+  not play. engspirit deletes the movie window when `IsMp4OnIdle()` is still true at its
+  first 50 ms timer tick (cold start), and a mouse release that reaches the new movie window
+  stops the movie ("mouse Release !", `StopMp4Media`). A second click plays.
+- vainteract (影音互动): file list search, `head_movie.avi` played in the window, scaled
+  320x240 -> 213x160 (`SwScaler: Nearest Neighbor ... rgb32`). Played to the end: same stdout
+  apart from the interleaving of the application's own lines, and the captured audio is
+  complete and bit-exact for the full movie (2x downmix as above). Pause, continue, seek by
+  clicking the progress bar, then stop: the same sequence and the same stdout with both
+  libraries. The seek target and the video progress at a given second vary between runs of
+  the same library: the VM's speed depends on host load, and audio drives the A/V sync
+  (`-framedrop`). Under qemu-user the CPU time of the two libraries for the intro is the same
+  (12.0-12.2 s user each, interleaved runs).
