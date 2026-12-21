@@ -48,7 +48,8 @@ display). HF_ZhiHei was not seen in use.
 - Driver functions (exported): `mt_driver_class`, `mt_driver_init/done`, `mt_face_init` (432 B)
   / `mt_face_done`, `mt_size_init/reset/done`, `mtf_load_font` (116 B), `MTF_Parser_File`
   (4,504 B), `MT_Load_Glyph` and `MT_Load_EmbeddedGlyph` (1,020 B each), `MT_do_hinting` (784 B),
-  `mt_cmap_class`. Not reverse-engineered: the conversion does not need it.
+  `mt_cmap_class`. The conversion does not need its internals; the driver has since been
+  reconstructed (notes 24).
 
 ## The MiniType format (as far as the conversion needed it)
 
@@ -165,7 +166,7 @@ Corrections from this work:
 
 - noah-port: build the fonts with `convert.sh` during asset import and map HF_Song /
   HF_ZhiHei to them (replacing the 32 px glyph capture).
-- Optional: reverse-engineer the `minitype` driver (about 8 KB) to read the files directly and
-  to reproduce `MT_do_hinting`.
+- Done (notes 24): the `minitype` driver (about 19 KB) is reconstructed, including
+  `MT_do_hinting`.
 - Optional: the `noah` BDF/QPF and `simsun` QPF fonts are already standard or Qt formats; BDF
   converts with common tools if a TrueType wrapper is wanted.

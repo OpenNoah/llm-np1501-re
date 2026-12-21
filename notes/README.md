@@ -30,6 +30,7 @@ compiled output matches byte-for-byte.
 | [19-cedict.md](19-cedict.md) | cedict 汉英大辞典 (Chinese-English dictionary, -O2 build): reconstruction complete; 219/224 exported functions identical (the rest documented and emu-checked), layout (unit-at-a-time order search, .bss order), vendor quirks, VM run vendor/ours/vendor |
 | [21-dict-libs.md](21-dict-libs.md) | the dictionary-family vendor libraries (libSysThread, libspeakword, libDictQuery*, libCaptureWord, libDictSetup, libreadafter, libNMCommonWidget, libStudyEngine, libdictDataParser, libNMGui, libDictEngine, libTTS glue): survey, per-library reconstruction; libSysThread complete (12/12, all allocated sections byte-identical, VM); libspeakword complete with residuals (C, 15/17, layout and section addresses identical, VM harness output identical) |
 | [23-libpcre.md](23-libpcre.md) | libpcre.so = unmodified upstream PCRE 6.3 (default config, no POSIX/C++ wrappers): -O2 build, every allocated section + .pdr byte-identical, `make check` identical; qemu-user pcretest and VM (eedic wildcard lookup) identical |
+| [24-libfreetype.md](24-libfreetype.md) | libfreetype.so.6.3.8 = upstream FreeType 2.1.10 (+ `minitype` in ftmodule.h) and the vendor `minitype` driver for the HiFont .mtf fonts, reconstructed: 269/278 exports identical, `make check` identical; driver behaviour byte-identical in qemu-user (all 3 fonts, many sizes, render, embedded bitmaps, do_hinting) and VM (SciCal); 21/34 driver functions identical, rest documented (matching time-boxed) |
 | [../audit/README.md](../audit/README.md) | **audit log** (separate): independent audits of the work and these notes; findings, corrections applied, open fixes |
 
 Companion ledger: [../re/libqte-trim-map.md](../re/libqte-trim-map.md) — per-round
@@ -93,7 +94,7 @@ engspirit, rmanager, VLE, SciCal) and of every noah-libs library, checked agains
 | libnmui.so.1 | 252 KB | VLE, rmanager, engspirit, SciCal, libscical | in progress (notes 22) |
 | **libmplayer.so** | 5.7 MB | engspirit (dlopen; intro movie), vainteract, libAbstractLayer | **queued**: vendor-modified MPlayer + FFmpeg with an `mplayer_*` API (17 exports of 2311 symbols); start by identifying the upstream MPlayer/FFmpeg revision, then reconstruct the vendor delta. Has the SIGTERM invalid-free bug (notes 17) |
 | libpcre.so | 170 KB | 56 binaries (all dictionary apps, engspirit, libDictEngine, libspeakword) | done (notes 23): unmodified upstream PCRE 6.3, all allocated sections byte-identical, VM-checked |
-| **libfreetype.so.6** | 524 KB | all Qt apps (via libqte) | **queued**: FreeType 2.1.10 + the vendor `minitype` driver for the HiFont .mtf fonts (notes 18) |
+| libfreetype.so.6 | 524 KB | all Qt apps (via libqte) | done with residuals (notes 24): upstream FreeType 2.1.10 + reconstructed `minitype` driver; behaviour identical (qemu-user harness, VM); 21/34 driver functions byte-identical, 13 not yet (time-boxed) |
 | libjpeg.so.62, libz.so.1 (1.2.3) | | libqte, libfreetype | rootfs open-source base libraries, not vendor code; rebuild from upstream only if wanted |
 | glibc 2.3.6 (libc, libm, libpthread, libdl, libcrypt, ld.so.1), libstdc++.so.6, libgcc_s.so.1 | | all | toolchain runtime; out of scope |
 
