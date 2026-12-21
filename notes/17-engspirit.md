@@ -296,3 +296,21 @@ Open:
 Tools: `scripts/mipsdis.py` crashes on symbol sizes >= 0x10000
 (`int(p[2])`), and fdiff then reports an empty diff as identical
 (game_line_view::Init_window was wrongly "identical"); parse with base 0.
+
+### Invalid free on SIGTERM (vendor libmplayer), 2026-12-21
+
+One VM run of ours printed glibc `double free or corruption (out)` next to the autosave
+messages. Cause: `libmplayer.so` (vendor library, used for the intro movie) installs MPlayer's
+exit handlers for HUP/INT/QUIT/ILL/ABRT/FPE/BUS/SEGV/PIPE/TERM and leaves them installed; on
+SIGTERM (how the test script ended runs) the handler calls `exit_player()` → `m_config_free()`,
+which frees a pointer that is not a heap block. The save code is not involved; the message only
+appeared next to the save output because stdout was buffered.
+
+Evidence (VM runtime, `MALLOC_CHECK_=3`, preloaded helpers for fixed seeds, unbuffered stdout
+and keeping the default SIGABRT action so a core is written; the same helpers for both
+binaries): the long route ending in SIGTERM gives `free(): invalid pointer` in ours 3/3 and in
+the vendor 1/1. Both cores (gdb-multiarch, stack scan because libc is stripped) show
+`abort ← free ← m_config_free+508` in libmplayer at the same stack offset, with only Qt
+event-loop frames and `main` below, and no engspirit function. SIGTERM at the start menu
+(no game, no save) reproduces it in both binaries; a normal exit through 退出游戏 is clean in
+both (ends with `Nsr Destructor.`). Not an engspirit bug; nothing to change.
