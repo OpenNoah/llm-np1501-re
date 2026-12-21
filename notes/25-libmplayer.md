@@ -568,3 +568,49 @@ GBK-encoded paths.
   the same library: the VM's speed depends on host load, and audio drives the A/V sync
   (`-framedrop`). Under qemu-user the CPU time of the two libraries for the intro is the same
   (12.0-12.2 s user each, interleaved runs).
+
+## Step 3, remaining functions (2026-12-21)
+
+The remaining candidates from the static sweep and `make sweep`, each compared over the
+vendor's whole function (its prologue to the next) with the strict diff, and decompiled where
+the diff was not obviously layout:
+
+- One vendor edit: libavcodec/mpegaudiodec.c `decode_frame` has no
+  `av_log(... "Header missing skipping one byte.\n")` in its resync loop (the string is not
+  in the vendor binary either). Removed with an `RE:` note. With it gone, gcc inlines
+  `decode_header` as the vendor's build does, and the function is identical. The shorter
+  `.rodata` also brings many data addresses back into line: static sweep 2718 identical,
+  41 addr-only, 19 differ (from 2635/122/21); exported 1113 of 1211.
+- Identical over the vendor's full range (the static sweep's own range or normaliser is what
+  flagged them): `lschunks`, `demux_real_fill_buffer`, `ts_parse`, `handle_block`,
+  `get_flac_metadata`, `svq1_decode_block_intra`, `vqa_decode_frame`, `encode_mb` (asv1),
+  `flac_decode_frame`, `gif_decode_frame`, `play_tree_parser_get_line`.
+- Same code, different layout only: `demux_mkv_seek` (the vendor's frame is 8 bytes
+  smaller; every instruction is the same apart from the stack offsets);
+  `mp_property_border`/`mp_property_rootwin` (a same-size pair the sweep swapped). Exported
+  functions with 2-48 differing lines (`parse_codec_cfg`, `urarlib_get`,
+  `mp_input_read_key_code`, `read_asf_header`, `find_sub`, `av_mallocz_static`, `decode_nuv`,
+  `vp56_decode_frame`, ...): `.bss`/`.data` offsets and string-annotation artefacts only,
+  apart from one swapped pair of stores or stack slots in a few.
+- Codegen only, same semantics (decompiled where needed): `ebml_read_uint`, `ebml_read_header`
+  (register allocation in the inlined `ebml_read_length`; rc1 and rc2 sources are the same);
+  `asx_parse_entryref` (which instruction fills a call's delay slot); `mp_property_gamma`
+  (`mult` operand order).
+
+Left for byte matching: these codegen cases, `draw_slice`, `update_osd_msg`, `avi_check_file`,
+vd_raw `decode`, `read_avi_header`'s block layout and the vendor layer (`PlayMp4MediaFile_`,
+`CalcAutoScale`, `PlayMp4MediaFileA`, `mplayer_again_play`, ...).
+
+## Byte matching, first pass (2026-12-21)
+
+- `PlayMp4MediaFileA`: the vendor fills one of two separate `argv` arrays (two stack slots),
+  tests `play_dismode` after the optional update rather than the `mode` argument, copies
+  the rectangle field by field, and compares the free memory unsigned
+  (`(int)get_free_mem() / 1024 < 5U`). Same behaviour; 140 -> 40 differing lines.
+  `PlayMp4MediaFile` takes the same unsigned compare (31 -> 20).
+- What remains in both is the wait loop: our build hoists the `usleep` argument and the loop
+  bound into callee-saved registers (gcc's old loop optimiser), and the vendor's does not;
+  the register numbering follows from that. `-fno-loop-optimize` makes `PlayMp4MediaFile`
+  identical but breaks about 20 other functions in mplayer.c, and `-O2`/`-O3`, the loop
+  form (`for`, `do`/`while`, `goto`, break and flag variants), the decompiler's nesting
+  and a volatile `was_playing_flag` don't change it. Open.
