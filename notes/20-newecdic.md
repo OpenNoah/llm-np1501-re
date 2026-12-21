@@ -46,31 +46,32 @@ Sources: `opie-vendor/noah-apps/newecdic/` (`make`, `make check`,
 - Class sizes (operator new): NECDetailWnd 324, NECListWnd 260,
   NECSXDetailWnd 236, NECPropertyWnd 220, NECDictInfo 216.
 
-## cedict, newecdic and gradedic compared
+## cedict, newecdic, gradedic and standingdic compared
 
-For the rest of the family (gradedic added, notes 26; standingdic next).
+For the rest of the family (gradedic added, notes 26; standingdic, notes 27).
 Verification: disassembly of the binaries.
 
-| | cedict (notes 19) | newecdic | gradedic (notes 26) |
-|---|---|---|---|
-| Engine API | `Lmce_*` | `NEC_*`, `NEC_*_Add` (extension dictionary), `NEC_Fuzzy*`, `FuzzySearchInit/Final` | `GRADE_*` with a level argument (1..16, 0 = all), `GRADE_FuzzySearchIndex` |
-| Parser | dictdataparser (HYDCD) | `NECEntryParser`, `ParseFactory::Produce(DICT_NEC)` | `ParseFactory::Produce(20)` at every use, never deleted |
-| NEEDED | incl. pcre, freetype, madplayer, SysThread, speakword | adds libreadafter, librecorder.so.1; no libpthread; different order (vendor list kept) | as newecdic |
-| Imports | 328 | 356 (Speakword*, ReadAfter, CDictSetup::GetOptions, QLabel/QGridLayout/QPalette, Global::showInputMethod) | 356, another set (GRADE_*, CB*, StudyWordList, NMMainfunWidget; no NEC_*, HR_*, query server) |
-| ExtMsg | semaphores and timers | none: deletes and recreates the entry window per message | none |
-| Static font family | no | `static QString("noah")` in every TU | `static QString("noah")` in every TU (gradefont.h) |
-| Detail | changeflag, keyPressEvent, SetTTSStateFlag, … | GetSearchWord, markEllipsis(QString,QFont), procFollow/Repeat/SoundPressed, stopTTS; 11 attribute buttons (E_ButtonFlag ids 1,3,5,6,7,8,14..18) | GetSearchWord, procFollow/Repeat/SoundPressed, stopTTS; no attribute buttons; footer 学习 = libStudyEngine's StudyWordList via the 诺亚词霸 extension (`CBInit`) |
-| List | changeflag, paintEvent | fuzzy search (doFuzzySearch, fuzzySearch{Backward,Foreward}{One,Page}, fuzzySearchScroll), procEnterFound | newecdic's fuzzy search; no procEnterFound |
-| Main | keyPressEvent | event, initLineEdit | a 4×4 level grid (GRADEEntryWnd, GRADEItembtn) and an input window (LineEdit, NMMainfunWidget menu) |
-| Property | see-also list | all list attributes, plus zoom/TTS title buttons and a text view | none |
-| SX attribute buffer | m_count × 2048 | m_count × 800 | no SX window |
-| DictInfo | paintEvent, s_ttsState | no paintEvent, no TTS state static | newecdic's plus a stopTTS() wrapper and a background picture, no closeEvent |
-| Keys | Left/F9, Right/F10 | the same, F5 = pronunciation / TTS everywhere | the same as newecdic |
+| | cedict (notes 19) | newecdic | gradedic (notes 26) | standingdic (notes 27) |
+|---|---|---|---|---|
+| Engine API | `Lmce_*` | `NEC_*`, `NEC_*_Add` (extension dictionary), `NEC_Fuzzy*`, `FuzzySearchInit/Final` | `GRADE_*` with a level argument (1..16, 0 = all), `GRADE_FuzzySearchIndex` | `STD_*`: one list file open at a time (`STD_DictInit(path)`, `STD_DictFinal`), no fuzzy search |
+| Parser | dictdataparser (HYDCD) | `NECEntryParser`, `ParseFactory::Produce(DICT_NEC)` | `ParseFactory::Produce(20)` at every use, never deleted | `ParseFactory::Produce(id)` at every use, never deleted: 12 for the headword column, 13..18 per list |
+| NEEDED | incl. pcre, freetype, madplayer, SysThread, speakword | adds libreadafter, librecorder.so.1; no libpthread; different order (vendor list kept) | as newecdic | as gradedic |
+| Imports | 328 | 356 (Speakword*, ReadAfter, CDictSetup::GetOptions, QLabel/QGridLayout/QPalette, Global::showInputMethod) | 356, another set (GRADE_*, CB*, StudyWordList, NMMainfunWidget; no NEC_*, HR_*, query server) | 316 (STD_*, strcat/strlen, QWidget::repaint(x,y,w,h), QPainter::drawText(x,y,…); no GRADE_*, CB*, Speakword*, ReadAfter, StudyWordList) |
+| ExtMsg | semaphores and timers | none: deletes and recreates the entry window per message | none | none |
+| Static font family | no | `static QString("noah")` in every TU | `static QString("noah")` in every TU (gradefont.h) | `static QString("noah")` in every TU (cbfont.h) |
+| Detail | changeflag, keyPressEvent, SetTTSStateFlag, … | GetSearchWord, markEllipsis(QString,QFont), procFollow/Repeat/SoundPressed, stopTTS; 11 attribute buttons (E_ButtonFlag ids 1,3,5,6,7,8,14..18) | GetSearchWord, procFollow/Repeat/SoundPressed, stopTTS; no attribute buttons; footer 学习 = libStudyEngine's StudyWordList via the 诺亚词霸 extension (`CBInit`) | stopTTS, playTTS; title buttons TTS, zoom, previous, next only (read-after/repeat pictures always grey); no footer button |
+| List | changeflag, paintEvent | fuzzy search (doFuzzySearch, fuzzySearch{Backward,Foreward}{One,Page}, fuzzySearchScroll), procEnterFound | newecdic's fuzzy search; no procEnterFound | no fuzzy search; procEnterFound (Enter without a match asks to search 诺亚词霸) |
+| Main | keyPressEvent | event, initLineEdit | a 4×4 level grid (GRADEEntryWnd, GRADEItembtn) and an input window (LineEdit, NMMainfunWidget menu) | six painted list buttons with a hand marker (CBEntryWnd), then gradedic's input window |
+| Property | see-also list | all list attributes, plus zoom/TTS title buttons and a text view | none | none |
+| SX attribute buffer | m_count × 2048 | m_count × 800 | no SX window | no SX window |
+| DictInfo | paintEvent, s_ttsState | no paintEvent, no TTS state static | newecdic's plus a stopTTS() wrapper and a background picture, no closeEvent | gradedic's (F5 tested before Enter/Escape) |
+| Keys | Left/F9, Right/F10 | the same, F5 = pronunciation / TTS everywhere | the same as newecdic | as gradedic; the start window: Up/Down/Enter, Escape closes |
 
 Shared shape: the title-button handlers are switches, the TTS code
 (`procTtsPressed`, `tts`) is the same text in every window, the zoom cycle
 12→16→24 points is stored in the setup, and TranslateCanceler is the same
-event filter.
+event filter (gradedic's and standingdic's entry windows have its older
+revision, `dictcommon/translatecanceler_v1.h`).
 
 ## Checks (2026-12-21)
 

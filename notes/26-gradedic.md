@@ -50,7 +50,8 @@ library agent.
 - Every object has a static initialiser: `gradefont.h` defines
   `static QString g_gradeFontFamily("noah")` (as newecdic's necfont.h).
 - Two TranslateCanceler versions: gradedetailwnd.o has an older one
-  (`gradecanceler.h`: no debug output, no key filter). gradedictinfo.o was
+  (`dictcommon/translatecanceler_v1.h`, shared with standingdic, notes 27:
+  no debug output, no key filter). gradedictinfo.o was
   built with the newer `dictcommon/translatecanceler.h`. The linker kept
   detail's weak eventFilter (detail.o comes first), but dictinfo's
   "TranslateCanceler" string stayed in .rodata, referenced by no code. Only
