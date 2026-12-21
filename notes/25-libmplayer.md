@@ -492,3 +492,33 @@ to a reference decode of the clip (mean −24.5 dB, max −7.3 dB). A deliberate
   rectangle and mode 3 end with glibc's `free(): invalid pointer` at the end of the file
   (both libraries, same point); under qemu the following abort hangs in LinuxThreads.
   `ChangePlayMode` restarts the file and playback ends about 2 s later (both libraries).
+
+### Harness in the repository; the `free(): invalid pointer` call site
+
+The harness is `noah-libs/libmplayer/tools/harness/` (`make harness-run CLIP=<clip>`, see its
+README.md; the clip is not in the repository). Additions since the first part: a stall
+watchdog ends runs whose virtual clock stops (glibc's abort hangs in LinuxThreads under
+qemu), a `missing` scenario, and frees that glibc would reject are logged with the caller,
+and for a double free also where the block was allocated and first freed. All 17
+scenarios are identical (qemu-user).
+
+`free(): invalid pointer` in display mode 0 with an offset rectangle and mode 3 (qemu-user,
+both libraries, same virtual time and pointer): a double free. `vf_uninit_filter` (inlined
+`free_mp_image`, `free(mpi->planes[0])`) frees a 0x25d00-byte image buffer allocated by
+`vf_get_image`, and the same call site frees it again for a second image slot of the same
+filter. Two of the filter's image slots share one buffer. `vf_get_image`, `vf_uninit_filter`
+and `vf_next_put_image` are byte-identical to the vendor's, so this is vendor behaviour.
+Which filter and which slots: still to be found (VM).
+
+Missing file: `PlayMp4MediaFileA` on a file that does not exist crashes in
+`mplayer_syncstream_open` (NULL stream, fault address 0x30) in both libraries (qemu-user).
+
+Sweep after the step-4 fixes: 1113 of 1211 (1114 before). The one function lost,
+`mp_input_register_options`, has identical instructions. The strict diff's data annotation
+prints the target of `addiu a1,...` as a string. That target is `mp_input_opts`, whose first
+word points to "input". In the vendor build that pointer, 0x46804c, contains a
+non-printable byte, so the annotation is empty. Ours moved from 0x467e04 (also empty) to
+0x467e2c, which prints as `,~F`. The cause is layout: the longer seek message (+9 bytes) and
+the `play_filename` load in `mplayer_again_play` (`.text` grew, so `.rodata` starts 0x20
+later) shift `.rodata` by 0x28. For the same reason `pp_get_mode_by_name_and_quality` went
+from 10 to 8 differing lines. Neither is a code change.
