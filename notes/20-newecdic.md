@@ -1,0 +1,237 @@
+# 20 — newecdic (新英汉, New English-Chinese dictionary): reconstruction
+
+The English-Chinese dictionary app, a sibling of cedict (notes 19): the same
+seven classes (NECMainWnd, NECListWnd, NECDetailWnd, NECSXDetailWnd,
+NECPropertyWnd, NECDictInfo, NECExtMsg; cedict's HYDCD*), a different engine
+API and more entry attributes. The main window has an input line and the
+word book / review / settings entries. Typing opens the word list
+(NECListWnd: headwords left, a preview right; '*'/'?' start a fuzzy search). A
+headword opens the entry window (NECDetailWnd) with a footer of attribute
+tabs: 例证 examples, 习语 phrases, 词根 word root, 复合 compounds, 同义 synonyms,
+反义 antonyms, 辨析 discrimination, 构词 word building, 分类 classification,
+学习 study (extension dictionary). Text attributes (examples, discrimination,
+classification) open NECSXDetailWnd; list attributes open NECPropertyWnd.
+NECDictInfo is the About window; NECExtMsg (with `-EXT`) receives lookups
+from other dictionaries over the query server.
+
+Data: `$OPIEDIR/data/NewNec.bin` and `NecSpd.bin` (= `/mnt/Data/`), read
+through libDictEngine (`NEC_*`; `NEC_*_Add` for a second, extension
+dictionary). State written by the libraries: `/mnt/Settings/dictSetup.conf`
+(font size, options), `HistoryRecord.bin`, `WordBook.bin`.
+
+Sources: `opie-vendor/noah-apps/newecdic/` (`make`, `make check`,
+`make fd F=<mangled>`). One source file per vendor object. Library headers:
+`opie-vendor/noah-libs/<lib>/` (notes 21), shared with cedict through
+`noah-apps/dictcommon/dictinc.mk`; `translatecanceler.h` is in
+`noah-apps/dictcommon/`.
+
+## The vendor binary
+
+`mnt/ProgFS/QtPalmtop/bin/newecdic` (196,292 bytes), stripped of .symtab.
+
+- Built like cedict: -O2 -fno-exceptions -fno-rtti -DQWS, g++ 4.1.2, GBK
+  sources (ours: UTF-8 with `-fexec-charset=GBK`). Same RPATH as cedict.
+- 15 objects in link order: main, neclistwnd, necmainwnd, necdetailwnd,
+  necpropertywnd, necsxdetailwnd, necdictinfo, necextmsg, then the moc
+  objects (list, main, property, detail, sx, dictinfo, extmsg).
+- 235 exported T/W functions (230 of ours to compare, the other 5 are crt
+  symbols) and 68 unexported ones found through .pdr (C2/D2 copies, static
+  initialisers, moc tr()). All 68 are labelled with ours: 66 by the
+  address-range compare, the two SX static-initialiser entries by an objdump
+  compare (identical except the address of the "noah" string; the range
+  tool picks the wrong local symbol there).
+- Every object has a static initialiser: each class header includes a
+  `static QString g_necFontFamily("noah");` (`necfont.h`), so every TU,
+  moc ones included, constructs its own copy.
+- Class sizes (operator new): NECDetailWnd 324, NECListWnd 260,
+  NECSXDetailWnd 236, NECPropertyWnd 220, NECDictInfo 216.
+
+## cedict and newecdic compared
+
+For gradedic and standingdic, the next apps in the family. Verification:
+disassembly of both binaries.
+
+| | cedict (notes 19) | newecdic |
+|---|---|---|
+| Engine API | `Lmce_*` | `NEC_*`, `NEC_*_Add` (extension dictionary), `NEC_Fuzzy*`, `FuzzySearchInit/Final` |
+| Parser | dictdataparser (HYDCD) | `NECEntryParser`, `ParseFactory::Produce(DICT_NEC)` |
+| NEEDED | incl. pcre, freetype, madplayer, SysThread, speakword | adds libreadafter, librecorder.so.1; no libpthread; different order (vendor list kept) |
+| Imports | 328 | 356 (Speakword*, ReadAfter, CDictSetup::GetOptions, QLabel/QGridLayout/QPalette, Global::showInputMethod) |
+| ExtMsg | semaphores and timers | none: deletes and recreates the entry window per message |
+| Static font family | no | `static QString("noah")` in every TU |
+| Detail | changeflag, keyPressEvent, SetTTSStateFlag, … | GetSearchWord, markEllipsis(QString,QFont), procFollow/Repeat/SoundPressed, stopTTS; 11 attribute buttons (E_ButtonFlag ids 1,3,5,6,7,8,14..18) |
+| List | changeflag, paintEvent | fuzzy search (doFuzzySearch, fuzzySearch{Backward,Foreward}{One,Page}, fuzzySearchScroll), procEnterFound |
+| Main | keyPressEvent | event, initLineEdit |
+| Property | see-also list | all list attributes, plus zoom/TTS title buttons and a text view |
+| SX attribute buffer | m_count × 2048 | m_count × 800 |
+| DictInfo | paintEvent, s_ttsState | no paintEvent, no TTS state static |
+| Keys | Left/F9, Right/F10 | the same, F5 = pronunciation / TTS everywhere |
+
+Shared shape: the title-button handlers are switches, the TTS code
+(`procTtsPressed`, `tts`) is the same text in every window, the zoom cycle
+12→16→24 points is stored in the setup, and TranslateCanceler is the same
+event filter.
+
+## Checks (2026-12-21)
+
+- Strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1) over the 230 common
+  exported functions: **225 identical**. The 68 unexported functions are all
+  identical (see above).
+- `make check`: NEEDED, RPATH, imports and exports identical.
+- Sections: .data, .bss, .data.rel.ro, .got have the vendor's size and
+  address. .data is byte-identical. Every .bss variable has the vendor's
+  address: the exported ones (dynamic symbol table) and every file static
+  (checked against the vendor code's references). Two needed a fix: in
+  main.cpp the definition order of the globals is the .bss order
+  (g_isAddEngineFlag before NEC_opiepath), and NECDetailWnd needed the
+  layout step for s_cbIndex/s_autoSound. .text is 0x10 bytes longer (main
+  −0x20, NECListWnd +0x30: its event is 52 bytes longer, then the object
+  alignment), so .rodata and everything after it are 0x10 higher.
+  .data.rel.ro, .ctors and .dtors differ only in code addresses and in the
+  order of three comdat vtables (see Layout).
+- Not identical (each commented in the source), all checked with emu.py
+  (the differential emulator, newecdic copy):
+  - `main` (82 lines): same instructions as the vendor's; the
+    `NEC_DictInit` failure return is laid out after the main path and three
+    spills use other stack slots. As in cedict, the result stays `int`
+    (cedict decision). emu: 0 of 40 seeds differ.
+  - `NECListWnd::event` (67): same blocks and branches, different tail
+    merging (the vendor keeps a separate initTextView() tail for the fuzzy
+    Prior path). emu: event type pinned to Accel, every key code
+    0x1000..0x1040 plus two letters, 30 seeds each: no difference in
+    stores, calls or result, except one Escape seed where the emulated
+    vtable pointer points at unnamed ELF bytes (see below). With the
+    `Global::hideInputMethod` call corrected to take no `this` in emu's table,
+    the PageUp/PageDown/F9/F10 paths match.
+  - `NECDetailWnd::event` (18): the F5 block is placed elsewhere; neither
+    the case order nor the definition order changes it. emu: every key code
+    0x1000..0x1040, 12 seeds each: no difference.
+  - `NECListWnd::procNotFound` (2): one stack-argument store two
+    instructions earlier (same as cedict). emu: 3 of 200 seeds differ, all
+    at the first call, before the first differing instruction: the emulated
+    `d` pointer lands on unnamed ELF bytes, which differ between the two
+    binaries while the layouts differ. Not a code difference.
+  - `NECPropertyWnd::procWordListClicked` (2): the operands of one addu are
+    swapped. emu (item argument as a pointer): 0 of 60 seeds, 92% coverage.
+- `NECPropertyWnd::initWordList` became identical once dictengine.h
+  declared `unsigned int NEC_GetDuplicatedEntryCount();` without an
+  argument (the call through a cast had compiled to a GOT address load).
+  Before that, emu showed only differences in unused argument registers;
+  the newecdic emu.py now takes `EMU_NARGS=name:n` for unprototyped C
+  callees.
+
+## Method
+
+As notes 19: strict sweep after each object; unified diffs to find the
+source shape; library return types and arities checked in the library
+code; definition-order search with the compiler as oracle; VM run
+vendor/ours/vendor. Header needs went to the library agent (notes 21):
+FuzzySearchContext, `NEC_GetDuplicatedEntryCount()`, the E_ButtonFlag ids.
+
+### -O2 source patterns learned here (each confirmed by fdiff)
+
+Besides those of notes 19:
+
+- `(unsigned char)c >= 0x80` gives the vendor's sign test for GBK lead
+  bytes (GetSearchWord).
+- A uchar flag passed to a bool parameter gives `sltu …,0`
+  (`setEnabled(m_pAttr->hasX)`); the attribute block is a packed struct
+  (unaligned loads).
+- `if (g_isAddEngineFlag && flag != BTN_EXTEND) return;` before the
+  procButtonClicked switch: jump threading then gives the vendor's shared
+  extendStardy call.
+- The order of temporaries decides the stack slots: NECSXDetailWnd's
+  initTextView needs the final `text` at function scope after an early
+  `if (!m_pView) return;` and a separately named QString in the iFlag 0
+  block; `if (m_count != 1)` (not `== 1`) puts the numbered branch first.
+- `new X` evaluated into a named variable before the call changes the
+  argument load order; `for (i = 0; i < n; i++) f(i + 1)` and `i <= n`
+  compile differently.
+
+## Layout
+
+Method of notes 19 (osearch: hill climbing over the definition order,
+scored by the LCS against the vendor's labelled .pdr order, .bss order as an
+extra target). Result per object, the class's own functions (LCS of ours
+against the vendor's order):
+
+| object | in order |
+|---|---|
+| main | 5 / 5 |
+| necextmsg | 4 / 4 |
+| necpropertywnd | 22 / 23 |
+| necmainwnd | 15 / 16 |
+| neclistwnd | 34 / 38 |
+| necdictinfo | 30 / 34 |
+| necdetailwnd | 42 / 47 |
+| necsxdetailwnd | 27 / 32 |
+
+What is left is the placement that notes 19 left open as well: the static
+initialiser emitted earlier than ours (property, detail), the C2
+constructor apart from C1 (mainwnd, sx), and a few functions the search
+could not move without breaking more (dictinfo magButtonClicked; detail
+extendStardy, GetButtonImage, InitConstructData; list procEnterFound,
+initWordList). The comdat vtables and weak functions of neclistwnd.o come
+in another order as well: the vendor emits QCString's and QArray<char>'s
+(vtables and inline functions) before NECWordListKeyEater's; no single
+block move reproduces it. The reorders changed no code (sweep unchanged)
+and fixed the NECDetailWnd .bss order. osearch's block splitter drops lines between
+blocks that are neither statics nor functions: type declarations have to
+come before the statics, and comments must not contain blank lines.
+
+## Vendor behaviour (kept literally, commented in the source)
+
+Verification: disassembly unless marked (VM).
+
+- NECSXDetailWnd: the example numbers are closed with `"<\b>"` (a
+  backspace, not `</b>`); the attribute buffer is m_count × 800 bytes and the
+  numbered examples, with their markup, are copied back into it (overflow
+  when the examples come close to 800 bytes each); closeEvent redraws the
+  parent only when the font size changed; procTtsPressed frees the NULL
+  it just got from malloc.
+- procTtsPressed (dictinfo, sx, property, detail) copies the GBK text into
+  2 × len − 1 bytes: no terminating NUL when every character is double-byte.
+- NECDictInfo::event and NECDetailWnd::event treat WindowDeactivate (25) as
+  a key event (they read past a plain QEvent).
+- magButtonClicked (all windows): the setup size is left unset for a font
+  size other than 12/16/24.
+- NECDetailWnd: the antonym button is enabled by the antonym offset, not
+  its flag; initTextView parses the headword into an unused QString.
+- NECPropertyWnd: a parser is produced (and leaked) per list row; the key
+  events sent to the list are new'd and never deleted; the click path's
+  debug line prints the entry after the chosen one.
+- NECListWnd / NECMainWnd: the setup dialogs from the title button are never
+  deleted; NECListWnd's key eater also eats F9/F10.
+- The text views get setUpdatesEnabled(FALSE) in the constructors.
+
+## VM run (2026-12-21)
+
+vm/virt, vendor rootfs on a fresh qcow2 overlay, the user disk behind an
+overlay, virtio-net for the file transfer (md5 checked in the guest). One
+session: vendor, ours, vendor again, each started from the shell after
+deleting `/mnt/Settings/{dictSetup.conf,HistoryRecord.bin,WordBook.bin}`
+(none exist on the fresh image).
+
+Clicks (raw-screenshot coordinates): "good" on the on-screen keyboard, ×
+(hides the keyboard), the second headword (entry window "good and..."),
+zoom, next, previous, 例证 (examples window) and its back button, 同义, back,
+back to the list, Down, Down, Enter, back (the app closes to the launcher).
+
+Result: no crash (no SIGSEGV in dmesg, no core file); stdout byte-identical
+in all three runs (32 lines, same md5); dictSetup.conf and HistoryRecord.bin
+have the same md5 after each run. Screenshots: 14 of 19 frames
+pixel-identical; frames 2-5 differ by 19 pixels in a 1×19 column of the
+input line (the blinking cursor) and frame 18 (the launcher) by the clock,
+by the same amounts between the two vendor runs; ours equals the second
+vendor run in frames 2-5.
+
+Not exercised in the VM: the fuzzy search, the extension dictionary, TTS
+and speakword (no audio), the About window, `-EXT`.
+
+## Open
+
+- The layout residues above (static-initialiser and C2 placement, a few
+  functions per object, the neclistwnd comdat order).
+- The four code differences (list event, detail event, procNotFound,
+  procWordListClicked) and main (recorded decision); all
+  behaviour-equivalent per emu.py.
