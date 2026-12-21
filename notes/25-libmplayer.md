@@ -370,3 +370,73 @@ placement), `mplayer_again_play` 67, `PlayMp4MediaFileA` 140, `CalcAutoScale` 35
 `PlayMp4MediaFile_` 1680. `make sweep`: 1099 of 1211 identical (the 1149 upstream ones as
 before or better, plus the vendor functions). Behaviour is not verified yet: playback needs
 the step-3 uses (XOR/offset in the stream layer, the IPU window in vo_fbdev).
+
+## Reconstruction step 3: vendor edits inside upstream functions (2026-12-21, first chunk)
+
+The edits on the playback path, each found from the disassembly (strict `fdiff` against the
+vendor, Ghidra for reading) and marked `RE:` in the source. All are identical after the edit
+unless a residue is given.
+
+Embedded files (`stream_setXORcode(offset, stoppos, xor)` from `PlayMp4MediaFile`):
+- `open_stream_full`: `s->start_pos += stream_dwoffset`; `s->end_pos = stream_dwLength` when
+  that is set and smaller.
+- `stream_fill_buffer` (inlined into `stream_seek_long`): every byte read is XOR-ed with
+  `stream_XORCode`.
+- `read_avi_header`: `stoppos = stream_Getstoppos()` before the header loop, which ends when
+  `stream_tell() >= stoppos` (residue: one 319-instruction block placed differently).
+- `new_demuxer`: `movi_start`/`movi_end` are set to 0 instead of the stream's limits.
+
+Seeking: `demux_seek_avi` with `SEEKMODE` (set by `demux_set_seekframe`): modes 0 and 2 stop
+at a keyframe as upstream, the others at any video frame; no search when
+`rel_seek_frames == 0`; the audio resync (step 2 of the function) only for modes 0 and 1; two
+`mp_msg` calls removed.
+
+Display:
+- `decode_video`: calls `video_pic_fun[0]` (`save_pic_buffer`) and `video_pic_fun[1]`
+  (`desp_pic_buffer`, guarded by the test of `[0]`), then filters/output only while
+  `video_put > 0` (`ret` is then returned uninitialised).
+- `vf_next_put_image`: `mpi->x = x_pos`, `mpi->y = y_pos` when non-zero (`Set_Display_pos`).
+- vo_fbdev `draw_slice`: the IPU window. Returns without a value while `ipu_setout`. After a
+  window change it clears the frame buffer: the intersection of the scale and valid rectangles
+  when not `fs` (vendor bug: the left edge is `ipu_scale_w` where `ipu_scale_x` is meant), the
+  valid rectangle or the whole screen when `fs`. Without a valid rectangle it is upstream's
+  copy; with one, `w`/`h` of the rectangle default to the slice size, rows are copied only
+  while `valid_y <= y + (out_height - in_height)/2 + row <= valid_y + valid_h`, columns from
+  `valid_x` on, width limited to `valid_w`. The emptiness test is a bitwise OR of the four
+  values (residue: 210 lines of scheduling/register choice).
+- vo_fbdev `config`: no frame buffer clear at the end (`if (fs || vm) memset` removed).
+
+Audio:
+- ao_oss `init`: `fcntl(audio_fd, F_SETFL, O_NONBLOCK)` instead of clearing the flags (the
+  device stays non-blocking) and no message when it fails; `reset`: the same call replaces
+  `fcntl(F_SETFD, FD_CLOEXEC)`.
+- libmad: libmplayer's copy was built without `-DNDEBUG` (the asserts of `layer3.c` and
+  `timer.c` are in the vendor binary, with bare file names: compiled in libmad's directory).
+  This was the "extra check block" in `mad_layer_III`; `III_decode`, `scale_rational`,
+  `mad_timer_string` are identical with it.
+
+Exit: `exit_player_with_rc` sets `Runplayered = 0`, uninits, frees the OSD list, the config
+and the play tree (`playtree = NULL`) and `edl_records`, and returns: no messages, no
+`exit()`. `mconfig` is not cleared, so a second call frees it again (the SIGTERM crash of
+notes 17: `exit_sighandler` → `exit_player`). `m_config_free` itself clears `config->opts`
+and `config->profiles` before freeing `config`.
+
+Removed messages: `decode_audio` (three `DBG2`), vd_ffmpeg `decode` (the `vd_ffmpeg data:`
+dump, which read 16 bytes of every packet), ad_libmad `read_frame` (`Cannot sync MAD frame`),
+`MPV_frame_start` ("first frame is no keyframe"; the `goto alloc` stays; the "zombie picture"
+message is still present, contrary to the step-1 note above). Emptied: `print_index`.
+`codecs_uninit_free`: the `codecs_free()` calls are gone (the tables leak; the `if`s now guard
+the NULL stores). `open_f` (stream_file): `open(filename, m | 0x400000)`; 0x400000 is not an
+O_ flag in the toolchain headers (vendor kernel?).
+
+Checked and left as upstream (behaviour equal, only code generation differs):
+`update_osd_msg` (same calls and constants, block placement), `avi_check_file` (scheduling),
+vd_raw `decode` (the cb/cr if/else order; the inverted condition matches but is not a
+plausible edit).
+
+Result (disassembly, strict compare): `make check` identical; exported 1114/1211 identical
+(was 1099); static 2632 identical, 125 address-only, 21 differ (was 31). Left for step 3:
+`asx_parse_entryref`, demux_mov `lschunks`, `demux_real_fill_buffer`, `ts_parse`, demux_mkv
+`handle_block`/`demux_mkv_seek`, `ebml_read_header`/`ebml_read_uint`, mpegaudiodec
+`decode_frame`, `svq1_decode_block_intra`, `get_flac_metadata`, `vqa_decode_frame`, and the
+2-line ones (none on the AVI/XviD/MP3 path).
