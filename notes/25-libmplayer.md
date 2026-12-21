@@ -614,3 +614,35 @@ vd_raw `decode`, `read_avi_header`'s block layout and the vendor layer (`PlayMp4
   identical but breaks about 20 other functions in mplayer.c, and `-O2`/`-O3`, the loop
   form (`for`, `do`/`while`, `goto`, break and flag variants), the decompiler's nesting
   and a volatile `was_playing_flag` don't change it. Open.
+
+## Byte matching, second pass (2026-12-21)
+
+Two more vendor edits, found by matching `PlayMp4MediaFile_`'s basic blocks (register- and
+offset-insensitive) against ours and reading the vendor blocks without a counterpart:
+
+- `MP_CMD_LOADFILE`/`MP_CMD_LOADLIST`: `play_tree_free_list(playtree->child, 1)` is the body
+  of the `play_tree_iter_up_step` loop, as if the `;` after upstream's `/* NOP */` were
+  missing (upstream calls it once after the loop).
+- `MP_CMD_PLAY_TREE_STEP`: the step is the global `was_next_pre_flag`, read at each use;
+  `cmd->args[0]` is ignored.
+
+With these two, `PlayMp4MediaFile_` went from about 1700 differing lines to under 300
+(scheduling and stack slots; the count moves by about 30 with the `.rodata` layout, which
+decides how many GOT page loads the string references need).
+
+Code shape only (same behaviour):
+- `CalcAutoScale`: an if/else chain on `mode` (a switch compiles to a jump table), field
+  stores in mode 0 in the order right, bottom, and the ratio test written as
+  `rw/rh > w/h`. 357 -> 216 lines.
+- `mplayer_again_play`: each argument array is block-local to its branch (both were
+  initialised up front). 67 -> 6.
+- `mplayer_setpos_handle`: `(float)(PlayTimePos - pos) * 0.1`, and `osd_function` chosen
+  into a local and stored once. Identical.
+- `save_pic_buffer`/`desp_pic_buffer`: the image list as an array initialiser. 28 -> 14.
+
+No source lead found (scheduling or register allocation only): `mplayer_audio_init` (our
+build duplicates the epilogue into the `!sh_video` block), `draw_slice` (28 lines: the order
+of the four `ipu_valid_*` loads), `ChangeValidRect`, `reset_fb_to_black`,
+`PlayerSetPlayPosA`, the wait loops of `PlayMp4MediaFile`/`PlayMp4MediaFileA`, and
+`read_avi_header` (a register-allocation cascade over 4900 instructions; spellings of the
+`stoppos` test compile to the same code).
