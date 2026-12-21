@@ -10333,3 +10333,112 @@ literal changes. Findings:
 Checked against the disassembly; VM: the 10 VLE screenshots identical
 with the new libqpe/qpe/libqte (image tree1219g).
 
+
+### 27z-add133 libqpe tail: vendor build paths, qembed, order search, emu.py (2026-12-21)
+
+Start: 1897 common exported functions, 1817 identical, 80 not (strict
+fdiff, 11065 lines). End: 1846 identical; 51 not, of which 16 differ only
+in absolute `.data`/`.bss` offsets (ours `.text` is 0x5b0 shorter, so the
+data sections start lower) and 35 differ in code (8021 lines).
+
+- **Vendor build paths (opt-in).** 15 of the 80 differed only in the
+  QValueList Q_ASSERT `__FILE__` string. The vendor built libqpe from two
+  trees: `/home/np1500/source/qt-2.3.10` (config, fileselector, global,
+  qpeapplication) and `/home/log/gui/np1500/source/qt-2.3.10` (applnk,
+  backend/contact, datebookdb, datebookmonth, lnkproperties, mimetype,
+  qpemenubar, tzselect), read from the functions that reference each
+  string. New `library/vendorpaths.mk`, run as
+  `make -C library -f vendorpaths.mk PLATFORM=... QTDIR=... OPIEDIR=...`:
+  it includes the generated Makefile (unchanged, not regenerated),
+  overrides QTDIR for those 12 objects, sets the vendor RPATH
+  (`/home/np1500/source/qt-2.3.10/lib:/home/np1500/source/opie-1.2.0/lib`)
+  and runs make in a bwrap mount namespace (tmpfs on /home, our Qt tree
+  bound at both paths; nothing is created on the real filesystem). The
+  default build does not read the file. Result: the 15 are identical, and
+  the RPATH and `.rodata` size equal the vendor's.
+- **qembed_findImage** (inlinepics_p.h, behaviour fix): the vendor returns
+  the image by value (`QImage()` when not found), inlined into
+  resource.cpp. Ours returned a reference to a new'ed QImage, leaking one
+  per lookup. Fixing it removed our extra export and its static: exports
+  are now identical, and `.pdr` size and the `.text` start match.
+- **Made identical by source shape:** Np1000_mmc_fat_check (plain
+  continue loop; the vendor's second fgets is gcc's copied loop header),
+  getNp1000BattryPower (flat strikes logic: same behaviour, the old
+  "+20 bytes by design"), setFileTypeToApp, NMTitleButtonsInterface ctor
+  (members in the initialiser list). Np1000_getDiskSize 92 -> 18 lines,
+  StorageInfo::hasSd 23 -> 7.
+- **.bss:** within a unit, the order of the statics follows gcc's
+  function emission order (power.cpp: getNp1000BattryPower before
+  getProcApmStatus gives the vendor order). The mmc_fat_check table and
+  hasSd's table are 40 bytes in the vendor (6 ints used); ours match.
+  Ours `.bss` is still 16 bytes smaller (not investigated).
+- **Function-order search** (insertion moves, each scored by a real build:
+  identical count, then strict diff lines): applnk 113 -> 118 of 125,
+  qpeapplication 64 -> 65 of 70 (read_widget_rect), datebookmonth ->
+  68 (DayItemMonth / DateBookMonthTable dtors), global 102 -> 103 of 106
+  (terminateBuiltin). qpedecoration_qws and lightstyle: no improving move.
+- **2007 SDK headers** (vendor-arch xlab include/qpe, include/noahmobile)
+  diffed against ours for the remaining functions: no inline, default
+  argument or member-order difference behind them. They differ in vendor
+  additions we already model, the declaration order of non-virtual methods
+  (no codegen effect), and 2007-only state: PowerStatusManager members and
+  a member getNp1000BattryPower (the 2010 binary has sizeof 8 and a free
+  function), Np1000_getDiskSize declared bool (tried: same code), and
+  hideAppropriateWindow (not exported in 2010).
+- **The 35 with code differences** (each commented in the source):
+  - AppLnk family (~AppLnk, AppLnk(const QString&) x2, operator=,
+    setPreloaded, AppLnkSet::~AppLnkSet, DocLnk::invoke): gcc's inlining
+    of `QValueListPrivate<QString>::derefAndDelete()`. The vendor inlines
+    it where ours calls the out-of-line copy (one constructor copy the
+    other way round).
+  - One more inlined QMap insert in the vendor: Contact(QMap),
+    DateBookDB::loadFile (27d).
+  - The vendor duplicates a tail: editEvent, getStatus, QPEDecoration::paint.
+  - Block order, register choice or scheduling, with equal call and
+    constant multisets: region, qwsEventFilter, QPEManager::eventFilter,
+    minimize, paintButton, np1000PaintButton, drawArea, both drawButton,
+    Process::exec, removeLru, getDiskSize, hasSd, and 12 small ones.
+- **emu.py** (copied from cedict/libnmui; 16 random seeds per function,
+  vendor vs our vendor-path build). New options: EMU_MODEL_DEREF (models
+  derefAndDelete, including the call counter), EMU_ARGMEM (pins argument
+  memory such as an event type), EMU_RET (pins a callee's result).
+  - 0 mismatching for all non-AppLnk functions. Coverage: 61-90 % for most;
+    25-46 % for drawRiffles, hasSd, Contact, loadFile.
+  - Low coverage was covered by pinned runs and other evidence:
+    region/paintButton/np1000PaintButton per region (0-20, 97-112) and
+    drawArea per area: 0 mismatching. qwsEventFilter/eventFilter per
+    event type: 0 mismatching, but only 2-37 % coverage (they need real
+    widget pointers), so the evidence there is the add128 audit plus the
+    VM.
+  - Process::exec: emu.py cannot cover it (socketpair() fails on random
+    results; with EMU_RET pinning it to 0, the argument-list loop walks
+    random memory into the step limit). By hand: every difference is in
+    the inlined destruction of the env->grep() temporary list, with the
+    same loads, stores and calls in the same order under a consistent
+    register renaming, plus one redundant vendor move pair.
+  - AppLnk family: every mismatching seed sits at a derefAndDelete site
+    (refcount reaching zero, the inlined loop hitting the step limit on
+    one side, or random pointers aliasing address 0).
+  - removeLru has no usable seeds (the map walk needs a real red-black
+    tree). By hand: same branches, except that the inlined
+    QMapIterator::inc() exit with node->right == 0 skips the vendor's
+    re-test of `node->right != parent`. The two are equal whenever
+    parent != 0, which QMap guarantees.
+  - Negative controls: getStatus with pct 3 -> 4, and restartScreenSaver
+    with Dim 600 -> 601, each gave 16 of 16 mismatching. Bugs planted in
+    removeLru/Process::exec were not detected (no seeds / 3 % coverage),
+    so those two rely on the hand checks.
+- **VM** (own slot; our library written into a copy of the rootfs image
+  with swap-image.sh, because qpe is started by PID 1 and cannot be
+  restarted; the guest md5 and /proc maps were checked):
+  - Launcher scenario, 16 shots (tabs, schedule app with custom title
+    buttons, add dialog, save box, help, resource manager, time tools),
+    clock fixed: 16 of 16 pixel-identical to the vendor.
+  - Key scenario, 13 shots (arrows, Return, F11, Escape through
+    qwsEventFilter): the differences vs the vendor stay within the
+    vendor's own run-to-run variation (focus-highlight animation, cursor
+    blink).
+  - qpe alive, no SIGSEGV, on all runs.
+
+Verification: disassembly (fdiff, multisets); emu.py as above; VM
+screenshots. opie-vendor: uncommitted at the time of writing.

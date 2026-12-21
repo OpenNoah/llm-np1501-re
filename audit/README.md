@@ -2066,3 +2066,25 @@ commit after them; notes 14 "Natural-source round, 2026-12-19".
 
 Not yet run on the VM.
 
+
+## 2026-12-21: libqpe remaining functions, vendor build paths
+
+opie-vendor (uncommitted at the time of writing); notes 06 add133.
+- New opt-in `library/vendorpaths.mk`: builds with the vendor's two Qt
+  header paths and RPATH in a bwrap mount namespace (nothing created on
+  the real filesystem). The default build is unchanged.
+- Behaviour fix: qembed_findImage returns the image by value, as the
+  vendor's does. Ours leaked a new'ed QImage per lookup. Exports now
+  identical.
+- Identical: Np1000_mmc_fat_check, getNp1000BattryPower,
+  setFileTypeToApp, NMTitleButtonsInterface ctor, and 15 path-only
+  functions. Function order searched in applnk, qpeapplication,
+  datebookmonth and global. Identical 1817 -> 1846 of 1897; 16 more
+  differ only in absolute data offsets.
+- The other 35 are commented in the source: template inlining
+  (derefAndDelete, QMap insert), tail duplication, block order, register
+  choice. emu.py: 0 mismatching outside the derefAndDelete sites;
+  removeLru checked by hand; negative controls detected.
+
+VM: launcher and app screens (16) pixel-identical to the vendor; key
+input screens within the vendor's run-to-run variation.
