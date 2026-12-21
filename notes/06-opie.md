@@ -10472,3 +10472,88 @@ findwidgetbase_p.cpp (not in library.pro).
 Verification: disassembly level. Default and vendorpaths.mk builds: .text
 .rodata .data .data.rel.ro .got .dynsym .dynstr identical to before; host
 g++ -m64 shows no pointer/int cast warnings in the built sources.
+
+### 27z-add135 qpe: whole-binary sweep, unit structure, function shapes (2026-12-21)
+Goal: bin/qpe (core/launcher) compiles to the vendor's code. Measure: strict
+fdiff (FD_STRICT=1 FD_DATA=1) of every exported function, .pdr-matched
+unexported functions (FD_ADDR1/FD_ADDR2), and the static-init triples.
+Start (old binary): exported 609/670 identical, unexported 104/123, sinit
+67/75. Now: exported 615/671 (4339 diff lines), unexported 123/135 (456),
+sinit 74/75; no unmatched function on either side.
+Unit structure:
+- NMQPowerOff is compiled inside serverapp.cpp, as in the vendor:
+  `#include "nmqpoweroff.cpp"` at the top and `#include "moc_nmqpoweroff.cpp"`
+  at the end; server.pro drops nmqpoweroff.cpp (qmake 1.07a then also drops
+  moc_nmqpoweroff from the link). Shows as the execAutoStart anonymous
+  namespace key `_GLOBAL__N__ZN11NMQPowerOffC2...` and the .ctors count. One
+  shared sysScript helper. Cost: regalloc-only diffs in
+  ServerApplication::systemMessage (cgraph order).
+- server.pro SOURCES/HEADERS in the vendor's link order.
+- Dead functions are present in the vendor (unreferenced, so unexported in the
+  stripped binary; add45/add45c removed them as "no vendor symbol", which was
+  wrong): ServerApplication::checkMemory/recoverMemory/isStarting,
+  Server::cardInfoString/postDirectAccess, ServerInterface::dockWidget,
+  DocumentList::start, QCopBridge::closeOpenConnections,
+  ChargeWidget::setChargeState (name ours), Launcher::aboutToAddBegin/End out
+  of line + empty showLoadingDocs/showDocTab, a global gbkMessage copy in
+  nmqshutdown.cpp. The gbk helper body is `QString str = s; str =
+  codec->toUnicode(s); return str;` (add22 missed the ctor + operator=).
+Function shapes found (each now identical unless noted):
+- Stored literals of the vendor's source: `__LINE__` 1203 (launcher.cpp,
+  procStatusIconClicked printf) and 1503 (serverapp.cpp, usbChange
+  CHECK_PTR, expanded by hand).
+- OpieScreenSaver::save: the ~50 isRunning("x") tests per level are ONE `||`
+  full-expression (each temporary lives to its end with a cleanup flag: the
+  vendor's 50 stack slots and li 1 stores), and the level dispatch is a
+  switch in case order 1, 2, 0. 2144 -> 22 lines (flag-set scheduling).
+- initEnvironment: `if (theme == -100) theme = 1000;` before the 1100/1200/
+  else chain (jump-threaded into the 1000 block); cfg2 at function scope
+  (defaultRotation() runs before ~Config); the 1100/1200 `QString cmd`
+  default-constructed right before its assignment. 445 -> 0.
+- Launcher::cardMessage: OpenLEDLight_One(-1) at the end of each branch,
+  before the branch's QString dies (gcc cross-jumps the three tails).
+- ServerApplication::eventFilter: positive test (F32 or F1..F20 -> swallow,
+  else the base call last). ChargeWidget::event: `m_timer->isActive()` guard.
+- ChargeWidget::updateStatus: the not-docked mapping is a switch
+  (NotPresent its own case), docked cycle is `m_state < 0 || > 4 -> 0`,
+  m_udc set by if/else, the QDateTime values are temporaries.
+- apmTimeout: the counters are incremented, then the new value tested (slti
+  13 / slti 2); the bat==100 path returns at once when ChargedDone is set,
+  each later exit sets it, the second dialog pointer is read after the first
+  test. 47 -> 9 (residual below).
+- gFileStorageLoaded: buffer zeroed first, fclose per path. deviceMounted:
+  vendor quirk kept: a hit returns without endmntent (FILE leak).
+  getWifiStatus: decode/strip/toInt on temporaries, two unused QStrings.
+  np1300_mount_check: arrays zeroed whole, per-branch initialised cmd, nine
+  separate 30-byte copies of the mount point (frame 848). 654 -> 22 (slot
+  placement only).
+- B_IS_SXC_DESKTOP_SOUND_OPENG is bool (lbu + xori 1); s_np1000UsbInserted
+  is bool with `m_cycleGate = 1;` first (shared constant register).
+- Server::desktopMessage: the calibrate scan has the visibility test inside
+  the loop (8 lines left: index register).
+- np1000_init_mount_usb_mmc: mmcInserted set by a branch; head/part in an
+  inner block (die before the UsrDisk append). 65 -> 36 (slots).
+Residuals (codegen only, same behaviour):
+- ChargeWidget::event: the vendor tail-calls QWidget::event; ours cannot (our
+  gcc promotes the bool return slot to int, and the (int) conversion blocks
+  the tree tail call; tried single return, no temporary, inverted test).
+- apmTimeout .bss: our gcc emits the .comm statics in first-use order of the
+  emitted code; the vendor has serverApp before the four counters and those
+  in reverse order. Definition order and function-local statics do not change
+  it.
+- applauncher.cpp (received, timerEvent, pidForName, isRunning, xxExecute):
+  per-call-site inlining of QMap<..>::detach() differs (the vendor calls it
+  out of line in some sites, e.g. end() in pidForName); our unit hits no
+  inline limit (-fdump-ipa-inline).
+- QCopBridgePI::process: one ~QValueList header-node cleanup is cross-jumped
+  in ours, a separate copy in the vendor.
+- Remaining larger diffs not yet worked: powerChange 350, usbChange 418
+  (block layout; task-3 branch check), DocumentListPrivate::nextFile,
+  Calibrate/FirstUse ctors.
+Tools: a failed fdiff run must not count as identical. The sweep scripts now
+score a run with neither diff lines nor IDENTICAL as ERR (a t2b 0 for
+KeyFilter::registerKey was most likely such a case: the t2b-equivalent
+source compiles to the same object, which gives 6, register choice).
+Verification: disassembly only (strict fdiff, clean rebuilds). Host g++ -m64
+-fsyntax-only (Qt 2 headers) of the changed launcher sources: no errors, no
+pointer/int casts. opie-vendor: uncommitted at the time of writing.
