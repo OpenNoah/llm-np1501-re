@@ -718,3 +718,30 @@ its start and end until it is solved.
   `mp_property_path`, `child_sighandler`, `mp_property_rootwin`), so its identical count can
   move by one with layout changes. The vendor starts (by `lui gp` prologues) are 0x29cfc,
   0x2e3cc, 0x2fa94 and 0x323c8; `cfg_include` and `mp_property_path` are identical there.
+
+### .rodata and static residues (2026-12-21)
+
+Comparison methods: "raw" = byte/word compare of the section contents; "masked" = switch
+jump-table words (gp-relative code offsets, 0xffXXXXXX) count as equal when within 1 MiB;
+"normalised" = fdiff's strict instruction diff with GOT/data displacements normalised.
+
+- asxparser.c: the vendor build has `mp_msg(MSGT_PLAYTREE,MSGL_INFO,"Need to implement
+  entryref\n")` active in `asx_parse_entryref` (commented out in rc1); the call is in the
+  vendor code after `free(href)`. With it, `.rodata` has the vendor's size (0xa9d90), and
+  every `.rodata` input section after mplayer.o's strings is at the vendor's offset (masked).
+  Raw: 4495 of 173924 words differ, i.e. mplayer.o's strings, whose order follows the
+  remaining function-order residue, and jump tables, which follow the `.text` shifts.
+- vo_fbdev.c: the `ipu_*` statics are initialised (`= 0`), which puts them among the
+  initialised statics in `.bss` where the vendor has them (gcc 4.1 places tentative
+  definitions after those). Their order is that of first reference, which matches when
+  `draw_slice` tests `fs` (full screen) first and the scale/valid-rect clear comes second.
+  `reset_fb_to_black` is now identical (normalised); `draw_slice` is down to four small
+  register-allocation hunks, and the vendor function is still 12 bytes longer.
+- vd_raw.c `decode`: the vendor declares `int cr=1, cb=2;`; identical (normalised).
+- Left: `update_osd_msg` (the inlined `get_osd_msg` loop is rotated differently; 20 bytes
+  longer in the vendor; `int`/`unsigned char` `hidden_dec_done` don't change it),
+  `avi_check_file` (load order in the first inlined `stream_read_dword_le`; `unsigned`, a
+  local stream pointer and declaration/assignment split don't help), `demux_mkv_seek`
+  (the vendor's frame is 8 bytes smaller, the code is otherwise rc1's).
+- `.data`: same layout and size; raw, 4931 of 56872 words differ, all pointers into `.text`
+  and `.rodata`, which follow the remaining shifts.
