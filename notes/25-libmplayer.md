@@ -646,3 +646,43 @@ of the four `ipu_valid_*` loads), `ChangeValidRect`, `reset_fb_to_black`,
 `PlayerSetPlayPosA`, the wait loops of `PlayMp4MediaFile`/`PlayMp4MediaFileA`, and
 `read_avi_header` (a register-allocation cascade over 4900 instructions; spellings of the
 `stoppos` test compile to the same code).
+
+## Vendor-layer residues and data layout (2026-12-22)
+
+Residues: `Mp4_QuickForword`/`Mp4_QuickBackword` (`Runsetplaypos` before `isquickset`),
+`PlayerSetPlayPosA` (statement order in both branches) and `reset_fb_to_black` (vo_fbdev.c:
+`!(x | y | w | h)` and `y * fb_line_len` first) are now identical apart from data offsets.
+No lead for `ChangeValidRect`, `mplayer_audio_init`, the `save`/`desp_pic_buffer` register
+choice and the wait loops.
+
+Data layout, from the addresses of the exported data objects and the section contents:
+- The vendor has 453 objects (453 `GCC: (GNU) 4.1.2` strings in `.comment`); ours had 452.
+  The extra one is linked before mplayer.o and holds `reclaim_mem_hight` (alone at the start
+  of `.data`), `reclaim_mem` and `get_free_mem` (right after the crt code) and the
+  `/proc/meminfo` strings (the start of `.rodata`). Now `mem_np.c`, first in the link (the
+  file name is unknown).
+- The vendor's globals are defined in mplayer.c between `current_module` and the EDL
+  variables (`play_maxvolume` sits between `global_sub_pos` and `begin_skip` in `.data`; the
+  `play_*`/`is_*`/`was_*`/`Run*` block follows `current_module` in `.bss`), and `opt_exit`,
+  `file_format` come after `edl_fd`, in that order. Moved there; the uninitialised ones are
+  common symbols and stay in `mplayer_np.c` (the linker already places them as the vendor's).
+- libao2 is linked before input (both its `.text` and `.data` come first in the vendor
+  library), unlike rc1's order.
+- `x_pos`/`y_pos` are defined before `vf_settings` in vf.c, and `SEEKMODE` before
+  `index_file_save` in demux_avi.c.
+
+Every exported data object is now at the vendor's address, and `.data` has the vendor's size;
+exported functions identical went from 1119 to 1152 of 1211, static ones to 2736 identical,
+25 addr-only, 17 differ (data offsets no longer differ).
+
+Open: the order of mplayer.o's functions. gcc 4.1 emits functions in the reverse postorder
+of its call graph walk (`cgraph_postorder` over callers, starting from the newest nodes;
+external callees get their nodes during analysis, which takes the needed functions
+last-defined first). A simulation of that walk on gcc's own `-fdump-ipa-cgraph` output
+reproduces our order exactly (110 of 110 functions), but the vendor's order (80 of 110 in
+the same order) is not reproduced by moving the vendor layer, by `-fno-unit-at-a-time`, or by
+systematic changes to the graph (externals oldest, callers reversed). The vendor's order
+looks like definition order with callees just before their callers. This order also decides
+the order of three mplayer.o statics in `.data` (`osd_function`, `play_tree_step`,
+`play_n_frames`) and of mplayer.o's strings, so `.rodata` (merged strings) only matches at
+its start and end until it is solved.
