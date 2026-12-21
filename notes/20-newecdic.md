@@ -76,7 +76,7 @@ revision, `dictcommon/translatecanceler_v1.h`).
 ## Checks (2026-12-21)
 
 - Strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1) over the 230 common
-  exported functions: **225 identical**. The 68 unexported functions are all
+  exported functions: **226 identical**. The 68 unexported functions are all
   identical (see above).
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Sections: .data, .bss, .data.rel.ro, .got have the vendor's size and
@@ -112,8 +112,9 @@ revision, `dictcommon/translatecanceler_v1.h`).
     at the first call, before the first differing instruction: the emulated
     `d` pointer lands on unnamed ELF bytes, which differ between the two
     binaries while the layouts differ. Not a code difference.
-  - `NECPropertyWnd::procWordListClicked` (2): the operands of one addu are
-    swapped. emu (item argument as a pointer): 0 of 60 seeds, 92% coverage.
+- `NECPropertyWnd::procWordListClicked` became identical when dictquery.h's
+  E_NM_DICTNAME was extended (ids 12..20); before, the operands of one addu
+  were swapped (emu: 0 of 60 seeds differed).
 - `NECPropertyWnd::initWordList` became identical once dictengine.h
   declared `unsigned int NEC_GetDuplicatedEntryCount();` without an
   argument (the call through a cast had compiled to a GOT address load).
@@ -233,6 +234,6 @@ and speakword (no audio), the About window, `-EXT`.
 
 - The layout residues above (static-initialiser and C2 placement, a few
   functions per object, the neclistwnd comdat order).
-- The four code differences (list event, detail event, procNotFound,
-  procWordListClicked) and main (recorded decision); all
+- The three code differences (list event, detail event, procNotFound)
+  and main (recorded decision); all
   behaviour-equivalent per emu.py.

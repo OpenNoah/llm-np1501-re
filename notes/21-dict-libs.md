@@ -67,6 +67,17 @@ the library's disassembly, and cedict was rebuilt byte-identical:
   libdictDataParser's `ParseFactory::Produce`. Its 46-entry jump table constructs a
   CHANGBEIParser for 12..18 (after storing the id in `g_wCBDict`) and a GradeParser for 20,
   and returns no parser for 19.
+- dictengine.h: the 古汉语 (ancientchi) `GC*` section. GCInit hands its argument to fopen and
+  returns 1 (also when already open) or 0. The 16-bit parameters are masked in the code.
+  GCGetAttrNum freads one byte into `*num`.
+- dictdataparser.h: `GCParser`. Its vtable has its own destructors, Parse and
+  ParseHeadword, then ParserBase's. `ParseFactory::Produce(10)` constructs one.
+  DispParse/DispHeadwordParse return QString, and `ylBufferParse` returns `QString &`. The
+  static `ParserBase::ParseInlinePinyin(QString &, QChar)` returns its first argument. All
+  of these are declared, although no app calls Disp* or ParseInlinePinyin: the set of
+  declarations was chosen for the declaration-count effect described under
+  libDictQueryClient ("Header"). ancientchi must drop its provisional declarations
+  entirely. With them removed, every ancientchi object is identical.
 - Checks for the last two items: cedict, newecdic, gradedic and standingdic were built with
   the old and the new headers, and every object and binary is identical (cedict also equals
   the reference build). gradedic and standingdic are also identical with their provisional
@@ -394,11 +405,120 @@ comdat functions are swapped (see Residual).
   gradedic and standingdic are identical in every object and binary, and cedict equals the
   reference build. newecdic changes in one instruction of
   `NECPropertyWnd::procWordListClicked` (the operand order of an `addu`), which now matches
-  the vendor. The likely cause is the enum's new minimum value 0. Strict fdiff over
-  newecdic's 161 dynamic functions: 157 → 158 identical.
+  the vendor. The cause is gcc's declaration-count effect (see libDictQueryClient,
+  "Declaration-count effect"), not the enum's values. Strict fdiff over newecdic's 161
+  dynamic functions: 157 → 158 identical. This split is committed (HEAD); the later header
+  set keeps that state.
 - VM (2026-12-21): the harness `dqstest` (a QWS client) creates a server for each id 0..62
   and lists the registered `NP1000/Dict_*` channels. It then sends every message type to
   `Instance(DICT_NEC)` over QCop and prints the signals. Vendor, ours and vendor again
   produce identical output (114 lines), except the last case: an empty
   QueryWordIndexMessage, where the stream reads past its end and the values differ
   between the two vendor runs as well.
+
+## libDictQueryClient
+
+`noah-libs/libDictQueryClient/` (dictquery.h, dictquery.cpp, newword.h, newword.cpp, Makefile
+running Qt 2.3's moc on newword.h). Status: complete. 32/32 exported functions are identical
+(strict sweep), `make check` is identical, and every allocated section is byte-identical. The
+stripped library differs from the vendor's in one byte: the `sh_addr` of the non-allocated
+`.mdebug.abi32` section header, because our toolchain's crt objects add `.debug_*` sections.
+
+- What it does: `DictQueryClient` is the sending side of the cross-dictionary queries. Each
+  call builds the channel `NP1000/Dict_<name>` and the program name for the id, runs
+  `LaunchEXE(exe, "-EXT", channel)`, then sends one QCop message:
+  - `Query(QString word, id)`: `QueryWordMessage` (QString). Ids 0-12, 19, 20, 36-44, 46,
+    56, 57, 59 and 60, with the same names as the server (2 and 44 longman, 39 and 40 newtech).
+  - `Query(UINT32 index, id)`: `QueryWordIndexMessage` (INT16 id, INT32 index). The same ids
+    except 59 and 60.
+  - `Query(QString word, UINT32 index, id)`: `QueryOtherDictMessage` (INT16 id, INT32 index,
+    QString). Only for 36 userdic, 41 prodic, 42 cartondic, 46 multinational and 56
+    searchall. Any other id returns 1 without launching or sending.
+  - `LaunchEXE`: calls `Global::execute(exe, arg)`, then checks
+    `QCopChannel::isRegistered(channel)` up to 5 times, sleeping 0.3, 0.6, ... 1.5 s between
+    checks (4.5 s in all). Once the channel is registered it returns 0, after a further 1.5 s
+    sleep if the program name starts with ecdic, longman or gradedic. Otherwise it returns 1.
+    It prints traces: `__PRETTY_FUNCTION__` with the vendor's source line numbers 748 and 766,
+    and the strings `iLaunchTimes++ < MAX_LAUNCH_TIMES[1]`. The return type is an enum (its
+    name is in the trace string, `E_QueryResult`). The message is sent even when the launch
+    fails.
+  - `AddWordToNewWord(lang, index, id)`: opens the `newword` dialog (word book group list) at
+    (70,60). lang 1 selects the Chinese word book, anything else the English one (newecdic
+    passes 0; cedict and ancientchi pass 1).
+- `newword` (an NMQDialog, 236 bytes): runs `WBInit($OPIEDIR/Settings/WordBook.bin)`. If the
+  book has no groups it creates `我的生词本`. It lists the groups, with the default group first
+  and marked `(默认)`. A click on a group, or Enter (as an Accel event), saves the word with
+  `WBAddWordToGroup`. The result is shown with `QMessageBox::information`:
+  - `单词保存已满` when the group already has 100 words;
+  - `生词保存成功!` on success (WB 22);
+  - `单词已存在` when the word is already there (17).
+  Escape closes the dialog (WBUnInit). The `WB*` functions are libDictEngine's, which is not
+  in NEEDED: the apps load it. Their declarations, `tagWord` (6 bytes, packed) and
+  `E_WB_Dict` are in newword.h for now (arities and argument widths from libDictEngine's
+  code; the return codes come from these call sites).
+- Vendor quirks (kept, commented):
+  - An id without a case still launches an empty program name and sends to `NP1000/Dict_`.
+  - A failed save calls `WBAddWordToGroup` a second time to read the reason.
+  - The dialog's flags argument is passed as NMQDialog's `modal`.
+  - `removeItem(i)` is called before the default group is inserted. It never removes
+    anything, because the list holds only i items at that point.
+  - The message boxes use `QObject::tr`, the caption and `(默认)` use `newword::tr`.
+  - `AddWordToNewWord` is declared `int`, because the apps are compiled that way: with
+    `void`, cedict's `HYDCDDetailWnd::ButtonClicked` changes. It returns no value. The
+    `memset` of the tagWord is also needed: without it, gcc tail-calls `show()`, which the
+    vendor does not.
+  - `buffer[32]` and `nameBuffer[32]` are exported and unused.
+- Source shapes that layout needs:
+  - `newword::event` handles the keys in a `switch`. With if/else, the blocks come out in a
+    different order.
+  - As in the server, id 44 has its own copy of the longman case, placed before
+    multinational.
+  - The `<<` operations are separate statements.
+  - Definition order: dictquery.cpp ends with `AddWordToNewWord`. newword.cpp runs ctor,
+    dtor, closeEvent, event, initTitleList, procTitleListClicked, and gets the GBK codec
+    from a `static inline` function. Both determine the order in which g++ emits the
+    functions, and with it .text, .ctors and .dynstr. Function order follows the call
+    graph and the creation of inline clones, not the definition order alone: no permutation
+    without the inline function matched, and include order made no difference.
+- Header: dictquery.h declares the whole class and `E_QueryResult` (`QUERY_OK` 0,
+  `QUERY_FAIL` 1). The earlier `int Query(QString, ...)` is now `E_QueryResult`. The WB*
+  API (`E_WB_Dict`, `tagWord`, the functions, the return-code macros) is libDictEngine's and
+  is declared in dictengine.h. newword.h includes it.
+- Declaration-count effect (gcc 4.1). How many declarations (DECL_UIDs) precede a function
+  can change gcc's code for it. The UIDs feed hash-table order, then SSA numbering, then
+  the operand order of commutative operations. Which counts are good looks random. Two app
+  functions are sensitive to the shared headers: newecdic's
+  `NECPropertyWnd::procWordListClicked` (one `addu`'s operand order) and ancientchi's
+  `GCWordList::delSomechar` (registers). Every single header addition flipped
+  newecdic's function on its own: the GC* section, GCParser, the client class or the
+  enum. So did one to eight throwaway declarations; member order and enum position made
+  no difference.
+  The header set was therefore chosen from legitimate scope choices only: declare or omit
+  real library functions no app calls (GCParser::DispParse, DispHeadwordParse,
+  ParserBase::ParseInlinePinyin), keep WB* in newword.h or move it to dictengine.h, and int
+  or enum Query returns. I tested all 32 combinations on the two sensitive objects. The
+  one used is the complete one: everything declared, WB* in dictengine.h, enum returns.
+  This is fragile. Any later change to a header that these apps include before those
+  functions can flip them again, so every header change needs the check below.
+- Check (2026-12-21, redone): each app is built from a clean copy of its working-tree
+  sources, with DICTINC pointing first at the HEAD header set and then at the current one.
+  The outputs are compared with cmp, and the strict sweep is run for newecdic and
+  ancientchi. cedict, newecdic, gradedic and standingdic are identical to their HEAD-header
+  builds in every object and binary; cedict equals the reference build. newecdic's sweep is
+  228/231, the same as with the HEAD headers (this sweep counts one function more than the
+  newecdic Makefile's 226/230). ancientchi cannot be built with the HEAD headers, which lack
+  GC*. It is identical to its build with the previous working-tree headers, and its sweep
+  is 200/201. libDictQueryClient and libDictQueryServer are unchanged.
+  An earlier check that reported newecdic identical compared against a stale newecdic
+  build and was wrong: with that header set, procWordListClicked had flipped back to the
+  non-vendor operand order.
+- VM (2026-12-21): the harness `dqctest` (a QWS client) defines `Global::execute`,
+  `QCopChannel::isRegistered`, `usleep`, `QMessageBox::information` and the WB functions
+  itself, so the library's calls reach it. Each one logs its arguments and returns scripted
+  values. The harness receives the library's messages on real channels and prints them. It
+  covers:
+  - all three queries for ids 0..62;
+  - the launch wait (never registered; registered at the third check, for six programs);
+  - the dialog: groups, list contents, Enter in five WB situations, clicks, Escape.
+  Vendor, ours and vendor again give identical output (1397 lines, same md5), including the
+  Chinese strings and the messages' bytes.
