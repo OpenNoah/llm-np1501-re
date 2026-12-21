@@ -92,3 +92,28 @@ There are 101 vendor names: 62 functions, about 45 KB of code, and 37 data objec
    functions likely takes a week or more, judging by the large minitype functions.
 3. Behaviour checks: engspirit's intro movie and vainteract in the VM, plus a qemu-user
    harness that drives `InitMp4Media`/`PlayMp4MediaFile` on a test clip.
+
+## Checked reference: an Ingenic JZ47xx MPlayer 1.0rc2 tree (2026-12-21)
+
+A built MPlayer 1.0rc2 source tree from the archive (`VERSION "1.0rc2-4.1.2"`, built 2014 with
+`mipsel-linux-gcc -mips32`, `-O2 -pipe -ffast-math -fomit-frame-pointer`) was compared with the
+vendor library. It is Ingenic's JZ47xx port, a different lineage from the vendor's: it has
+board-support code (`jz4740_soc.c`, `jz4740_ipu.h`, `jz47_scale.c`, `libmpeg2_jz4740/`,
+`jzsoc/{linux,minios,android}`) and Ingenic's own player API in `mplayer_direct.c` /
+`mtvmplayer.c` (`SetStartPlay`, `SetPauseState`, `GetTotalTime`, `mplayer_seekabstime`,
+`mplayer_set_atob`, ...). The vendor library has none of that.
+
+- None of the 101 vendor-only names (the `Mp4*`/`Player*` API, `PlayMp4MediaFile_`, the
+  `mplayer_*` pieces, `ipu_*`, `stream_setXORcode`, the `was_*` flags) occurs anywhere in the
+  rc2 tree (identifier scan of all .c/.h/.S).
+- Of the vendor's 377 strings (8+ characters) that are not in the 1.0rc1 source, the rc2 tree
+  has 24, all upstream messages that rc2 also carries (demuxer messages, libmad errors, VC-1
+  bitplane debug strings); the vendor's own debug strings ("demux_seek yecy ...",
+  "Cllback Is over", ...) are absent.
+- Verdict: no source for the vendor layer. Uses: a second example of how a JZ vendor wrapped
+  `mplayer.c` into a threaded play/pause/seek/A-B API, and plausible configure/optimisation
+  flags for the upstream build. The base remains 1.0rc1 (banner, function set).
+- Side note: MPlayer's configure appends the compiler version to `VERSION` (rc2 here:
+  `-4.1.2`). The vendor banner `MPlayer-1.0rc1-3.3.1` therefore suggests configure saw gcc
+  3.3.1, although the objects carry `GCC: 4.1.2` comments; check the configure flow before
+  relying on either.
