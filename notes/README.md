@@ -28,7 +28,7 @@ compiled output matches byte-for-byte.
 | [17-engspirit.md](17-engspirit.md) | engspirit 宠物创世纪 (pet / vocabulary game, -O0 build): baseline, method, reconstruction in progress (round 1: startup path, 61/61 identical) |
 | [18-fonts.md](18-fonts.md) | the firmware font set (fontdir, noah BDF/QPF, HiFont MiniType .mtf), the vendor FreeType 2.1.10 + `minitype` driver, the MiniType format, conversion to TrueType (scripts/fonts; verified identical) |
 | [19-cedict.md](19-cedict.md) | cedict 汉英大辞典 (Chinese-English dictionary, -O2 build): reconstruction complete; 219/224 exported functions identical (the rest documented and emu-checked), layout (unit-at-a-time order search, .bss order), vendor quirks, VM run vendor/ours/vendor |
-| [21-dict-libs.md](21-dict-libs.md) | the dictionary-family vendor libraries (libSysThread, libspeakword, libDictQuery*, libCaptureWord, libDictSetup, libreadafter, libNMCommonWidget, libStudyEngine, libdictDataParser, libNMGui, libDictEngine, libTTS glue): survey, per-library reconstruction; libSysThread complete (12/12, all allocated sections byte-identical, VM) |
+| [21-dict-libs.md](21-dict-libs.md) | the dictionary-family vendor libraries (libSysThread, libspeakword, libDictQuery*, libCaptureWord, libDictSetup, libreadafter, libNMCommonWidget, libStudyEngine, libdictDataParser, libNMGui, libDictEngine, libTTS glue): survey, per-library reconstruction; libSysThread complete (12/12, all allocated sections byte-identical, VM); libspeakword complete with residuals (C, 15/17, layout and section addresses identical, VM harness output identical) |
 | [23-libpcre.md](23-libpcre.md) | libpcre.so = unmodified upstream PCRE 6.3 (default config, no POSIX/C++ wrappers): -O2 build, every allocated section + .pdr byte-identical, `make check` identical; qemu-user pcretest and VM (eedic wildcard lookup) identical |
 | [../audit/README.md](../audit/README.md) | **audit log** (separate): independent audits of the work and these notes; findings, corrections applied, open fixes |
 
@@ -87,7 +87,8 @@ engspirit, rmanager, VLE, SciCal) and of every noah-libs library, checked agains
 | libqte.so.2, libqpe.so.1, libopiecore2.so.1 | | all | reconstructed (qt-2.3.10, opie-vendor) |
 | libnm, libnmdesktopbase, libnmturnon, librecorder, libmadplayer, libscical, libsciparser | | VLE, SciCal, newecdic, ... | reconstructed (notes 10-14); our builds still lack the vendor RPATH |
 | libSysThread | 6 KB | dictionary apps | done (notes 21) |
-| libspeakword, libDictQueryServer/Client, libCaptureWord, libDictSetup, libreadafter, libNMGui, libNMCommonWidget, libdictDataParser, libDictEngine, libStudyEngine | | dictionary apps, engspirit | in progress (notes 21) |
+| libspeakword.so | 9 KB | 19 binaries (dictionary apps, engspirit, libreadafter, libCaptureWord, libStudyEngine) | done with residuals (notes 21): C, 15/17 exported identical, function order/.bss layout/section addresses identical, VM-checked |
+| libDictQueryServer/Client, libCaptureWord, libDictSetup, libreadafter, libNMGui, libNMCommonWidget, libdictDataParser, libDictEngine, libStudyEngine | | dictionary apps, engspirit | in progress (notes 21) |
 | libTTS.so | 467 KB | dictionary apps | glue layer only, in progress; the iFlytek AiSound 5.0.4 engine stays vendor (to be replaced by an open-source TTS later) |
 | libnmui.so.1 | 252 KB | VLE, rmanager, engspirit, SciCal, libscical | in progress (notes 22) |
 | **libmplayer.so** | 5.7 MB | engspirit (dlopen; intro movie), vainteract, libAbstractLayer | **queued**: vendor-modified MPlayer + FFmpeg with an `mplayer_*` API (17 exports of 2311 symbols); start by identifying the upstream MPlayer/FFmpeg revision, then reconstruct the vendor delta. Has the SIGTERM invalid-free bug (notes 17) |
