@@ -89,21 +89,22 @@ files are the result; regenerate only with the same edits.
 
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Strict sweep (fdiff FD_STRICT=1 FD_DATA=1 over all 957 exported
-  functions): 872 identical; 877 when operands that address .bss/.data
+  functions): 874 identical; 879 when operands that address .bss/.data
   through a GOT page held in a saved register are ignored (fdiff's
-  tracker loses those; the layout differs, not the code). By group: NK2
-  222/234, rich text 258/269, NOH/ReadZip 23/39, WikiHandPublic 104/118,
-  app classes 118/127, thunks and helpers all, the cipher library 0/16
-  (other compiler, see below).
-- VM runtime (vendor / ours / vendor, same clicks, pack 古典诗词): 20
-  screenshots per run; 19 identical in all three runs, the last differs
-  only in the launcher's clock. The script covers the pack list, the start
+  tracker loses those; the layout differs, not the code). The cipher
+  library's exported functions are 0/16 (other compiler, see below).
+- VM runtime (vendor / ours / ours with our libTxtView.so / vendor, same
+  clicks and starting state, pack 古典诗词): 21 screenshots per run. The
+  first 19 are identical in all four runs but for one blink of the text
+  cursor; the last two are taken after the app has closed (the launcher's
+  clock; another app opening). The script covers the pack list, the start
   window, the catalogue browser down to a poem, the text view and its next
   page, adding a bookmark, the reader's options dialog (font size), the
   bookmark list and opening a bookmark, advanced search and back. The app's
-  settings files and stdout are identical (md5) in all three runs. The
-  reader's options are stored by libTxtView, outside
-  `/mnt/Settings/HandBookcase`.
+  settings files and stdout are identical (md5) in all four runs. The
+  reader's options are stored by libTxtView in `/mnt/Settings/txtview`,
+  not in `/mnt/Settings/HandBookcase`: reset both, or the first run after
+  a boot shows another font size than the later ones.
 - `dictcommon/hdrcheck.sh`: identical for HandBookcase (60 files) and the
   other dictionary apps. hdrcheck now copies nk2public/ and
   WikiHandPublic/ next to the app and takes the header directories from
@@ -118,7 +119,7 @@ Register allocation, block placement or stack-slot order, with the same
 calls and data (fd per function):
 
 - NK2: NK2SkinButton::click 18 and drawButton 95, NK2MessageBox::init 34,
-  adjustSize 2, standardIcon 6 (xpm addresses), NK2SearchFileDialog
+  standardIcon 6 (xpm addresses), NK2SearchFileDialog
   initUI 16, start 49, dtor 50, searchDir 73, NK2SpinBox::initUI 152,
   NK2WaitDialog ctor 12, NK2TTS::speak 44 (the vendor shares one
   epilogue).
@@ -135,27 +136,49 @@ calls and data (fd per function):
 - WikiHandPublic: WSFormat findStringFirst 2, markLinkSymbol 92,
   markKeyword 102; WSTextBrowser findString 194 (a second induction
   variable), viewportMousePressEvent 102, getNextPageText 4; HBResult
-  enterLemma 67, startSearch 40, dtors 14/43, initUI 20, searchSenior 16,
+  enterLemma 67, startSearch 40, D0 dtor 43 (one register in an inlined
+  list loop), initUI 20, searchSenior 16,
   showPage 14, initTitleWidgets 2; TranslateCanceler::eventFilter 6.
-- App: HBMainWindow::checkInput 125 and dtor 49 (inlined QStringList
+- App: HBMainWindow::checkInput 125 and dtor 45 (inlined QStringList
   destructor), HBBookSelector::refreshPackages 218, HBViewMenu::enterDir
-  441 and procBtnSearchClicked 136 (frame layout), HBAdvanced::procSearch
+  373 and procBtnSearchClicked 136 (frame layout), HBAdvanced::procSearch
   16, HBBookmark::loadBookName 284 (as HBMainWindow's dtor) and
   initTitleWidgets 6 (data addresses only), main 2.
 - Function order: matched by hill-climbing the source order (GCC 4.1 emits
-  an object's functions in reverse call-graph postorder) where it could
-  be; open: hbresult 58/73, hbbookselector 24/30 (two swaps no source
-  order reaches), wsformat 10/15, nk2noh 39/43, and nk2window/nk2dialog.
-  Some resulting source orders are not the natural ones (commented).
-- The vendor has 1483 .pdr entries, ours 1472: 4 are the per-object
-  copies of the inline QGList::count() (objects where the vendor's code
-  references it and ours does not); 7 are not found yet.
+  an object's functions in reverse call-graph postorder), refusing orders
+  that change a function that is already identical (the order can move
+  register allocation: an unguarded order of hbbookmark took
+  loadBookmarks from 0 to 260 lines). Functions in the vendor's relative
+  order / functions of the object: complete for mytoolbar, nk2skinbutton,
+  nk2spinbox, nk2waitdialog, wstextbrowser, wsdatapackview,
+  hbmainwindow, hbviewmenu, hbadvanced, hbreadhitdialog,
+  hbpixmap, hbfolderselected; open: nk2window 24/28, nk2lineedit
+  10/11, nk2dialog 27/29,
+  nk2messagebox 33/41, nk2inputdialog 18/19, nk2config 16/17,
+  nk2searchfiledialog 14/18, nk2readzip 14/17, nk2dictmmap 3/4,
+  nk2qtextview 53/55, nk2qtextbrowser 21/22, qrichtext 178/180, wsformat
+  10/11, hbresult 57/63, hbbookselector 24/25, hbbookmark 16/22; nk2noh
+  not measured completely. nk2tts (1/9) and hbthreaddialog (6/9) have the
+  relative order right but few functions at the same index (not looked
+  into). Some resulting source orders are not the natural ones.
+- .pdr entries: 1483 on both sides (all functions present). The last ones
+  found: NK2Dialog::setCloseForAppQuit() and customBar() const (VLE
+  names), NK2MessageBox::icon()/iconPixmap() and an empty static
+  setPixmap(const QPixmap&) (name from dms/GDK), an explicit empty
+  ~HBReadHitDialog() (defined before keyPressEvent: that gives the vendor's
+  emission order), an empty HBResult member right after showAndActive (8
+  bytes; ChineseSearch and WikipediaSearch have the same unnamed gap; name
+  ours), and 4 copies of QGList's vtable and its inline count(): an object
+  gets them when it sees qglist.h (count() is QGList's key function).
+  NK2SkinButton includes <qimage.h> as the VLE copy does; for
+  nk2waitdialog, hbpixmap (<qimage.h>) and nk2tts (<qdir.h>) the header is
+  a guess (commented).
 
 ### Findings
 
 - Unreferenced functions of the vendor that ours has too (they are not in
   the dynamic symbols because nothing calls them): NK2MessageBox::
-  textFormat()/setTextFormat() (icon() and iconPixmap() are gone), the
+  textFormat()/setTextFormat(), icon()/iconPixmap(), the
   one-argument hbLoadIconSet(name), the second HBBookSelector constructor
   (it converts the file name with QString::fromLocal8Bit),
   NK2_NOH_GetFileIndex (strcasecmp, memmove), nk2GbToUnicode, wsTrimKeywords,
@@ -205,11 +228,14 @@ nothing calls are global so that 4.1.2 keeps them.
   values. Extended for this: pointer and stack arguments, random memory
   with masks, a model of the read callback (stores the length read, or a
   short read), and models of the C library string functions, malloc,
-  time/srand/rand and the library's own divi. All 26 functions agree on
-  every input tried (40-100 seeds each; book-id, picture and registration
-  inputs built to reach the success paths; buildRecode and
-  build_tq_regcode_prog on 9-10 hand-picked number lists and ids each).
-  The only differences in buildRecode are how often strlen is called (GCC
-  4.1 merges the repeated calls); the results are the same. Not checked
-  on the VM: whether the VM run's pack goes through decrypt_one_tq was
-  not traced.
+  time/srand/rand and the library's own divi. Re-run after a fix to
+  emu.py (its synthetic symbols were at 0x40000000, which is also one of
+  its random words; now 0x50000000): the fix changes no result here. All
+  26 functions agree in memory writes, return values and calls, 45 to
+  1200 seeds each, with book-id, picture, zip-header and registration
+  inputs built to reach the success paths. One explained difference:
+  buildRecode calls strlen less often (e.g. 38 calls in all against 40;
+  GCC 4.1 merges repeated ones); with strlen left out of the comparison
+  it agrees on all 12 inputs. Calls to the library's other functions are
+  models there, except divi. Not checked on the VM: whether the VM run's
+  pack goes through decrypt_one_tq was not traced.
