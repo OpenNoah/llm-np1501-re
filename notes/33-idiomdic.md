@@ -38,12 +38,18 @@ Sources: `opie-vendor/noah-apps/idiomdic/` (`make`, `make check`,
 `make fd F=<mangled>`). One source file per vendor object.
 - `idiomglobal.h`: the shared globals and the static font family string.
 - `translatecanceler_v2.h` comes from `noah-apps/dictcommon/`.
-- **Provisional local headers**, until the library headers have the
-  declarations (requested):
-  - `idiomengine.h`: the `Idiom*` functions, the missing `CB*` functions,
-    both records and `IDIOMParser`;
-  - `dictdataparser.h`: the library's header plus the
-    `ParseInlineColorPinyin` line.
+- The library declarations are in the library headers (since 2026-12-22;
+  before that in two provisional local headers, now deleted):
+  - libDictEngine/idiomengine.h: the `Idiom*` functions, the missing `CB*`
+    functions and both records (argument widths and return values read in
+    the library's code);
+  - libdictDataParser/idmparser.h: `IDIOMParser`. It also defines
+    `DICTDATAPARSER_COLORPINYIN`, which makes dictdataparser.h declare
+    `ParserBase::ParseInlineColorPinyin`.
+  The declaration is conditional because it changes gcc's code where it is
+  not needed: copyright.cpp's `GetButtonImage` (identical without it, 6
+  lines off with it), ancientchi, lmdd_dict and newecdic (notes 21).
+  With the library headers the binary is unchanged (md5 cf743aba…).
 
 ## The vendor binary
 
@@ -199,4 +205,3 @@ Results:
 
 - The four residues above.
 - The function order of wordlist and display.
-- Switching the two provisional headers to the library's.

@@ -142,6 +142,18 @@ the library's disassembly, and cedict was rebuilt byte-identical:
   - a copy of lmdd_dict with its four provisional headers removed builds byte-identical
     (objects and binary) to the same copy with them.
 
+- idiomdic (成语大辞典, notes 33) needed the idiom engine, three more CB* functions, IDIOMParser
+  and the static ParserBase::ParseInlineColorPinyin (2026-12-22):
+  - libDictEngine/idiomengine.h (IdiomEntry 0x620 bytes, CBEntry 0x83c8 bytes, the functions)
+    and libdictDataParser/idmparser.h (IDIOMParser), for idiomdic only. Argument widths and
+    return values were read in libDictEngine's code.
+  - ParseInlineColorPinyin has to be in the class. Declared for every app, that one line changed
+    ancientchi (attrdisplay.o), lmdd_dict (display.o, listdlg.o), newecdic (necpropertywnd.o)
+    and idiomdic's own copyright.cpp (GetButtonImage: identical to 6 lines off). It is therefore
+    under `#ifdef DICTDATAPARSER_COLORPINYIN`, which idmparser.h defines.
+  - Check: idiomdic's binary is unchanged without its two provisional headers (same md5), and
+    hdrcheck.sh reports the other ten apps identical.
+
 ## libSysThread
 
 `noah-libs/libSysThread/` (systhread.h, systhread.cpp). Status: complete.
@@ -1128,8 +1140,8 @@ residuals.
 ## libNETEngine, libNETEngine_EC, libNETEngine_CE (prodic's 专业词典 engines)
 
 `noah-libs/libNETEngine/`: one directory for the three libraries (`make`, `make check`,
-`make sweep`, `make fd L=EC|CE F=<sym>`). Status: complete with one residual instruction:
-EC 42/43 and CE 45/46 functions identical (strict sweep, exported by name and static ones by
+`make sweep`, `make fd L=EC|CE F=<sym>`). Status: complete with one residual instruction
+(unzip_mixedstring, below): EC 42/43 and CE 45/46 functions identical (strict sweep, exported by name and static ones by
 the vendor address ranges in `statics.EC`/`statics.CE`), `make check` identical for all
 three, behaviour identical (qemu-user and VM harness).
 
@@ -1202,23 +1214,27 @@ and nothing bounds the headword or text it writes.
 
 ### Residuals
 
-- ReadFlagAndINT (shared, so both engines): one instruction. The vendor loads `cur` with
-  `lbu`, ours with `lb`: gcc narrows `(char)pow(...) & cur` to char on MIPS32, the vendor did
-  the AND in int. About 400 cast forms tried. The next instructions (sll/sra 24) keep only
-  the low 8 bits of the AND, which do not depend on the extension, so the result is the same
-  for every input (disassembly).
+- unzip_mixedstring (shared, so both engines): one instruction, `bne v0,v1` in the vendor and
+  `bne v1,v0` in ours (the operands of an equality test, same result). About 120 spellings and
+  type combinations tried.
+- ReadFlagAndINT's `lb`/`lbu` residual is solved (2026-12-22): `cur` is a plain char and the AND
+  is `cur & (char)pow(...)`.
 - libNETEngine.so: every vendor section is byte-identical. Only the address field of the
   empty non-allocated `.mdebug.abi32` header differs (0x15f, vendor 0x15b). It equals the
   size of `.debug_line`, which holds build directory paths, so it depends on where the crt
   files and objects were built.
-- EC and CE: every allocated section except .text is byte-identical. .text differs in the
-  ReadFlagAndINT byte only.
-- Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): EC 41/43, CE 44/46. Exported
-  unzip_mixedstring (shared) has `bne v0,v1` where ours has `bne v1,v0` (operands of a !=
-  test swapped, same result), so .text differs in two bytes, not one (cmp of .text). The
-  static functions also show branch-target differences in fdiff.sh's address-range mode; they
-  are a labelling artefact (targets printed relative to the previous exported symbol) and
-  vanish when targets are compared by their offset in the function.
+- EC and CE: every allocated section except .text is byte-identical. .text differs in one byte
+  (that `bne`).
+- Checked against libDictEngine too (2026-12-22): it exports the same helpers built `-O2`, which
+  shows types that `-O0` hides. Five corrections came from it, none of which changes the `-O0`
+  code: ReadVar's n and EndsWith's two lengths are unsigned, ReadINT compares `(int)i - (int)r`,
+  unzip_byte adds 4 to a `void *`, PreprocHeadword's code_value is a brace list and two of its
+  range tests are parenthesised. At `-O2` 28 of the 29 helpers are then identical to
+  libDictEngine's (compiled alone); PreprocHeadword still differs (310 fdiff lines: register
+  and spill choice).
+- Sweep of 2026-12-22 with fdiff.sh comparing branch lines: EC 42/43, CE 45/46. The harness
+  below ran before the five corrections; it was not rerun, because .text changed only in the
+  ReadFlagAndINT byte, which now equals the vendor's.
 
 ### Behaviour harness (2026-12-22)
 
@@ -1263,7 +1279,8 @@ Results:
 ntparser, gcparser, longmanentryparser, mullangparser, necentryparser, nkbparser, changbeiparser,
 engengparser, abbrevparser, xhsyparser, ntceparser, dmparser, idiomparser, gradeparser, oxparser,
 lmceparser, lmddentryparser), parsefactory.{h,cpp}, phonetictable.h (an initializer macro), the
-apps' headers dictdataparser.h, lmddparser.h and xhparser.h, Makefile (no moc: no QObject).
+apps' headers dictdataparser.h, lmddparser.h, xhparser.h and idmparser.h, Makefile (no moc: no
+QObject).
 Status: complete with residuals.
 - 180/210 exported functions are identical (strict sweep, 2026-12-22, final build). `make check` is
   identical (NEEDED, SONAME, RPATH, exports, imports).
@@ -1300,8 +1317,8 @@ Status: complete with residuals.
   NTGetWordByIndex (the apps that use NTCEParser load libDictEngine).
 - The library ships no header. The classes' own headers are private; the apps keep
   dictdataparser.h (ParserBase, LmceParser, NECEntryParser, GCParser, ParseFactory with the
-  apps' declarations), lmddparser.h (lmdd_dict) and xhparser.h (modernchi). None of them was
-  changed by the reconstruction. Two differences from the apps' view, noted in parserbase.h:
+  apps' declarations), lmddparser.h (lmdd_dict), xhparser.h (modernchi) and idmparser.h
+  (idiomdic). The reconstruction changed none of their declarations. Two differences from the apps' view, noted in parserbase.h:
   m_parts is a `long` in the library (an `int` gives different code), and the Mark* functions
   return QString (MarkPhonetic a QString &), not void.
 - ParserBase (16 bytes: vtable, the picture directory, the font size, m_parts): Parse renders the
