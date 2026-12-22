@@ -22361,3 +22361,165 @@ Not run on the VM.
   documented deviations above it in nk2messagebox.cpp).
 - The §108 table's final row (1076) is stale: after `9deb0101d` the sweep
   gives 1075/1291 T, as that commit's message says (re-sweep 2026-12-21).
+
+## 114. 64-bit cleanup, batch 1 (2026-12-22)
+
+Goal: VLE compiles and runs correctly as a 64-bit host build (noah-qws),
+with the MIPS build unchanged. Same kind of change as the libqpe 64-bit
+cleanup (notes 27z). Check after every step: the loaded sections and `nm`
+of the linked VLE against the build before the step, plus a per-object
+compare (sections, nm, disassembly with relocations); the strict sweep at
+the end of the batch.
+
+**Result.** All loaded sections and `nm` identical to the build before
+(verified by section dump; disassembly level). Strict sweep 1074/1291 T,
+31533 lines, the same per function. Host x86_64 (`-O2 -std=gnu++98
+-fpermissive -fexceptions -fno-rtti -DQWS`, noah-qws headers, plus
+`-Wall -Wextra -Wint-to-pointer-cast`): every file compiles, syntax-only;
+not linked or run. The three pointer warnings left are the `pic` record
+(batch 2).
+
+**Changes.**
+
+- Layout asserts: the 73 in crichtext.h and `vle_draw_sizeof_lock` in
+  vledraw.h are `[(sizeof(void *) != 4 || cond) ? 1 : -1]`.
+  `VLEDraw::m_reserved` is `264 - sizeof(VLPainter)` bytes on 32-bit and 1
+  byte otherwise (it was a negative size on 64-bit).
+- The `<qpaintevent.h>`/`<qmouseevent.h>` includes (vlecanvasview.cpp,
+  vldlk.cpp) are gone: Qt 2.3 has no such headers. gcc 4.1 skipped them;
+  a modern compiler stops.
+- vlstorage.h: the file header's offsets are `int` (were `long`, 8 bytes
+  on 64-bit, which broke the 64-byte `fread(this, 64, ...)` layout), and
+  the magic check reads `*(int*)`.
+- `bmp_fact_two_obj` and `fun_graph_map` (QImage* stored as int) are
+  `long`.
+- crichtext: the 16-byte element stride and the +12 text offset are
+  `(int)sizeof(CTextRichStringItem)` and
+  `(int)offsetof(CTextRichStringElement, m_text12)`.
+- Qt objects read at fixed offsets now use the accessor on 64-bit:
+  QWidget::fpos (NK2SkinButton::drawButton, NK2SkinLabel::drawContents:
+  `x()`, and y via `y()` on 64-bit), QWidget::crect (VLECanvasView
+  newProject/redraw/do_found_lian1: `width()`/`height()`), QTimer::id
+  (mouseMoveEvent: `isActive()`), QPixmap::data->w (do_found_lian1:
+  `isNull()`), QWidget::widget_flags (vlColorDialog: `clearWFlags()`),
+  PKGIconViewItem::m_pkg (VLPkgBrowser::showEvent: `pkg()`).
+
+**The declaration effect, measured.** gcc 4.1's output for a file changes
+when the set of declarations or used inline functions changes, even far
+from the edit:
+
+- vlecanvasview.cpp: one unused `extern int x[3];` at the top changes 2
+  instructions elsewhere. One new 3-field struct changes 8 lines. Moving
+  the existing `HdbObj` definition to the top of the file changes 71,000
+  disassembly lines. Adding a field to an existing struct changes
+  nothing; neither does a macro.
+- `m_ptr204->isActive()` instead of the raw `+36 >= 0` changes 111,000
+  lines (the inline function becomes used). `width()`/`height()`
+  instead of the `+76` rect swaps two instructions in two other
+  functions, in every form tried (geometry(), size(), locals, ...).
+- `QImage* bmp_fact_two_obj[200]` swaps two stores in
+  VLEDraw::drawZhuShi, which does not use the array; `long` does not.
+- NK2SkinButton: `x()` alone is neutral, `x()` and `y()` together swap
+  the C1/C2 constructor copies (the EH tables follow). NK2SkinLabel and
+  vlColorDialog: the accessor only renumbers the `C.N` constants of
+  staticMetaObject: the raw form has one more gimplifier temporary,
+  `this.N = (char *) this`.
+
+So where the accessor is not neutral, the source keeps the vendor
+expression for 32-bit builds and the accessor for the others:
+`sizeof(void *) == 4 ? vendor : accessor` (the macro `VL_ILP32(vendor,
+portable)` in vlcanvasdata.h for the canvas files). The condition is a
+constant, folded while parsing, so the 32-bit build sees only the vendor
+expression (verified identical at every site). `(int)sizeof(T)` and
+`(int)offsetof(T, m)` in place of literal strides and offsets are also
+neutral: they fold to the same integer constants.
+
+The NK2 files (nk2skinbutton.cpp, nk2skinlabel.cpp) only use plain
+`sizeof(void *) == 4`, no VLE header.
+
+## 115. 64-bit cleanup, batch 2: the records (2026-12-22)
+
+Goal: the records that hold a QString or a pointer (fact_two_obj,
+fact_hdbzq, fact_ddszkg, fact_dcjdq, fact_3_15vbiao, fact_06_3abiao,
+heihezi, zhu_shi_s, dianxian, fun_graph, pic) are addressed through
+their real types on 64-bit builds, with the MIPS build unchanged. The
+vendor reaches them through `int` views at MIPS word and byte offsets
+(`fact_hdbzq[i * 56 + 3]`, `(char*)r + 288`, `p += 78`), which are wrong
+as soon as a QString or pointer is 8 bytes.
+
+**Result.** After every file (and every region of vldlk, vledraw and
+vlecanvasview): the per-object compare (sections, nm, disassembly with
+relocations) and the linked VLE's loaded sections and `nm` are identical
+to the build before (disassembly level). Strict sweep: 1066/1291 T,
+49567 lines, the same per function as the baseline binary under the same
+fdiff.sh. (scripts/fdiff.sh was changed in the np1501 working tree during
+this batch, outside this work; the 1074/31533 in §114 is the earlier
+script.) Host x86_64 syntax check of every file (same flags as §114):
+0 errors and no int/pointer cast warnings (the three `pic` warnings are
+gone). The rest are Qt 2 moc pointer-to-member casts and the crichtext
+`offsetof` notes. Syntax-only: not linked or run on the host.
+
+**New files.**
+
+- vlrecords.h: the record types, moved out of vldlk.cpp (HhzRec, DcjRec,
+  F3Rec, HdbRec, DdsRec, DxPt, DxRec), included where vldlk had them.
+  FtoObj, FtoRec, ZHU_SHI_S and PicObj stay in vlcanvasdata.h (PicObj
+  behind `VL_WANT_PICOBJ`, or always on 64-bit), FunGraphRec in
+  vlfungraph.h.
+- vlrecoff.h: the macros below. On 64-bit it includes the three record
+  headers at its end, so every type is visible there.
+- vlreccheck.sh, run by `make check`: compiles every literal value
+  written in a `VL_*32` form against the real types with the MIPS
+  compiler and fails on a mismatch (319 values).
+
+**Why two forms.** Using offsetof on the real type is neutral when the
+type is already declared in the file (§114). But making it visible means
+new declarations in a file that never had them, and that changes gcc
+4.1's output (§114: the declaration effect). So:
+
+- `VL_OFF(T, m)`, `VL_SIZE(T)`, `VL_WOFF(T, m)`, `VL_WSIZE(T)` (byte and
+  word offset/size), `VL_REL(T, m, b)`, `VL_WREL(T, m, b)` (relative to
+  member b, for cursors that point into a record): the real values. Used
+  where the type is visible on 32-bit too: vldlk (all of it), the
+  baoxiansi/fadianji/jidianqi/baseattr/curvesetup dialogs, the
+  cellset/dianzu/yibiao/qiege/xianquan dialogs (canonical types instead
+  of their local views), vledraw's FtoObj accesses, pic.
+- `VL_OFF32(T, m, v)` and the other `*32` forms: the literal `v` on
+  32-bit, the real value on 64-bit (`VL_HOST64` = `__LP64__`/`_LP64`).
+  Used in vlcal, vledraw, vlecanvasview, bulbchoice, xianglabel,
+  noteedit. vlreccheck.sh keeps the literals honest.
+- `VL_PICK32(v32, v64)` (preprocessor choice) and `VL_ILP32(vendor,
+  portable)` (§114) for the QImage* slot of the pic records.
+- `VL_DIM32(n)`: the `extern int x[n]` views are unsized on 64-bit (the
+  objects are bigger there).
+- An element step inside a QString array reached through an int view is
+  `k * VL_WSIZE(QString)` (1 on MIPS, 2 on 64-bit); doubles are 2 words
+  on both, so `2 * k` stays.
+
+**vlecanvasview's own record structs** (HdbObj, DdsObj, F3Obj, DcjObj,
+FtoObjPt and the wire struct) are already real structs, but with the
+MIPS layout. Their fields differ by `#ifdef VL_HOST64`, so a 32-bit build
+sees the same tokens: HdbObj drops the int that is padding before d24;
+F3Obj is `int w[34]` and F3W/F6W map word k to `w[k - 2]` from word 4
+(the 8-byte name moves the ints but not the doubles at +16/+24);
+FtoObjPt and the wire struct hold a QString name and fill to the 64-bit
+size. DcjObj and DdsObj already match. The wire struct is renamed DxWire
+(vlrecords.h's DxRec is visible on 64-bit). A 64-bit-only compile-time
+check (`vlecanvasview_view_chk`) compares their members and sizes with
+the shared types (checked: it fails the host build when a member is
+wrong). vleoutwin keeps its view, renamed FtoOutView, with the same kind
+of check.
+
+**Not changed.** The int/double-only model arrays (dianzu, a, b, answer,
+over, bianliang_no) and the int arrays inside VLECanvasView
+(m_coords576 and similar) are the same size on 64-bit. vlevarbcurve.h's
+`long` BOOL/INT32 is part of the mangled names and is not serialized.
+
+**Residue.** The records are still reached through `int` views and
+casts (`*(double*)`, `*(QString*)`) at named offsets, not as
+`rec[i].member`: that is what the vendor code does, and replacing it
+changes gcc 4.1's output. On 64-bit the offsets and strides now come
+from the real types. Not covered: anything that depends on running the
+host build (file load/save round trip, the image blob).
+
+No NK2 file changed in this batch (the NK2 changes are the two in §114).
