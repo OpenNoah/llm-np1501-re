@@ -254,7 +254,7 @@ Verification: VM runtime (the screens above), qemu-user, disassembly.
   comes from the strobe code (draw_flash), not from a program. Programs that use 暂停:
   v2/c7/w7017. The programs work on object variables (运动对象1.x, ...), which jisuan_du_liang
   fills and write_bl_back applies.
-- **FP residue**: after one tick the vendor's s_obj[0].v is exactly -0.49, while its own
+- **FP residue** (solved, §11): after one tick the vendor's s_obj[0].v is exactly -0.49, while its own
   start-vy (d320) is -0.49000000000000044, the same as ours. The vendor therefore rewrites
   v after the kernel, most likely through the variable round trip (jisuan_du_liang →
   myallbl strings → write_bl_back). Ours differs by ~1e-14 until those land.
@@ -270,3 +270,96 @@ to the vendor's, notes included; play makes the ball fall with its trace, and st
 restores the start state. w7001 lacks the dotted path and the 起点 label (Draw_* not
 written yet). Verification: VM runtime (screens), qemu-user with gdb (s_obj values),
 disassembly.
+
+## 11. Variables, apparatus drawing, vectors, strobe images
+
+vlmdraw.cpp now has every function of the vendor's draw unit (0x5c2310..0x608d20).
+
+- **Variables**: jisuan_du_liang fills myallbl from the model, write_bl_back writes the
+  object properties back (myallbl.b[i].i4 == 3, named `<object>.<property>`), text_obj_bl
+  evaluates a text's variables. Values travel as 6-digit text, so an object's position and
+  velocity are rounded on every tick. **This is the ~1e-14 residue of §10**: with these
+  functions in place s_obj is bit-identical to the vendor's after 10 ticks of w7003 (all
+  50 records up to the name pointer; qemu-user with gdb).
+- **DU_LIANG** lost its explicit pad (copied by assignment, as in §10).
+- **Apparatus**: Draw_* for all kinds, _z_line (springs), the fixed-end and corner marks,
+  field and equipotential lines (Draw_dianlixian, Draw_deng_shi_mian). Vendor bugs kept
+  and commented: the frame of a zero field is drawn at EA[PHY_NO], Draw_gu_ding_dian fills
+  a 1000-byte GBK buffer that nothing reads, the name tables are read one past the end, a
+  missing sub_struct is index -1.
+- **Vectors** (Draw_obj_v): c460..c476 choose them. Velocity, acceleration and forces are
+  20 pixels per bili unit, at most 1200. The forces come from s_obj_force; the resultant is
+  d0/d8 plus the pressures at rest and m*a while running.
+- **Strobe images** (draw_flash): every d416 seconds an object with c412 leaves its picture
+  (bitmap_flash), vectors (c443..c459) and labels (c432..c442) on the static pixmap, and a
+  block of text (T, x, y, vx, vy, ax, ay) is added to g_strFlashData whether or not the labels
+  are on. d424 is the next time. Vendor bugs kept: two ordinates of the arrows use i352
+  instead of y, and only the first number of each data line takes abs(text_out_bit).
+- **VLMPositionSetWnd** (0x608d20..0x609de0, own moc unit): 位置校正, asked by
+  s_obj_TB_CT_position when a ball is put down within 1.5 radii of a track: leave it, put it on the
+  surface, or put it on the middle. The unit is byte-identical. s_obj_TB_CT_position needs no
+  question for wedges.
+- **Canvas**: VLMCanvasView::drawEqualForceFace and drawElectricPowerLine (into
+  m_image236/m_image232, with a wait dialog).
+
+- **Associativity in the kernel**: a stop of both programs at the same simulation step showed
+  last-bit differences in the rope experiments' records (d200, d312, d320, d336) although every
+  frame was identical. Cause: products and sums written as left-to-right chains where the vendor
+  groups them. The vendor has `S_movin * (invm * F)` (kernel), `dx * (v * c) / L` (f_Sh, f_gan),
+  `dx * (e * k) / L` (f_Th, each_Th), `m * (v * e)` (bump, bump_mukuai), `v * (q * B)` (f_BA),
+  `S_movin * (s * u)` (Ct_fun), `y + (h3 + h3)` (the slope's base line), `s * (h * 0.5)`
+  (f_moca_with_mukuai) and a right-nested sum for a block kept on its board or slope
+  (deal_mukuai_positoin, Draw_obj). All corrected; every arithmetic expression of the kernel and
+  draw units was then compared with the vendor's as a tree. What still differs there is
+  code the compiler duplicated or merged, with the same grouping. **For VLO's agent:** op
+  counts and call sequences do not show a wrong grouping; a multiplication count that is off by
+  one was the only hint.
+
+- **Two real bugs** in the kernel as committed with report 05, found by comparing single functions
+  on random models (qemu-user, below) and fixed; none of the 44 example experiments reaches them:
+  tb_moca_f took sin for cos and cos for sin on a sloping track (the pressure is
+  `fy*cos - fx*sin`), and ct_moca_f stored dx*dx in s_obj_force.d1984 where the vendor stores the
+  pressure without the centripetal part.
+- **Compare senses**: `!(a < b)` and `b <= a` differ for NaN, and the vendor's source has one of
+  them on purpose or by accident. 28 kernel functions had the other sense, and seven tests more
+  (each_sh_position, need_each_sh_position, deal_mukuai_positoin, Ct_fun_in, pancal, two version
+  tests in load) were still wrong after random runs with NaN input: only counting the compare
+  opcodes (c.lt against c.le) per function in both binaries showed them.
+- **text_obj_bl never finds an object on the device.** It compares `kind == "<GBK bytes>"`;
+  libqte's QString == const char* sign-extends the bytes, so a character above 0x7f never
+  matches, and `{运动对象,name,property}` in a text always gives 0. It also stops at s.length()
+  characters while it indexes GBK bytes. Both are the vendor's and kept.
+- **write_bl_back** looks up sibling variables (`.y` while handling `.x`) without a check: a
+  file with an incomplete set of an object's variables reads myallbl.b[-1] and crashes, vendor
+  and ours alike.
+- **How the author wrote the kernel** (found by matching, use it for VLO too): `for (int i = 0; ; i++)
+  { if (TAB[i][c] == 0.0) break; ... continue; ... }`, no record pointers (`s_obj[n].d152` spelled out
+  every time), x before y (gcc 4.1 reverses the two stores, so the disassembly shows y first),
+  no inner loop over table columns, `if (type == 1 && e >= 0)` with the integer test first,
+  ends of a line read into x1, y1, x2, y2 first, and `x - (a + b) * 0.5` (gcc turns it into
+  `+ -0.5 *`). Text written in the shape of the disassembly never matched; this did, often at once.
+- **f_BA** divides by v, which is not set when there is no magnetic field; the kernel only
+  calls it with one.
+- **VLPainter::calArc** divides by pi for both signs of a1 (0x507d34 is the delay slot of the
+  bgez); the "missing /pi" quirk noted for VLE does not exist. **VLPackage::readPackageInfo**
+  sets m_errCache = 2 when info.xml is missing (0x525ad4), returns nothing, and is identical now.
+
+**State**: `make check`: NEEDED and RPATH identical; imports 77 vendor-only, 50 ours-only; exports
+871 vendor-only, 1 ours-only (ZHU_SHI's constructor). Strict sweep: 1114 of 1292 common functions
+identical (kernel unit 53 of 89); of the 1240 names both binaries export, 1073. Host 64-bit check:
+56 files, no errors, no int/pointer warnings.
+
+Two functions change their registers when *other* functions of the unit change (ZHU_SHI_S's
+destructor and its inlined copy in deal_new_all), with the same source and headers. Judge them last.
+
+**Verification level**: the identical functions by matching. For the rest: call sequences, grouping
+of FP expressions and compare senses against the disassembly, and one run of all 44 example
+experiments (qemu-user, vendor and ours, the simulation stepped by a fixed number of ticks, up to
+600 or until the experiment stops itself): every QPainter call, the image, PHY_t and s_obj are the
+same at every tick. On the VM the same experiments photographed at a wall-clock moment differ by
+up to ~2000 pixels in 12 of 44, vendor against vendor too: most likely the moment of the photo, which is
+an inference (no run synchronised the photo with the tick).
+
+**Still placeholders** (vlmpending.cpp): VLMProgramWnd::error, g_strFlashData,
+VLMRealTimeData::showWindow, VLMCanvasView::procObjectAttribute. Not written: the canvas's editing
+functions, save(), the curve and flash-data units.
