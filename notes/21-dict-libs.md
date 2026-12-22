@@ -1276,9 +1276,9 @@ Results:
 ## libDictEngine
 
 `noah-libs/libDictEngine/` (one source per vendor object, `engine.h`, `functions.txt`, Makefile):
-the dictionary engines, C, 270 KB of code. Status 2026-12-22: all 534 functions written, 442
+the dictionary engines, C, 270 KB of code. Status 2026-12-22: all 534 functions written, 477
 identical (strict fdiff, static functions included); `make check` identical (NEEDED, SONAME,
-RPATH, exports, imports), every section at the vendor's address and of its size. Behaviour identical to the vendor's under qemu-user for every unit
+RPATH, exports, imports); .text is 0x40 bytes short, .rodata and .data have the vendor's size. Behaviour identical to the vendor's under qemu-user for every unit
 except dictmmap (no caller, all four functions identical), and in a short run on the VM under
 the vendor's apps (both below).
 
@@ -1293,36 +1293,36 @@ the vendor's apps (both below).
 
 | unit | exports | what | harness data (qemu-user) | identical |
 |---|---|---|---|---|
-| bxck | Bxck_ | inflected forms to base words, Morphology.bin | real | 4/6 |
-| ee | EE_, XX* | 英英, EngEng.bin | real | 16/20 |
-| abbrev | ABBREV_, Abb* | 缩略语, breviary.bin | real | 15/20 |
-| fjxx | FJXX_ | GradeLearn.bin (used by znbdc) | real | 8/13 |
-| grade | GRADE_ | 分级词典, FenJDict.bin | real | 6/10 |
+| bxck | Bxck_ | inflected forms to base words, Morphology.bin | real | 5/6 |
+| ee | EE_, XX* | 英英, EngEng.bin | real | 18/20 |
+| abbrev | ABBREV_, Abb* | 缩略语, breviary.bin | real | 18/20 |
+| fjxx | FJXX_ | GradeLearn.bin (used by znbdc) | real | 11/13 |
+| grade | GRADE_ | 分级词典, FenJDict.bin | real | 8/10 |
 | gc | GC* | 古汉语, GuChnDic.bin | real | 11/12 |
 | history | HR* | 回顾: the words looked up last, HistoryRecord.bin | files it writes | 6/7 |
-| nt | NT*, NTCE* | 新科技, NTechCE.bin | real | 16/19 |
-| nkb | Nkb_ | 新课标, NewKeBiao.bin | real | 17/22 |
+| nt | NT*, NTCE* | 新科技, NTechCE.bin | real | 18/19 |
+| nkb | Nkb_ | 新课标, NewKeBiao.bin | real | 21/22 |
 | chs | CHS* | unknown dictionary of 30448 entries, no caller | **synthetic only** | 8/8 |
-| wordbook | WB* | 生词库, WordBook.bin | files it writes | 12/20 |
+| wordbook | WB* | 生词库, WordBook.bin | files it writes | 13/20 |
 | znbdc | ZNBDC_, WM*, user*, ... | 智能背单词 | real, and files it writes | 18/23 |
-| lmce | Lmce_ | 汉英大辞典, hydcd.bin | real | 18/23 |
+| lmce | Lmce_ | 汉英大辞典, hydcd.bin | real | 20/23 |
 | meta | Meta_ | one interface to the others (lsjl, newword, searchall) | real; three synthetic files | 9/10 |
 | mul | Mul_ | 多国语, `*.lan` | real 汉日.lan, synthetic for the other languages | 15/21 |
-| nec, necadd | NEC_, NEC_*_Add | 新英汉, NewNec.bin + NecSpd.bin; NecBu.bin | real | 30/33, 5/8 |
-| idiom | Idiom* | 成语, idiom.bin | real | 14/15 |
+| nec, necadd | NEC_, NEC_*_Add | 新英汉, NewNec.bin + NecSpd.bin; NecBu.bin | real | 31/33, 6/8 |
+| idiom | Idiom* | 成语, idiom.bin | real | 13/15 |
 | headword, decode, huffman | | helpers | real (libNETEngine's harness) | 10/11, 16/16, 4/4 |
-| std | STD_ | 常备词典, FenLDict.bin | real | 9/10 |
+| std | STD_ | 常备词典, FenLDict.bin | real | 10/10 |
 | usr | Usr_ | 自建词典 | files it writes | 12/13 |
 | xh | XH_, CY_, ZD_ | 现代汉语, NewXHSJ.bin | real | 48/51 |
-| ct | CT_ | 插图词典, pictures for longman.bin | **synthetic only** | 11/13 |
+| ct | CT_ | 插图词典, pictures for longman.bin | **synthetic only** | 12/13 |
 | nmd | NMD_ | 动漫词典 | **synthetic only** | 17/18 |
-| srch | SRCH_ | search for dictionary files | files it writes | 14/18 |
+| srch | SRCH_ | search for dictionary files | files it writes | 18/18 |
 | clsfy | Clsfy* | 分类百科, FenLDict.bin | real | 7/8 |
-| lmec | Lmec_ | 朗文双解, longman.bin | **synthetic**; longmandd.bin (same format) real | 12/17 |
-| tj | TJ_ | 图解词典, 图解词典.tjd | real | 8/10 |
-| ox | OX* | 牛津, oxford.ox | real (a user file, not in the firmware) | 8/13 |
+| lmec | Lmec_ | 朗文双解, longman.bin | **synthetic**; longmandd.bin (same format) real | 16/17 |
+| tj | TJ_ | 图解词典, 图解词典.tjd | real | 9/10 |
+| ox | OX* | 牛津, oxford.ox | real (a user file, not in the firmware) | 10/13 |
 | cb | CB*, CBCE* | 诺亚词霸, its two files | real | 9/12 |
-| lmdd | Lmdd* | 朗文当代, longmandd.bin | real | 25/26 |
+| lmdd | Lmdd* | 朗文当代, longmandd.bin | real | 26/26 |
 | dictmmap | _DictMMap* | mapped files, no caller | not run | 4/4 |
 
 The formats are described at the top of each source. For the units marked synthetic the format is
@@ -1333,10 +1333,10 @@ misreading that both libraries share would not show.
 
 - Flags: `-O2 -fPIC`, C front end. dictmmap.o alone needs `-fno-unit-at-a-time`: its order cannot
   come from unit-at-a-time (the same object in libTTS was built that way too).
-- Order: every allocated section has the vendor's address and size, and the variables of .data and
-  .bss are at the vendor's addresses. .data is byte-identical; .rodata differs in 2577 bytes: jump
-  tables (they hold code addresses) and the order of some strings. 135 of the 534 functions are at
-  the vendor's address.
+- Order: .text is 0x40 bytes shorter than the vendor's (6 of the residuals are 8 to 28 bytes shorter,
+  4 are 4 to 8 longer), so .rodata starts 0x40 lower; its size and .data's and .bss's address and size are the
+  vendor's. .data is byte-identical; .rodata differs in 2212 bytes: jump tables (they hold code
+  addresses) and the order of some strings. 61 of the 534 functions are at the vendor's address.
 - Function order inside an object: gcc emits functions roughly from the last to the first of the
   source, callees before callers, so the vendor's sources started with the init and final
   functions. 25 of the 34 objects have the vendor's order. lmdd has one pair the wrong way round.
@@ -1411,26 +1411,40 @@ Memory and files:
 
 ### Residuals (strict fdiff lines)
 
-92 functions differ, 47 of them by 10 lines or less (operand order, one register, one delay slot).
-The largest: OXDecodeText 233 (registers), HRAddAWord 184, Meta_SearchWord 119 (block order, and one
-call the vendor has twice), WBDeleteAGroup 118, Usr_AddWord 112, AbbFuzzyMatch 111,
-NEC_GetEntryByIndex_Add 107. The `*_FuzzySearchIndex` functions (39 to 70) share one cause: the
-vendor has separate loops for i + 1 and i - 1.
+57 functions differ, 33 of them by 10 lines or less (operand order, one register, one delay slot).
+The largest: OXDecodeText 226 (registers), HRAddAWord 184, Meta_SearchWord 119 (block order, and one
+call the vendor has twice), WBDeleteAGroup 118, AbbFuzzyMatch 111, Usr_AddWord 106.
+TrimWordHead (2) differs only in the address of its jump table, because .rodata starts lower.
 
-How the 92 were checked, besides the harness below:
-- 70 by an equivalence checker: it executes the vendor's function and ours together, symbolically,
+How the 57 were checked, besides the harness below:
+- 40 by an equivalence checker: it executes the vendor's function and ours together, symbolically,
   on all paths, and compares every condition, call, argument, store and return value.
   (Test of the checker: of 300 planted errors it reported 290; the other 10 change nothing.)
-- 22 by reading both disassemblies, every block paired and every differing line explained:
-  OXDecodeText, OXConvertString, OXLoadNodes, Meta_SearchWord, WBDeleteAGroup, WBCreateNewGroup,
-  WBReadGroupList, Usr_AddWord, AbbFuzzyMatch, XXFuzzyMatch, AbbPreprocHeadword, PreprocHeadword,
-  NMDDecodeEntry, WMResetConfig, ZNBDC_DictInit, NEC_GetHeadwordByIndex_Add, FJXX_GetWordlistByIndex,
-  Nkb_GetWordlistByIndex, Lmce_ConvertString, GRADE_DictInit, Mul_WordCmp,
-  SRCH_DeleteFilePathFromIniFile.
-- No difference in behaviour was found. Three are equal only because of the values that occur:
-  GRADE_DictInit tests its flag with > 0 (it is 0 or 1), ZNBDC_DictInit cuts the number of teams to
-  16 bits (the vendor does not; it is the number of words / 20), NEC_GetHeadwordByIndex_Add takes
-  the result of fread as signed (0 to 2).
+- 17 by reading both disassemblies, every block paired and every differing line explained:
+  OXDecodeText, OXLoadNodes, Meta_SearchWord, WBDeleteAGroup, WBCreateNewGroup, WBReadGroupList,
+  Usr_AddWord, AbbFuzzyMatch, XXFuzzyMatch, PreprocHeadword, NMDDecodeEntry, WMResetConfig,
+  ZNBDC_DictInit, NEC_GetHeadwordByIndex_Add, Lmce_ConvertString, GRADE_DictInit, Mul_WordCmp.
+  Four of them were read in an earlier form and changed a little since: OXDecodeText (only the order of
+  the declarations; not read again in full), ZNBDC_DictInit, NEC_GetHeadwordByIndex_Add and
+  Lmce_ConvertString (the 2 to 4 lines left were read again). Usr_AddWord has one array a byte
+  shorter, as in the vendor's.
+- No difference in behaviour was found. Two are equal only because of the values that occur:
+  GRADE_DictInit tests its flag with > 0 (it is 0 or 1), and ZnbdcConfigInit (inlined in
+  ZNBDC_DictInit) cuts the number of teams to 16 bits (the vendor does not; it is the number of
+  words / 20) and does not cut the grade (the vendor does; it is 1 to 31).
+
+### Source shapes that gave matches
+
+All found by trying forms against the strict diff; the vendor's text is not known, only that these
+forms give its code.
+- The `*_FuzzySearchIndex` functions: the fetch is the loop condition,
+  `while (memset(..), Get(..) == ok) { ... if (back == 0) i++; else i--; } return -1;`.
+- The binary searches end with `if (nearest != 1) mid = -1; else if (...) mid++; return mid;`.
+- Order and number of the local declarations decide registers and the operand order of commutative
+  instructions; so does a dead `= 0`.
+- Helpers such as ReadLong have the inner loop written out, with the byte declared first.
+- Two equal calls at the ends of two branches stay separate if one branch returns itself
+  (SRCH_TrimFilePath).
 
 ### Behaviour harness (qemu-user, 2026-12-22)
 
@@ -1438,15 +1452,15 @@ One test program per unit calls every export of the vendor's library and of ours
 arguments and compares the output (results, whole output buffers over a fill pattern, files
 written): whole dictionaries or samples of them, searches with every kind of mutated word, fuzzy
 patterns in both directions, indexes out of range, damaged and cut files, malloc failing at each
-call. All 30 are identical (28 on the build before two strings in abbrev were put in the vendor's
-order, abbrev and meta on the final one), between 700 and 353,000 lines each. meta runs on
+call. All 30 are identical on the final build (477 identical functions), between 700 and 353,000 lines each. meta runs on
 our own engines there, znbdc on our grade. Crashes are the same in both and run in forked children.
 
 ### VM (2026-12-22, vendor rootfs, vendor apps)
 
-A short run with the vendor's library and with ours, the same clicks. With the final library:
+A short run with the vendor's library and with ours, the same clicks. Done with the build that had 442
+identical functions; the one with 477 has not been run on the VM. With that library:
 newecdic, newtech, lmdd_dict, searchall and modernchi (one lookup each; the first three with 回顾).
-With the build before the last function reordering: newword (view and delete a word; create, rename
+With the build before its last function reordering: newword (view and delete a word; create, rename
 and delete a group; WordBook.bin identical) and lsjl. Settled screens are the same but for the text
 cursor. The others were caught while a window was painting or loading; in one of our four searchall
 runs a click came while the list was still loading and opened another row, with the right entry.
