@@ -1379,3 +1379,55 @@ Status: complete with residuals.
     changes the rest of the function).
   - ParserBase StripHeadword 16, ParseGbkToUnicode 6; XHSY delRepeatedRowFlag 19, delEnglish 4;
     CHSParser::parseExplain 2 (a string address).
+
+## libTxtView
+
+`noah-libs/libTxtView/` (txtview.h, txtviewfile.h, src/: one source per vendor object, Makefile
+with check, sweep and sweep-local, pdrsweep.py). The vendor's text reader: TVViewWnd (a
+full-screen NMQDialog that lays text out itself) and its dialogs, behind a C API. Users in the
+firmware: HandBookcase (TV_OpenFileInSSL, TV_SetOption), ChineseSearch and WikipediaSearch
+(TV_SetOption); no dlopen users. Status: first commit 2026-12-22: the C API, TVBookmarkWnd and every dialog written; TVViewWnd partly tuned. make check (NEEDED, SONAME, RPATH, exports, imports) identical; 329/341 exported functions identical (strict fdiff), unexported 36/43 by .pdr position.
+
+- Layout (.comment: 24 objects, the vendor's link order): txtview (the C API and its globals),
+  libTTS's dictmmap.c (identical to the vendor's copy, compiled from there), tvviewwnd,
+  tvload, tvskinbutton, tvoptionwnd, tvfontsetwdt, tvframelabel, tvpalette (TVColorCell,
+  TVPalette), tvoptionpreview, tvinputwnd, tvmsgwnd, tvconfig, tvbookmarkwnd (TVBookmarkWnd,
+  TVBookMarkItem), then the ten moc objects in the same order. `__FILE__` is
+  "src/tvviewwnd.cpp", so the sources live in src/ and are compiled by that path.
+- Shared code: TVSkinButton is HandBookcase's NK2SkinButton and TVConfig its NK2Config, both
+  copied and renamed (drawButton differs: it scales the picture with QImage::smoothScale).
+  tvLoadPixmap is hbLoadPixmap with another directory.
+- Flags: -O2 -fPIC -fno-exceptions -fno-rtti, except txtview.o (the C API), built without
+  -fPIC. Evidence: TV_OpenFileInSSL and NK2_TV_OpenLocalFile match only without it (gcc 4.1
+  treats getParentWidget() as const only when it binds locally, which moves stores around the
+  call), while tvconfig.o (407 and 609 lines off in reload/readGroupKeys) and tvviewwnd.o need
+  it. Every other function is the same either way. First library with mixed per-object PIC.
+- Header and the declaration-count effect: txtview.h declares only HandBookcase's two
+  functions. Built from HandBookcase's tree (its compile command, our directory first on the
+  include path), hbresult.o is identical with that header, and with any of the other three
+  exports declared ~HBResult's inlined QValueList code changes (all 8 subsets tried). So the
+  other three are in txtviewfile.h, which no app includes.
+- Fixes worth knowing (each found by strict fdiff):
+  - `close(fd)` inside a member function of a QWidget subclass resolves to QWidget::close;
+    the vendor's openBookmark calls ::close.
+  - QFontMetrics width loops: the vendor compares an `int` index against `uint length()`
+    (truncateTextWidth); the caption loop reads `QChar c = t[i]` once per iteration.
+  - `if/else-if` chains, not switch, in keyPressEvent (a switch became a jump table).
+  - QRect(e->globalX(), e->globalY(), 0, 0) (inline ctor) where QRect(QPoint, QSize) calls out.
+  - Several store-order and branch-order inversions (m_selStart before m_selEnd; the
+    non-empty branch first in procBookmarkClicked; stopTTS branch first in procTTSClicked).
+  - typeset has two copies of the word-overflow loop: the source has separate non-Latin-1,
+    punctuation and word-character branches (stack slots of the QChar temporaries give the
+    source order).
+- TU-sensitive functions: iniMember's m_keywords.clear() and the three ~TVViewWnd variants
+  (inlined QValueList<QString> code) flip between identical and not with unrelated edits in
+  tvviewwnd.cpp (gcc's unit-wide inlining budget); the one-function harness disagrees with the
+  full build for them.
+- Residuals: TVSkinButton::drawButton 81 lines (one register choice); TVViewWnd iniMember 6 and one destructor 42 (TU-sensitive, below), procCaptureWord 68, startTTS 87, procBookmarkClicked 163, both 6-argument constructors 276 each, typeset 399, indexBetween2Point 641, drawScreen 1261. Unexported: 7 out of position (tvviewwnd.cpp ~47 of 73 functions out of order).
+- Unexported functions: `make sweep-local` pairs the i-th .pdr entry of both libraries (the
+  vendor is stripped). 430 entries on both sides. tvload's static initialiser comes before
+  tvLoadIconSet in the vendor; no definition order (all 720) reproduces that, nor
+  -fno-unit-at-a-time.
+- 64-bit: host g++ -m64 -fsyntax-only clean (sources and moc output), no pointer/int casts or
+  numeric offsets (qt_vendor_reserved by name).
+- VM: a harness (tvtest) calls each C API function under the running qpe; five scripted scenarios (paging, full screen, Find with typed text, the options dialog, adding bookmarks, the bookmark window: open at a bookmark, delete, clear all), vendor/ours/vendor: all 43 screenshots per run identical but the desktop clock (as between the two vendor runs); output, option.conf and GeneralBookmark.conf identical. Vendor behaviours kept: Escape in full screen closes the reader; the trash icon clears all bookmarks.
