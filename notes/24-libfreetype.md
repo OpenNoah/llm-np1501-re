@@ -41,7 +41,7 @@ modules, `builds/unix/ftsystem.c`, `ftconfig.h`), unchanged, plus our Makefile:
 
 Disassembly level:
 - `make check`: NEEDED/SONAME/RPATH, exports and imports are identical.
-- Strict sweep over the 278 exported functions: 269 identical. The 9 others are minitype
+- Strict sweep over the 278 exported functions: 272 identical. The 6 others are 5 minitype
   functions (below), plus `FT_Raccess_Guess`. Its code is identical, but one address lands
   differently because our `.data.rel.ro` is one word short: the vendor keeps a static
   function-pointer variable there (`mt_byte_getter`, see below), and in our build gcc folded it
@@ -157,31 +157,52 @@ Structure facts that the code generation shows, kept in the reconstruction:
   slots (`RE:` comment). Slots of compiler temporaries follow gcc's internal expression hash
   table, whose size depends on the function's instruction count. Those settle only when the
   rest of the function matches.
+- Host builds with a 64-bit `long` map the driver's `FT_ULong`/`FT_Long` to the 32-bit types
+  and make the range `flags` 32-bit words, only under `FT_SIZEOF_LONG > 4`. On the target,
+  `unsigned int` and `unsigned long` are different types to gcc 4.1's alias analysis, and the
+  mapping (or a non-pointer `flags`) changed six functions' code. The loaded bytes of the MIPS
+  build are identical with and without the 64-bit support.
 
 ## Status of the minitype code (strict per-function diff, disassembly)
 
-- Identical (24): mt_get_value, mt_do_hinting_service, mt_get_byte, mt_cmap_init/done/
+- Identical (27): mt_get_value, mt_do_hinting_service, mt_get_byte, mt_cmap_init/done/
   char_index/char_next, mt_driver_init/done, mt_size_init/done/reset, mt_set_char_sizes,
   free_glyph_slot, free_font_record, mt_face_done, new_glyph_slot, new_font_record,
-  mt_add_lines, mt_add_conics, mt_face_init, mtf_load_font, mt_load_glyph and
-  mt_get_interface. In some of them only addresses that follow from the layout differ (the
-  `gp` setup, a string, a static function).
-- Same instructions and control flow, differing only in operand order or register choice
-  (4): mt_add_point (one `addu`), MT_do_hinting (one `beq`), get_embeded_index_by_glyph_index
-  and mt_get_range (registers). These follow the declaration numbering (above) and are left
-  for a final pass.
-- Not identical yet (6), counted as differing lines of a register-masked compare:
-  get_glyph_index_by_encode (18: loop induction variables), MT_Load_EmbeddedGlyph (35: store
-  order, placement of one call block), MT_Load_Glyph (12: induction variables of the first point
-  loop), mt_decode_glyph (184 of about 725 instructions: register allocation, two stack
-  slots), MTF_Parser_File (439 of about 1,100 instructions) and get_glyph (644). The last two
-  differ in block layout and register allocation.
+  mt_add_point, mt_add_lines, mt_add_conics, mt_face_init, mtf_load_font, mt_load_glyph,
+  mt_get_interface, MT_do_hinting and get_embeded_index_by_glyph_index. In some of them only
+  addresses that follow from the layout differ (the `gp` setup, a string, a static function).
+  mt_add_point and get_embeded_index_by_glyph_index got there through the declaration
+  numbering alone: forward declarations of the outline helpers (before mt_add_point) and
+  prototypes of the two lookups (after the includes) shift the DECL_UIDs of everything after
+  them (`RE:` comments). They are ordinary C and change no other function.
+- Same instructions and control flow, registers only (1): mt_get_range.
+- Not identical (6), counted as differing lines of a register-masked compare:
+  get_glyph_index_by_encode (18: loop induction variables; the vendor indexes all arrays with
+  one byte offset), MT_Load_Glyph (10: induction variables of the first point loop),
+  MT_Load_EmbeddedGlyph (32, same size as the vendor's: store order of the final metrics and
+  the placement of one call block), mt_decode_glyph (116 of about 725 instructions, same size
+  as the vendor's: register allocation), MTF_Parser_File (436 of about 1,100 instructions:
+  placement of the out-of-line blocks of the inlined cmap loader, one loop counter on the
+  stack) and get_glyph (637 of about 890: register allocation, block layout).
 
-These 10 functions are covered by the behaviour tests above, except for the format 4 and
-non-indexed paths of `get_glyph` and the table-missing paths of `MTF_Parser_File`. Byte
-matching is in progress (the goal is identical code for all of them), function by function
-with `make fd F=<sym>` (exported) or a per-function compare of the static ones.
+Source shapes found while matching (all `RE:` in the source): mt_decode_glyph's control
+points are a flat `FT_Vector[16 * 16]` indexed `i * 16 + k` (the vendor forms the row as
+`i << 4`), its first control-point loop tests `k != t`, and the statements of the last-point
+arms are in the vendor's order (found by an order search, every read before its use);
+MT_Load_EmbeddedGlyph computes `p + offsets` once for both offset branches; the cmap loader
+keeps the table offset in a local for its first two reads. Tried without gain: byte-typed
+reads, struct copies, other loop forms, loader definition order, statement orders in get_glyph.
 
-A correction found this way: the vendor's parser rejects a font without a `head` table. An
+Behaviour: the qemu-user harness above is byte-identical after every change. The 7 functions
+that are not identical were also run under emu.py (differential execution of each function
+alone, vendor vs ours, on the same pseudo-random memory and stubbed callees, comparing every
+word written, every call with its arguments and the return value). Over several argument and
+memory configurations (a few thousand seeds per function) no seed differs. Union instruction
+coverage: mt_get_range and MT_Load_Glyph 100%, MTF_Parser_File 99%, get_glyph_index_by_encode
+98%, MT_Load_EmbeddedGlyph and mt_decode_glyph 96%, get_glyph 91%. Negative controls: one
+changed immediate in our build of each of the six large functions is caught (2-66 differing
+seeds per run). The tool is a scratch copy of the libqpe one (not committed).
+
+A correction found by the byte matching: the vendor's parser rejects a font without a `head` table. An
 earlier version of the reconstruction used the last table instead. That path is not exercised
 by the firmware fonts.
