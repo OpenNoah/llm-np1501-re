@@ -132,15 +132,16 @@ Verification: disassembly of the binaries.
   - `XHSYDisplay::PreProcWordHead` (2 lines): one .rodata address (the "，"
     literal), because the object's strings are in a different order.
   - `XHSYWordFollowWindow::procSliderMoved` (8 lines): the vendor repeats
-    the setCurrentItem call in the clamping branch. emu.py: 300 seeds, 8
-    mismatching. They differ only in an indirect callee that is read
-    through a random vtable pointer landing in the ELF image, whose bytes
-    differ between the builds; the arguments are equal.
+    the setCurrentItem call in the clamping branch. emu.py: 300 seeds, 0
+    mismatching, coverage 100 %.
   - `XHSYWordFollowWindow::displayPrevPage` (15 lines): load order and one
     register. emu.py: 300 seeds, 0 mismatching, coverage 100 %.
   - `XHSYWordFollowWindow::nextWord` (24 lines): register allocation and a
-    shared tail. emu.py: 300 seeds, 7 mismatching, all in such an indirect
-    callee.
+    shared tail. emu.py with EMU_VSLOTS=2 (the only virtual call is
+    setCurrentItem(int), two argument words): 300 seeds, and 100 for each
+    of six m_row / m_bInInput / m_bFound combinations that reach every
+    branch, 0 mismatching. With the default argument count a leftover a2
+    is compared as well, and 245 of 300 seeds differ in it.
   - `XHSYReferToDialog::display` (68 lines): s2/s3 swapped. emu.py: 60
     seeds for each list id, 0 mismatching.
   - `XHSYDisplay::event` (122 lines, same length): the order of the switch's
@@ -148,12 +149,20 @@ Verification: disassembly of the binaries.
     handled key and for WindowActivate/Deactivate, 0 mismatching.
   - `XHSYDisplay::display` (139 lines; 363 instructions, the vendor 372):
     the vendor repeats the detail string's destructor at each exit. emu.py:
-    200 seeds, 3 mismatching. In each of them, two random pointers alias and
-    one word written through both ends differently. This reading is not
-    proven.
+    200 seeds, 0 mismatching, coverage 88 %.
   - `XHSYDisplay::soundTTS` (289 lines; 1549 instructions, the vendor
     1548): register allocation and block order around the "~" replacement.
     emu.py: 40 seeds for each mode, 0 mismatching, coverage 56 % and 69 %.
+- **Correction (2026-12-22):** the first version of this note gave 8, 7
+  and 3 mismatching seeds for procSliderMoved, nextWord and display, and
+  explained them by differing ELF bytes and aliasing pointers. The cause
+  was a defect in emu.py. Its synthetic symbols started at 0x40000000, 1 MB
+  apart, and its random memory contains the constant 0x40200000 (2.5f),
+  which is the address of the third symbol. That symbol is registered
+  while the vendor side runs, so the same pointer resolved to an ELF
+  address there and to the symbol on our side. With the symbols at
+  0x50000000 and the same seeds, none of the 18 seeds mismatches. The
+  source comments are corrected; the binary is unchanged.
 - **`make check`:** NEEDED, RPATH, imports and exports identical.
 - **Sections:**
   - same sizes as the vendor's for .rodata (0x11e8), .data.rel.ro, .got,
