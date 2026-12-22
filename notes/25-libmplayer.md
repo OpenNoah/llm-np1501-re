@@ -745,3 +745,26 @@ jump-table words (gp-relative code offsets, 0xffXXXXXX) count as equal when with
   (the vendor's frame is 8 bytes smaller, the code is otherwise rc1's).
 - `.data`: same layout and size; raw, 4931 of 56872 words differ, all pointers into `.text`
   and `.rodata`, which follow the remaining shifts.
+
+### .text shifts and order follow-up (2026-12-22)
+
+- demux_avi.c: `demux_set_seekframe` is defined before `demux_avi_control` (both are emitted
+  in definition order); that removes the 196-byte swap.
+- The remaining `.text` shifts come from four functions that are longer in the vendor build:
+  `ChangeValidRect` (+16, mplayer.o), `draw_slice` (+12, vo_fbdev.o), `lschunks` (+12,
+  demux_mov.o: register allocation in the second inlined `store_ughvlc` call; `store_ughvlc`
+  itself is identical) and `read_avi_header` (+32). The other steps in the shift are the 16-byte
+  alignment of each object's `.text`. Ten `ChangeValidRect` variants (locals, branch structure,
+  a struct copy) and four `draw_slice` variants didn't reproduce the vendor code.
+- The property table `mp_properties[]` shows that the vendor's `mp_property_rootwin` is at
+  0x2bb14 and `mp_property_border` at 0x323c8 (the earlier vendor order list had them
+  swapped; both are identical, masked). Defining `mp_property_border` before
+  `mp_property_rootwin` gives the vendor's order; with the corrected list mplayer.o is at 101
+  of 110 in the vendor's order.
+- Still open in mplayer.o's order: `reinit_audio_chain`, `mplayer_audio_init` and
+  `mp_property_audio` (emitted late in the vendor) and the setup group. Tested without
+  success: moving `reinit_audio_chain`, `mplayer_audio_init` or `PlayMp4MediaFile_`,
+  removing the in-loop `reinit_audio_chain()` call (as a probe), and reversing the whole
+  vendor layer. In gcc 4.1's model these come late only if their external callees are among
+  the last nodes created, i.e. if they were analysed last; how the vendor source achieves that
+  is not found.
