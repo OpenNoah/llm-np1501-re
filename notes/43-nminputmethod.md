@@ -202,6 +202,43 @@ np1501 VM; qemu-user = harness under qemu-mipsel.
   toggleKey/Invert/UnInvertSelectArea/releasePics/updateCandidateRegion 2 each (operand
   order). Layout residue: function order, the acPinyin/acResult .bss order and the .rodata
   string order (16 bytes more padding; the file is 16 bytes larger).
+- **libnmime_bihua** (C: nmime_bihua.c, nmime_bihua.h; `-fno-unit-at-a-time`): the
+  stroke-count (笔画) lookup over $OPIEDIR/3rdParty/bihua.mb (format in the header: a 16-bit
+  count N of stroke counts and N 16-bit list offsets, the first of which is the header
+  size; the 3-byte character lists follow to the end of the file, which the engine stores
+  after the N offsets). `check` identical (dynamic, imports, symtab, sections; exports differ
+  in one size); .rodata and .data identical, .text the same size. Identical:
+  bihua_getMaxStrokeCount; BIHUA_Uninitialize shifted only. Residue (commented):
+  bihua_getCharsBufferSize 15 lines and BIHUA_GetCharsByStrokeCnt 24 (the vendor loads the
+  next offset with a sign-extending `lh` before the start test and masks it afterwards;
+  probes reproduce that only with a `short` source value, which then also changes the start
+  load), BIHUA_Initialize 18 (`end = 0` scheduling, and the vendor addresses the last slot as
+  &s_index[N - 1] + 2 bytes where every source form folds to &s_index[N]). A separate copy
+  pointer in GetCharsByStrokeCnt took it from 89 to 24 lines. qemu-user harness (every stroke
+  count 1..N+3, NULL buffers, the closed state, re-initialisation, private 0xff glyphs; 145
+  lines): output identical to the vendor library.
+- **libtouch-bihua** (bihinput.{h,cpp}, bihinputimpl.{h,cpp}; class bihInput, name "BiHua",
+  id 0x1000): built in other trees than the rest: the RPATH names /home/np1500, the
+  QValueList assert string /home/np2150 (VENDORQT in its Makefile). `check` identical
+  (dynamic, imports, symtab names, sections; exports differ in 5 sizes); 77/89 functions
+  identical. The vendor's source is a mixture that places it between wubi and bushou:
+  wubi's function set, constructor, filter, show/hide and candidateClicked, and bushou's
+  36-byte key entries, digit keypad and keypad code (releasePics, mouseReleaseEvent,
+  leafCandidate, updateCandidateRegion, sendKeyEvent, callKeyInputWidget) — bushou is
+  most likely a copy of this plugin. Found in the binary: 28 key entries (0 two rows high,
+  Space 59 wide), a one-entry s_tKeymap_erect with toggled/enabled set, the gray picture
+  shared (bushou's is not), acPinyin holding the digits typed (a leading 0 ignored),
+  slotSearchByPinyin looking the count up (36 and more: the prompt again; an unused
+  QPainter), slotUpdate showing "请输入笔画数:" as one unpickable entry, the bar's 笔画 title
+  and "请输入汉字笔画数" prompt, digits (not letters) bringing up the bar, and a
+  slotSearchByChar that nothing triggers. Source forms the binary pins down: the `>= 36`
+  branch first, `box` taken before the QPainter, `key` stored before `enabled`, the
+  QPainter of updateCandidatesBar after the page resets, `<qfile.h>` in the include list
+  (76 -> 77 and fewer lines in the destructors). Residue (commented): drawKeyPixmap (394,
+  pinyin's), updateCandidatesBar 113 and D0/D1/D2 59/51/48 (QStringList coalescing),
+  updateCandidateRegion 106 (bushou's constant-pool word; .data.rel.ro 8 bytes short),
+  CheckClickArea 8, initPics 6, Invert/UnInvertSelectArea and acceptByImeEngine2 4,
+  toggleKey 2. Layout residue: function order, .bss and .rodata order.
 
 ### gcc 4.1 behaviour found on the way
 
@@ -254,6 +291,9 @@ np1501 VM; qemu-user = harness under qemu-mipsel.
   probes `mid + 1` where `mid` may be uninitialised (harmless: no letter has exactly two
   entries); the first letter's index entry is taken to be at 'a'; the candidate buffer is
   left unchanged when a spelling is not found.
+- libnmime_bihua: the lookup sizes its buffer 0x40 short and adds the 0x40 back; a failed
+  index malloc closes the file but leaves the pointer set; a count with no characters takes
+  the next count's offset as its end, without trying further.
 
 ## VM verification (step 2)
 
@@ -294,6 +334,16 @@ i Backspace (into the field, the keyboard being hidden), F2 x5, p a, Enter (the 
 found" dialog). Ours against the first vendor run: 22 identical, 10 differ only in the 1-pixel
 text-cursor column; the two vendor runs differ from each other the same way (14 frames). qpe
 alive, no SIGSEGV, in all three runs.
+
+Bihua (step 3): image with our libimemodule, libkeymode, libnmime_bihua and libtouch-bihua
+(md5 checked in the guest) against the unmodified image, run vendor, ours, vendor; 27
+screenshots from a fresh boot: 开放搜索, F2, 中, 笔画 (prompt), 1 and a pick, 5 with the page
+arrows and a pick, 12 and Backspaces into the field, a leading 0, 36 (prompt again), 35, 33,
+34 (no characters) and a click on the empty slots, 9, space, hardware 7 with the keyboard up
+(the keyWidget bar), 1 (a pick from the bar), 8, 2, 4, Backspace, F2, Enter. Ours against
+the first vendor run: 21 identical, 6 differ only in the 1-pixel text-cursor column; the two
+vendor runs differ from each other the same way (16 frames). qpe alive, no SIGSEGV, in all
+three runs.
 
 ## Changes needed elsewhere (not made here)
 
