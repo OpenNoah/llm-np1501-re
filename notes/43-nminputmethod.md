@@ -51,8 +51,7 @@ build (`np1501/fullrootfs/usr/lib`).
   list). Data files are not in git.
 - libchshw is the Hanwang handwriting recogniser (HWRecognize, HWX_*; MontaVista gcc 3.3.1;
   an i386 build ships next to it): third-party engine, not reconstructed. libtouch-handpanal
-  links the rootfs copy at build time (not committed); the final handling is the user's
-  decision.
+  links the vendor's copy, named by `LIBCHSHW=` at build time (never committed).
 
 ## Source layout and build
 
@@ -239,6 +238,89 @@ np1501 VM; qemu-user = harness under qemu-mipsel.
   updateCandidateRegion 106 (bushou's constant-pool word; .data.rel.ro 8 bytes short),
   CheckClickArea 8, initPics 6, Invert/UnInvertSelectArea and acceptByImeEngine2 4,
   toggleKey 2. Layout residue: function order, .bss and .rodata order.
+- **libnmime_japan** (C: nmime_japan.c, nmime_japan.h; `-fno-unit-at-a-time`): romaji to
+  kana. $OPIEDIR/3rdParty/Japan.txt is read whole into the exported ImeBuffer (5120 bytes):
+  27 little-endian 16-bit offsets (the entries that start with the small-kana mark 0x05, then
+  A..Z) and 14-byte entries (6 bytes of upper-case romaji, 8 bytes of GBK kana). JHImeKeyApp
+  keeps up to 6 romaji in the engine and writes a status byte and text (0 still typing: the
+  romaji; 1 a syllable: its kana). A doubled consonant is an entry whose text ends in the
+  letter, which the engine types again. Shift (0x1020) adds the mark, 0x1003/0x1007 erase,
+  and a romaji not in the table drops everything typed. `check` identical (dynamic, exports,
+  imports, symtab, sections); .rodata and .data identical, .text the same size. InitImeBuff
+  is identical. JHImeKeyApp residue (commented): 212 lines at the same size: the compare
+  loop (the vendor steps two pointers; the index form is the only one found that reuses the
+  first letter's register), the clear loop of a completed syllable, shared strcpy tails and
+  register allocation. Source forms the binary pins down: the 14-byte entry copied byte by
+  byte (a struct copy or memcpy gives lwl/swl), `s_len != 0` tested first for 0x1007/0x1003,
+  and s_key stored before s_last. qemu-user harness (every table entry typed in lower and
+  upper case, fixed mark/erase/doubled-consonant sequences, 40000 random keys including
+  Shift, the erase keys and non-letters, re-initialisation; 43499 lines, plus runs with a
+  missing and an oversized data file): output identical to the vendor library.
+- **libtouch-japan** (japaninput.{h,cpp}, japaninputimpl.{h,cpp}; class japanInput, name
+  "Japan", id 0x20; the bihua/pinyin member layout): `check` identical (dynamic, imports,
+  symtab names, sections; exports differ in 6 sizes, the residue functions'); 77/89 functions
+  identical. The plugin has no candidate row: each completed kana goes straight to the focus
+  widget as an IM event (IMCompose + IMEnd; the letter left by a doubled consonant as an
+  IMCompose only). The candidate code of the other plugins (slots, pages, the keyWidget
+  bar) is still there but nothing reaches it (m_candList is never filled, m_keyWidget never
+  created, m_skip never set). Found in the binary: two key tables (trans 43 entries, erect 46,
+  450x144), s_aMaxCountPerpage {7,7}, a 1024-byte acResult, the candidate layout (x from 90
+  up to 309, 8 apart), text at y+15 (+17 when down; a disabled key gets only its frame),
+  Invert/UnInvertSelectArea skipping the page keys, and the 请输入日文拼音 prompt. Source forms
+  the binary pins down: acceptByImeEngine/2's release path ends in `return key == Key_Shift`;
+  filter returns FALSE for digits, Backspace, Space and Enter and hides the keyboard
+  otherwise; slotSearchByPinyin's IMEnd uses a named `QString s("")`; `w += 8; x += w;` in
+  the layout loops (updateCandidateRegion 233 -> 123 lines, leafCandidate 64 -> 23);
+  updateCandidatesBar with signed n/i, the letter case first and m_pageEnd stored before
+  m_pageStart (gcc 4.1 emits the two stores the other way round); the page-key test of
+  Invert/UnInvertSelectArea as a separate `if`. Residue (commented): drawKeyPixmap 356
+  (pinyin's), updateCandidateRegion 123 (bushou's constant-pool word: .data.rel.ro 8 bytes
+  short, so .bss sits 16 bytes lower: 2 lines each in initPics and slotSearchByPinyin),
+  D1/D2 105/97 and HWReset 38 (QStringList coalescing; the include list only moves it
+  between D0, D1, D2 and HWReset), leafCandidate 23, CheckClickArea 8,
+  toggleKey/Invert/UnInvertSelectArea 2 each (operand order). Layout residue: function and
+  .rodata order; the file is 16 bytes smaller.
+- **libnmime_korea** (C: nmime_korea.c, nmime_korea.h; `-fno-unit-at-a-time`; RPATH root
+  /home/np1500): two-set (dubeolsik) keys to Hangul syllables. $OPIEDIR/3rdParty/
+  Koe_input.bin is read whole into a 20480-byte buffer: 26 little-endian 16-bit list offsets
+  (a..z) and 7-byte entries (5 bytes of keys, a UTF-16LE character), sorted without regard to
+  case. Kor_keyProc keeps up to 5 keys; when a key does not extend the syllable it returns the
+  finished one and starts the next, taking a final consonant along before a vowel. `check`
+  identical but for one export size (Kor_keyProc); .rodata identical; the other functions
+  identical. Kor_keyProc residue (commented): 226 lines, 0x444 bytes to 0x47c (register
+  allocation, a shared strcpy tail). It keeps values in registers over the calls of the
+  consonant test, so the vendor's compiler knew that function has no side effects; our source
+  says so with `__attribute__((const))`, a stand-in for whatever the vendor wrote. qemu-user
+  harness (62991 lines, plus runs with a missing and an oversized data file): output identical
+  to the vendor library.
+- **libtouch-korea** (korinput.{h,cpp}, korinputimpl.{h,cpp}; class korInput, name "Korean",
+  id 0x40): `check` identical (dynamic, imports, symtab names, sections; exports differ in 5
+  sizes, the residue functions'); 78/91 functions identical, .rodata and .data.rel.ro the same
+  size, .text 32 bytes larger. The bar shows the syllable being typed as the only candidate;
+  a finished one goes to the focus widget as IM events. Found in the binary: a third table,
+  s_tKeymap_trans_diff (19 entries), with the codes of the keys that have no other letter with
+  Shift: setUpBarsChars() (signal signalSetUpbars(bool)) disables them while Shift is on and
+  puts them back from it; an own _gray picture for them (korea_{lower,upper}_{down,up,
+  gray}.png); s_aMaxCountPerpage {1,1}. Source forms the binary pins down: trans declared
+  before trans_diff, signalSetUpbars the first signal, `key` stored before `enabled` in
+  setUpBarsChars, no `<qpe/resource.h>` in the include list (HWReset identical without it), and
+  in mouseReleaseEvent a nested `if` for Space, the letter lower-cased in the key variable and
+  one shared emit at the end (161 -> 130 lines). Residue (commented): drawKeyPixmap 351
+  (pinyin's), mouseReleaseEvent 130 (s0/s1 swapped, the same size), D0/D1 88/71,
+  slotSearchByPinyin 40 and updateCandidatesBar 20 (QStringList coalescing),
+  updateCandidateRegion 38, leafCandidate 23, CheckClickArea 8, toggleKey/Invert/
+  UnInvertSelectArea and initPics 2 each. Layout residue: function and .bss order.
+- **libtouch-handpanal** (hwinput, hwwidget, hwinputimpl; classes HWinput and HWWidget, id
+  0x10): `check` identical (dynamic, imports, symtab names, sections; exports differ in 4
+  sizes); 119/138 functions identical. libchshw is linked with `LIBCHSHW=<vendor copy>`
+  (default: the unpacked rootfs); its prototypes and context structure in chshw.h are ours,
+  read off this plugin's calls. The first candidate is sent by itself when the next character
+  is begun; a Chinese character picked brings up its associations (libnmime_pinyin's
+  lianXiang.mb); a second key table is the full-screen layout. Residue (commented):
+  drawKeyPixmap 144 (spills), D2 107, D0/D1 6/2, mouseReleaseEvent 75 and HWReset 20
+  (QStringList coalescing), candidateClicked 21 (one load scheduled differently), CheckClickArea
+  8, ShowHandWrite, initHanWang and qcopReceive 4 each, seven functions 2 each,
+  HWinput::staticMetaObject 10 (scheduling in moc's output).
 
 ### gcc 4.1 behaviour found on the way
 
@@ -294,6 +376,23 @@ np1501 VM; qemu-user = harness under qemu-mipsel.
 - libnmime_bihua: the lookup sizes its buffer 0x40 short and adds the 0x40 back; a failed
   index malloc closes the file but leaves the pointer set; a count with no characters takes
   the next count's offset as its end, without trying further.
+- libnmime_japan: the file stays open when it is too large or a read fails; 0x1007 with
+  nothing typed writes status 1 and then overwrites it; status 2 and the mark branch of the
+  not-found path cannot be reached. libtouch-japan: m_skip is tested but never set; the
+  pending romaji is not shown (completed kana appear in the field), except the letter left
+  over from a doubled consonant, which stays there as composing (highlighted) text.
+- libnmime_korea: the file stays open when it is too large or a read fails; 0x1003 writes the
+  spelling without the NULL test the other keys have; a list runs on into the next one (only
+  the last ends, at '\r'). libtouch-korea: a syllable sent with Space or a touch on the bar
+  comes back in the bar when Shift redraws the keyboard (the result buffer is not cleared;
+  typing on does not send it again, but by the source Space or the bar would); hiding the keyboard
+  drops the syllable being typed; the hardware-key filter compares characters with key codes,
+  so Backspace and Enter hide the keyboard and only Space does not.
+- libtouch-handpanal: a missing recogniser dictionary is not noticed (fseek on a NULL FILE);
+  buffers from `new[]` are freed with `delete`; ShowHandWrite(FALSE) acts only when the panel
+  is already hidden; Backspace with a composed candidate empties the list and then reads its
+  entry 0; hardware Backspace and Enter hide the keyboard; m_timer is stopped but never
+  started.
 
 ## VM verification (step 2)
 
@@ -345,6 +444,46 @@ the first vendor run: 21 identical, 6 differ only in the 1-pixel text-cursor col
 vendor runs differ from each other the same way (16 frames). qpe alive, no SIGSEGV, in all
 three runs.
 
+Japan (step 3): image with our libimemodule, libkeymode, libnmime_japan and libtouch-japan
+(md5 checked in the guest) against the unmodified image. The ★ button (日语/韩语/俄语) is
+enabled only when the text field's input-method mask has a bit of 0xe0; the 开放搜索 field's
+has none, so the runs use the email application's SMTP account dialog (a plain QLineEdit,
+default mask 0x3fff). Two scenarios, each from a fresh boot. First (18 screenshots): ka, kka,
+nihonngo, Aa with following letters (small ぁ), Space, a pending k erased with Backspace,
+Backspace into the field, 1 2 3, kyo, hide, F2 (which brings up the Korean keyboard, the
+vendor's too), a hardware letter there. Run vendor, ours, vendor, ours, vendor: all frames
+agree but for the 1-pixel text-cursor column (against the first vendor run: ours 15 and 8
+frames, the other vendor runs 3 and 8). Second (13 screenshots): qq (っ and the composing q),
+ka, L, Aa L, Space, a pending k and Enter, then hardware 1, Backspace, Space and Enter with
+the Japanese keyboard up (passed on) and k (hides it): ours identical to the vendor in all 13.
+qpe alive and no SIGSEGV where checked (one run of ours and one of the vendor's per scenario).
+Not exercised: the erect (450x144) layout.
+
+Korea (step 3): image with our libimemodule, libkeymode, libnmime_korea and libtouch-korea
+(md5 checked in the guest) against the unmodified image, run vendor, ours, vendor; the same
+SMTP field, ★, 韩语; 27 screenshots from a fresh boot: ㄱ, 가, 간, a vowel that takes the final
+consonant along (가 sent, 나 begun), more consonants, Backspace on a typed key, Shift (grayed
+keys), ㄲ and 까, Space with a syllable and without, 화 and a touch on the bar, Shift on and off,
+a touch on a grayed key, 째, Enter, Backspace, 안녕, hardware Space, hardware 1 (hides), F2,
+hardware Backspace (hides). Ours against the first vendor run: 22 identical, 5 differ only in
+the 1-pixel text-cursor column; the second vendor run differs from the first the same way in 1
+frame. qpe alive, no SIGSEGV, in all three runs.
+
+Handwriting (step 3): image with our libimemodule, libkeymode, libnmime_pinyin and
+libtouch-handpanal (md5 checked in the guest; the vendor's libchshw in all runs) against the
+unmodified image, run vendor, ours, vendor; the SMTP field; 36 screenshots from a fresh boot,
+the strokes sent as pen events: 一, 人, a pick, an association, page down/up, 十, Space with
+candidates and without, Backspace, the letter, digit and symbol sets (A, 1, 一 for the dash),
+Enter, full screen (十, pick, paging, Space, Backspace, digits) and back, hide, F2, hardware
+Space and hardware 1 (hides). Ours against the first vendor
+run: 21 identical, 12 differ only in the 1-pixel text-cursor column, 3 also in the candidates
+(人 twice: the last one; A: M and K swapped in places 3 and 4). The second vendor run against
+the first: 19, 13 and 4 (人 twice, 十: later candidates). So the recogniser's list does not
+repeat from run to run for the same strokes, with the vendor's plugin either (probably the
+number of pen samples; not looked into); the texts entered are the same in all three.
+qpe alive, no SIGSEGV, in all three runs. Not exercised: the QCop messages of QPE/handwrite
+other than hideFullScreenWidget().
+
 ## Changes needed elsewhere (not made here)
 
 - `opie-vendor/library/inputmethodinterface.h` lacks the vendor's `caption()` and `id()`
@@ -352,7 +491,6 @@ three runs.
   vendor form meanwhile.
 - `QWidget::event`'s symbol size in our libqte (2324) differs from the vendor's (2332); it
   shows in the plugin's dynamic symbol sizes only.
-- libchshw: decision pending (see above).
 - `np1501/scripts/fdiff.sh` (commit 2942060, 2026-12-22 04:14) quotes `"$2"` in `norm()`:
   in address-range mode (`FD_ADDR1/FD_ADDR2="start end"`, used by symsweep.py and
   tools/dynsweep.py for local and stripped functions) mipsdis then gets the range as one
