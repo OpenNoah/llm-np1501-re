@@ -842,3 +842,129 @@ addresses after it cannot match. Verified 2026-12-21.
     bar while the progress timer races the speak timer.
   - Vendor, ours and the vendor again give identical output (443 lines, 193 bar
     checksums, same md5).
+
+## libNETEngine, libNETEngine_EC, libNETEngine_CE (prodic's 专业词典 engines)
+
+`noah-libs/libNETEngine/`: one directory for the three libraries (`make`, `make check`,
+`make sweep`, `make fd L=EC|CE F=<sym>`). Status: complete with one residual instruction:
+EC 42/43 and CE 45/46 functions identical (strict sweep, exported by name and static ones by
+the vendor address ranges in `statics.EC`/`statics.CE`), `make check` identical for all
+three, behaviour identical (qemu-user and VM harness).
+
+- Files: `netengine.h` (the app API, C linkage, for prodic), `nethelp.h` (the shared
+  helpers), `netec.c` and `netce.c` (the two engines), `headword.c`, `decode.c`,
+  `huffman.c` (helpers), `statics.EC`, `statics.CE`.
+- Build: C, gcc 4.1.2 `-O0 -g -fPIC` (frame pointer, every local on the stack), linked with
+  g++ `-shared -nodefaultlibs --no-as-needed`, NEEDED libpcre libqte libstdc++ libm libgcc_s
+  libc, the vendor RPATH, no SONAME. The vendor objects were built with `-g`: it is needed
+  for `DT_MIPS_UNREFEXTNO` (32 in EC). libNETEngine.so has no code: it is the crt files plus
+  the NEEDED list.
+- Objects: each engine library has four (.comment): its engine plus three helper units that
+  are byte-identical in EC and CE. So `headword.o`, `decode.o` and `huffman.o` are compiled
+  once and linked into both libraries.
+- Shared helpers (`nethelp.h`): the same names and groups are exported by libDictEngine
+  (built `-O2` there), which can compile these files or copy them:
+  - headword.c: Set/GetSortHeadWordOption, PreprocHeadword, WordCmp, StrCmpIgnoreCase,
+    FuzzySearchInit/Final, FuzzyMatch, StartsWith, EndsWith.
+  - decode.c: ResetDecodeContext, ReadVar, ReadVarEX, ReencodeChn, ReadFlaggedINT, ReadINT,
+    ReadStr, ReadFlagAndINT, ReverseBytes, ReadInt24LE, LoadHfmCodeTable, SeedAndRead,
+    unzip_byte/string/bits/mixedstring.
+  - huffman.c: PutCode, SortHuffmantable, Decode.
+  - `struct FuzzySearchContext` (277 bytes, packed) has the libDictEngine layout.
+  - Of all these, the engines themselves call only StrCmpIgnoreCase (both) and
+    unzip_mixedstring (CE). prodic imports only the ECNET_/CENET_ API.
+
+### EC and CE differences (the engine objects; everything else is shared)
+
+| | EC (`netec.c`) | CE (`netce.c`) |
+|---|---|---|
+| file | `"DIC" ff fc`, type 0x60, `"v1.00"`, 32-bit count at 0xc; five 24-bit table offsets at 0x10 (0xffffff: absent); a 32-bit offset per entry from 0x20 | 64 bytes starting `"dict"`; at 0x40 type 8, 28 unused bytes, 24-bit count, three {24-bit offset, 16-bit length} tables, 20 skipped bytes, seven 24-bit and ten 32-bit values (offsets from 0x40; the first of each locates the 24-bit entry-offset table and the entry base) |
+| entry | prefix-code bit stream decoded by `decode_dic` (code records `{length, code, symbol}` per table): the headword up to 0x0d with table 1, the text up to 0x00 with table 4 (table 3 between `^` marks), bytes from 0x80 up as pairs mapped by table 5 | 16-bit length + bit stream: headword up to a tab, then text up to a newline, each by `unzip_mixedstring` with two canonical tables (byte 2 switches; each call starts in table 1) |
+| `ptDict` | 0x3d bytes | 0x89 bytes |
+| GetEntryByIndex | returns a byte | returns an int (`netengine.h` declares int, right for both) |
+| GetHeadwordByIndex | -1 on failure; `size` ignored; a NULL buffer is written to (SIGSEGV) | 0 on failure; clears `size` bytes first; drops a leading `+`/`*`; NULL returns 0 |
+| WipeScript | no-op (vendor bug: compares the 0xa2 byte itself with `"rst"`) | cuts at 0xa2 followed by r/s/t |
+| searching | SearchHeadword calls **CENET_**WipeScript, imported from libNETEngine_CE (prodic loads CE first) | its own |
+| exports | also decode_dic, EnsureDictInited | EnsureDictInited is static |
+
+### Vendor bugs kept (commented in the source)
+
+DictInit clears `ptDict` first, so the "already open" results 1 and 3 never happen and a
+second call leaks the open dictionary. GetEntryIndexByHeadword has no return statement (the
+caller gets whatever SearchHeadword left in v0, which is in practice its result).
+GetWordlistByIndex compares the byte size with a record count. EC sizes its pair table as
+`first - off_quote`. EC's decode_dic stores `*text = 0` twice. FuzzySearchInit allocates the
+pattern (`2 * strlen`) without room for the terminator. A word of only `*`s (`"*"` becomes
+`".*"`) or the empty word (`malloc(0)`) fills it exactly, and pcre_compile reads heap bytes
+past it. The result varies between runs, for the vendor library too: in the VM, `"*"`
+compiled in one vendor run and failed ("missing )") in another. Under qemu-user it failed
+with "nothing to repeat". CE's unzip_* do not bound the bit stream: an entry whose stream
+lacks its terminator reads past the malloc'd entry buffer (seen with a faulty test file:
+the text then depends on the heap). EC's decode_dic reads at most 4096 bytes of an entry,
+and nothing bounds the headword or text it writes.
+
+### Source shapes (gcc 4.1 -O0)
+
+- Scalars get stack slots in reverse declaration order over the whole function (inner
+  blocks lowest), then addressed variables and arrays in declaration order. Compiler
+  temporaries go above them.
+- Comparison operand order, statement versus declaration initialisers, and
+  `if (p) x; else return -1;` (else block placed after the join) all show in the code.
+- Argument types change evaluation order: a `char *` buffer is loaded late,
+  `unsigned char *`/`void *`/struct pointers early.
+- Static tables are brace lists: gcc folds strlen of a string-initialised const array, the
+  vendor calls strlen at run time. Brace-initialised 2-byte local arrays become `C.N`
+  statics emitted before the deferred string constants.
+- CE's header fields at fixed offsets need a packed one-member struct type (`CEValue`);
+  plain `uint32_t` arrays compile to computed addresses.
+
+### Residuals
+
+- ReadFlagAndINT (shared, so both engines): one instruction. The vendor loads `cur` with
+  `lbu`, ours with `lb`: gcc narrows `(char)pow(...) & cur` to char on MIPS32, the vendor did
+  the AND in int. About 400 cast forms tried. The next instructions (sll/sra 24) keep only
+  the low 8 bits of the AND, which do not depend on the extension, so the result is the same
+  for every input (disassembly).
+- libNETEngine.so: every vendor section is byte-identical. Only the address field of the
+  empty non-allocated `.mdebug.abi32` header differs (0x15f, vendor 0x15b). It equals the
+  size of `.debug_line`, which holds build directory paths, so it depends on where the crt
+  files and objects were built.
+- EC and CE: every allocated section except .text is byte-identical. .text differs in the
+  ReadFlagAndINT byte only.
+
+### Behaviour harness (2026-12-22)
+
+`ht` links both engines and calls the API with the vendor or our libraries first on
+`LD_LIBRARY_PATH`. It covers:
+- open errors: NULL, a missing file, the other engine's file, NTechCE.bin (type 0x36);
+- every headword (size 0xff, and 6 for a sample), with indexes past the end;
+- every entry, with indexes past the end;
+- exact and nearest searches of every headword, plus mutations (suffix, prefix,
+  upper case, last byte decremented) and edge strings;
+- 1500 word-list argument combinations;
+- WipeScript on both engines;
+- StrCmpIgnoreCase, WordCmp, StartsWith and EndsWith on adjacent headwords;
+- PreprocHeadword under ten sort options;
+- 17 fuzzy patterns matched against every headword;
+- NULL buffers, called in forked children.
+
+Data:
+- EC: the one sample in the rootfs, `专业词典/计算机.dic` (10953 entries).
+- CE: no type-8 file exists anywhere in the rootfs (all `/mnt/Data/*.bin` "dict" files
+  have other types). Two synthetic files were written by a generator with real canonical
+  tables, GBK and ASCII headwords, `+`/`*` prefixes, 0xa2 script marks, duplicates,
+  headwords over 0xff and texts over 0x800 (1505 and 1504 entries). They are scratch data,
+  not in the repo.
+
+The fuzzy words that hit the unterminated-pattern bug (`"*"`, `"**"`, `""`) run in forked
+children with only the exit status compared, because their results vary between runs.
+
+Results:
+- qemu-user: vendor and ours give byte-identical output (EC 115617 lines, CE 32496 and
+  31033). Every valid CE entry decodes exactly to the generated text (checked against the
+  generator); the 10 oversized ones return 0 with the vendor's "leon" message. Both
+  libraries crash the same way on EC GetHeadwordByIndex with a NULL buffer.
+- VM (vendor rootfs, fresh overlay; `/proc/<pid>/maps` confirmed which copy was loaded):
+  two passes, vendor and ours identical in both (same md5 per case). The CE outputs are
+  byte-identical to the qemu-user ones. EC differs from qemu-user in one line: the status of
+  the NULL-buffer crash carries the core-dump bit in the VM.
