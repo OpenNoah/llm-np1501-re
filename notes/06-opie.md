@@ -10679,3 +10679,27 @@ Verification: disassembly (strict fdiff), plus test compiles for Calibrate.
 - qpe stays alive with no SIGSEGV in either run. First-use and Calibrate
   were not reached in these scenarios.
 Verification: VM runtime (noah-virt, np1501 model), raw VNC screenshots.
+
+### 27z-add140 qpe: Calibrate ctor (2026-12-22)
+- np1000X/np1000Y are now one `QPoint np1000Off` (core/apps/calibrate): the
+  vendor ctor zeroes this+0x204/0x208 through one base register (QPoint's
+  inline ctor) and leaves np1000W/H unset. Calibrate::Calibrate 237 -> 159
+  strict lines; no other function changes (bin/qpe 624/677 exported identical
+  before and after; only calibrate.o differs).
+- The vendor's Qt header also gives QWSPointerCalibrationData an inline ctor
+  zeroing xoff/yoff: the vendor Calibrate ctor stores zero to +80/+84 of each
+  of its three calibration-data members right after their QPoint zeroing
+  loops. libqte and libqpe never construct the struct (pointers only).
+  Not adopted: in our qwsmouse_qws.h the ctor (any spelling tried) shifts
+  gcc's declaration numbering in qwindowsystem_qws.o and changes 7-9
+  QWSServer functions; libqte loses 4 identical functions (invokeDefineCursor,
+  one ~QWSServer, QMap<int,QWSClient*>::operator[], sendPropertyNotifyEvent)
+  and gains 3 (clientClosed, sendMaxWindowRectEvents, the other ~QWSServer).
+  With it, Calibrate::Calibrate would be 147. No behaviour depends on it:
+  np1000cd's offsets are assigned before `goodcd = np1000cd`, and cd's are
+  never read. Recorded in calibrate.h.
+- Side note: a Qt build after touching qwsmouse_qws.h regenerates the tracked
+  src/allmoc.cpp (through qt.h) and drops its hand-added `QT_NO_QWS_VNC`
+  guard; the object comes out identical.
+Verification: disassembly (strict fdiff sweeps of bin/qpe, libqte 11292
+exports, per-object comparison of libqpe and the Qt objects).
