@@ -50,7 +50,7 @@ Sources: `opie-vendor/noah-apps/cedict/` (`make`, `make check`,
 ## Checks (2026-12-21)
 
 - Strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1) over the 224 common exported
-  functions (the other 5 vendor exports are crt symbols): **221 identical** (2026-12-22).
+  functions (the other 5 vendor exports are crt symbols): **222 identical** (2026-12-22).
   The 56 unexported functions are all identical (address-range compare;
   HYDCDDetailWnd C2 differs only in a trailing padding nop).
 - `make check`: NEEDED, RPATH, imports and exports identical.

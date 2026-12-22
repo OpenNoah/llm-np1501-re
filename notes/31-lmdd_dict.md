@@ -142,7 +142,7 @@ Verification: disassembly of the binaries.
 ## Checks (2026-12-22)
 
 - **Exported functions:** strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1)
-  over the 275 common exported functions gives **269 identical**
+  over the 275 common exported functions gives **270 identical**
   (263 before the source forms of 2026-12-22).
 - **Unexported functions:** **61 of 62 identical**. The other one, LmddDisplay's D2, has the same
   difference as its D1 copy.
