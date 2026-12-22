@@ -16,11 +16,12 @@ command -v "${OBJDUMP:-mipsel-linux-objdump}" >/dev/null \
     || { echo "MISSING symbol $3 in $e"; exit 3; }
 done
 norm() {
+  export FDX_ELF="$1"
   # drop the gp set-up (lui gp / addiu gp,gp / addu gp,gp,t9; its constants differ
   # between binaries). mipsdis prints no header: a blind "sed 1,3d" here dropped
   # the first 3 instructions of every function, hiding all differences in short
   # leaf functions without a gp set-up (fixed 2026-12-20).
-  python3 $D "$1" $2 | grep -Ev "^[0-9a-f]+: +(lui +gp,|addiu +gp,gp,|addu +gp,gp,t9)" | python3 -c '
+  FDX_ELF="$1" python3 $D "$1" "$2" | grep -Ev "^[0-9a-f]+: +(lui +gp,|addiu +gp,gp,|addu +gp,gp,t9)" | python3 -c '
 import sys,re
 lines=[l.rstrip("\n") for l in sys.stdin]
 base=None
@@ -28,6 +29,10 @@ import os
 dn=os.environ.get("FD_DATA")=="1"
 page=set()
 call=False
+import subprocess
+dyn=set(p.split()[-1] for p in subprocess.run(["readelf","-W","--dyn-syms",os.environ["FDX_ELF"]],capture_output=True,text=True).stdout.splitlines() if len(p.split())>=8)
+_ad=[int(re.match(r"([0-9a-f]+):",l).group(1),16) for l in lines if re.match(r"[0-9a-f]+:",l)]
+base=_ad[0]; last=_ad[-1]
 for l in lines:
     # Branch and jump lines end in " <sym+0xOFF>": the operand group takes it
     # (before 2026-12-22 the pattern stopped at the space, so every branch line
@@ -41,8 +46,15 @@ for l in lines:
     op,args,note=m.group(2),m.group(3),(m.group(4) or "")
     # a target inside a function: its offset only (the address differs between
     # the binaries); a target at a symbol: the symbol only
-    args=re.sub(r"\b([0-9a-f]{4,}) <[^>]*\+0x([0-9a-f]+)>", lambda x:"+"+x.group(2), args)
-    args=re.sub(r"\b([0-9a-f]{4,}) <([^>+]*)>", lambda x:"<"+x.group(2)+">", args)
+    # a target inside the function range by its offset
+    # from the range start; outside, by the symbol only if it is a dynsym name
+    # (both binaries have those), else EXT (stripped vendor: no local labels)
+    def tgt(x):
+        t=int(x.group(1),16); lab=x.group(2)
+        if base<=t<=last: return "+%x"%(t-base)
+        if "+" not in lab and lab in dyn: return "<"+lab+">"
+        return "EXT"
+    args=re.sub(r"\b([0-9a-f]{4,}) <([^>]*)>", tgt, args)
     args=re.sub(r"-?\d+\(gp\)","GOT",args)
     # a GOT page entry: drop the address and any symbol that happens to sit
     # exactly on the page (layout-dependent label)
