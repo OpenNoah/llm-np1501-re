@@ -22066,6 +22066,11 @@ FD_DATA=1 fdiff.sh`, 1291 vendor T symbols; "lines" = differing lines):
 | `ad669d98d` | 1074 | 57 | 102 | 58 | 31950 |
 | `94b8e93e4` | 1076 | 54 | 105 | 56 | 31651 |
 | final | 1076 | 54 | 105 | 56 | 31653 |
+| re-sweep 2026-12-21 (after `9deb0101d`) | 1075 | 55 | 106 | 55 | 31525 |
+| after `66bc63202` (§113) | 1074 | 56 | 106 | 55 | 31533 |
+
+(The last row's −1 is NK2MessageBox::standardIcon, which has identical
+instructions: only the decoded bytes of a pointer table differ, §113.)
 
 No function that was identical at the start is worse at the end, apart from
 two header-driven changes. The qt-2.3.10 `QString::unicode()` change
@@ -22255,8 +22260,104 @@ so no picture records can be created.
   `9deb0101d`): the vendor's [this+32] is QObject::sigSender (sender()),
   not a reused field; our unused m_clickedWidget member is gone and the box
   is new(188) like the vendor's.
-- **Uncalled vendor code** (step 4, not done): NK2MessageBox about/aboutQt/
-  critical/warning (static, uncalled), the CTextEdit rich-text export, the
-  CTextImage ctor C1/C2 (6 KB each) and the NK2_HLS debug dumps (§107).
-  None of it runs. Reconstructing it would remove most of the 91
-  vendor-only .rodata strings but would not change behaviour.
+- **Uncalled vendor code** (step 4): partly done, see §113. NK2MessageBox
+  about/aboutQt/critical/warning, the CTextEdit rich-text export, the
+  CTextImage ctor C1/C2 (6 KB each) and the NK2_HLS debug dumps remain
+  unreconstructed. None of it runs.
+
+## 113. Uncalled vendor code, step 4 (opie-vendor `66bc63202`, 2026-12-22)
+
+**Inventory.** Every vendor .pdr function was paired with ours by name or
+by normalised opcode sequence: 2391 vendor functions, 161 unpaired
+(120884 B). Of these, 102 (63380 B) have no reference besides .eh_frame
+and their own body (data words, jal, GOT entries and GOT page + addiu
+scanned), i.e. uncalled; the rest are functions we have in a different
+form (for example the per-unit static initialisers, below).
+
+**Reconstructed**, each identical (strict fdiff against the vendor address
+range):
+
+| vendor | size | function |
+|---|---|---|
+| 0x4451d4 | 96 | NK2InputDialog::getText(caption, label, text, ok, parent, name), Qt's forwarder |
+| 0x444c58 | 500 | NK2InputDialog::getInteger (Qt 2.3 body, exec(TRUE)) |
+| 0x4448a0 | 952 | NK2InputDialog::getDouble |
+| 0x44448c | 1044 | NK2InputDialog::getItem |
+| 0x438a58, 0x438bb0 | 344 x2 | NK2Window ctor C2/C1; NK2Widget's body with WFlags \| WType_TopLevel \| WStyle_Dialog (0x2001) |
+| 0x452bf0, 0x452ca4 | 180 x2 | NK2SpinBox(int, int, int, QWidget*, const char*) C2/C1 |
+| 0x452d58, 0x452e00 | 168, 176 | NK2SpinBox(QWidget*, const char*) C2/C1 |
+| 0x455318, 0x455374 | 92 x2 | NK2Table(QWidget*, const char*) C2/C1 |
+| 0x4579a8, 0x457a50 | 168, 176 | NK2MultiLineEdit ctor C2/C1 |
+| 0x457b50 | 80 | nk2multlineedit's static initialiser: the vendor unit includes `<iostream>` (the only ios_base::Init user; explains the vendor's two ios_base::Init imports) |
+
+The ctors were inline before ("never instantiated, so no symbol"); the
+vendor does emit them out of line without dynamic symbols. GCC emits C1
+before C2, the vendor C2 first; not changed. `make check`: NEEDED identical,
+vendor-only imports 23 -> 12, vendor-only exports 14 -> 8, ours-only 0/0.
+
+**Reconstructed, identical, and dropped again**, because their
+declarations change register allocation in other units:
+
+- NK2MessageBox: information/warning/critical with int buttons (0x441bf4,
+  0x441aa8, 0x44195c, 332 B each), a third 108-B twin of the 8-argument
+  information/warning with type 3 (0x441198, showBox(parent, 3, ...)),
+  about (0x4415e4, 888 B) and aboutQt (0x4421c0, 2444 B; the Qt logo XPM at
+  .data.rel.ro 0x63c210 is qt-2.3.10's qtlogo_xpm byte for byte). 61 of the
+  64 subsets of these declarations in nk2messagebox.h were measured over
+  the 713 functions of the 31 units that include it; order and position
+  inside the class do not matter, and every non-empty subset changes some
+  other function (VLPkgBrowser::toProcSearchPkg 28 -> 129,
+  VLEProgramWnd::procSentenceSelected 0 -> 2, VLEVariantWnd::procNewClicked
+  0 -> 222, ...). The vendor's data layout around them: qtlogo_xpm at
+  .data.rel.ro +0, then the button-label table with Qt's trailing 0 (9
+  entries, 0x63c320), then the three icon XPMs (const, 0x63c344/0x63c3dc/
+  0x63c470); ours has the icons in .data.
+- NK2SkinButton: a four-pixmap ctor (C2/C1 0x43d0a4/0x43d2ec, 584 B; the
+  third pixmap argument goes to +224, the fourth to +208) and an icon-set
+  ctor (QWidget*, const QIconSet&, const QString&, bool, const char*; C2/C1
+  0x43c870/0x43d9bc, 608 B; calls setIconSet). Declaring them in
+  nk2skinbutton.h moves VLEVariantWnd::procNewClicked 0 -> 222 (the effect
+  the header comment there already describes for the dtor).
+
+**Not reconstructed** (documented only):
+
+- CTextImage ctor C1/C2 (0x50467c, 0x505dfc, 6016 B each), the CTextEdit
+  rich-text export (0x4ea9b0 + static 0x4e669c), CRichText::append,
+  CTextHorizontalLine ctors + vtable, further CText* helpers (several KB).
+- The NK2_HLS debug dumps (0x58c4d0, 0x58c61c, 0x58c74c, 0x58c7ec): they
+  would go into vlecanvasview.cpp, the most codegen-sensitive unit, and
+  the 2832-B one needs a full decode.
+- About 20 accessors of 12-76 B (NK2SkinButton +244/+252, NK2TabItem
+  +160/+161, CTextEdit, CRichText, VLStorage, flag setters at +200/+212 in
+  NK2Window/NK2Widget/NK2Dialog): names not recoverable.
+- Overloads with unknown names: NK2TabItem (setPixmapData callers, a ctor
+  pair 0x45e45c/0x45e554), NK2SkinButton 0x43c2e8/0x43c420/0x43c4f0,
+  MyToolBar 0x45f678/0x45f814, NK2TabBar 0x45be0c, NK2Dialog 0x43803c/
+  0x455d9c, vlColorLabel/vlColorDialog/VLNoteEdit ctor variants, VLPainter
+  Arc/Pie wrappers 0x4635dc/0x463728.
+
+**Verification.** The rest of VLE against the build before this step:
+2048 uniquely named functions, 214 differ only in numeric immediates
+(addresses moved), none otherwise. Strict sweep 1439/1660 (T+W), the same
+per function except three where only the decoded bytes of a pointer table
+differ (NK2MessageBox::standardIcon, VLEMainWindow::initTitleWidgets, a
+QMap clear); T 1074/1291 by the script, 1075 instruction-identical.
+Not run on the VM.
+
+**Findings.**
+
+- **moc as separate units.** The vendor's 46 `objectDict` references (the
+  `*_metaObj_Unloader` destructors) are all at 0x5ae6a0-0x5bff5c, at the
+  end of .text: the vendor compiled each moc output as its own unit linked
+  after the sources, as engspirit does (notes 17). Ours includes each
+  `.moc` in its `.cpp` (55 references, spread over .text). Consequence:
+  36 per-unit `__static_initialization_and_destruction_0` differ (ours 744
+  B with the unloader destructor, the vendor's 692 B without), and the
+  vendor's .ctors has 114 entries against our 63. Matching it means
+  compiling the moc files separately in the vendor's object order; not
+  attempted.
+- **showBox** (file static, the common impl of information/warning/
+  message/query, 0x440df4) is 932 B in the vendor and 1084 B in ours (the
+  documented deviations above it in nk2messagebox.cpp).
+- The §108 table's final row (1076) is stale: after `9deb0101d` the sweep
+  gives 1075/1291 T, as that commit's message says (re-sweep 2026-12-21).

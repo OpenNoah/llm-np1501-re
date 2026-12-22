@@ -2105,3 +2105,33 @@ opie-vendor d6f3f7f53; notes 06 add135. Disassembly level.
   constructor and an operator=. The vendor body is `QString str = s;
   str = codec->toUnicode(s); return str;` (launcher.cpp and serverapp.cpp,
   now identical).
+
+## 2026-12-21: re-sweep with the fixed strict fdiff; engspirit .pdr; VLE uncalled code
+
+Strict sweep (`FD_STRICT=1 FD_DATA=1 fdiff.sh`; vendor dynsym T/W minus
+crt symbols, intersected with ours) of the libraries and apps. Every
+component matches its latest recorded number except:
+- libsciparser 49/59: `factorial` really differed (the vendor returns
+  0.0); fixed in opie-vendor `b9fe5f367`.
+- VLE 1075/1291 T (1439/1660 T+W): notes 16 §108's final row (1076) was
+  stale after `9deb0101d`; corrected there.
+- rmanager 294/316 (notes 15): supersedes "identical 239 -> 242 of 317"
+  in the 2026-12-19 entry above.
+- libqte 11042/11295. libopiecore2 727/752, libopiemm2 180/182,
+  libopiepim2 1123/1151 (higher than the notes 06 add130 counts). The
+  libopie2 rebuild ignores DESTDIR and overwrites opie-vendor/lib in place.
+
+engspirit (opie-vendor `12131c072`, notes 17): the vendor's 18 extra .pdr
+records are discarded QGList::count() comdat copies, one per unit that
+includes <qlist.h>; the 116th object is modelled as a unit containing only
+that include. .comment identical, .pdr the vendor's size, allocated
+sections unchanged.
+
+VLE (opie-vendor `66bc63202`, notes 16 §113): uncalled vendor functions
+reconstructed where their declarations leave the rest of VLE unchanged
+(NK2InputDialog statics, NK2Window/NK2SpinBox/NK2Table/NK2MultiLineEdit
+ctors); NK2MessageBox and NK2SkinButton ones dropped because their header
+declarations change register allocation elsewhere. Finding: the vendor
+compiled moc output as separate units at the end of .text.
+
+Checked against the disassembly only; no VM run for these changes.

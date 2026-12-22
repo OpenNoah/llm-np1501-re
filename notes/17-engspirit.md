@@ -268,9 +268,50 @@ Checks (vendor binary vs `make VENDORPATHS=1`, 2026-12-20):
 - Order: 89 of 100 vendor objects have the vendor's function order. 1552 of
   5180 functions are at the exact vendor address and 4760 at the address the
   documented exceptions predict.
-- The vendor's .pdr has 18 more records and .comment one more compiler
+- ~~The vendor's .pdr has 18 more records and .comment one more compiler
   string: the vendor linked one object more, whose code was all discarded
-  (comdat duplicates). Not identified.
+  (comdat duplicates). Not identified.~~ Resolved 2026-12-21 (opie-vendor
+  `12131c072`), see "The 18 extra .pdr records and the 116th object" below.
+
+### The 18 extra .pdr records and the 116th object (2026-12-21)
+
+.pdr holds one 32-byte record per function per input object, in link
+order, including comdat copies the linker later discards; .comment holds
+one 18-byte "GCC: (GNU) 4.1.2" string per object. Comparing the per-object
+.pdr slices:
+
+- Object link order was already the vendor's: all 109 objects' slices line
+  up at the same offsets. The out-of-order objects listed under Open are
+  about function order inside an object.
+- The 18 extra records are all `QGList::count()`, one per object. Any unit
+  that includes `<qlist.h>`/`<qglist.h>` emits it and QGList's vtable as
+  comdat copies (count() is QGList's key method and inline); the copies
+  are discarded at link, so only .pdr shows them. Objects: balancewnd,
+  decorateobj, drumwnd, eraserbasview, eraserwordview, gamebaseview,
+  gamebasview, gamelineview, linewordview, musicianwnd, nsrfile,
+  randtrigger, resbase, respack, ressave, sysset, wordqueue, and one
+  record between qtextformat.o and qpetsoundplayer.o. The earlier
+  comments in respack.cpp, sysset.cpp and wordqueue.h saying those vendor
+  units had no QGList were wrong: respack.cpp now uses the real inifile.h,
+  sysset.cpp the real graph.h.
+- .comment: vendor 116 objects, ours 115. A unit containing only
+  `#include <qlist.h>` adds exactly one QGList::count .pdr record, one
+  .comment string and no allocated bytes (tested). It is modelled as
+  `qlistonly.cpp`, linked after qtextformat. Its name is unknown. Not
+  excluded: qpetsoundplayer.cpp included the header itself and the 116th
+  object is entirely empty.
+- mybutton.cpp: the gel_link helpers now come before the Qt includes (the
+  vendor emits them before every header inline); the struct is guarded in
+  mybutton.h. gel_link_free is still emitted last (vendor: fifth);
+  making it static drops it at -O0.
+
+Checked (`make VENDORPATHS=1`): against the previous build every allocated
+section is byte-identical (only .comment, .pdr, .symtab, .strtab change);
+against the vendor .comment is identical (0x828) and .pdr has the same size
+(0x39ea0); `make check` identical; strict sweep 2207/2211 T (4349/4353
+T+W), unchanged per function. At the .pdr level (discarded comdats
+included) the emission order still differs in 33 objects; that order is a
+more detailed target for the function-order search than .text.
 
 Found by comparing every function (named or not) and the data it references,
 not by the sweep (which normalises branch opcodes and ignores .rodata
