@@ -108,6 +108,39 @@ the library's disassembly, and cedict was rebuilt byte-identical:
   - newtech is also identical with its provisional `ntengine.h` reduced to
     `#include "dictengine.h"`.
   - libDictQueryClient.so is unchanged.
+- The 朗文当代 (lmdd_dict) declarations (2026-12-22). Every addition to a shared header changed
+  another app:
+  - the Lmdd* section in dictengine.h changed newtech's display.o;
+  - LmddEntryParser in dictdataparser.h changed newecdic's necpropertywnd.o and newtech's
+    display.o;
+  - `NMIcon3Button::changeButtonFlag` in nmcommonwidget.h changed newecdic's
+    necpropertywnd.o.
+
+  Declaring changeButtonFlag together with other real NMIcon3Button members (all 64
+  subsets of the destructor, setEnabled, the three event handlers and drawBackground)
+  always changed one of newecdic, newtech (dictinfo.o) or ancientchi. The best candidate
+  turned newtech's GetButtonImage from identical to 6 lines off.
+
+  So the declarations went where only lmdd_dict sees them:
+  - libDictEngine/lmddengine.h (tagLmddWord, 0x93a4 bytes, and the Lmdd* functions);
+  - libdictDataParser/lmddparser.h (LmddEntryParser, 24 bytes);
+  - changeButtonFlag under `#ifdef NMCOMMONWIDGET_CHANGEBUTTONFLAG` (lmdd_dict defines it,
+    as readafter.h's `READAFTER_LIBRARY` gates the library-only part);
+  - libmadplayer/madplayer.h (IsMp3OnIdle, StopMp3, DestroyMp3; C linkage), with the
+    directory added to dictinc.mk. mp3wrap.h is the library's internal state.
+
+  The types are lmdd_dict's (argument masking not checked against libDictEngine). The
+  parser's layout was checked against libdictDataParser's disassembly:
+  - its constructor stores 1 at +0x10 and 0 at +0x14;
+  - ParseFactory::Produce allocates 24 bytes;
+  - its vtable adds ParseExplainForPinyin, MarkBold and ChangeLing (each returns a QString,
+    with the result pointer in a0) after ParserBase's slots.
+
+  Declaring those, and the five base overrides, changed lmdd_dict's own code, so they are
+  named only in a comment. Check (2026-12-22):
+  - hdrcheck.sh reports all nine apps identical, and cedict equals the reference build;
+  - a copy of lmdd_dict with its four provisional headers removed builds byte-identical
+    (objects and binary) to the same copy with them.
 
 ## libSysThread
 
@@ -965,6 +998,132 @@ and autoscreen.h). Status: complete with residuals.
   - Vendor, ours and the vendor again give identical output (163 lines, same md5). Before
     the `right` and parsePlainText fixes, ours laid out the &nbsp; document 37 pixels
     wider, gave a different drag rectangle, and hung in the long-document drag.
+
+## libNMCommonWidget
+
+`noah-libs/libNMCommonWidget/`: one .h/.cpp pair per widget class (nmicon2button, nmicon3button,
+nminputwidget, nmmainfunwidget, nmmainnewwordwidget, nmwndheader, nmwndfooter, nmlineedit,
+nmlistbox, nmexplainwidget, nmfollowlist, nmcategorylist, nmmessagedialog, nmtimermsgbox),
+dictqembed.cpp (`Dict_qembed_findData`), nmcommondefs.h (the enums), nmbuttonpics_p.h (the
+button picture table), nmcommonwidget.cpp (empty, see below), nmcommonwidget.h (the apps'
+header, unchanged), Makefile (moc on the 12 headers with Q_OBJECT). Status: complete with
+residuals.
+- 261/269 exported functions are identical (strict sweep). `make check` is identical
+  (NEEDED, SONAME, RPATH, exports, imports).
+- Every section has the vendor's size except .text, which is 0x10 short (drawContents, see
+  Residuals); the sections after it sit 0x10 lower. .data, .eh_frame, .rel.dyn, .hash,
+  .gnu.version(_r) and .MIPS.stubs are byte-identical. .rodata (strings, moc metadata)
+  differs only in 5 jump-table bytes, and .data.rel.ro (the picture tables, vtables, moc
+  tables), .ctors and .dtors only by pointers 0x10 lower, all from that shift. .got has the
+  shift plus the entries of the out-of-order functions. .dynstr has the same strings in a
+  different order, which follows the function order.
+- Function order: about 16 of the 361 functions are out of the vendor's order (see
+  Residuals). Of the static functions, the two `picName` copies have the vendor's code
+  (compared by hand); the static initialisers have the vendor's sizes (not compared
+  instruction by instruction).
+- Verified 2026-12-22.
+
+- Build: -O2 -fPIC -fno-exceptions -fno-rtti, as the other dictionary libraries; the vendor
+  has no SONAME and an RPATH naming its SDK. Objects in the vendor's order: the widget
+  classes, dictqembed, nmtimermsgbox, one empty object, then the moc objects. The vendor
+  library has 32 `.comment` entries; minus the four crt files that is 28 objects, but only 27
+  contribute code or data. nmcommonwidget.cpp stands in for the empty one (its name and
+  position are unknown: all `.comment` entries are the same string).
+- VENDORPATHS (Makefile, default 1): `QStringList::operator[]` in NMCategoryList inlines
+  QValueList's ASSERT, whose `__FILE__` is the vendor's Qt include path, a string in
+  .rodata. make runs itself again under bwrap with our Qt tree mounted at the vendor's path
+  (a tmpfs over /home, the existing entries bound back), as HandBookcase does.
+  `VENDORPATHS=0` builds without bwrap; then only that string differs.
+- The classes (sizes from the vendor's `operator new` calls; names of parameters, members
+  and enumerators ours):
+  - NMIcon2Button, NMIcon3Button: picture buttons over a 24x3 table of
+    `/pics/np1000/dict/dui_att_*.png` names (normal, `_clk`, `_gry`); id 24 falls back to
+    row 0. Each object has its own static copy of the table and of `picName` (two copies in
+    .data.rel.ro, as in the vendor). Icon2 toggles on each click; Icon3 shows the pressed
+    picture while pressed and the grey one when disabled. Both emit
+    `clicked(E_ButtonFlag, E_ButtonClickState)`.
+  - NMInputWidget: a caption and an NMLineEdit over a background picture. A FuzzyKeyEater
+    event filter swallows `?` and `*` while the line is empty. The text is kept in the
+    static `NMInputWidget::commonText` (shared by all input widgets; `resetCommonText` puts
+    it back). Signals textChanged, pressFunKey.
+  - NMLineEdit: QLineEdit that emits `pressFunKey(key)` on every key release. Not libnm's
+    NMLineEdit (a different class of the same name).
+  - NMMainfunWidget, NMMainNewwordWidget: the dictionary main screens' function lists (4
+    items with icons, 2 text items); `clicked(id)`.
+  - NMWndHeader, NMWndFooter: caption bars with an icon and a row of added buttons. The
+    footer has no Q_OBJECT.
+  - NMListBox: QListBox with an id per item (`QMap<QListBoxItem*,int>*`) and signals for
+    Down on the last item, Up on the first, and Enter.
+  - NMExplainWidget: an NMQTextView (libNMGui) filling the widget; forwards textSelected.
+  - NMFollowList: a 1x3 grid (left widget, right widget, scroll bar) with a waiting label.
+  - NMCategoryList: a QFrame showing a QStringList in columns, 25 pixels per row, with a
+    hand picture at the current item; keys move the current item, `pressed(i)`.
+  - NMMessageDialog::information(parent, text, msec, w, h): a centred modal box, deleted by
+    its single-shot timer. NMTimerMsgBox::information(background, icon, caption, text): a
+    box closed (not deleted) by a 2 s timer; the last one is kept in `m_spMesssageBox`.
+  - `Dict_qembed_findData(name)`: `$OPIEDIR` + name, or a null string for a null name.
+    Nothing is embedded in spite of the name.
+- Vendor quirks (kept, each commented in the source): NMMessageDialog and NMTimerMsgBox pass
+  `QDialog(parent, name, TRUE, WStyle_Customize)` whatever modal and flags they are given;
+  the NMFollowList constructor ignores rows and cols; NMMainfunWidget checks `m_iconsOn[i]`
+  but draws `m_icons[i]`, repaints item 0 two pixels taller instead of lower on release, and
+  repaints the previously pressed item without the 2-pixel offset of items 1-3 on press;
+  NMCategoryList's press handler has no break (the last item under the pen wins);
+  `NMIcon3Button::changeButtonFlag` deletes the old pictures without clearing the pointers
+  (they are overwritten right after); `NMLineEdit::event` calls
+  `topLevelWidget()->isActiveWindow()` on FocusOut and drops the result.
+- Header: the library's class headers are private; nmcommonwidget.h stays the apps' header
+  (padded classes, app-facing declarations). One difference is noted there:
+  NMMessageDialog::information sets no return value in the library (void in the private
+  header), while the apps' header says `int`. The reconstruction changed no app header. The
+  one later change, changeButtonFlag for lmdd_dict, is gated by a macro (see "Header
+  requests from the app agents").
+- Source shapes the code needs (each found by compiling variants against the strict fdiff):
+  - `NMIcon3Button::setEnabled`: one `update()` after the if/else.
+  - `NMLineEdit::event`: an if chain with its own `return QLineEdit::event(e)` inside the
+    FocusOut branch (the vendor has two calls).
+  - `NMMainfunWidget::mousePressEvent`: the old item is repainted through a QRect, and the
+    loop returns after a hit.
+  - NMCategoryList::keyPressEvent is an if/else chain (not a switch).
+  - NMMessageDialog::information stores the height before the width.
+  - `picName` copies `state` into a local before the fallback test (the vendor's code has
+    the copy).
+  - `NMInputWidget::commonText` is initialised `= 0`: the vendor's static initialiser calls
+    `QString(const char *)` with a null pointer, not the inline default constructor.
+  - Function order from the osort hill climb per object, each order checked against the
+    sweep. gcc's inlining depends on definition order: osort's first NMListBox order made
+    insertItem and ID differ by 461 and 532 lines. An exhaustive search of NMListBox's 5040
+    orders gave 280 with the vendor's emission order; 154 of them keep every function's
+    size, and the one closest to the old order is used. -fdump-ipa-cgraph's "Optimized
+    callgraph" section predicts the emission order exactly (the HandBookcase agent's
+    cgorder.py; its default "Final callgraph" section does not).
+- Residuals (strict fdiff lines; semantics checked by hand, the same in each):
+  - NMCategoryList::drawContents 315: register allocation. The vendor keeps `off + 2` as a
+    loop invariant of its own (one more spill slot, frame 216 against 208, and 5 more
+    instructions: the 0x10 .text difference). gcc here re-merges it into `(x + 2) + off`
+    however it is spelled (named, hoisted, bracketed).
+  - NMCategoryList::mouseReleaseEvent 8, keyPressEvent 6: commutative operand orders.
+  - NMMainfunWidget C1/C2/D2 2 each, NMMainNewwordWidget D1 and mouseReleaseEvent 2 each:
+    commutative operand orders, the first ones in the compiler-generated array loops. They
+    do not move with source spelling.
+  - The drawContents form matters for the order too: with `drawText(QRect(...), ...)` the
+    function is 305 lines away, but the constructors move after it and nmcategorylist's
+    strings in .rodata come out in a different order. The plain form is kept: the strings
+    match and the order is closer.
+  - Function order (about 16 functions): no definition order reaches the vendor's for
+    NMMainfunWidget (best 7/10 over all 5040 orders) or NMCategoryList (osort and every
+    order two moves away: 9/12, the constructors and mousePressEvent). The rest are single
+    functions in NMIcon3Button, NMMainNewwordWidget, NMWndFooter, NMMessageDialog and
+    NMTimerMsgBox, where osort's best is one short; the weak FuzzyKeyEater destructors and
+    `QObject::metaObject` come out three functions early (osort scores strong symbols
+    only).
+- VM (2026-12-22): the harness `cwtest` creates every class, drives it with method calls,
+  mouse and key events, and prints after each step the geometry, the signals emitted and a
+  checksum of the widget grabbed into a pixmap; then both message boxes run with their
+  timers. Vendor, ours and the vendor again give identical output (513 lines,
+  same md5), on the final build. The harness prints signal arguments, item ids, the
+  scroll-bar values and the top-level widgets, so it checks behaviour, not only the
+  pictures.
 
 ## libNETEngine, libNETEngine_EC, libNETEngine_CE (prodic's 专业词典 engines)
 
