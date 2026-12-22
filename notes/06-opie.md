@@ -10716,3 +10716,56 @@ the vendor skips Global::OpenLEDLight_One(-1) (`bnez` on the "off" compare to
 backwards). Not fixed (audit 2026-12-22).
 Fixed 2026-12-22: the mouse branch gets `else return` like the keyboard and net
 branches; cardMessage identical, bin/qpe exported 622/677 (disassembly).
+
+### 27z-add141 helpbrowser: the vendor build of the Opie help browser (2026-12-22)
+Vendor `QtPalmtop/bin/helpbrowser` (55,856 B, stripped executable, not a quick-app).
+Source: `opie-vendor/core/apps/helpbrowser` (upstream, edited in place, every change marked
+`np1501 vendor:`), build `make -f np1501.mk [check|sweep|fd F=sym]` (qmake flags `-O2 -DQWS
+-fno-exceptions -fno-rtti -DOPIE_NO_DEBUG`; objects helpbrowser, magictextbrowser, main, moc;
+links the firmware's libqpe/libopiecore2/libqte and the rootfs crt1/crti/crtn, RPATH
+`/home/log/gui/np1500/source/qt-2.3.10/lib`).
+- Vendor changes (helpbrowser.cpp/.h only; magictextbrowser.* and main.cpp are upstream):
+  - init(): no tool bar, menu bar (Go, Bookmarks), Backward/Forward/Home actions, bookmarks
+    menu, readBookmarks() or setToolBarsMovable(); adds `browser->setHScrollBarMode(AlwaysOff)`
+    before setFrameStyle. The window is just the text browser.
+  - members backAction, forwardAction, mBookmarks, menu, bookm gone (sizeof 168, upstream 188);
+    bookmChosen/addBookmark/removeBookmark/readBookmarks gone; the destructor saves nothing.
+  - setDocument(): after setSource, `QCopChannel::send("QPE/TaskBar", "hideInputMethod(unsigned
+    short)", data)` with `ds << 0xffaa`, in its own block (its destructors run before raise()).
+  - new `keyPressEvent`: Key_Escape -> close(); other keys that reach the window are dropped.
+  - pathSelected is upstream (not a vendor addition). The i18n .ts/.qm still list the removed
+    strings (Backward, Forward, Home, Go, bookmarks).
+- Callers. libqpe, i.e. every QPEApplication: QPEDecoration::help (title-bar "?" button) and
+  QPEApplication::qwsEventFilter's F11 key look up "<argv0>-<active widget name>.html", then
+  "<argv0>.html" (the decoration also the bare "<widget name>.html") in Global::helpPath() and
+  call Global::execute("helpbrowser", file). Direct Global::execute("helpbrowser", topic):
+  NEStudy, neplayer, nss ("nss-<window>.html"), pocketeng (per-screen "<UI>.html",
+  "<UI>-Study/Exercise/Test.html"). libNepStudyWords.so and libnflash_ctrl.so only hold topic
+  names for their host app. VLC and libdms show their own HTML help (no helpbrowser string).
+  There is no helpbrowser .desktop file, so the launcher has no entry for it.
+- Help files: `QtPalmtop/help/{zh_CN,en}/html` (631 .html plus png/jpg/gif; subdirectories
+  desktopsearch, dms, images, mathsyn, office, pocketeng, vlp). Mostly UTF-8 with CRLF line
+  endings, some declare charset=gb2312. Found via the QMimeSourceFactory file path =
+  Global::helpPath() (vendor: each language under qpeDir and qpeDir/extendapps/program, then
+  pics, help/html, help/en/html, docs). No top-level index.html: helpbrowser with no argument
+  shows an empty page.
+- Result: `check`: NEEDED/RPATH, dynamic exports and imports identical. `sweep` (strict fdiff,
+  FD_DATA, every exported function including the weak ones, fdiff.sh 7fc5ce7): 58/58 identical;
+  .rodata, .data, .data.rel.ro identical. The stripped build has the same size as the vendor
+  binary and differs in 1 byte: the dynsym st_size of the import QFrame::drawFrame (vendor 1112,
+  ours 1156 from the firmware's libqte; the vendor linked an older libqte). The build is
+  reproducible. 64-bit: all four sources pass `g++ -m64 -fsyntax-only -std=gnu++98 -fpermissive
+  -DQWS -DOPIE_NO_DEBUG -Wall` with no warnings in our files.
+- VM (vendor rootfs, helpbrowser replaced in /mnt/ProgFS/QtPalmtop/bin; runs alternated
+  vendor/ours). Scenarios: (a) rmanager, title-bar "?", Down x3, Page Down, Escape; (b)
+  `helpbrowser HandBookcase-first.html` (argv document), tap a link, Down x2, Escape; (c) cedict
+  with the input method up, "?", Escape, F11, title close. Results: 16 screenshots x 5 runs
+  identical apart from the clock and scroll offsets that also vary between vendor runs (keys
+  sent quickly). The help window hides the input method, links work, and Escape closes the help
+  window. Behaviour seen with both binaries: the Escape also ends the calling app
+  (rmanager/cedict), and F11 on the launcher opens nothing. Two early runs of ours kept rmanager
+  after Escape; 11 focused reruns (ours, ours stripped, vendor) all ended it, so this is treated
+  as a race between the Escape key release and helpbrowser exiting, not a difference. pocketeng
+  could not be tested (it refuses to start in the VM: sound device busy). The dmesg SIGSEGV
+  count was not captured (that pipe printed nothing in the guest's serial shell).
+Verification: disassembly (strict sweep) + byte comparison of the stripped file + VM runtime.
