@@ -10637,3 +10637,45 @@ non-identical / 5457 lines -> 53 / 5415; vendor-path build 51 / 5403 -> 38 /
 5361. Sections: `.text` 0x11dc50 (vendor 0x11dd80), `.bss` 0xe50 = vendor,
 vendor-path `.rodata` = vendor. Verification: disassembly only (no VM run
 of the translation fallback).
+
+### 27z-add138 qpe: class audit (2026-12-22)
+- vtables: all 51 vtables common to both binaries match slot for slot
+  (vtdump.py). moc: all 202 moc-generated functions are identical.
+- Member layout: for each non-identical function, compared the operator new
+  sizes and the (instruction, offset) multiset of non-stack memory accesses.
+  Fixes in core/launcher:
+  - ServerApplication @0x6c usb flag is unsigned (lbu). The vendor ctor does
+    clear it (sb zero,108 @0x468b4c; the old "not initialised" note was
+    wrong); with the vendor's statement order the ctor is identical.
+  - NMTurnonDisplay +0x24 busy flag is bool (lbu; libnmturnon's own header
+    agrees). NMQShutDown::m_done is bool (hide() identical).
+  - DirectMovie: m_w/m_h are one QSize (setSize goes through one base
+    register at this+0x1c). pixmapFlag/scaleExitFlag are bool: the vendor
+    doesn't reload the size after the flag stores, so they aren't char-typed.
+    m_dx/m_dy stay ints (a QPoint broke frameDone(QPoint,QRect)).
+  - Launcher::systemMessage resource-manager path: the vendor gates
+    terminate + xxExecute on lnk.isValid() (mLinkFile null test @0x449144).
+    This is a behaviour fix.
+- Calibrate ctor (core/apps/calibrate, not changed here): the vendor zeroes
+  xoff/yoff right after each of the three QWSPointerCalibrationData
+  members, which needs an inline ctor in the vendor Qt header. np1000X/Y are
+  one QPoint (base register this+0x204). A test compile of both changes
+  gets much closer; the rest is register allocation.
+- Remaining access differences: static .bss/.data placement (known residual)
+  and QMap/QValueList inlining.
+Verification: disassembly (strict fdiff), plus test compiles for Calibrate.
+
+### 27z-add139 qpe: VM comparison, ours vs vendor (2026-12-22)
+- Image: vendor rootfs with only bin/qpe replaced by our stripped build
+  (swap-image.sh), against the unmodified vendor image. Libraries are the vendor's.
+- Scenario 1: desktop, every launcher tab, QCop `usb(QString) cable-add`
+  (the "enter U-disk mode?" dialog), Escape, `cable-remove`, and
+  `power(QString) poweroff` (the deep-poweroff splash). 12 raw screenshots,
+  all pixel-identical, clock included; the vendor run repeated gives the same.
+- Scenario 2: app launch through AppLauncher, the status-bar search and
+  volume popups, USB "yes" (the U-disk-mode screen), `cable-remove`, and the
+  `shutdown()` dialog. 13 shots; one differs only by a 1-pixel text cursor in
+  the search app's line edit (blink timing in the app, not qpe).
+- qpe stays alive with no SIGSEGV in either run. First-use and Calibrate
+  were not reached in these scenarios.
+Verification: VM runtime (noah-virt, np1501 model), raw VNC screenshots.
