@@ -111,24 +111,23 @@ Verification: disassembly of the binaries.
     the vendor keeps the row counter in one register, ours copies it to a
     second. Equivalent under differential emulation (emu.py, calls
     stubbed and compared): 300 seeds, 0 mismatching, coverage 98 %.
-  - `OXParser::Parse` (63 lines): the vendor tests the headword bit as
-    `(m_parts & 1) == 1` without folding it (`andi`, `li 1`, `beq`); ours
-    folds it to a `bnez`, and the register choice of the prologue follows
-    (m_parts in a3 instead of t0, the "000000" pieces in other
-    registers). Same blocks and order. `m_parts % 2 == 1` (signed) gives
-    the vendor's registers but adds the sign test; a local mask variable,
-    an inline helper, casts and other comparisons did not give the
-    vendor's code. emu.py cannot check it: with stubbed calls the
-    QString lengths of the character loops are read through invalid
-    pointers, and all 60 seeds hit the step limit in both binaries.
-    Instead the two listings were aligned instruction by instruction
-    (difflib over the instruction shapes, registers abstracted): about
-    930 of the ~936 instructions align, with one consistent register
-    renaming. What is left is the first block (the same five loads of
-    m_parts and the "000000" pieces, in another order and other
-    registers), the unfolded compare, and two .rodata addresses (the
-    layout residue below). The VM run renders the parser's output on 17
-    entries at three sizes identically.
+  - `OXParser::Parse` (66 lines, the vendor's instruction count): the
+    parts are tested through a local inline `HasPart(p, part)`, `(m_parts
+    & part) == part`, the form of the library's own OXParser
+    (libdictDataParser's `ParserBase::HasPart`; the app's dictdataparser.h
+    does not declare it). With it gcc keeps the headword test unfolded as
+    the vendor does (`andi`, `li 1`, `beq`); the earlier `(m_parts & 1) ==
+    1` folded to a `bnez`. emu.py cannot check the function: with stubbed
+    calls the QString lengths of the character loops are read through
+    invalid pointers, and all 60 seeds hit the step limit in both
+    binaries. Instead the two listings were aligned instruction by
+    instruction (difflib over the instruction shapes, registers
+    abstracted): all but 8 short blocks align, with one consistent
+    register renaming. What is left is the first block (ret's shared-null
+    reference count, the "000000" pieces and m_parts loaded in another
+    order and other registers) and two .rodata addresses (the layout
+    residue below). The VM run (with the earlier binary, before HasPart)
+    renders the parser's output on 17 entries at three sizes identically.
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Sections: every loaded section has the vendor's address and size (.text
   0xcef0 at 0x406ea0, .rodata 0xcb0, .data.rel.ro 0x640, .got 0x724,
