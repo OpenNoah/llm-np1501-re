@@ -89,15 +89,17 @@ files are the result; regenerate only with the same edits.
 
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Strict sweep (fdiff FD_STRICT=1 FD_DATA=1 over all 957 exported
-  functions): 878 identical; 885 when operands that address .bss/.data
+  functions): 880 identical; 887 when operands that address .bss/.data
   through a GOT page held in a saved register are ignored (fdiff's
   tracker loses those; the layout differs, not the code). The cipher
   library's exported functions are 0/16 (other compiler, see below).
 - Unexported functions: 339 on both sides, all paired by their code.
   The sweep does not see them, and two of the bugs below were in them.
-  Compared by calls, strings, constants and operations: 320 agree; the
-  other 19 were read or run (harness, emulation) and are listed under the
-  residues. .ctors/.dtors have the vendor's size.
+  Strictly compared (acmp.sh), 300 are identical and 39 are not (an earlier
+  "320 agree" was a looser count: calls, strings, constants, operations).
+  The 39 are 10 cipher functions (emulated), 7 one-line data addresses and
+  22 that were run with branch coverage or read; see the residues.
+  .ctors/.dtors have the vendor's size.
 - VM runtime (vendor / ours / ours with our libTxtView.so / vendor, same
   clicks and starting state, pack 古典诗词): 21 screenshots per run. The
   first 19 are identical in all four runs but for one blink of the text
@@ -125,6 +127,37 @@ files are the result; regenerate only with the same edits.
   (ISBN, name and combined searches included), and the same output of
   WSFormat's markLinkSymbol, markKeyword, delHtmlFlag, convText and
   getSummary.
+- Branch coverage: every exported function with more than 40 differing lines
+  outside the cipher library, and every unexported one that is not a data
+  address or hbresult's static constructor (47 functions; drawLine, loadBookName, refreshPackages,
+  findString, checkInput and enterDir among them), was run inside both
+  binaries on the same input (qemu-mipsel, a preloaded library, fake
+  framebuffer, a clock that only moves when the program waits):
+  21 GUI cases (window trees, pixmap hashes, every QPainter call, config
+  files) and about 3500 cases per pack on 5 packs, most of them injected
+  faults (the k-th pack read, search or malloc fails, is short, empty or
+  zeroed, or a synthetic text or name index). Outputs, stdout and the calls
+  into the search engine are identical. Of the branches in our own source
+  lines 900 of 1014 directions were taken; with the inlined Qt/STL code
+  1583 of 2646 (vendor) and 1583 of 2640 (ours). The directions not taken
+  were paired between the binaries by condition and by the calls, stores and
+  constants behind them: 1052 pairs. The 11 left in the vendor's and 5 in ours
+  were read: qemu splits a block at a page boundary, or the compiler
+  duplicated a test.
+- Not reached, own source: `if (p)` / `if (buf)` / `if (wait)` / `delete p`
+  with a null pointer that was used just before (most of them); in
+  GetFileContent everything for a page after the first (the vendor's page
+  size is 0xffffffff, so there is only one); GetCoursewareName's strchr()
+  fallback (it is called on the null pointer: the vendor crashes there); the
+  0x7fffffff limit of GetWordCount; in SeniorSearch the third result list
+  (name, ISBN and text together: the packs' names do not match their ISBN
+  entries), read: the same 25 instructions; in drawLine a selection that
+  ends inside an inline image, and a line past its end.
+- The 30 exported residues of 40 lines or less were read against both
+  disassemblies: operand order, registers, stack slots, schedule, shared
+  epilogues, data addresses. hbresult's static constructor too: the same 12
+  strings and 27 calls in the same order, another form of the loop that
+  destroys the four icon names.
 - `dictcommon/hdrcheck.sh`: identical for HandBookcase (60 files) and the
   other dictionary apps. hdrcheck now copies nk2public/ and
   WikiHandPublic/ next to the app and takes the header directories from
@@ -148,11 +181,15 @@ calls and data (fd per function):
   (the order of blocks); NK2ReadZip ctor 4, mread 6, loadData 8,
   getDecryptOffset 16, findFile 16, readKpText 29. Unexported:
   searchWikiName, NK2_NOH_GetFileContent, the second NK2_NOH_FolderSearch,
-  getKpSize, NK2_NOH_GetFileIndex, NK2_NOH_GetWordCount, nk2GbToUnicode.
+  getKpSize, NK2_NOH_GetFileIndex, NK2_NOH_GetWordCount, nk2GbToUnicode;
+  loadPackInfo 101, intersectFileItems 12, searchBookName 8, searchEngine 6,
+  the second NK2ReadZip ctor 5, listDir 4, NK2_NOH_GetFilePageCount 4; the C2/D2 copies of
+  NK2SearchFileDialog 39/108, HBResult 37, NK2PlayWnd 16 and
+  NK2WaitDialog 12.
 - Rich text: QRichTextFormatter::drawLine 793 (same length, registers),
   NK2QTextBrowser dtors 104/123/52 (inlined QValueStack), NK2QTextView::
   setText 33, setSource 2, atEndOfLine 4, makeLineLayout 6,
-  QTextHorizontalLine::draw 7, QTextRichString copy ctors 2/4,
+  a QTextRichString copy ctor 4,
   QMapPrivate<QCString,QChar>::clear 2.
 - WikiHandPublic: WSFormat findStringFirst 2, markLinkSymbol 92,
   markKeyword 102; WSTextBrowser findString 194 (a second induction
@@ -210,6 +247,11 @@ All were in the first committed version of our sources, not in the vendor's.
   and did not go up (seen on the VM). The sweep
   listed the function as a register residue: a residue has to be checked
   for its callees, not only counted.
+- The `<hr>` line: QTextHorizontalLine::draw() on a printer draws one
+  pixel higher in the vendor's copy than in stock Qt (`y-oy+height/2-1`).
+  Only the printer branch, which the app never uses. Also listed as a
+  register residue (7 lines), and found by running drawLine with the paint
+  calls logged.
 - The static blank string of nk2window and nk2dialog had six spaces, the
   vendor's has two (nothing uses it).
 - The app's class headers include hbpublic.h (their moc objects have its
