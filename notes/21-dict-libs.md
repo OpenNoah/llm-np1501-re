@@ -10,7 +10,8 @@ libStudyEngine, libdictDataParser, libNMGui, libDictEngine, libTTS. Vendor files
 ## Survey (2026-12-21; ELF and disassembly)
 
 Common to all 13: gcc/g++ 4.1.2 (libspeakword turned out to be C, see its section),
-`-O2 -fPIC -fno-exceptions -fno-rtti` (no frame pointers except
+`-O2 -fPIC -fno-exceptions -fno-rtti` (libNMGui turned out to be built without -fPIC, see
+its section; no frame pointers except
 in one alloca-style function each in dictDataParser and DictEngine; .eh_frame 4 bytes; no
 typeinfo). No SONAME (the `.so.1` names are symlinks). RPATH
 `/home/1500/source/np1500_sdk/qt-2.3.10/lib`. NEEDED carries libraries nothing is imported
@@ -211,7 +212,7 @@ residuals: 15/17 exported functions identical; `make check` identical.
 
 `noah-libs/libTTS/`: tts.h (the apps' header), tts.c, aitts.c/h, ittsplat.c, ttschar.c,
 ttstag.c, dictmmap.c/h, ivtts.h (our engine interface), ivtts_none.c. Status: glue complete
-with documented residuals. 77 of 82 glue functions are identical (strict sweep), `make check`
+with documented residuals. 73 of 82 glue functions are identical (strict sweep), `make check`
 is identical, and on the VM ours with the vendor engine gives the same engine calls and PCM as
 the vendor library. The iFlytek AiSound 5.0.4 engine is not reconstructed (decision: keep it as
 a vendor binary and replace it later with an open-source TTS).
@@ -339,11 +340,14 @@ disassembly, and the call sequence and values observed on the VM with the vendor
 
 ### Residuals (strict fdiff lines; semantics equal)
 
-InsertTag and InsertTagAdd 305 each (one macro; block structure: about 400 lines differ even
-with register names ignored; the VM shows the same output), iTTS_AudioWrite 75 (`count`
-stays live across write(); placement of the pointer increment), IsLangRoute 47,
-AiTTS_DoMessage 17 (register allocation of `msg`; the same detail in AiTTS_Thread was fixed by
-the loop form). Tried without effect: condition orders in InsertTag's character test, case
+Counts from the fdiff.sh of 2026-12-22, which also compares branch instructions (the earlier
+version dropped every branch line, so the sweep said 77/82): InsertTag and InsertTagAdd 426
+each (one macro; block structure: about 400 lines differ even with register names ignored; the
+VM shows the same output), iTTS_AudioWrite 92 (`count` stays live across write(); placement of
+the pointer increment), IsLangRoute 79, AiTTS_DoMessage 27 (register allocation of `msg`; the
+same detail in AiTTS_Thread was fixed by the loop form), and AiTTS_GetAttrs, AiTTS_SetAttrs,
+ivTTS_GetAttrs, ivTTS_SetAttrs 2 each (the vendor puts `move s3,a0` before the first branch,
+ours puts it in the branch's delay slot). Tried without effect: condition orders in InsertTag's character test, case
 orders and per-case bodies, GetMessage return types, loop forms in DoMessage.
 
 ### Header
@@ -574,7 +578,8 @@ stripped library differs from the vendor's in one byte: the `sh_addr` of the non
 2.3's moc on captureword.h). Status: complete with one residual function. 36/37 exported
 functions are identical (strict sweep), and `make check` is identical (NEEDED, exports,
 imports). .rodata, .data, .data.rel.ro, .bss, .hash, .dynamic and .rel.dyn are byte-identical.
-.text differs only inside `showWordDetail` and in what follows it (321 strict-fdiff lines;
+.text differs only inside `showWordDetail` and in what follows it (675 strict-fdiff lines
+with branches compared, 321 before the fdiff fix of 2026-12-22;
 .dynsym and .dynstr differ through the shifted addresses). Verified 2026-12-21.
 
 - What it does: `CaptureWord` (an NMQDialog, 248 bytes) is the popup the dictionary apps
@@ -746,7 +751,8 @@ shifts the section headers after it. Verified 2026-12-21.
 `noah-libs/libreadafter/` (readafter.h, colorprocessbar.h, readafter.cpp, Makefile running
 Qt 2.3's moc on readafter.h). Status: complete with one residual. 59/60 exported functions
 are identical (strict sweep) and `make check` is identical. The exception is
-`ReadAfter::event`, 33 lines (see Residual). Because `event` is a different size, the
+`ReadAfter::event`, 45 lines (33 before the fdiff fix of 2026-12-22, which
+also compares branches; see Residual). Because `event` is a different size, the
 addresses after it cannot match. Verified 2026-12-21.
 
 - What it does: the read-after (跟读) dialog that the dictionary apps open (10 apps
@@ -842,6 +848,123 @@ addresses after it cannot match. Verified 2026-12-21.
     bar while the progress timer races the speak timer.
   - Vendor, ours and the vendor again give identical output (443 lines, 193 bar
     checksums, same md5).
+
+## libNMGui
+
+`noah-libs/libNMGui/`: nmqtextview.h/.cpp (NMQTextView), nmqrichtext_p.h/nmqrichtext.cpp (the
+rich-text engine), autoscreen.h/.cpp (AutoScreen), nmqstylesheet.h (NMQStyleSheet, inline +
+moc), nmgui.h (the apps' header, unchanged), Makefile (moc on nmqtextview.h, nmqstylesheet.h
+and autoscreen.h). Status: complete with residuals.
+- 327/338 exported functions are identical (strict sweep, with the fdiff.sh of 2026-12-22 that
+  compares branches). `make check` is identical (NEEDED, SONAME, RPATH, exports, imports).
+- .rodata, .data.rel.ro and .eh_frame are byte-identical. .data, .ctors, .dtors and .rel.dyn
+  differ only by pointers shifted 0xb0, the .text growth (all of it from
+  `QMap<QString,QString>::operator[]`, see Residuals).
+- The exported functions are in the vendor's address order, except one QList destructor
+  variant. Of the 11 static functions, 10 differ only in addresses; isGbkHanzi differs in 34
+  lines.
+- Verified 2026-12-22.
+
+- Base: the vendor copied Qt 2.3's qtextview.cpp, qrichtext.cpp and qrichtext_p.h (the
+  Qtopia-patched qt-2.3.10 tree, QT_NO_DRAGANDDROP, QT_NO_PROPERTIES) and renamed QTextView,
+  QRichText, QText* and QtTriple to NMQ*. QTextCustomItem keeps its Qt name: the library imports
+  it from libqte. The sources here are those files renamed the same way, with the vendor's
+  changes applied. Objects in the vendor's order: nmqtextview, nmqrichtext, autoscreen, then
+  the three moc files.
+- Built without -fPIC (Makefile comment). The vendor's rich-text code never calls the empty
+  `~NMQRichTextFormatter`. gcc 4.1 marks a function const only if it binds locally, which
+  without -fPIC every function does. With -fPIC the calls stay, the sweep was 304/338
+  (325 without), and the order gcc emits the rich-text functions in differs. The other
+  libraries so far match with -fPIC.
+- What the vendor added to the view (names ours):
+  - A tap on a Latin word or a GBK hanzi word selects the whole word. A tap on an image
+    selects the image, and the release emits `imageClicked(n)`: the image's number in the
+    document, counted from 1. When a selection ends, `textSelected(text, rect, pos, method)`
+    is emitted: the lines' rectangle and the pen position in global coordinates, and
+    SelectByTap or SelectByDrag (the selection left the item it started in).
+  - A drag grows the selection by whole words.
+  - `visibleText()`: the text from the line under the top edge to the line above the bottom
+    edge.
+  - `setPageKeyEnabled(on)` / `getPageKeyEnabled()`: with `on` FALSE, an event filter
+    (PageKeyEater) takes the page keys away from the view so its parent gets them.
+  - keyPressEvent scrolls by the scroll bars' line steps (Qt: 10 pixels).
+  - styleSheet() creates an NMQStyleSheet on first use (deleted with the view): `<img>` makes
+    an NMQTextImage, every other tag goes to QStyleSheet::tag.
+  - createRichText uses a margin of 4 when the view is narrower than 240 pixels (8 otherwise).
+  - QTextViewData gains selrect, selpos, imageindex, three NMQtTriple (origin, start, end),
+    three flag bits (tap, image selection, dragged), two bits that init() clears and nothing
+    reads, and the page-key filter with its flag.
+- Rich-text changes:
+  - isBreakable is the vendor's own: Latin text breaks after anything but a letter or '&',
+    and more Unicode rows count as breakable or not.
+  - A selected image is XOR-filled with orange (0xfa,0x84,0x57). drawLine skips the
+    highlight fill for custom items and passes the selection in the new
+    `NMQTextOptions::itemSelected`.
+  - `NMQRichTextFormatter::right` tests `currentoffset <= len - 1` (Qt: `<`), so the offset
+    can reach the end of a multi-character item before moving on.
+  - parsePlainText: an entity (`&...;`) ends a word when only one word is wanted (Qt reads
+    on). Plain text converted with &nbsp; therefore breaks at the entities.
+  - The last two were found by the VM harness, after the fdiff fix (below): the old sweep
+    showed `right` as a 2-line operand swap and parsePlainText as scheduling.
+- AutoScreen (dlopen of libTTS for `TTS_GetCurrentState`): procScrollScreen(view, player)
+  hands the visible text to the application's `TTSPlayer::playTTS`. A 2 s timer then
+  scrolls on when the engine is idle, and finishAutoScreen is emitted at the end.
+  ttsfunc_dlclose and dl_TTS_GetCurrentState are exported free functions. TTSPlayer has no
+  symbols in the library.
+- Vendor quirks (kept, commented): U+0888 is dropped from words, plain text and entities;
+  the "QTextImage: cannot load %s" warning in createRichText was not renamed; NMQStyleSheet
+  builds an "hr" string it never compares; AutoScreen reads one value and drops it.
+- Header: nmgui.h stays the apps' header. It declares `NMQTextView : QTextView` with no data
+  members and a padded AutoScreen. The apps import only `NMQTextView::` and `AutoScreen::`
+  symbols, the vtable layout and object sizes are the same, and the `QTextView::` imports in
+  newtech, ancientchi, newword and libStudyEngine are real QTextView objects. The library
+  uses its own headers, which the apps never see. hdrcheck.sh (2026-12-22, HEAD 490a7eb66 vs
+  the working tree with the new libNMGui headers): all nine apps identical (ancientchi,
+  cedict, gradedic, HandBookcase, lmdd_dict, newecdic, newtech, oxforddict, standingdic).
+- Source shapes the code needs:
+  - textview function order from the osort hill climb (62/62 of the ordered symbols).
+  - press: the tapped image's position goes into one local NMQtTriple assigned to
+    selorigin and selstart.
+  - release: the selection method is computed into a local before `emit textSelected`.
+  - parseWord spells the U+0888 test `QChar( 0x88, 0x08 )`; the other sites
+    `QChar( (ushort)0x0888 )`.
+  - isGbkHanzi converts through a temporary (`strcpy( gbk, codec->fromUnicode( s ).data() )`)
+    into an `unsigned char` buffer.
+- Residuals (strict fdiff lines; semantics checked by hand, the same in each):
+  - createRichText 671: the vendor leaves 21 `~QString` calls out of line (an inlining
+    limit; `--param large-function-growth` 80 to 98 gets part of the way).
+  - htmlMap 520: only its bss offsets (s8-relative).
+  - `QMap<QString,QString>::operator[]` 230: one extra tail-duplicated block in ours,
+    0xb0 bytes; no inline or block-copy parameter removes it.
+  - viewportMousePressEvent 218: register allocation (frame size equal).
+  - setText 33: the vendor reloads `d` after the flag store (the offsets after it shift).
+  - ttsfunc_dlclose 12: block layout (no spelling tried changes it).
+  - atEndOfLine 4, the NMQTextRichString copy constructor 4, makeTextFormat 2, remove 2:
+    commutative operand orders. These come and go with unrelated edits in the unit.
+  - dl_TTS_GetCurrentState 2: bss address.
+  - isGbkHanzi (local) 34: the vendor tests 0xb0..0xb9 as two compares, while gcc here folds
+    the range. Several spellings tried.
+- fdiff.sh (2026-12-22): its line pattern stopped at the space before a branch target's
+  `<sym+0x..>`, so every branch and jump line was dropped from the comparison. Flipped
+  conditions and different targets did not show. Now branch targets are kept (`+offset`
+  inside the function, `<sym>` at a symbol), and unparsed lines are printed, not dropped.
+  The earlier libraries were re-swept: libDictQueryServer, libDictQueryClient and
+  libDictSetup are unchanged; libTTS is 73/82 (was 77/82); libCaptureWord and libreadafter
+  keep their one residual each.
+- VM (2026-12-22): the harness `nmtest` shows an NMQTextView (220x200) and drives it through
+  the following, printing after each step the contents size and position, documentTitle,
+  visibleText, the selection and a checksum of the viewport grabbed into a pixmap:
+  - documents: headings, fonts, alignment, lists, blockquote, pre, a table, a rule,
+    entities, images from the default mime source factory, links, GBK text, plain and
+    auto-detected text, append, a context, paper and link colours, `<qt bgcolor text>`;
+  - taps on words and images, drags, selectAll and clearSelection;
+  - keys with and without the page-key filter;
+  - heightForWidth, and AutoScreen over a long document with a logging TTSPlayer (libTTS
+    is not loadable in the VM, so TTS_GetCurrentState is -1 and the run ends at the
+    watchdog after one playTTS).
+  - Vendor, ours and the vendor again give identical output (163 lines, same md5). Before
+    the `right` and parsePlainText fixes, ours laid out the &nbsp; document 37 pixels
+    wider, gave a different drag rectangle, and hung in the long-document drag.
 
 ## libNETEngine, libNETEngine_EC, libNETEngine_CE (prodic's 专业词典 engines)
 
