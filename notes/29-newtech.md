@@ -40,12 +40,21 @@ the libraries: `/mnt/Settings/dictSetup.conf`, `HistoryRecord.bin`,
 Sources: `opie-vendor/noah-apps/newtech/` (`make`, `make check`,
 `make fd F=<mangled>`). One source file per vendor object. Library headers
 through `noah-apps/dictcommon/dictinc.mk`; TranslateCanceler is
-`dictcommon/translatecanceler_v2.h` (notes 28). The `NT*` API is declared
-in `newtech/ntengine.h`, marked PROVISIONAL: the declarations are requested
-for libDictEngine's `dictengine.h` (C linkage; `NTCEGetAttrIndex(long,
-unsigned short, unsigned int *)`; `bool StartsWith`) and the local header
-goes when they are there. `ntglobal.h` has the shared state `struct
-NTGlobalVar` and the helpers in main.cpp.
+`dictcommon/translatecanceler_v2.h` (notes 28). The `NT*` API is in
+libDictEngine's `dictengine.h` (C linkage; `NTCEGetAttrIndex(long,
+unsigned short, unsigned int *)`; `bool StartsWith`; notes 21).
+`ntglobal.h` has the shared state `struct NTGlobalVar` and the helpers in
+main.cpp.
+
+The first build declared the `NT*` API in a provisional local
+`ntengine.h`. Without its redeclarations, `NTWordList::GetButtonImage`
+changed: one store (`sw a0,72(sp)`) moved, the same position-sensitive
+schedule as in notes 28 (the redeclarations shift gcc's internal
+numbering). `display.h` including `readafter.h` for its `ReadAfter *`
+member, instead of a forward declaration, gives the identical binary
+again (same md5). Some other headers did too (speakword.h,
+captureword.h, mainwindow.h, qpe/config.h); readafter.h is the one the
+class uses.
 
 ## The vendor binary
 
@@ -256,5 +265,3 @@ audio device), the query service (`-EXT`) and its all-dictionary search.
 - The layout residues above (display's static initialiser and QCString
   D0/D1, wordlist's three moves, dictinfo's playTTS, the .rodata string
   order).
-- `ntengine.h` is provisional until libDictEngine's header has the `NT*`
-  declarations.
