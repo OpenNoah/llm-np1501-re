@@ -1386,7 +1386,7 @@ Status: complete with residuals.
 with check, sweep and sweep-local, pdrsweep.py). The vendor's text reader: TVViewWnd (a
 full-screen NMQDialog that lays text out itself) and its dialogs, behind a C API. Users in the
 firmware: HandBookcase (TV_OpenFileInSSL, TV_SetOption), ChineseSearch and WikipediaSearch
-(TV_SetOption); no dlopen users. Status: first commit 2026-12-22: the C API, TVBookmarkWnd and every dialog written; TVViewWnd partly tuned. make check (NEEDED, SONAME, RPATH, exports, imports) identical; 329/341 exported functions identical (strict fdiff), unexported 36/43 by .pdr position.
+(TV_SetOption); no dlopen users. Status: first commit 2026-12-22: the C API, TVBookmarkWnd and every dialog written; TVViewWnd partly tuned. make check (NEEDED, SONAME, RPATH, exports, imports) identical; 333/341 exported functions identical (strict fdiff), unexported 36/43 by .pdr position.
 
 - Layout (.comment: 24 objects, the vendor's link order): txtview (the C API and its globals),
   libTTS's dictmmap.c (identical to the vendor's copy, compiled from there), tvviewwnd,
@@ -1395,7 +1395,8 @@ firmware: HandBookcase (TV_OpenFileInSSL, TV_SetOption), ChineseSearch and Wikip
   TVBookMarkItem), then the ten moc objects in the same order. `__FILE__` is
   "src/tvviewwnd.cpp", so the sources live in src/ and are compiled by that path.
 - Shared code: TVSkinButton is HandBookcase's NK2SkinButton and TVConfig its NK2Config, both
-  copied and renamed (drawButton differs: it scales the picture with QImage::smoothScale).
+  copied and renamed (drawButton is changed from NK2SkinButton's: it scales the picture with
+  QImage::smoothScale).
   tvLoadPixmap is hbLoadPixmap with another directory.
 - Flags: -O2 -fPIC -fno-exceptions -fno-rtti, except txtview.o (the C API), built without
   -fPIC. Evidence: TV_OpenFileInSSL and NK2_TV_OpenLocalFile match only without it (gcc 4.1
@@ -1419,15 +1420,33 @@ firmware: HandBookcase (TV_OpenFileInSSL, TV_SetOption), ChineseSearch and Wikip
   - typeset has two copies of the word-overflow loop: the source has separate non-Latin-1,
     punctuation and word-character branches (stack slots of the QChar temporaries give the
     source order).
-- TU-sensitive functions: iniMember's m_keywords.clear() and the three ~TVViewWnd variants
-  (inlined QValueList<QString> code) flip between identical and not with unrelated edits in
-  tvviewwnd.cpp (gcc's unit-wide inlining budget); the one-function harness disagrees with the
-  full build for them.
-- Residuals: TVSkinButton::drawButton 81 lines (one register choice); TVViewWnd iniMember 6 and one destructor 42 (TU-sensitive, below), procCaptureWord 68, startTTS 87, procBookmarkClicked 163, both 6-argument constructors 276 each, typeset 399, indexBetween2Point 641, drawScreen 1261. Unexported: 7 out of position (tvviewwnd.cpp ~47 of 73 functions out of order).
+  - Loops that measure text read the character once (`QChar c = m_text[i]`) and use c for the
+    width test and the sum; `m_text[i]` at each use reads it again (typeset, indexBetween2Point,
+    the caption loop).
+  - The whole-word test in drawScreen is an inline function (tvIsWordChar), not a macro: a
+    macro reads the character for each condition (1261 -> 903 lines).
+  - drawButton: `int d = isDown() ? 2 : 0`, a QRect for drawText, and
+    `pm->size() + QSize(2 * margin, 2 * margin)`; procCaptureWord returns early on an empty word.
+- Order-sensitive functions: iniMember and the three ~TVViewWnd variants (all with inlined
+  QValueList<QString> code) flip between identical and not with unrelated edits in
+  tvviewwnd.cpp and with the order of its definitions; the cause inside gcc is not established.
+  The committed order comes from a search that scores these functions, and has all three
+  destructors identical and iniMember 6 lines off. Re-check them after any edit in that file.
+- Residuals (diff lines, 8 functions, all TVViewWnd): iniMember 6 (where three stores are
+  placed), startTTS 87, both 6-argument constructors 147 each, procBookmarkClicked 163 (scheduling
+  of one QString initialisation), typeset 274, indexBetween2Point 578, drawScreen 903.
+  In startTTS, typeset and the constructors ours keeps stack addresses of temporaries in
+  registers or spill slots across the loop and the vendor recomputes them. Measured:
+  -fno-loop-optimize brings startTTS to 52 and typeset to 50 but makes other functions of the
+  file that match differ, so it is not the vendor's flag for the file.
+- Definition order of tvviewwnd.cpp: not recovered. The longest common subsequence of our
+  emitted order and the vendor's is 56 of 73 functions (55 before the search).
 - Unexported functions: `make sweep-local` pairs the i-th .pdr entry of both libraries (the
   vendor is stripped). 430 entries on both sides. tvload's static initialiser comes before
   tvLoadIconSet in the vendor; no definition order (all 720) reproduces that, nor
-  -fno-unit-at-a-time.
+  -fno-unit-at-a-time. Untested inference, not a finding: gcc 4.1 may create the static
+  constructor and destructor functions last, which would leave no way to emit a normal function
+  after them.
 - 64-bit: host g++ -m64 -fsyntax-only clean (sources and moc output), no pointer/int casts or
   numeric offsets (qt_vendor_reserved by name).
-- VM: a harness (tvtest) calls each C API function under the running qpe; five scripted scenarios (paging, full screen, Find with typed text, the options dialog, adding bookmarks, the bookmark window: open at a bookmark, delete, clear all), vendor/ours/vendor: all 43 screenshots per run identical but the desktop clock (as between the two vendor runs); output, option.conf and GeneralBookmark.conf identical. Vendor behaviours kept: Escape in full screen closes the reader; the trash icon clears all bookmarks.
+- VM: a harness (tvtest) calls each C API function under the running qpe; six scripted scenarios (paging, full screen, Find with typed text, the options dialog, adding bookmarks, the bookmark window: open at a bookmark, delete, clear all; text selection by dragging forward, backward, on one row, in Chinese, past the last line and on a later page; a tap, which selects nothing), vendor/ours/vendor: all 63 screenshots per run identical but the desktop clock and the blinking Find cursor (which also differ between the two vendor runs); not covered: the capture-word and translate windows; output, option.conf and GeneralBookmark.conf identical. Vendor behaviours kept: Escape in full screen closes the reader; the trash icon clears all bookmarks.
