@@ -22068,6 +22068,7 @@ FD_DATA=1 fdiff.sh`, 1291 vendor T symbols; "lines" = differing lines):
 | final | 1076 | 54 | 105 | 56 | 31653 |
 | re-sweep 2026-12-21 (after `9deb0101d`) | 1075 | 55 | 106 | 55 | 31525 |
 | after `66bc63202` (§113) | 1074 | 56 | 106 | 55 | 31533 |
+| same build, fdiff.sh with branch lines (2026-12-22) | 1066 | 50 | 93 | 82 | 49567 |
 
 (The last row's −1 is NK2MessageBox::standardIcon, which has identical
 instructions: only the decoded bytes of a pointer table differ, §113.)

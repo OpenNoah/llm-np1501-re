@@ -2135,3 +2135,89 @@ declarations change register allocation elsewhere. Finding: the vendor
 compiled moc output as separate units at the end of .text.
 
 Checked against the disassembly only; no VM run for these changes.
+
+## 2026-12-22: re-sweep with fdiff.sh comparing branch lines (np1501 9953cce)
+
+Every component rebuilt from the current tree (opie-vendor 490a7eb66, qt-2.3.10 0fdbd1b;
+libmplayer as built, `make -q` up to date) and swept with the strict fdiff (`FD_STRICT=1
+FD_DATA=1`), and, on the same binaries, with the previous fdiff.sh (9953cce~1). Set: vendor
+dynsym T/W minus crt symbols, intersected with ours, unless the component's own convention
+is given. "Was" = the old fdiff on today's build; it reproduces every recorded count except
+libopiecore2 (+2, tree changes since 12-21).
+
+| component | recorded (where) | now | delta |
+|---|---|---|---|
+| libqte | 11042/11295 (README) | 11025/11295 | -17 |
+| libqpe default / vendor-path | 1844, 1859 /1897 (notes 06 add137) | 1836, 1850 | -8, -9 |
+| bin/qpe exported | 624/677 (notes 06 add140) | 621/677 | -3 |
+| bin/qpe unexported, static init | 124/135, 74/75 (add135-add138) | 123/135, 74/75 * | -1, 0 |
+| libopiecore2 / mm2 / pim2 | 727/752, 180/182, 1123/1151 (README) | 729, 180, 1122 | +2, 0, -1 |
+| libnm, libnmdesktopbase, libnmturnon | 583/609, 24/24, 83/89 (audit 12-21) | same | 0 |
+| librecorder, libmadplayer | (no count) | 16/26, 50/229 | 0 |
+| libscical | 280/312 (notes 14) | 278/312 | -2 |
+| libsciparser, SciCal | 50/59, 2/2 | same | 0 |
+| libSysThread, libspeakword, libTTS | 12/12, 15/17, 73/82 (notes 21) | same | 0 |
+| libDictQuery{Server,Client}, libCaptureWord, libDictSetup, libreadafter | 23/23, 32/32, 36/37, 34/34, 59/60 | same | 0 |
+| libNETEngine_EC / _CE (statics included) | 42/43, 45/46 (notes 21) | 41/43, 44/46 * | -1, -1 |
+| libnmui (VENDORPATHS=1) | 255/263 (notes 22) | 254/263 | -1 |
+| libpcre | 25/25 | 25/25 | 0 |
+| libfreetype exported / minitype driver | 272/278, 27/34 (notes 24) | 270/278, 25/34 * | -2, -2 |
+| libmplayer exported | 1157/1214 (README) | 1154/1214 | -3 |
+| libmplayer statics (staticcmp.py) | 2736/2778 (notes 25) | 2682/2778 ** | see below |
+| libbluestorm, libtheme (VENDORPATHS=1) | 21/21, 184/185 (notes 40) | same | 0 |
+| VLE T (T+W) | 1074/1291 (1439/1660) (notes 16 §113) | 1066 (1431) | -8 |
+| rmanager | 294/316 (notes 15) | 293/316 | -1 |
+| engspirit T (T+W, VENDORPATHS=1) | 2207/2211 (4349/4353) (notes 17) | 2206 (4348) | -1 |
+| cedict, gradedic, ancientchi, newtech, oxforddict | 219/224, 199/202, 199/200, 219/220, 124/126 | same | 0 |
+| newecdic | 226/230 (notes 20) | 224/230 | -2 |
+| standingdic | 169/169 (notes 27) | 168/169 | -1 |
+| unexported of the dictionary apps | 56, 68, 73, 59, 62, 69, 21 (all) | all identical * | 0 |
+
+\* Counts compared by address range (FD_ADDR1/FD_ADDR2: statics, unexported functions,
+static-init triples) with branch targets taken as offsets from the range start. fdiff.sh
+itself prints in-function targets as an offset from objdump's nearest label; in a stripped
+vendor binary a static function has no label, so the offset is from the previous exported
+symbol, and every branch of such a function differs. With fdiff.sh as committed: bin/qpe
+unexported 79/135, static init 50/75; libNETEngine EC 37/43, CE 35/46; driver statics 8/16;
+dictionary apps' unexported 37, 44, 50, 38, 38, 47, 12; libnmui's two signal handlers 0/2.
+The same labelling makes our crt start code `_ftext` differ in bin/qpe (local labels in ours).
+Exported functions are not affected (every exported difference below is real in the code).
+Proposed fdiff.sh change (not made): normalise a target inside the compared range to its
+offset from the range start, and an outside target to its dynsym name or a placeholder.
+
+\*\* libmplayer's tools/fdiffa.sh has not passed the stop address since np1501 06bc5de (its
+sed expects `python3 $D "$1" "$2"`; fdiff.sh now leaves `$2` unquoted), so mipsdis printed 64
+instructions and long statics were compared only in part; the tool as is gives 2747 today.
+With the stop address restored (scratch fdiff copy): 2683 identical, 80 addr-only, 15 differ
+(old fdiff), 2682/80/16 with branches (demux_mkv_control: `beq` operand order).
+
+Functions that went from identical to differing (57 distinct), by kind:
+- Operands of a `beq`/`bne` swapped (the same test): 45: all 17 of libqte, the 9 of libqpe
+  (8 in both builds, DayItemMonth::paint in the vendor-path one), libmplayer 3 (+
+  demux_mkv_control static), libfreetype 2 (driver), VLE 7,
+  newecdic procWordListClicked, standingdic CBListWnd::event, libnmui lastDir, libopiepim2
+  OPimContactAccessBackend_VCard::createVObject, libNETEngine unzip_mixedstring (two .text
+  bytes differ, not one: notes 21's "ReadFlagAndINT byte only" was wrong), qpe
+  Server::prepareDirectAccess (unexported).
+- Same behaviour, different source shape (11): libTTS AiTTS/ivTTS_Get/SetAttrs (`move s3,a0`
+  before the branch vs in its delay slot; notes 21); libscical checkMemoryDisplay (if/else
+  arms swapped: vendor branches on `dMem == 0.0` to the "" arm, i.e. `if (dMem != 0.0)
+  "M" else ""`) and playResultSound (vendor jump-threads the three constant `snd` arms past
+  the `snd != -1` test); qpe Launcher::destroyGUI and VLE VLPackage::getItemListByNode
+  (`if (p) delete p; p = 0;` against `if (p) { delete p; p = 0; }`); rmanager
+  NMShiftLabel::moveText (`bgez` vs `beqz` on a path where dx <= 0); newecdic
+  NECPropertyWnd::initWordList (`blez` vs `beqz` on an unsigned byte); engspirit
+  Back_DepositArea::clack_depo_down (-O0: the vendor branches to the jump over an else
+  block, ours straight to its target).
+- Logic difference (1, not fixed): core/launcher/launcher.cpp Launcher::cardMessage. For a
+  `setMouseMount(QString)` message whose argument is neither "on" nor "off" the vendor does
+  NOT call Global::OpenLEDLight_One(-1): `bnez s0,+0x2bc` at +0x5d8, with s0 = the result of
+  `s.lower().compare("off")`, jumps past the call at +0x2a8, like the keyboard and net
+  branches' mismatch return. Ours calls it (the source comment's "quirk 3" states the
+  opposite of the vendor code).
+- Also found: fdiff/mipsdis decode no string shorter than 2 characters, so a swapped "" /
+  "M" pair (checkMemoryDisplay) is invisible to the string notes.
+
+Checked against the disassembly only; no VM run. Builds left as the default builds
+(libnmui, engspirit, libtheme rebuilt without VENDORPATHS afterwards, byte-identical to the
+first default build; libqpe default last; libopie2 rebuilt in place in opie-vendor/lib).

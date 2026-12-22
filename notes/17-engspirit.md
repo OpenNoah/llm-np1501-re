@@ -309,7 +309,7 @@ Checked (`make VENDORPATHS=1`): against the previous build every allocated
 section is byte-identical (only .comment, .pdr, .symtab, .strtab change);
 against the vendor .comment is identical (0x828) and .pdr has the same size
 (0x39ea0); `make check` identical; strict sweep 2207/2211 T (4349/4353
-T+W), unchanged per function. At the .pdr level (discarded comdats
+T+W), unchanged per function (Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): 2206/2211 T, 4348/4353 T+W; Back_DepositArea::clack_depo_down's branch goes to the jump over an else block in the vendor, straight to the end in ours: same target). At the .pdr level (discarded comdats
 included) the emission order still differs in 33 objects; that order is a
 more detailed target for the function-order search than .text.
 

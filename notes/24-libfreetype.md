@@ -41,7 +41,7 @@ modules, `builds/unix/ftsystem.c`, `ftconfig.h`), unchanged, plus our Makefile:
 
 Disassembly level:
 - `make check`: NEEDED/SONAME/RPATH, exports and imports are identical.
-- Strict sweep over the 278 exported functions: 272 identical. The 6 others are 5 minitype
+- Strict sweep over the 278 exported functions: 272 identical (Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): 270; MT_do_hinting and get_embeded_index_by_glyph_index swap the operands of one `beq`, so the driver count below is 25 identical + 2 operand order). The 6 others are 5 minitype
   functions (below), plus `FT_Raccess_Guess`. Its code is identical, but one address lands
   differently because our `.data.rel.ro` is one word short: the vendor keeps a static
   function-pointer variable there (`mt_byte_getter`, see below), and in our build gcc folded it

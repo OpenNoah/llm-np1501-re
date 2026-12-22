@@ -10637,6 +10637,9 @@ non-identical / 5457 lines -> 53 / 5415; vendor-path build 51 / 5403 -> 38 /
 5361. Sections: `.text` 0x11dc50 (vendor 0x11dd80), `.bss` 0xe50 = vendor,
 vendor-path `.rodata` = vendor. Verification: disassembly only (no VM run
 of the translation fallback).
+Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): default build 1836/1897
+identical, vendor-path build 1850/1897 (1844/1859 before); the 8 (9) newly
+differing functions only swap the operands of a `beq`/`bne`.
 
 ### 27z-add138 qpe: class audit (2026-12-22)
 - vtables: all 51 vtables common to both binaries match slot for slot
@@ -10703,3 +10706,11 @@ Verification: VM runtime (noah-virt, np1501 model), raw VNC screenshots.
   guard; the object comes out identical.
 Verification: disassembly (strict fdiff sweeps of bin/qpe, libqte 11292
 exports, per-object comparison of libqpe and the Qt objects).
+Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): bin/qpe exported 621/677
+(624 before; Launcher::destroyGUI, Launcher::cardMessage), unexported 123/135
+and static-init 74/75 with branch targets compared by in-function offset
+(Server::prepareDirectAccess: `beq` operand order). Launcher::cardMessage is a
+logic difference: for a setMouseMount message that is neither "on" nor "off"
+the vendor skips Global::OpenLEDLight_One(-1) (`bnez` on the "off" compare to
++0x2bc, past the call); ours calls it (the source comment's quirk 3 is
+backwards). Not fixed (audit 2026-12-22).

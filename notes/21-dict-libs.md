@@ -1213,6 +1213,12 @@ and nothing bounds the headword or text it writes.
   files and objects were built.
 - EC and CE: every allocated section except .text is byte-identical. .text differs in the
   ReadFlagAndINT byte only.
+- Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): EC 41/43, CE 44/46. Exported
+  unzip_mixedstring (shared) has `bne v0,v1` where ours has `bne v1,v0` (operands of a !=
+  test swapped, same result), so .text differs in two bytes, not one (cmp of .text). The
+  static functions also show branch-target differences in fdiff.sh's address-range mode; they
+  are a labelling artefact (targets printed relative to the previous exported symbol) and
+  vanish when targets are compared by their offset in the function.
 
 ### Behaviour harness (2026-12-22)
 

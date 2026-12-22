@@ -13,7 +13,7 @@ Source: `opie-vendor/noah-libs/libnmui/` (Makefile: `make`, `make VENDORPATHS=1`
 `nmqiconviewitem.h`, `nmfiletypeiconset.h`, `nmsavefiledialog.h` (no vendor header exists for the
 last two; names guessed); private `gbkstring.h`.
 
-**Result (strict fdiff, FD_STRICT=1 FD_DATA=1): 255 of 263 exported functions identical; the 2 unexported dnotify signal handlers, all
+**Result (strict fdiff, FD_STRICT=1 FD_DATA=1): 255 of 263 exported functions identical (Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): 254; NMSaveFileView::lastDir's `beq` operand order); the 2 unexported dnotify signal handlers, all
 13 vtables, the moc statics, exports, imports, NEEDED/SONAME/RPATH identical (`make check`). The 8
 remaining functions have the same or nearly the same size and match the vendor's behaviour under
 emu.py (below); runtime behaviour in the VM identical (VLE, rmanager, photo)**

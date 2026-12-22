@@ -100,7 +100,9 @@ column per reconstructed app. Verification: disassembly of the binaries.
 
 - Strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1) over the 230 common
   exported functions: **226 identical**. The 68 unexported functions are all
-  identical (see above).
+  identical (see above). Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): 224/230
+  (NECPropertyWnd::initWordList `blez` vs `beqz` on an unsigned byte;
+  procWordListClicked `bne` operand order); unexported still 68/68.
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Sections: .data, .bss, .data.rel.ro, .got have the vendor's size and
   address. .data is byte-identical. Every .bss variable has the vendor's
