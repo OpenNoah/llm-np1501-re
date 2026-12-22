@@ -89,10 +89,15 @@ files are the result; regenerate only with the same edits.
 
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Strict sweep (fdiff FD_STRICT=1 FD_DATA=1 over all 957 exported
-  functions): 874 identical; 879 when operands that address .bss/.data
+  functions): 878 identical; 885 when operands that address .bss/.data
   through a GOT page held in a saved register are ignored (fdiff's
   tracker loses those; the layout differs, not the code). The cipher
   library's exported functions are 0/16 (other compiler, see below).
+- Unexported functions: 339 on both sides, all paired by their code.
+  The sweep does not see them, and two of the bugs below were in them.
+  Compared by calls, strings, constants and operations: 320 agree; the
+  other 19 were read or run (harness, emulation) and are listed under the
+  residues. .ctors/.dtors have the vendor's size.
 - VM runtime (vendor / ours / ours with our libTxtView.so / vendor, same
   clicks and starting state, pack 古典诗词): 21 screenshots per run. The
   first 19 are identical in all four runs but for one blink of the text
@@ -105,6 +110,21 @@ files are the result; regenerate only with the same edits.
   reader's options are stored by libTxtView in `/mnt/Settings/txtview`,
   not in `/mnt/Settings/HandBookcase`: reset both, or the first run after
   a boot shows another font size than the later ones.
+- Second VM script: the ".." row of the catalogue, the catalogue search
+  (百兰, a folder two levels down) and a full-text search (边: 238 results,
+  second page, a result's text), typed on the soft keyboard.
+  24 screenshots per run in the same four runs: ours equal the second vendor run but for the blinking text
+  cursor; the settings files and stdout are identical (md5). Between the
+  two vendor runs one screenshot differs as well (the soft keyboard's
+  timing).
+- Pack harness: a preloaded library runs the pack code inside the vendor's
+  binary and inside ours (qemu-mipsel), with a stand-in for the search
+  engine that logs its arguments. On all 14 packs of the rootfs (6 open;
+  the other 8 are refused by both with the same error) both give
+  the same status codes, directories, texts, search arguments and results
+  (ISBN, name and combined searches included), and the same output of
+  WSFormat's markLinkSymbol, markKeyword, delHtmlFlag, convText and
+  getSummary.
 - `dictcommon/hdrcheck.sh`: identical for HandBookcase (60 files) and the
   other dictionary apps. hdrcheck now copies nk2public/ and
   WikiHandPublic/ next to the app and takes the header directories from
@@ -123,11 +143,12 @@ calls and data (fd per function):
   initUI 16, start 49, dtor 50, searchDir 73, NK2SpinBox::initUI 152,
   NK2WaitDialog ctor 12, NK2TTS::speak 44 (the vendor shares one
   epilogue).
-- NOH/ReadZip: NK2_NOH_Init 12, GetHelpFile 22, GetFileName 39,
-  GetDataPackInfo 52, GetCoursewareName 65, GetNextPageResult 72, Search
-  79, FolderSearch 91, GetDirContent 202, SeniorSearch 590; NK2ReadZip
-  ctor 4, mread 6, loadData 8, getDecryptOffset 16, findFile 16,
-  readKpText 29.
+- NOH/ReadZip: NK2_NOH_Init 12, GetCoursewareName 26, GetNextPageResult
+  72 (20 with matching branch offsets), GetDirContent 92, SeniorSearch 507
+  (the order of blocks); NK2ReadZip ctor 4, mread 6, loadData 8,
+  getDecryptOffset 16, findFile 16, readKpText 29. Unexported:
+  searchWikiName, NK2_NOH_GetFileContent, the second NK2_NOH_FolderSearch,
+  getKpSize, NK2_NOH_GetFileIndex, NK2_NOH_GetWordCount, nk2GbToUnicode.
 - Rich text: QRichTextFormatter::drawLine 793 (same length, registers),
   NK2QTextBrowser dtors 104/123/52 (inlined QValueStack), NK2QTextView::
   setText 33, setSource 2, atEndOfLine 4, makeLineLayout 6,
@@ -139,22 +160,23 @@ calls and data (fd per function):
   enterLemma 67, startSearch 40, D0 dtor 43 (one register in an inlined
   list loop), initUI 20, searchSenior 16,
   showPage 14, initTitleWidgets 2; TranslateCanceler::eventFilter 6.
-- App: HBMainWindow::checkInput 125 and dtor 45 (inlined QStringList
+  Unexported: wsTrimKeywords, hbresult's static constructor.
+- App: HBMainWindow::checkInput 125 and dtor 49 (inlined QStringList
   destructor), HBBookSelector::refreshPackages 218, HBViewMenu::enterDir
-  373 and procBtnSearchClicked 136 (frame layout), HBAdvanced::procSearch
-  16, HBBookmark::loadBookName 284 (as HBMainWindow's dtor) and
-  initTitleWidgets 6 (data addresses only), main 2.
+  151, HBAdvanced::procSearch 16, HBBookmark::loadBookName 284 (as
+  HBMainWindow's dtor) and initTitleWidgets 6 (data addresses only), main
+  2.
 - Function order: matched by hill-climbing the source order (GCC 4.1 emits
   an object's functions in reverse call-graph postorder), refusing orders
   that change a function that is already identical (the order can move
   register allocation: an unguarded order of hbbookmark took
   loadBookmarks from 0 to 260 lines). Functions in the vendor's relative
   order / functions of the object: complete for mytoolbar, nk2skinbutton,
-  nk2spinbox, nk2waitdialog, wstextbrowser, wsdatapackview,
+  nk2messagebox, nk2spinbox, nk2waitdialog, wstextbrowser, wsdatapackview,
   hbmainwindow, hbviewmenu, hbadvanced, hbreadhitdialog,
   hbpixmap, hbfolderselected; open: nk2window 24/28, nk2lineedit
   10/11, nk2dialog 27/29,
-  nk2messagebox 33/41, nk2inputdialog 18/19, nk2config 16/17,
+  nk2inputdialog 18/19, nk2config 16/17,
   nk2searchfiledialog 14/18, nk2readzip 14/17, nk2dictmmap 3/4,
   nk2qtextview 53/55, nk2qtextbrowser 21/22, qrichtext 178/180, wsformat
   10/11, hbresult 57/63, hbbookselector 24/25, hbbookmark 16/22; nk2noh
@@ -173,6 +195,37 @@ calls and data (fd per function):
   NK2SkinButton includes <qimage.h> as the VLE copy does; for
   nk2waitdialog, hbpixmap (<qimage.h>) and nk2tts (<qdir.h>) the header is
   a guess (commented).
+
+### Bugs the sweep and the first VM script missed
+
+All were in the first committed version of our sources, not in the vendor's.
+
+- Full-text search: searchEngine() (unexported) gave the engine
+  byte-swapped characters, `(cell << 8) | row`; the vendor passes
+  `unicode()`. Every search sent the wrong text: 边 found
+  nothing on the VM, the vendor finds 238 texts.
+- The ".." row of the catalogue: HBViewMenu::enterDir() stored "-1,-1"
+  (`arg(int)`); the vendor stores the unsigned value, "4294967295,4294967295".
+  toUInt() of "-1" is 0, so ".." was taken for a file at offset 0
+  and did not go up (seen on the VM). The sweep
+  listed the function as a register residue: a residue has to be checked
+  for its callees, not only counted.
+- The static blank string of nk2window and nk2dialog had six spaces, the
+  vendor's has two (nothing uses it).
+- The app's class headers include hbpublic.h (their moc objects have its
+  statics), hbthreaddialog.cpp does not.
+
+### 64-bit builds
+
+The pack records (nk2noh.h, nk2readzip.h) are read from the files, so
+their fields are `nk2_ulong32` (nk2types.h): the vendor's `unsigned long`
+on the device, 32 bits on LP64. It is a macro because a typedef is one more
+declaration and changes the MIPS code (below). The MIPS binary is
+byte-identical with and without it. On x86_64 the record sizes and offsets
+equal the 32-bit ones except in structures that hold pointers (never read
+from a file), and the pack code gives the same output as the MIPS build on
+all 14 packs under ASAN/UBSAN; before, it recognised no pack. The app
+itself has not been built for x86_64.
 
 ### Findings
 
