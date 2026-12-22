@@ -157,11 +157,11 @@ Verification: disassembly of the binaries.
     each of the 8 buttons, 4 states and 3 font sizes, 0 mismatching.
   - `LmddContentDlg` constructor (12 lines): s2 and s3 swapped. emu.py:
     300 seeds, 0 mismatching, coverage 84 %.
-  - `~LmddDisplay` (14 lines in each copy) and `LmddDisplay::closeEvent`
+  - `~LmddDisplay` (14 lines in D1, 25 in the copy D2) and `LmddDisplay::closeEvent`
     (41 lines, most of them shifted branch offsets): register allocation in
     the inlined QValueList node loop. closeEvent: 300 seeds, 0 mismatching,
-    coverage 87 %. Destructor: 20 seeds, 0 mismatching (2 at the step limit
-    on both sides).
+    coverage 87 %. Destructor: 20 seeds for each copy, 0 mismatching (at most 2 at the step
+    limit on both sides).
   - `LmddPicDlg::mouseMoveEvent` (20 lines, block order) and
     `LmddPicDlg::movePixmap` (86 lines, register names): 300 seeds each, 0
     mismatching, coverage 100 %.
