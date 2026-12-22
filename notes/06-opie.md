@@ -10714,3 +10714,5 @@ logic difference: for a setMouseMount message that is neither "on" nor "off"
 the vendor skips Global::OpenLEDLight_One(-1) (`bnez` on the "off" compare to
 +0x2bc, past the call); ours calls it (the source comment's quirk 3 is
 backwards). Not fixed (audit 2026-12-22).
+Fixed 2026-12-22: the mouse branch gets `else return` like the keyboard and net
+branches; cardMessage identical, bin/qpe exported 622/677 (disassembly).
