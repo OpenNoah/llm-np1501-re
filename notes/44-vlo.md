@@ -110,33 +110,74 @@ order); the copies still include their .moc files, as VLE does.
 ## 7. State and numbers (2026-12-22)
 
 Every VLO class is written (first pass), and the build links strictly. `make check`
-against the np1380 binary: NEEDED and RPATH identical; imports 9 vendor-only, 0 ours-only;
-exports 10 vendor-only, 0 ours-only. All 19 missing names are reached only from unnamed
-(uncalled) functions of the np1380 shared framework (§9).
+against the np1380 binary: NEEDED, RPATH, imports and exports all identical. The np1380
+framework's uncalled helpers are written out (§9 had them as the 9 vendor-only imports
+and 10 vendor-only exports).
 
 Strict sweep (fdiff.sh 7fc5ce7, FD_STRICT=1 FD_DATA=1) over every FUNC in the vendor's
 .dynsym, global and weak: all 1678 are defined by both builds (only the crt
-`__libc_csu_*` are not paired), 1353 identical, 48519 diff lines.
+`__libc_csu_*` are not paired), 1347 identical, 46999 diff lines.
 
 | part | identical | diff lines |
 |---|---|---|
-| shared framework (NK2, VL*, CRichText, CTextEdit, mytoolbar, main) | 925/1003 | 6950 |
-| VLO classes (vlo*, dhpwidget, vlokernel) | 428/675 | 41569 |
-| weak (templates, inline Qt), counted in the rows above | 320/326 | |
+| shared framework (NK2, VL*, CRichText, CTextEdit, mytoolbar, main; with the weak ones) | 919/1003 | 6935 |
+| VLO classes (strong symbols of vlo*.o, dhpwidget.o) | 428/675 | 40064 |
+| weak (templates, inline Qt), counted in the framework row | 297/303 | 351 |
 
-The framework residues are VLE's open residues plus the np1380 revision deltas of §2.
-The VLO classes are a first pass: same calls, with register allocation, scheduling, block
-layout and inlining left to tune. The largest are DHPWidget::savedata (4143 lines),
-VLOCanvasView::startToPlayAnimation (2413) and vloPropDialog::loadData (1487).
+The framework residues are VLE's open residues, the np1380 revision deltas of §2, and eight
+functions that were identical before the uncalled helpers went in (below). The VLO classes
+are a first pass: same calls, with register allocation, scheduling, block layout and
+inlining left to tune. The largest are DHPWidget::savedata (3875 lines),
+VLOCanvasView::startToPlayAnimation (2413), VLOMainWindow::procSave (1206),
+VLOLightObject::redraw (1014) and VLOCanvasView::findDHUtensil (1006).
+
+Residues caused by the uncalled helpers (strict diff lines before → after adding them).
+The binary really contains the helpers, so they stay:
+
+| function | before | after |
+|---|---|---|
+| QMap<QString,QString>::operator[] (the ctextedit.o instance) | 0 | 215 |
+| VLNoteEdit::~VLNoteEdit | 0 | 31 |
+| CTextCharFormat::~CTextCharFormat | 0 | 6 |
+| NK2MessageBox::adjustSize | 0 | 4 |
+| NK2InputDialog::tryAccept | 0 | 2 |
+| CRichText::parseHTMLSpecialChar (from CTextRichString's copy constructor) | 0 | 316 |
+| CTextEdit::init (same) | 0 | 71 |
+| QMap<QString,QPixmapInt>::operator[] (same) | 0 | 8 |
+
+Cause: GCC 4.1's internal numbering. The number of declarations a unit sees (nk2messagebox.h,
+nk2dialog.h, ctextedit.h, crichtext.h) shifts its internal IDs, and with them the order of
+tied inlining decisions and of the inline copies' blocks. It depends on how many
+declarations there are, not where: every position was tried, with the same result, and no
+unit-growth limit is hit. In the same change CTextImage's complete-object destructor (D1,
+495 → 0) and CRichTextFormatter::makeLineLayout (4 → 0) became identical, the VLOCanvasView
+constructor went from 93 to 71 lines, and vloPropDialog::loadData from 1487 to 1506.
+The copy constructor's change took CTextImage's deleting destructor (D0) from 577 to 468
+and CRichTextFormatter::drawLine from 310 to 250. Of the copy constructor's two bodies,
+C2 is identical; C1 is 4 B short (the vendor leaves one delay slot as a nop).
+
+Tuned so far:
+
+- vloPropDialog::loadData: 1487 (1506 after the helpers) → 272 lines, 8152 B = vendor. The vendor clears the fresh
+  QStringList before assigning it (its inline count == 1 test and second allocation are in
+  the binary). The light-angle count and index are unsigned. The getAngle case is written
+  twice (the jump table sends 5/6/9 and 11/13 to separate copies). The DotLampHouse and
+  light-beam getters are read into locals before the editor pointer is loaded. Left:
+  scheduling, register choice in the list copy, and one compare's operand order.
+- DHPWidget::savedata: 4143 → 3875 lines, 24020 B vs 23808. The button path dispatches with
+  an if chain (tab 1, 2, 0, else 3), not a switch like the no-utensil path. In tab 1 the
+  "move filled in" branch comes first and the empty-move exit after it. Left: GCC's
+  placement of the warning blocks.
 
 Unnamed functions (.pdr starts with no dynsym name), diffed in address-range mode: a vendor
 unit's range is the densest cluster of the vendor addresses of the strong names one of our
 objects defines (the vendor's moc code sits at the end of .text). In each unit, every
 vendor-unnamed function is diffed against each of the object's functions the vendor does not
-name, and pairs are taken greedily by fewest diff lines. Result: 366 paired, 257 identical,
-14 unpaired (NK2TabItem, CRichText). The pairing is a heuristic. Where ours lacks the
-np1380 function, the vendor function is paired with the wrong one of ours, so the 109
-non-identical pairs are an upper bound, not a residue count.
+name, and pairs are taken greedily by fewest diff lines. Result: 380 paired, 325 identical,
+0 unpaired (before the np1380 helpers: 366, 257, 14; this run was before CTextRichString's
+copy constructor, whose vendor C1 it still paired with CRichText::isValid). The pairing is a heuristic. Where ours
+lacks the np1380 function, the vendor function is paired with the wrong one of ours, so the
+55 non-identical pairs are an upper bound, not a residue count.
 
 Function order: 765 of the 1680 named functions are not in the vendor's relative order,
 nearly all in the shared framework (np1380's order differs from the np1501 VLE we copied).
@@ -208,15 +249,19 @@ m_animTimer slot, every 100 ms). For each entry of g_utensilStruct:
 
 ## 9. Open items
 
-- The np1380 framework's uncalled functions that our VLE-derived copies lack or write
-  differently. They are behind the 9 vendor-only imports (pow, QImageDrag::decode,
-  QLabel::setTextFormat/textFormat, QRegion(QBitmap), ...) and the 10 vendor-only exports
-  (NK2MessageBox(QWidget*, const char*), NK2SkinButton::setIconSet(QIconSet),
-  NK2TabItem::setPixmapData, CRichText::append, MyToolBar::setChildNo, VLPainter::Arc/Pie,
-  CTextCharFormat(), CRichTextIterator::format, CTextHorizontalLine's vtable). They are in
-  NK2MessageBox, NK2SkinButton, NK2TabItem, MyToolBar, VLPainter, vlmath, CTextEdit and
-  CRichText.
-- Identity tuning of the VLO classes; the framework function order (§7).
+- Done: the np1380 framework's uncalled functions behind the former 9 vendor-only imports
+  and 10 vendor-only exports, all at the vendor's sizes. They are in NK2Window, NK2Widget,
+  NK2Dialog, NK2MessageBox (the rest of Qt's QMessageBox; the shared box builder is Qt's
+  textBox), NK2SkinButton, NK2TabItem, MyToolBar, VLPainter, vlmath, CTextEdit and
+  CRichText. Smaller framework units still differ in size: nk2inputdialog, nk2table,
+  nk2tabbutton, vlcolorlabel, vlfile, nk2spinbox, nk2config.
+- Identity tuning of the VLO classes (§7 lists the largest); the framework function
+  order (§7).
+- The 点光源 property dialog on the VM: the four checkboxes and their labels sit 1 px left
+  of the vendor's. Everything else in the dialog is pixel-identical, including the values
+  loadData fills in. The constructor is strict-identical, so the offset comes from
+  elsewhere (an earlier geometry, a framework widget, or data). It was there before the
+  loadData tuning.
 - The moc output as separate units at the end of .text (the copies still include it).
 
 ## 10. Host 64-bit check
