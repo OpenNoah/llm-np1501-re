@@ -137,6 +137,36 @@ np1501 VM; qemu-user = harness under qemu-mipsel.
   the inlined QStringList teardown). Function order: layout residue as for pinyin (the
   vendor's .text order defined in the source gives the most identical functions, 73 vs 72 for
   the pinyin order, at the time of the test).
+- **libnmime_bushou** (C: nmime_bushou.c, nmime_bushou.h; `-fno-unit-at-a-time`): the
+  radical (部首) lookup over $OPIEDIR/3rdParty/bushou.mb (format in the header: a
+  stroke-count index, 8-byte radical entries, per remaining-stroke-count offset tables,
+  3-byte character records). `check` identical (dynamic, imports, symtab, sections; exports
+  differ in one size); .rodata and .data identical, .text the same size; 7/8 functions
+  identical. Residue: BUSHOU_GetCharsBufferSize, block layout only (gcc gives the
+  `rest < count - 1` test even odds and puts the counting loop inline, the vendor the
+  lookahead loop; about 17 source forms tried). qemu-user harness (every stroke count 1..N+2,
+  every radical and remaining-stroke count, 5621 lookups of which 3529 non-empty, the NULL
+  and closed-file paths, re-initialisation; 6427 lines): output identical to the vendor
+  library. The harness emulates the unaligned loads in a SIGBUS handler (see the quirks).
+- **libtouch-bushou** (businput.{h,cpp}, businputimpl.{h,cpp}; copy-paste of the wubi
+  plugin): `check` identical (dynamic, imports, symtab names, sections; exports differ in 6
+  sizes); 81/93 functions identical. Differences from wubi found in the binary: 36-byte key
+  entries (down, up, gray), a digit keypad (1-9, 0, Backspace, Space, Enter, a prompt box and
+  one key 0), `s_aMaxCountPerpage` {9, 9}, a step state `m_state` (0 radical stroke count,
+  2 radicals listed, 1 remaining stroke count, 3 characters listed) driven by
+  signalUpdate/signalSearchByStrokeCnt/signalSearchByRestCnt, the prompts "请输入部首画数：" /
+  "请输入余画数：" as one unpickable entry, acceptByImeEngine() returning int, a keyWidget bar
+  with per-step prompts, the radical's glyph kept in acPinyin, and the shift/caps cases
+  (0x1020/0x1024) in mouseReleaseEvent with no keys for them (the vendor wrote the reset block
+  in both branches; gcc cross-jumps them). Residue (commented): drawKeyPixmap (355 lines,
+  register/spill), updateCandidatesBar (242; block placement and QStringList coalescing, case
+  order 0, 2, 1, 3 the best of the 24), updateCandidateRegion (106; register allocation: the
+  vendor loads the table address from a constant-pool word in .data.rel.ro, 8 bytes that ours
+  lacks, which shifts .data/.got/.bss by 16), D0/D1 and HWReset (QStringList coalescing),
+  slotSearchByStrokeCnt (s4/s5 and the ptParts .bss offset), initPics 6 lines, CheckClickArea
+  8, InvertSelectArea 4, UnInvertSelectArea and toggleKey 2 (same source as wubi, where they
+  are identical). Layout residue: function order, the .bss order (acPinyin, ptCurPart, ptParts)
+  and the .rodata string order.
 
 ### gcc 4.1 behaviour found on the way
 
@@ -180,6 +210,11 @@ np1501 VM; qemu-user = harness under qemu-mipsel.
 - The F2 key toggles: `swicthIME()` (sic, the QCop message) when the method or the bar is
   visible, else `showInputMethod()`.
 - The `pm[]` pixmaps of the keymap table are shared by all keys (released once).
+- libnmime_bushou reads a radical entry's 24-bit offset as `*(unsigned int *)` at byte 3 of
+  the entry, an unaligned `lw` that works only through the kernel's unaligned-access fixup
+  (qemu-user raises SIGBUS). Other quirks there: a NULL output buffer is only reported, the
+  character-list size is the distance to the next list only when the following entry is
+  empty, and the messages keep their spelling.
 
 ## VM verification (step 2)
 
@@ -203,6 +238,14 @@ screenshots: 五笔 mode, g/gg, picks, wqiy (你), zz (查无此字) and xxx, a 
 w q 1 z z Backspace into the field, F2, Enter. Pixel-identical except the 1-pixel text-cursor
 column (20 frames); qpe alive, no SIGSEGV.
 
+Bushou (step 3): image with our libimemodule, libkeymode, libnmime_bushou and
+libtouch-bushou (md5 checked in the guest) against the unmodified image; 32 screenshots: 部首
+mode, 1 (one-stroke radicals), a radical pick (remaining-stroke prompt), 2 (characters), page
+arrows, a character pick, 3, Backspace, 10, Backspaces back to step 0 and into the field, 2 +
+third radical + 4 + pick, space, 111 (out of range), the unused key, 6 + pick + Backspace back
+a step, hide, hardware 2 1 3 1 Backspace (into the field, the keyboard being hidden), F2, Enter.
+Pixel-identical except the 1-pixel text-cursor column (17 frames); qpe alive, no SIGSEGV.
+
 ## Changes needed elsewhere (not made here)
 
 - `opie-vendor/library/inputmethodinterface.h` lacks the vendor's `caption()` and `id()`
@@ -217,5 +260,5 @@ column (20 frames); qpe alive, no SIGSEGV.
   argument and prints nothing ("no such symbol"); both sides are empty, the new `_ad[0]` line
   raises IndexError and fdiff reports `IDENTICAL`. Every address-range result since then is
   a false "identical" (here: imemodule 25/25, keymode 42/42, engines all identical). Fix:
-  `$2` unquoted there (or split it), and fail when a side is empty. The figures in this
-  file come from a private copy with that fix.
+  `$2` unquoted there (or split it), and fail when a side is empty. **Fixed in np1501
+  7fc5ce7**; the figures in this file are from fixed runs.
