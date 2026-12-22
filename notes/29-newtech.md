@@ -115,10 +115,14 @@ Verification: disassembly of the binaries.
   execution, calls stubbed and compared) with a KeyPress/Accel event and
   Enter, `m_bNotFound` pinned to 1 and to 0, 600 seeds each: 0
   mismatching, same calls with the same arguments; the other keys and
-  event types 300 seeds each: 0 mismatching (Escape and WindowActivate
-  only once the virtual-call vptr is pinned: unpinned, the random vptr
-  reads each binary's own image, and the strictly identical
-  `NTMainWindow::event` shows the same artefact).
+  event types 300 seeds each: 0 mismatching. Corrected 2026-12-22: Escape
+  and WindowActivate first needed a pinned vptr, explained by reads of each
+  binary's own image. The cause was the emu.py defect described in notes 32
+  (synthetic symbols at 0x40000000). With them at 0x50000000 and the vptr
+  not pinned, 300 seeds each give 0 for both events in NTWordList,
+  NTMainWindow, NTDisplay and NTCEDisplay (before: 8 and 7 in NTWordList, 8
+  and 2 in the strictly identical `NTMainWindow::event`, 0 and 0 in
+  NTDisplay, 9 and 0 in NTCEDisplay).
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Sections: every loaded section has the vendor's address and size (.text
   0x14bc0 at 0x40af20, .rodata 0x138c, .data.rel.ro 0xf68, .got 0xa1c,

@@ -99,17 +99,19 @@ family table is in notes 20.
     as in newecdic. emu: event types 30 and 25, every key code
     0x1000..0x1040 plus 'A' and 'a', 8 seeds each: no difference.
   - `GRADEListWnd::procPrevWord` (18): the same blocks, a different tail
-    merging. emu: 900 seeds (15/40/70 % zero words): one difference, seed
-    96 (below).
+    merging. emu: 900 seeds (15/40/70 % zero words): no difference
+    (first run: seed 96, below).
   - `GRADEListWnd::procNotFound` (2): the fifth-argument stack store two
-    instructions earlier, as in cedict and newecdic. emu: 300 seeds, one
-    difference, seed 144 (below).
+    instructions earlier, as in cedict and newecdic. emu: 300 seeds, no
+    difference (first run: seed 144, below).
   - The two emu differences are an emulator artefact (traced with
     `tools/emutrace.py`): a random "float-like" initial word 0x40200000 is
     used as a pointer and falls into emu's synthetic-object range. Slot 2
     is still unallocated during the vendor pass but is `tr()` during ours
     (the name list is shared), so the two sides read different keys. The
-    instructions up to that point are identical.
+    instructions up to that point are identical. Confirmed 2026-12-22: with
+    the synthetic objects at 0x50000000, clear of that constant, the same
+    seeds show no difference.
 
 ## Method
 

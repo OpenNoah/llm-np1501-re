@@ -10416,9 +10416,25 @@ data sections start lower) and 35 differ in code (8021 lines).
     the inlined destruction of the env->grep() temporary list, with the
     same loads, stores and calls in the same order under a consistent
     register renaming, plus one redundant vendor move pair.
-  - AppLnk family: every mismatching seed sits at a derefAndDelete site
-    (refcount reaching zero, the inlined loop hitting the step limit on
-    one side, or random pointers aliasing address 0).
+  - AppLnk family: 0 mismatching in all seven functions (redone
+    2026-12-22), 300 seeds each. The emulator now executes each library's
+    own code of the two template members that one side inlines and the other
+    calls (derefAndDelete, ~QString), and gives every object its own memory.
+    Coverage: ~AppLnk 100 %, AppLnkSet::~AppLnkSet 98 %, DocLnk::invoke
+    91 %, operator= 75 %, the constructors 61 and 63 %, setPreloaded 56 %.
+    Seeds at the step limit on both sides, so without a result: 69, 260,
+    0, 144, 119 and 119, 257. The default build of the current tree also
+    gives 0 (60 seeds each). Negative control: a refcount decrement of 2
+    in our derefAndDelete is found in all seven.
+    - The first run had 22 mismatching seeds of 7 x 16. They were not
+      the symbol address defect of notes 32 (EMU_PRENAMES was on): with the
+      symbols at 0x50000000 the same run gives 23. 14 of the 22 were limits
+      of the derefAndDelete model and go away when the bodies are executed. The other 8, and 3 seeds that had hit the step limit
+      before, have different objects sharing a word at or next to address 0,
+      because the random pointers overlap (traced for operator= seed 3:
+      operator new returned 0, so the new list pointer and another list's
+      refcount were the same word, stored in either order).
+      Neither happens with separate objects.
   - removeLru has no usable seeds (the map walk needs a real red-black
     tree). By hand: same branches, except that the inlined
     QMapIterator::inc() exit with node->right == 0 skips the vendor's

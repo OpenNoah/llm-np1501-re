@@ -151,20 +151,17 @@ Verification: disassembly of the binaries.
   emulation with the calls stubbed and compared.
   - `LmddWordList::procNotFound` (2 lines): the fifth argument is stored
     two instructions earlier, as in cedict and newecdic. emu.py: 300 seeds,
-    298 equal. The other 2 differ in a pointer read through random memory
-    (read as an artefact of the moved store, not proven).
+    0 mismatching, coverage 96 %.
   - `LmddDisplay::GetButtonImage` (6 lines): one store to the frame is
-    scheduled across the first branch. emu.py: 300 seeds, 296 equal. The
-    other 4 differ in a word reached through random memory (same reading,
-    not proven).
+    scheduled across the first branch. emu.py: 300 seeds, and 20 for
+    each of the 8 buttons, 4 states and 3 font sizes, 0 mismatching.
   - `LmddContentDlg` constructor (12 lines): s2 and s3 swapped. emu.py:
     300 seeds, 0 mismatching, coverage 84 %.
   - `~LmddDisplay` (14 lines in each copy) and `LmddDisplay::closeEvent`
     (41 lines, most of them shifted branch offsets): register allocation in
     the inlined QValueList node loop. closeEvent: 300 seeds, 0 mismatching,
-    coverage 87 %. Destructor: 20 seeds, 1 mismatching, where the random
-    node chain runs into the ELF image, whose bytes differ between the
-    builds.
+    coverage 87 %. Destructor: 20 seeds, 0 mismatching (2 at the step limit
+    on both sides).
   - `LmddPicDlg::mouseMoveEvent` (20 lines, block order) and
     `LmddPicDlg::movePixmap` (86 lines, register names): 300 seeds each, 0
     mismatching, coverage 100 %.
@@ -178,8 +175,7 @@ Verification: disassembly of the binaries.
     - writing Down's shared tail once, as the vendor's code does, removed
       14 of the 25 extra instructions;
     - emu.py: 0 mismatching over 300 random seeds and 40 seeds for each
-      handled key, except one Escape seed whose random vtable pointer lies
-      in the ELF image.
+      handled key.
   - `LmddListDlg::initialize` (169 lines): the stack slots of the
     explanation loop's QString temporaries and the loop index's register.
     Same calls in the same order. emu.py: 20 seeds, 0 mismatching, coverage
@@ -191,6 +187,11 @@ Verification: disassembly of the binaries.
     - the same calls in the same order (call-sequence comparison). emu.py
       gave no result within the time limit, so the call comparison is the
       only check of this function.
+- **Correction (2026-12-22):** the first version of this note gave 2, 4, 1
+  and 1 mismatching seeds for procNotFound, GetButtonImage, `~LmddDisplay`
+  and `LmddWordList::event`, with other explanations. All four came from
+  the emu.py defect described in notes 32 (synthetic symbols at 0x40000000).
+  With them at 0x50000000, the same seeds give 0.
 - **`make check`:** NEEDED, RPATH, imports and exports identical.
 - **Sections** (`make VENDORPATHS=1`): every loaded section has the
   vendor's address and size (.text 0x1db10 at 0x40d100, .rodata 0x18cc,
