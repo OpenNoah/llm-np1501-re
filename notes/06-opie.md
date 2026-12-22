@@ -10579,3 +10579,61 @@ object range and gives false mismatches.
 - The remaining fdiff lines of powerChange (350) and usbChange (415) are block
   layout and register allocation.
 Verification: emulation (emu.py differential) plus disassembly.
+
+### 27z-add137 libqpe .text/.bss residue located: qtopia_loadTranslations fallback, global.o .bss order (2026-12-22)
+Start: ours `.text` 0x5b0 shorter, `.bss` 16 bytes smaller than the vendor's.
+Method: `.pdr` has one record per function (2549 in both) with the address
+filled in, so it gives every function start, statics included; a relink
+with `-Wl,-Map` gives each object's range. Comparing the vendor-minus-ours
+address shift at object boundaries: qpeapplication +1152, datebookdb +240,
+contact +224, power/storage/process_unix ~+48, qpedecoration -112, applnk
+-80, global -16 (sum 0x5b0).
+- **qtopia_loadTranslations** (static, vendor 0x91f5c, 0xecc; ours was
+  0xa4c, so +0x480, the whole qpeapplication share). The vendor tries
+  `qpeDir() + "i18n/<lang>/<name>.qm"` and, when that does not load, the
+  same QTranslator with `QPEApplication::exappDir() + "i18n/<lang>/<name>.qm"`,
+  deleting it only when both fail (one installTranslator site for both).
+  Ours had no fallback, so translations for applications under
+  extendapps/program/ were never loaded. **Behaviour fix.** Now 0xecc and
+  strict-fdiff identical. It was missed before because the sweeps cover
+  exported functions only.
+  Side effect: the larger function changes gcc 4.1's TU-wide inlining
+  order (growth estimates count every inline call site), so the function
+  emission order and register allocation shift in other functions.
+  Searched the placement of the definition (every top-level position, with
+  and without a forward declaration) and alternative spellings of the
+  fallback (single install call, `||`, flag, else-if: all compile to
+  different code). Best: definition before class QPEApplicationData.
+  systemMessage stays identical; loadTextCodecs (36 lines, the inlined
+  QStringList free loop) and qwsEventFilter (946 -> 968) keep a
+  register-allocation difference at every position. Moving exappDir's
+  definition does not matter (diagnostic: calling qpeDir() in the fallback
+  reshuffles the same way, so the cause is the extra code, not the new
+  callgraph edge).
+- **global.o .bss** (the 16 bytes): the vendor has Np1000_version_check's
+  `static char buf[250]` at 0x1cf6a4, then s_mmcParts (0x1cf7a0), then
+  docDirCreated (0x1cf7c8), named_dawg, fixed_dawg: buf is padded to 252,
+  and the object ends at 0x144 -> 0x150. Ours had s_mmcParts first, and
+  docDirCreated packed into buf's 2-byte tail, ending at exactly 0x140.
+  Defining Np1000_version_check after Np1000_mmc_fat_check makes gcc emit
+  it just before mmc_fat_check (as in the vendor .text) and gives the
+  vendor layout. `.bss` is now 0xe50 like the vendor's, and `.data`,
+  `.got` and `.bss` start at the vendor addresses, which clears the
+  address-only diffs.
+- **Remaining .text, 0x130 (304) bytes**: exactly the st_size differences of
+  the exported functions with code differences, already decoded and parked
+  (27d, add129, add133): AppLnk family (QValueListPrivate<QString> delete
+  loop inlined in a different set of functions; net -76), DateBookDB::loadFile
+  +200 and Contact(QMap) +212 (one more inlined QMap insert in the vendor),
+  editEvent +40, getStatus +20, region -100, drawArea -20, and small ones
+  (+-4..16). No statics differ in size any more.
+- qpeapplication .bss order (pre-existing, 2 strict lines in
+  setInputMethods/setInputMethodHint): the vendor ends s_npSeqPos,
+  inputMethodDict, s_inputMethods; ours ends s_inputMethods, s_npSeqPos,
+  inputMethodDict. Moving the variable definitions has no effect (the order
+  follows the referencing functions); not resolved.
+Result (strict fdiff, FD_DATA=1, 1897 common functions): default build 66
+non-identical / 5457 lines -> 53 / 5415; vendor-path build 51 / 5403 -> 38 /
+5361. Sections: `.text` 0x11dc50 (vendor 0x11dd80), `.bss` 0xe50 = vendor,
+vendor-path `.rodata` = vendor. Verification: disassembly only (no VM run
+of the translation fallback).
