@@ -62,13 +62,16 @@ Checks). One source file per vendor object.
   in main.cpp.
 - Library headers through `noah-apps/dictcommon/dictinc.mk`;
   TranslateCanceler is `dictcommon/translatecanceler_v2.h`.
-- Four local headers are PROVISIONAL until the library headers have their
-  declarations (requested 2026-12-22):
-  - `lmddengine.h`: the Lmdd* API and tagLmddWord;
-  - `lmddparser.h`: LmddEntryParser;
-  - `mp3player.h`: the three libmadplayer functions;
-  - `nmcommonwidget.h`: a copy of libNMCommonWidget's header plus
-    `NMIcon3Button::changeButtonFlag`.
+- The library declarations are in the library headers:
+  - `lmddengine.h` (libDictEngine): the Lmdd* API and tagLmddWord;
+  - `lmddparser.h` (libdictDataParser): LmddEntryParser;
+  - `madplayer.h` (libmadplayer): the three player functions;
+  - `nmcommonwidget.h`: `NMIcon3Button::changeButtonFlag`, declared only
+    with `-DNMCOMMONWIDGET_CHANGEBUTTONFLAG` (set in the Makefile).
+
+  The first build had them in four provisional local headers. The switch
+  gives byte-identical objects and binary, so here the declaration count
+  has no effect.
 
 ## The vendor binary
 
@@ -320,6 +323,3 @@ Results:
 
 - The residues above.
 - display's and wordlist's layout, and the .rodata order that follows it.
-- The provisional local headers, until the library headers have the
-  declarations. After the switch, the declaration-count effect still needs
-  checking.
