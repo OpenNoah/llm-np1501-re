@@ -1338,6 +1338,9 @@ Build green; qemu gate intact (exit 2 + banner).
   buf)` — **LINE 609** → `system(buf) == -1` ONLY (spawn failure —
   not exit status; quirk) → puts("mount error") + THIRD codecForName
   re-conversion + `sprintf("umount %s ")` + system rollback.
+- [CORRECTED 2026-12-22: the result of the info.xml exists() check is NOT
+  discarded: missing → errCache = 2 (0x4d7614), parsing goes on. The function
+  returns nothing. Identical since.]
 - **readPackageInfo @0x4d70f4**: errCache short-circuit @0x4d7128 →
   `!isExistsSDCard() && m_strPath.contains("/mnt/mmc", true)` →
   errCache = **1 (数据包文件不存在** — SD package, no card) →
@@ -9825,6 +9828,9 @@ Scoped for the next round (2026-12-17); DEFERRED as intricate (Pie/Arc are
     the dividend); ang = vlatan((double)q) * 180.0; **a1 >= 0 → return ang**;
     **a1 < 0 → return ang/π + 180.0** (π @0x5CD1F0; the +180 = the quadrant
     fix for x<0, the standard atan2 adjustment).
+  [CORRECTED 2026-12-22: the `div.d` by pi sits in the DELAY SLOT of the
+  `bgez` (0x462d74), so it runs on both paths. There is no missing /pi and no
+  vendor bug: calArc(1,1) = 45.]
   - **THE FP QUIRK (reproduce literally + document)**: the a1>=0 path returns
     atan(q)*180 (NO /π — i.e. degrees×π), while the a1<0 path returns
     atan(q)*180/π + 180 (degrees + 180). Dimensionally INCONSISTENT — the
@@ -9882,6 +9888,9 @@ Scoped for the next round (2026-12-17); DEFERRED as intricate (Pie/Arc are
   the rationale: the quirks are live-code vendor bugs (whether they
   MANIFEST depends on the caller args — a VLEDraw-round question). All
   quirks reproduced LITERALLY + documented inline:
+  [CORRECTED 2026-12-22: the `div.d` by pi sits in the DELAY SLOT of the
+  `bgez` (0x462d74), so it runs on both paths. There is no missing /pi and no
+  vendor bug: calArc(1,1) = 45.]
   - **calArc**: a1==0 → 90/0/270 (cardinal constants @0x5CDA40/38/48); else
     q = a2/a1 (INTEGER div), ang = vlatan((double)q)*180.0 (@0x5CDA50);
     **a1>=0 → return ang (THE QUIRK: missing the /π the a1<0 branch has —
