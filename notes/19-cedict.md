@@ -50,26 +50,31 @@ Sources: `opie-vendor/noah-apps/cedict/` (`make`, `make check`,
 ## Checks (2026-12-21)
 
 - Strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1) over the 224 common exported
-  functions (the other 5 vendor exports are crt symbols): **219 identical**.
+  functions (the other 5 vendor exports are crt symbols): **221 identical** (2026-12-22).
   The 56 unexported functions are all identical (address-range compare;
   HYDCDDetailWnd C2 differs only in a trailing padding nop).
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Not identical (each commented in the source):
-  - `main` (76 lines): same instructions. The vendor lays out the
+  - `main` (312 lines with branch lines, mostly shifted offsets): same instructions. The vendor lays out the
     `Lmce_DictInit` failure return after the main path and gives three
-    spills other stack slots. Declaring the result `bool` reproduces the
-    vendor exactly, but Lmce_DictInit returns error codes 2..6, so the source
-    keeps `int` (decision recorded). This also makes main 0x10 bytes shorter:
-    everything after it is 0x10 lower than the vendor's.
-  - HYDCDListWnd::event (18): the vendor shares the Up/Down tails
-    differently (cross-jumping).
-  - HYDCDListWnd::procNextWord (14): the vendor does not cross-jump the third
-    branch tail.
-  - HYDCDListWnd::procNotFound (2): one stack-argument store scheduled two
-    instructions earlier.
+    spills other stack slots. No source form
+    found moves it; a `bool` declaration of Lmce_DictInit does not either
+    (rechecked 2026-12-22 with branch lines compared; an earlier version of
+    this note said it did), and `== TRUE` moves it but changes the test.
+    Where the block goes is gcc's branch prediction: a compare with a constant other than 0
+    (`int ok = f() ? 1 : 0; if (ok == 1)`) places it as the vendor's and leaves 188 lines, the
+    spill slots among them. Nothing suggests such a source, so it is not used.
+    This also makes main 0x10 bytes shorter: everything after it is 0x10
+    lower than the vendor's.
+  - HYDCDListWnd::procNotFound: identical since `NMMessageDialog::information` is declared `void`
+    in nmcommonwidget.h, as in the library (2026-12-22; it was `int`).
   - HYDCDSXDetailWnd::procTtsPressed (4): only the s_ttsState address (the
     global −0x10 shift; it is the one static addressed with %lo in strict
     compare).
+  Matched on 2026-12-22 by the source form: HYDCDListWnd::event (Down leaves
+  the switch with its own singleShot at the last entry, then one
+  initTextView() for all rows; `m_index - currentItem() == 1` in PageUp) and
+  procNextWord (an early return in the last branch, then one initTextView()).
   None of these depends on the function order: moving each of them to every
   position changes nothing.
 - emu.py (the VLE differential emulator, cedict copy with EMU_A1PTR to pin

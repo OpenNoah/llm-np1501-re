@@ -91,27 +91,20 @@ Sources: `opie-vendor/noah-apps/idiomdic/` (`make`, `make check`,
 ## Checks (2026-12-22)
 
 - **Exported functions:** strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1)
-  over the 226 common exported functions gives **222 identical**.
+  over the 226 common exported functions gives **225 identical**.
 - **Unexported functions:** all **64** match (tools/acmp.sh).
 - **Not identical**, each commented in the source. "emu.py" is differential
   emulation with the calls stubbed and compared, here with its synthetic
   symbols at 0x50000000 (see the correction in notes 32).
-  - `IdiomWordList::procSliderMoved` (8 lines; 81 instructions, the vendor
-    87): the vendor repeats the setCurrentItem call in the clamping branch,
-    as in modernchi. emu.py: 300 seeds, 0 mismatching, coverage 100 %.
-  - `IdiomWordList::nextWord` (22 lines; 121 instructions, the vendor 119):
-    register allocation and one gp reload, as in modernchi. emu.py: 300
-    seeds, and 100 for each of six m_row / m_bInInput / m_bFound
-    combinations that reach every branch, 0 mismatching.
-  - `IdiomWordList::event` (135 lines; 323 instructions, the vendor 324):
-    `this` and `e` are in each other's saved registers, and the vendor
-    copies m_pDisplay before the call in the Enter case. emu.py: 40 seeds
-    for each of the 8 handled keys, another key, WindowActivate,
-    WindowDeactivate and another event type, 0 mismatching.
-  - `IdiomDisplay::soundTTS` (285 lines; 1524 instructions, the vendor
-    1523): register allocation and block order around the "~" replacement,
-    as in modernchi. emu.py: 100 seeds for each mode, 0 mismatching,
-    coverage 63 % and 73 %.
+  - `IdiomWordList::nextWord` (8 lines, same length): the vendor increments
+    m_index in its register and subtracts 7 for the new first row; gcc folds
+    ours to the old value - 6. As in modernchi. emu.py on the form before
+    (same operations): 0 mismatching.
+- **Matched on 2026-12-22** by the source form: `procSliderMoved` (the
+  setCurrentItem/setSelected pair repeated in the clamping branch) and
+  `event` (a QKeyEvent pointer instead of a key local; m_bInInput set before
+  m_bFound) and `IdiomDisplay::soundTTS` (as modernchi's, notes 32). The last was read against the vendor's
+  code and not run again in the emulator.
 - **`make check`:** NEEDED, RPATH, imports and exports identical.
 - **Sections:** every loaded section has the vendor's address and size.
   - .data is identical, and so are .interp, .hash, .init, .fini, .eh_frame,

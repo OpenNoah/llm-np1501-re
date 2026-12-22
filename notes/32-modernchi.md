@@ -122,37 +122,30 @@ Verification: disassembly of the binaries.
 ## Checks (2026-12-22)
 
 - **Exported functions:** strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1)
-  over the 202 common exported functions gives **194 identical**.
+  over the 202 common exported functions gives **201 identical**
+  (194 before the source forms of 2026-12-22).
 - **Unexported functions:** all **59** match (tools/acmp.sh). The vendor's
   .pdr labels for the static initialisers repeat the same name and two of
   their wrappers are swapped, so those were paired by object order.
   XHSYDisplay's C2 range ends with one alignment nop that ours lacks (layout).
-- **Not identical**, each commented in the source. "emu.py" is differential
+- **Not identical**, commented in the source. "emu.py" is differential
   emulation with the calls stubbed and compared.
-  - `XHSYDisplay::PreProcWordHead` (2 lines): one .rodata address (the "，"
-    literal), because the object's strings are in a different order.
-  - `XHSYWordFollowWindow::procSliderMoved` (8 lines): the vendor repeats
-    the setCurrentItem call in the clamping branch. emu.py: 300 seeds, 0
-    mismatching, coverage 100 %.
-  - `XHSYWordFollowWindow::displayPrevPage` (15 lines): load order and one
-    register. emu.py: 300 seeds, 0 mismatching, coverage 100 %.
-  - `XHSYWordFollowWindow::nextWord` (24 lines): register allocation and a
-    shared tail. emu.py with EMU_VSLOTS=2 (the only virtual call is
+  - `XHSYWordFollowWindow::nextWord` (16 lines, same length): the vendor increments m_index in its
+    register and then subtracts 7, gcc folds ours to the old value - 6; the setValue arguments are
+    loaded in another order. emu.py with EMU_VSLOTS=2 (the only virtual call is
     setCurrentItem(int), two argument words): 300 seeds, and 100 for each
     of six m_row / m_bInInput / m_bFound combinations that reach every
     branch, 0 mismatching. With the default argument count a leftover a2
     is compared as well, and 245 of 300 seeds differ in it.
-  - `XHSYReferToDialog::display` (68 lines): s2/s3 swapped. emu.py: 60
-    seeds for each list id, 0 mismatching.
-  - `XHSYDisplay::event` (122 lines, same length): the order of the switch's
-    case blocks (the vendor puts Escape last). emu.py: 40 seeds for each
-    handled key and for WindowActivate/Deactivate, 0 mismatching.
-  - `XHSYDisplay::display` (139 lines; 363 instructions, the vendor 372):
-    the vendor repeats the detail string's destructor at each exit. emu.py:
-    200 seeds, 0 mismatching, coverage 88 %.
-  - `XHSYDisplay::soundTTS` (289 lines; 1549 instructions, the vendor
-    1548): register allocation and block order around the "~" replacement.
-    emu.py: 40 seeds for each mode, 0 mismatching, coverage 56 % and 69 %.
+- **Matched on 2026-12-22** by the source form, read against the vendor's code; not run again in the
+  emulator or VM:
+  - `XHSYDisplay::display`: `m_pEntry` is a `char *` and the entry's words are read as
+    `*(int *)(m_pEntry + off)`; this keeps the function under gcc's limit of aliased operands
+    (`max-aliased-vops`), above which it drops the alias information;
+  - `XHSYDisplay::soundTTS`: `== QChar('~')`, assignment through `body.at(i)` and the `n != 0`
+    case first (idiomdic's too);
+  - `XHSYDisplay::event`, `PreProcWordHead`, `XHSYReferToDialog::display`, `procSliderMoved` and
+    `displayPrevPage`: order of the cases, repeated calls in both branches, early returns.
 - **Correction (2026-12-22):** the first version of this note gave 8, 7
   and 3 mismatching seeds for procSliderMoved, nextWord and display, and
   explained them by differing ELF bytes and aliasing pointers. The cause
@@ -167,8 +160,8 @@ Verification: disassembly of the binaries.
 - **Sections:**
   - same sizes as the vendor's for .rodata (0x11e8), .data.rel.ro, .got,
     .data and .bss (0x270);
-  - .text is 0x30 bytes shorter (the residues), so everything after it is
-    0x30 lower;
+  - .text too has the vendor's size since the forms of 2026-12-22, so every loaded section is at the
+    vendor's address;
   - every .bss variable and g_isListWndFlag have the vendor's offset within
     their section;
   - byte-identical: .interp, .fini, .eh_frame, .jcr, .rld_map. .data,
@@ -184,8 +177,8 @@ Same function order as the vendor within dictintrowindow, refertodialog
 - wordfollowwindow: 77 over 43;
 - mainwindow: 5 (the constructor and destructor copies).
 
-55 of the 263 labelled functions are at the vendor's exact address (.text
-being 0x30 shorter moves everything after the first residue). The order
+130 of the 206 exported functions are at the vendor's exact address (2026-12-22, .text
+of the vendor's size). The order
 search (one block moved at a time, compiled each time) placed
 dictintrowindow and refertodialog and improved display. For
 wordfollowwindow it made 3 rounds in 10 minutes.

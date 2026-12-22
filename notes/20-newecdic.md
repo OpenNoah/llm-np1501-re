@@ -98,11 +98,9 @@ column per reconstructed app. Verification: disassembly of the binaries.
 
 ## Checks (2026-12-21)
 
-- Strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1) over the 230 common
-  exported functions: **226 identical**. The 68 unexported functions are all
-  identical (see above). Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): 224/230
-  (NECPropertyWnd::initWordList `blez` vs `beqz` on an unsigned byte;
-  procWordListClicked `bne` operand order); unexported still 68/68.
+- Strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1, branch lines compared) over the 230 common
+  exported functions: **229 identical** (2026-12-22; 224 before that day's source forms). The 68
+  unexported functions are all identical.
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Sections: .data, .bss, .data.rel.ro, .got have the vendor's size and
   address. .data is byte-identical. Every .bss variable has the vendor's
@@ -110,35 +108,20 @@ column per reconstructed app. Verification: disassembly of the binaries.
   (checked against the vendor code's references). Two needed a fix: in
   main.cpp the definition order of the globals is the .bss order
   (g_isAddEngineFlag before NEC_opiepath), and NECDetailWnd needed the
-  layout step for s_cbIndex/s_autoSound. .text is 0x10 bytes longer (main
-  −0x20, NECListWnd +0x30: its event is 52 bytes longer, then the object
-  alignment), so .rodata and everything after it are 0x10 higher.
+  layout step for s_cbIndex/s_autoSound. .text is 0x20 bytes shorter (main),
+  so .rodata starts 0x20 lower; .data.rel.ro and everything after it are at the vendor's address.
   .data.rel.ro, .ctors and .dtors differ only in code addresses and in the
   order of three comdat vtables (see Layout).
-- Not identical (each commented in the source), all checked with emu.py
-  (the differential emulator, newecdic copy):
-  - `main` (82 lines): same instructions as the vendor's; the
-    `NEC_DictInit` failure return is laid out after the main path and three
-    spills use other stack slots. As in cedict, the result stays `int`
-    (cedict decision). emu: 0 of 40 seeds differ.
-  - `NECListWnd::event` (67): same blocks and branches, different tail
-    merging (the vendor keeps a separate initTextView() tail for the fuzzy
-    Prior path). emu: event type pinned to Accel, every key code
-    0x1000..0x1040 plus two letters, 30 seeds each: no difference in
-    stores, calls or result (corrected 2026-12-22, see below). With the
-    `Global::hideInputMethod` call corrected to take no `this` in emu's table,
-    the PageUp/PageDown/F9/F10 paths match.
-  - `NECDetailWnd::event` (18): the F5 block is placed elsewhere; neither
-    the case order nor the definition order changes it. emu: every key code
-    0x1000..0x1040, 12 seeds each: no difference.
-  - `NECListWnd::procNotFound` (2): one stack-argument store two
-    instructions earlier (same as cedict). emu: 200 seeds, no
-    difference.
-  - Correction (2026-12-22): this note first gave 3 differing seeds for
-    procNotFound and one Escape seed for `NECListWnd::event`, explained by
-    unnamed ELF bytes. Both came from the emu.py defect described in notes
-    32 (synthetic symbols at 0x40000000). With them at 0x50000000, the same
-    seeds show no difference.
+- Not identical (each commented in the source):
+  - `main` (290 lines with branch lines, mostly shifted offsets): same instructions as the
+    vendor's; the `NEC_DictInit` failure return is laid out after the main path and three spills
+    use other stack slots. As in cedict, the result stays `int`. See notes 19 for what was tried.
+    emu.py: 0 of 40 seeds differ.
+  - `NECListWnd::procNotFound`: identical since `NMMessageDialog::information` is declared `void`
+    in nmcommonwidget.h, as in the library (2026-12-22; it was `int`).
+- Matched on 2026-12-22 by the source form: `NECListWnd::event`, `NECDetailWnd::event`,
+  `initWordList` and `procWordListClicked` (its last operand order needed the include of
+  qpe/qcopenvelope_qws.h). Read against the vendor's code; not run again in the emulator or VM.
 - `NECPropertyWnd::procWordListClicked` became identical when dictquery.h's
   E_NM_DICTNAME was extended (ids 12..20); before, the operands of one addu
   were swapped (emu: 0 of 60 seeds differed).

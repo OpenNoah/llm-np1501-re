@@ -84,7 +84,7 @@ family table is in notes 20.
 ## Checks (2026-12-21)
 
 - Strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1) over the 202 common
-  exported functions: **199 identical**. The 73 unexported functions are
+  exported functions: **all 202 identical** (2026-12-22). The 73 unexported functions are
   all identical (tools/acmp.sh, strict, normalised addresses).
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Sections: every section has the vendor's size and address (.text 0x18c60,
@@ -95,15 +95,13 @@ family table is in notes 20.
   of two detail strings; .data.rel.ro, .got, .ctors, .dtors differ only in
   code addresses.
 - Not identical (each commented in the source), all checked with emu.py:
-  - `GRADEDetailWnd::event` (18 lines): the F5 block is placed elsewhere,
-    as in newecdic. emu: event types 30 and 25, every key code
-    0x1000..0x1040 plus 'A' and 'a', 8 seeds each: no difference.
-  - `GRADEListWnd::procPrevWord` (18): the same blocks, a different tail
-    merging. emu: 900 seeds (15/40/70 % zero words): no difference
-    (first run: seed 96, below).
-  - `GRADEListWnd::procNotFound` (2): the fifth-argument stack store two
-    instructions earlier, as in cedict and newecdic. emu: 300 seeds, no
-    difference (first run: seed 144, below).
+  - `GRADEListWnd::procNotFound`: identical since `NMMessageDialog::information` is declared `void`
+    in nmcommonwidget.h, as in the library (2026-12-22; it was `int`).
+  - Matched on 2026-12-22 by the source form: `GRADEDetailWnd::event` (the
+    arrow keys share cases with F9/F10; PageUp/PageDown have their own) and
+    `GRADEListWnd::procPrevWord` (the m_row == -1 branch returns, the other
+    two share one initTextView()). Their emu.py runs before that: 0
+    differences apart from the artefact below.
   - The two emu differences are an emulator artefact (traced with
     `tools/emutrace.py`): a random "float-like" initial word 0x40200000 is
     used as a pointer and falls into emu's synthetic-object range. Slot 2

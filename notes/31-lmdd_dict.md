@@ -142,60 +142,43 @@ Verification: disassembly of the binaries.
 ## Checks (2026-12-22)
 
 - **Exported functions:** strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1)
-  over the 275 common exported functions gives **263 identical**.
-- **Unexported functions:** **60 of 62 identical** (tools/acmp.sh, with
-  branch targets counted from the range start). The other two, LmddDisplay's
-  D2 and LmddContentDlg's C2, have the same differences as their D1/C1
-  copies.
+  over the 275 common exported functions gives **269 identical**
+  (263 before the source forms of 2026-12-22).
+- **Unexported functions:** **61 of 62 identical**. The other one, LmddDisplay's D2, has the same
+  difference as its D1 copy.
 - **Not identical**, each commented in the source. "emu.py" is differential
   emulation with the calls stubbed and compared.
-  - `LmddWordList::procNotFound` (2 lines): the fifth argument is stored
-    two instructions earlier, as in cedict and newecdic. emu.py: 300 seeds,
-    0 mismatching, coverage 96 %.
-  - `LmddDisplay::GetButtonImage` (6 lines): one store to the frame is
-    scheduled across the first branch. emu.py: 300 seeds, and 20 for
-    each of the 8 buttons, 4 states and 3 font sizes, 0 mismatching.
-  - `LmddContentDlg` constructor (12 lines): s2 and s3 swapped. emu.py:
-    300 seeds, 0 mismatching, coverage 84 %.
-  - `~LmddDisplay` (14 lines in D1, 25 in the copy D2) and `LmddDisplay::closeEvent`
-    (41 lines, most of them shifted branch offsets): register allocation in
-    the inlined QValueList node loop. closeEvent: 300 seeds, 0 mismatching,
-    coverage 87 %. Destructor: 20 seeds for each copy, 0 mismatching (at most 2 at the step
-    limit on both sides).
-  - `LmddPicDlg::mouseMoveEvent` (20 lines, block order) and
-    `LmddPicDlg::movePixmap` (86 lines, register names): 300 seeds each, 0
-    mismatching, coverage 100 %.
+  - `LmddWordList::procNotFound`: identical since `NMMessageDialog::information` is declared `void`
+    in nmcommonwidget.h, as in the library (2026-12-22; it was `int`).
+  - `~LmddDisplay` (14 lines in D1 and D0, 25 in the copy D2): register allocation in the
+    QValueList node loop inlined from the Qt header. 20 seeds for each copy, 0 mismatching (at most 2 at
+    the step limit on both sides).
+  - `LmddPicDlg::mouseMoveEvent` (20 lines): the height test is laid out after the call instead of
+    before it. 300 seeds, 0 mismatching, coverage 100 %.
   - `LmddContentDlg::event` (22 lines): block order (F5's procSoundTTS
     branch). 0 mismatching: 300 random seeds, plus 40 seeds for each key
     and event type the function handles.
-  - `LmddWordList::event` (135 lines; 11 instructions longer):
-    - the vendor's compiler merged the three `m_row == -1` blocks of Up
-      and Down into one and shared more `initTextView(); break;` tails;
-      ours keeps two copies;
-    - writing Down's shared tail once, as the vendor's code does, removed
-      14 of the 25 extra instructions;
-    - emu.py: 0 mismatching over 300 random seeds and 40 seeds for each
-      handled key.
-  - `LmddListDlg::initialize` (169 lines): the stack slots of the
-    explanation loop's QString temporaries and the loop index's register.
-    Same calls in the same order. emu.py: 20 seeds, 0 mismatching, coverage
-    31 %.
-  - `LmddContentDlg::initialize` (406 lines):
-    - register allocation: the vendor spills `this` to the frame, ours
-      keeps it in s8, so every frame offset moves by 8;
-    - the usage note's block is placed later;
-    - the same calls in the same order (call-sequence comparison). emu.py
-      gave no result within the time limit, so the call comparison is the
-      only check of this function.
+  - `LmddWordList::event` (9 lines): one register in Down's last branch (m_index + 1), one
+    instruction less.
+- **Matched on 2026-12-22** by the source form, read against the vendor's code; not run again in the
+  emulator or VM:
+  - `LmddListDlg::initialize`: the explanation loop tests the end of the string in its body, inserts the
+    last explanation there and breaks (`for (int i = 0, start = 0; ; i++)`);
+  - `LmddContentDlg::initialize`: a switch on the state, `if (i + 1 < n)` (not `!=`) before the
+    `<br>`, and a loop left by an explicit break;
+  - `LmddPicDlg::movePixmap`: each of the three cases draws and returns by itself;
+  - `LmddDisplay::GetButtonImage` and `closeEvent`: the include of unistd.h;
+  - the `LmddContentDlg` constructor: a switch instead of an if chain.
 - **Correction (2026-12-22):** the first version of this note gave 2, 4, 1
   and 1 mismatching seeds for procNotFound, GetButtonImage, `~LmddDisplay`
   and `LmddWordList::event`, with other explanations. All four came from
   the emu.py defect described in notes 32 (synthetic symbols at 0x40000000).
   With them at 0x50000000, the same seeds give 0.
 - **`make check`:** NEEDED, RPATH, imports and exports identical.
-- **Sections** (`make VENDORPATHS=1`): every loaded section has the
-  vendor's address and size (.text 0x1db10 at 0x40d100, .rodata 0x18cc,
-  .data.rel.ro 0x1430, .got 0xc24, .bss 0xe0).
+- **Sections:** .data.rel.ro 0x1430, .data, .got 0xc24 and .bss 0xe0 have the vendor's size;
+  .text is 0x10 bytes shorter (the residues) and .rodata, in the plain build, 0x20 (next item).
+  (`make VENDORPATHS=1`, measured before the forms of 2026-12-22, gave every loaded section the vendor's
+  address and size.)
   - The .rodata size depends on QValueList's `Q_ASSERT` `__FILE__`, the
     vendor SDK's `/home/1500/source/np1500_sdk/qt-2.3.10/include/qvaluelist.h`.
     VENDORPATHS=1 builds with the Qt headers bound at that path in a private
