@@ -167,6 +167,41 @@ np1501 VM; qemu-user = harness under qemu-mipsel.
   8, InvertSelectArea 4, UnInvertSelectArea and toggleKey 2 (same source as wubi, where they
   are identical). Layout residue: function order, the .bss order (acPinyin, ptCurPart, ptParts)
   and the .rodata string order.
+- **libnmime_gupinyin** (C: nmime_gupinyin.c, nmime_gupinyin.h; `-fno-unit-at-a-time`): the
+  classical-Chinese (古汉语) pinyin lookup over $OPIEDIR/3rdParty/gupinyin.mb (format in the
+  header: 544 9-byte entries at 0x42, a 6-byte spelling and a 24-bit candidate-list offset
+  relative to 0x40; a 27-entry per-letter index is built at initialisation). `check`
+  identical (dynamic, imports, symtab, sections; exports differ in one size); .rodata, .data
+  and .data.rel.ro identical (including the constant-pool word holding &gupin_compare, which
+  depends on the loop structure); .text the same total size only through the alignment
+  padding. Identical: GUPIN_Uninitialise, GUPIN_ImeKeyApp, GUPIN_ResetStack (the last only
+  shifted, 8 bytes). Residue (commented; strict diff lines on the exact vendor ranges, the
+  statics having no vendor symbols): gupin_compare 160 vs 152 bytes, 22 lines (the loop
+  constant 6 hoisted); gupin_search 1080 vs 1104 bytes, 128 lines (registers, scheduling and
+  jump threading of the binary search); GUPIN_Initialise 1084 vs 1076 bytes, 38 lines (one
+  register copy; the declaration order used is the best of the 720). `-fno-loop-optimize` fixes gupin_compare but
+  makes GUPIN_ImeKeyApp and gupin_search worse (rejected). qemu-user harness (key sequences
+  with Backspace, every spelling prefix, unknown spellings; 48514 lines): output identical to
+  the vendor library.
+- **libtouch-gupinyin** (ancientinput.{h,cpp}, ancientinputimpl.{h,cpp}; class ancientInput,
+  name "GuHanYu", id 0x100, title 古汉; copy-paste of the pinyin plugin): `check` identical
+  (dynamic, imports, symtab names, sections; exports differ in 5 sizes); 76/89 functions
+  identical. Differences from pinyin found in the binary: GUPIN_* calls instead of NMIME_*,
+  a 2048-byte acResult, no associations (slotUpdate empty, candidateClicked ends with
+  `signalSearchByChar(0)` and slotSearchByChar only clears the spelling and candidates;
+  m_bLianXiang is still tested but never set), no QCopChannel and no charFeedback,
+  qcopReceive or screenFormatUpdate, initKeyEngine just GUPIN_Initialise(), the Impl
+  destructor's `-----%s()` printf. Only the ancientchi (古汉语) dictionary enables the method
+  (input-method mask 0x3910 includes 0x100); there it takes the "拼音" slot. Source forms the
+  binary pins down: slotSearchByPinyin's switch needs case '0' first (two of the six orders
+  are identical, the other four differ in 15 lines); releasePics sets `last` before the
+  deletes. Residue (commented): drawKeyPixmap and acceptByImeEngine (the same as pinyin's),
+  updateCandidatesBar 93 lines (QChar slots and QStringList coalescing), D0/D1 and HWReset
+  (QStringList coalescing; which destructors match follows the include list: dropping the
+  includes the pinyin code needed gave 76 instead of 75), CheckClickArea 8, initPics 6,
+  toggleKey/Invert/UnInvertSelectArea/releasePics/updateCandidateRegion 2 each (operand
+  order). Layout residue: function order, the acPinyin/acResult .bss order and the .rodata
+  string order (16 bytes more padding; the file is 16 bytes larger).
 
 ### gcc 4.1 behaviour found on the way
 
@@ -215,6 +250,10 @@ np1501 VM; qemu-user = harness under qemu-mipsel.
   (qemu-user raises SIGBUS). Other quirks there: a NULL output buffer is only reported, the
   character-list size is the distance to the next list only when the following entry is
   empty, and the messages keep their spelling.
+- libnmime_gupinyin also reads its 24-bit offsets with an unaligned `lw`; the binary search
+  probes `mid + 1` where `mid` may be uninitialised (harmless: no letter has exactly two
+  entries); the first letter's index entry is taken to be at 'a'; the candidate buffer is
+  left unchanged when a spelling is not found.
 
 ## VM verification (step 2)
 
@@ -245,6 +284,16 @@ arrows, a character pick, 3, Backspace, 10, Backspaces back to step 0 and into t
 third radical + 4 + pick, space, 111 (out of range), the unused key, 6 + pick + Backspace back
 a step, hide, hardware 2 1 3 1 Backspace (into the field, the keyboard being hidden), F2, Enter.
 Pixel-identical except the 1-pixel text-cursor column (17 frames); qpe alive, no SIGSEGV.
+
+Gupinyin (step 3): image with our libimemodule, libkeymode, libnmime_gupinyin and
+libtouch-gupinyin (md5 checked in the guest) against the unmodified image, run vendor, ours,
+vendor; 32 screenshots from a fresh boot: 辞典 → 古汉语 (the keyboard comes up as 古汉), g/gu,
+a pick, zh/zhong with page arrows and a pick, shi with backspaces into the field, v (no
+spelling), aes, zhuangx (7 letters) and backspaces, a pick, space, hide, hardware keys x i 1 n
+i Backspace (into the field, the keyboard being hidden), F2 x5, p a, Enter (the app's "not
+found" dialog). Ours against the first vendor run: 22 identical, 10 differ only in the 1-pixel
+text-cursor column; the two vendor runs differ from each other the same way (14 frames). qpe
+alive, no SIGSEGV, in all three runs.
 
 ## Changes needed elsewhere (not made here)
 
