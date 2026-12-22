@@ -1116,12 +1116,18 @@ scical_wm_create_without_clrMr; NK2LineEdit::keyPressEvent searches 17 entries o
 Correction: the old note that NMTagButton::drawButtonPixmap was "VERIFIED identical"
 was wrong at the time; it is identical now.
 
-**libsciparser: 50 of 62 identical.** Remaining: calpost 361 and intopost 60 (block
-layout; calpost has the same frame, temporaries' slots and instruction mix within one
-tail-duplicated push), CalcDouble2Str 319 (scheduling, duplicated tests, register
-allocation; 489 vs 503 instructions), push 22 and stackinit 4 (store scheduling),
-CalcExp1Y 18 (block order), CalcStr2Double 6, SciConverSort 4, strtoin 2 (scheduling).
-`factorial` is `jr ra; nop` in both (fdiff shows a tool artefact for 8-byte functions).
+**libsciparser: 50 of 59 exported functions identical** (strict sweep, 2026-12-22).
+Remaining: calpost 361 and intopost 60 (block layout; calpost has the same frame,
+temporaries' slots and instruction mix within one tail-duplicated push), CalcDouble2Str 319
+(scheduling, duplicated tests, register allocation; 489 vs 503 instructions), push 22 and
+stackinit 4 (store scheduling), CalcExp1Y 18 (block order), CalcStr2Double 2 (one `addu`
+operand order), SciConverSort 4, strtoin 2 (scheduling).
+Correction: `factorial` was described here as `jr ra; nop` in both libraries. The vendor's
+returns 0.0 (`mtc1 zero,$f0; mtc1 zero,$f1`) and uses no arguments; no vendor binary imports
+it. It is now `double factorial(void) { return 0; }` (prototype in sciparser.h) and
+identical. libscical, which includes sciparser.h, and SciCal rebuild byte-identically with the
+changed prototype. The change also moved one instruction pair in CalcStr2Double into the
+vendor's order (6 -> 2; the declaration-numbering effect of notes 24).
 
 Vendor types found on the way:
 - A token is a 16-byte struct `{char type; int aux; double val;}`, passed to push and
