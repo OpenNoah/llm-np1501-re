@@ -321,6 +321,22 @@ np1501 VM; qemu-user = harness under qemu-mipsel.
   (QStringList coalescing), candidateClicked 21 (one load scheduled differently), CheckClickArea
   8, ShowHandWrite, initHanWang and qcopReceive 4 each, seven functions 2 each,
   HWinput::staticMetaObject 10 (scheduling in moc's output).
+- **libtouch-mode** (touchmode.{h,cpp}, touchmodeImpl.{h,cpp}; classes touchModeFrame,
+  touchModeFrameChn, touchModeFrameSpec; id 1): `check` identical (dynamic, imports, symtab
+  names, sections; exports differ in 2 sizes); 158/179 functions identical. The bar the user
+  sees: a column of five tabs (handwriting, A/1, Chinese, symbols, ★) and, for Chinese and ★,
+  a second column; libimemodule loads this plugin first, and the frames load the keyboard
+  plugins, one at a time, as their children. The applications drive it over QCop QPE/IME
+  (show, hide, enable, the mask of accepted input methods, `swicthIME()`). The input-method
+  ids are the bits of that mask: 1/2 engnum, 4 symbol, 8 pinyin, 0x10 handwriting, 0x20
+  Japanese, 0x40 Korean, 0x80 Russian, 0x100 ancient pinyin, 0x800 wubi, 0x1000 strokes, 0x2000
+  radicals. Source forms that the binary pins down: `InputMethod::releaseInterface()` as in
+  the launcher (`newIM ? ext : plain`), which made the loaders and destructors identical; the
+  `__LINE__` values of the vendor's messages are literal constants. Residue (commented):
+  drawKeyPixmap 50 (block layout), Spec::switchIME 22 (registers), CheckClickArea 8 in each
+  class, Spec::releasePics and Chn::switchIME 4, Frame::switchIME 1 (a repeated store), nine
+  key searches 2 each (compare operands), getIdByDefRule and setInputMethods 2 each (only the
+  address of s_wAvailableId). Layout residue: function and .data/.bss order.
 
 ### gcc 4.1 behaviour found on the way
 
@@ -393,6 +409,11 @@ np1501 VM; qemu-user = harness under qemu-mipsel.
   is already hidden; Backspace with a composed candidate empties the list and then reads its
   entry 0; hardware Backspace and Enter hide the keyboard; m_timer is stopped but never
   started.
+- libtouch-mode: slotMenuClick() clears m_curIM through a pointer to a list node that
+  releasing the plugin has removed; touchModeFrame's destructor skips every other record and
+  does not release the interfaces; the second columns' records stay in the list until clear();
+  the imename_special pictures' name is unused; a leftover test, switchTest() (sent by
+  libtouch-russia for "TTTTTT"), makes the bar click a random tab every 200 ms.
 
 ## VM verification (step 2)
 
@@ -483,6 +504,18 @@ repeat from run to run for the same strokes, with the vendor's plugin either (pr
 number of pen samples; not looked into); the texts entered are the same in all three.
 qpe alive, no SIGSEGV, in all three runs. Not exercised: the QCop messages of QPE/handwrite
 other than hideFullScreenWidget().
+
+Mode bar (step 3): image with our libimemodule, libkeymode and libtouch-mode (md5 checked in
+the guest) against the unmodified image, run vendor, ours, vendor; the SMTP dialog; 43
+screenshots from a fresh boot: F2, every tab, all four Chinese and all three special second-
+column tabs, going back to a group (its last tab is kept), a tab pressed and released
+elsewhere and on another tab (nothing happens), twelve F2 steps through all methods and round,
+hide and F2, two other fields, the QCop messages hideInputMethod, imeUnableShow (showInputMethod
+then does nothing), imeEnableShow and showInputMethod, and a field low on the screen (the bar
+moves to the top), with F2 and a tab there. Ours against the first vendor run: 26 identical, 17
+differ only in the 1-pixel text-cursor column; the second vendor run differs from the first
+the same way in 19. qpe alive, no SIGSEGV, in all three runs. Not exercised: the 0x100 variant
+(ancient pinyin in place of pinyin), switchTest(), a field whose mask disables tabs.
 
 ## Changes needed elsewhere (not made here)
 
