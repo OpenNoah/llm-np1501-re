@@ -213,3 +213,60 @@ identical. Every placeholder differs, of course. Among the real new code: deal_n
 VLMCoordItem::draw (20), initLianData (4, store order).
 The host 64-bit check is clean.
 Verification: VM runtime (the screens above), qemu-user, disassembly.
+
+## 10. Kernel, run path, notes, the interpreter
+
+- **Kernel unit complete** (vlmkernel.cpp, vendor order through kernel()). All call
+  multisets match. kernel() is 0x2488 B against the vendor's 0x2554, and its call order differs only
+  by block layout. The unit is built with `-fno-exceptions` (Makefile rule): the vendor
+  unit has no FDEs. Functional fidelity first (same FP expression order, same call set).
+  Vendor bugs stay literal and commented (Tb_fun index mix-ups, ji_suan_jing_ding, force_z,
+  f_BA's uninitialised speed, bare unused libm calls, the slope friction reading the
+  slope's mukuai_ya).
+- **Records copied by the implicit operator=.** play/stop save and restore the model
+  tables with plain struct assignment. The vendor's implicit operator= copies member by
+  member and skips the alignment holes, so S_OBJ and GU_DING_DIAN have no pad members
+  (the compiler leaves the holes). The sizes are still asserted on 32-bit. **For VLO's
+  agent:** a record copied by assignment must not carry explicit pad members, or the copy
+  differs.
+- **Run path**: VLMCanvasView::play, stop and procTiming, and VLMDraw::runStep, are
+  byte-identical. runStep returns movin's result as int. procTiming treats runcx() == 0 as a
+  program error and stops after one tick.
+- **Notes**: str_bl_to_str (vlmdraw.cpp, @0x5f59a8) is VLM's own, not VLE's: GBK bytes,
+  `{name}` replaced by the variable's value (text_out_bit > 0: gcvt, < 0: xiaoshu_bit), the
+  scan restarting after each replacement. An unknown name returns the text unchanged and
+  drops the text_obj_bl result. Draw_zhu_shi draws the zhu_shi table (kind 2 boxed with a
+  shadow); Draw_zhu_shi_s draws the text boxes (zhu_shi_s, one QStringList line per row)
+  into the static pixmap and does not restore the painter. allbl::nametoindex is inline
+  in VLM.
+- **Interpreter unit** (vlmcal.cpp, 0x6150c0..0x619b40, after VLMRealTimeData): VLE's
+  vlcal.cpp moved to doubles and char buffers. alltreecal uses atof and
+  `QString::number(v)` (6 digits), with no try around a second toDouble. Division by 0 is
+  an error. pd, jdpd and pancal take GBK bytes; pancal(QString) wraps pancal(const char*). runcx copies the
+  program's lines into a local char[500][100] first (program 0 from maincx, which load()
+  fills) and knows 暂停/停止 (only while running; end the program), 运行/继续运行 (not
+  from program 0) and 退出. Vendor quirk kept: 判断 passes its condition to pd with the
+  closing ')' still on it (循环 cuts it); atof stops there. VLE's renamebl is
+  change_name_in_mybl here. All 13 functions have the vendor's call sequence; 6 are
+  byte-identical.
+- **Test files**: the `.ltb` packages are ISO images. In 力学-高中人教v1.16.ltb, v1/c2/w7003
+  (自由落体) has no program (program 0 has 0 lines). Its stop at T=3 with seven strobe images
+  comes from the strobe code (draw_flash), not from a program. Programs that use 暂停:
+  v2/c7/w7017. The programs work on object variables (运动对象1.x, ...), which jisuan_du_liang
+  fills and write_bl_back applies.
+- **FP residue**: after one tick the vendor's s_obj[0].v is exactly -0.49, while its own
+  start-vy (d320) is -0.49000000000000044, the same as ours. The vendor therefore rewrites
+  v after the kernel, most likely through the variable round trip (jisuan_du_liang →
+  myallbl strings → write_bl_back). Ours differs by ~1e-14 until those land.
+- **qemu-user caveat**: screens are black under qemu-user for both builds (§9). An
+  "identical" qemu-user screenshot says nothing about the drawing; use the VM.
+
+State on 2026-12-22 (later): `make check` shows NEEDED and RPATH identical; imports 84
+vendor-only, 53 ours-only; exports 901 vendor-only, 1 ours-only (ZHU_SHI::ZHU_SHI(), which
+the vendor inlines in the kernel unit's static initialiser). Sweep list: the vendor's
+.pdr/dynsym function list intersected with every FUNC symbol of our build: 1063 of 1263
+identical. Host 64-bit check clean (54 files). VM: the w7003 loaded screen is pixel-identical
+to the vendor's, notes included; play makes the ball fall with its trace, and stop
+restores the start state. w7001 lacks the dotted path and the 起点 label (Draw_* not
+written yet). Verification: VM runtime (screens), qemu-user with gdb (s_obj values),
+disassembly.
