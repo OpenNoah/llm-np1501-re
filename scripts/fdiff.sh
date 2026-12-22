@@ -21,7 +21,8 @@ norm() {
   # between binaries). mipsdis prints no header: a blind "sed 1,3d" here dropped
   # the first 3 instructions of every function, hiding all differences in short
   # leaf functions without a gp set-up (fixed 2026-12-20).
-  FDX_ELF="$1" python3 $D "$1" "$2" | grep -Ev "^[0-9a-f]+: +(lui +gp,|addiu +gp,gp,|addu +gp,gp,t9)" | python3 -c '
+  # $2 unquoted: in address-range mode it is "START END", two arguments
+  FDX_ELF="$1" python3 $D "$1" $2 | grep -Ev "^[0-9a-f]+: +(lui +gp,|addiu +gp,gp,|addu +gp,gp,t9)" | python3 -c '
 import sys,re
 lines=[l.rstrip("\n") for l in sys.stdin]
 base=None
@@ -32,6 +33,9 @@ call=False
 import subprocess
 dyn=set(p.split()[-1] for p in subprocess.run(["readelf","-W","--dyn-syms",os.environ["FDX_ELF"]],capture_output=True,text=True).stdout.splitlines() if len(p.split())>=8)
 _ad=[int(re.match(r"([0-9a-f]+):",l).group(1),16) for l in lines if re.match(r"[0-9a-f]+:",l)]
+if not _ad:
+    # no disassembly (bad range or symbol): never let an empty side compare equal
+    print("EMPTY DISASSEMBLY"); sys.exit(1)
 base=_ad[0]; last=_ad[-1]
 for l in lines:
     # Branch and jump lines end in " <sym+0xOFF>": the operand group takes it
@@ -80,4 +84,8 @@ for l in lines:
     print(op,args,note)
 '
 }
-diff <(norm "$1" "${FD_ADDR1:-$3}") <(norm "$2" "${FD_ADDR2:-$3}") && echo "IDENTICAL (normalised): $3"
+A=$(norm "$1" "${FD_ADDR1:-$3}"); ra=$?; B=$(norm "$2" "${FD_ADDR2:-$3}"); rb=$?
+if [ $ra -ne 0 ] || [ $rb -ne 0 ] || [ -z "$A" ] || [ -z "$B" ]; then
+  echo "< FDIFF ERROR: no disassembly for one side ($3 ${FD_ADDR1:-} ${FD_ADDR2:-})"; exit 4
+fi
+diff <(printf '%s\n' "$A") <(printf '%s\n' "$B") && echo "IDENTICAL (normalised): $3"
