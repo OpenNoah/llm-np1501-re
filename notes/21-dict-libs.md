@@ -1230,8 +1230,8 @@ and nothing bounds the headword or text it writes.
   code: ReadVar's n and EndsWith's two lengths are unsigned, ReadINT compares `(int)i - (int)r`,
   unzip_byte adds 4 to a `void *`, PreprocHeadword's code_value is a brace list and two of its
   range tests are parenthesised. At `-O2` 28 of the 29 helpers are then identical to
-  libDictEngine's (compiled alone); PreprocHeadword still differs (310 fdiff lines: register
-  and spill choice).
+  libDictEngine's (compiled alone); PreprocHeadword still differs (30 fdiff lines since
+  headword.c includes locale.h and pthread.h, 310 before; see libDictEngine).
 - Sweep of 2026-12-22 with fdiff.sh comparing branch lines: EC 42/43, CE 45/46. The harness
   below ran before the five corrections; it was not rerun, because .text changed only in the
   ReadFlagAndINT byte, which now equals the vendor's.
@@ -1272,6 +1272,187 @@ Results:
   two passes, vendor and ours identical in both (same md5 per case). The CE outputs are
   byte-identical to the qemu-user ones. EC differs from qemu-user in one line: the status of
   the NULL-buffer crash carries the core-dump bit in the VM.
+
+## libDictEngine
+
+`noah-libs/libDictEngine/` (one source per vendor object, `engine.h`, `functions.txt`, Makefile):
+the dictionary engines, C, 270 KB of code. Status 2026-12-22: all 534 functions written, 442
+identical (strict fdiff, static functions included); `make check` identical (NEEDED, SONAME,
+RPATH, exports, imports), every section at the vendor's address and of its size. Behaviour identical to the vendor's under qemu-user for every unit
+except dictmmap (no caller, all four functions identical), and in a short run on the VM under
+the vendor's apps (both below).
+
+- `make` builds the library, `make sweep [U=unit]` compares every function by address range
+  (functions.txt has the vendor's addresses), `make fd F=name` shows one diff.
+- The apps' headers in the same directory (dictengine.h, the `*engine.h` files) are C++ and
+  declare the callers' side. The engines do not include them.
+- headword.c, decode.c and huffman.c are compiled from `../libNETEngine` (the same sources, `-O0`
+  there and `-O2` here).
+
+### Units (the vendor's link order)
+
+| unit | exports | what | harness data (qemu-user) | identical |
+|---|---|---|---|---|
+| bxck | Bxck_ | inflected forms to base words, Morphology.bin | real | 4/6 |
+| ee | EE_, XX* | 英英, EngEng.bin | real | 16/20 |
+| abbrev | ABBREV_, Abb* | 缩略语, breviary.bin | real | 15/20 |
+| fjxx | FJXX_ | GradeLearn.bin (used by znbdc) | real | 8/13 |
+| grade | GRADE_ | 分级词典, FenJDict.bin | real | 6/10 |
+| gc | GC* | 古汉语, GuChnDic.bin | real | 11/12 |
+| history | HR* | 回顾: the words looked up last, HistoryRecord.bin | files it writes | 6/7 |
+| nt | NT*, NTCE* | 新科技, NTechCE.bin | real | 16/19 |
+| nkb | Nkb_ | 新课标, NewKeBiao.bin | real | 17/22 |
+| chs | CHS* | unknown dictionary of 30448 entries, no caller | **synthetic only** | 8/8 |
+| wordbook | WB* | 生词库, WordBook.bin | files it writes | 12/20 |
+| znbdc | ZNBDC_, WM*, user*, ... | 智能背单词 | real, and files it writes | 18/23 |
+| lmce | Lmce_ | 汉英大辞典, hydcd.bin | real | 18/23 |
+| meta | Meta_ | one interface to the others (lsjl, newword, searchall) | real; three synthetic files | 9/10 |
+| mul | Mul_ | 多国语, `*.lan` | real 汉日.lan, synthetic for the other languages | 15/21 |
+| nec, necadd | NEC_, NEC_*_Add | 新英汉, NewNec.bin + NecSpd.bin; NecBu.bin | real | 30/33, 5/8 |
+| idiom | Idiom* | 成语, idiom.bin | real | 14/15 |
+| headword, decode, huffman | | helpers | real (libNETEngine's harness) | 10/11, 16/16, 4/4 |
+| std | STD_ | 常备词典, FenLDict.bin | real | 9/10 |
+| usr | Usr_ | 自建词典 | files it writes | 12/13 |
+| xh | XH_, CY_, ZD_ | 现代汉语, NewXHSJ.bin | real | 48/51 |
+| ct | CT_ | 插图词典, pictures for longman.bin | **synthetic only** | 11/13 |
+| nmd | NMD_ | 动漫词典 | **synthetic only** | 17/18 |
+| srch | SRCH_ | search for dictionary files | files it writes | 14/18 |
+| clsfy | Clsfy* | 分类百科, FenLDict.bin | real | 7/8 |
+| lmec | Lmec_ | 朗文双解, longman.bin | **synthetic**; longmandd.bin (same format) real | 12/17 |
+| tj | TJ_ | 图解词典, 图解词典.tjd | real | 8/10 |
+| ox | OX* | 牛津, oxford.ox | real (a user file, not in the firmware) | 8/13 |
+| cb | CB*, CBCE* | 诺亚词霸, its two files | real | 9/12 |
+| lmdd | Lmdd* | 朗文当代, longmandd.bin | real | 25/26 |
+| dictmmap | _DictMMap* | mapped files, no caller | not run | 4/4 |
+
+The formats are described at the top of each source. For the units marked synthetic the format is
+known from the code only: the files were generated from what the vendor's functions read, so a
+misreading that both libraries share would not show.
+
+### Layout and build
+
+- Flags: `-O2 -fPIC`, C front end. dictmmap.o alone needs `-fno-unit-at-a-time`: its order cannot
+  come from unit-at-a-time (the same object in libTTS was built that way too).
+- Order: every allocated section has the vendor's address and size, and the variables of .data and
+  .bss are at the vendor's addresses. .data is byte-identical; .rodata differs in 2577 bytes: jump
+  tables (they hold code addresses) and the order of some strings. 135 of the 534 functions are at
+  the vendor's address.
+- Function order inside an object: gcc emits functions roughly from the last to the first of the
+  source, callees before callers, so the vendor's sources started with the init and final
+  functions. 25 of the 34 objects have the vendor's order. lmdd has one pair the wrong way round.
+  For xh an order was found but not used, because XHGetIndexFromAddr would no longer be identical.
+  For ee abbrev nt mul usr nmd srch none was found: where one of our functions holds an inlined
+  helper that is called more than once, gcc emits it late, so the vendor probably had the code
+  written out there.
+- The order matters for data: `char a[0x480] = ""` and `char b[0x80] = ""` share one constant in
+  .rodata, which gets the size of the first one compiled (std.c: 1152 bytes or 128).
+- `_PACKED` (64 bytes, exported, not used) is xh.c's file header: `struct XHHeader { ... } _PACKED;`
+  without the macro declares a variable. Symbol number and address equal the vendor's only with it
+  in xh.c.
+- meta.c declares `void WipeScript();` without its parameter: with a prototype gcc gives
+  Meta_SearchWord another frame (119 lines become 300).
+- **The number of declarations before a function can decide its registers.** gcc 4.1 keeps a
+  function's variables in a hash table by declaration number (measured: the code repeats with a
+  period of 509 added declarations), and the order of that table decides which variable gets a
+  register. At -O0 nothing of this shows. PreprocHeadword's 310 diff lines were 30 with 371 (or
+  371 + 509 n) more declarations in front of it. 33 of 10903 tried sets of C library headers give that
+  number; headword.c has the smallest of them (locale.h and pthread.h added), the vendor's own list is
+  not known. libNETEngine's three libraries do not change. All units were tried with 0 to 508 added
+  declarations: no other gets more identical functions (Lmce_GetEntryByIndex and LmceSearch match
+  with different numbers, EE_GetIndexByHeadword gets closer but not identical).
+- An enum type for a loop variable keeps gcc 4.1 from strength-reducing it (Meta_SearchWord).
+
+### Vendor bugs kept
+
+Each has a `Vendor quirk` comment at the place. By effect:
+
+Wrong results in normal use:
+- FJXX_GetHeadwordByIndex copies the word from a pointer it has just freed and cleared: it crashes
+  for every entry that is found, and with it FJXX's searches and word lists. znbdc, the only user of
+  FJXX_*, does not call them.
+- Meta_* opens the grades' FenJDict.bin with the engine of longman.bin, so grades work only if the
+  application has opened them itself. Meta_DictFinal leaves idiom.bin and breviary.bin open.
+  Meta_GetDictTitle's titles do not follow the dictionary numbers.
+- GRADE_GetWordlistByIndex returns the entries index, +1, +3, +6, +10 and so on (the running number
+  is added twice), and never the last one of a grade.
+- The previous and next functions of the Chinese dictionary: XH_GetPreLemmaByIndex reads the record
+  at position 0, CY_GetPreLemmaByIndex returns the next entry, and the lists of
+  ZD_/CY_GetPreNFrmIndex have the headwords before index with the numbers after it.
+- Usr_AddWord finds a stored word with capitals only if it is the first of the file, so such a word
+  can be added twice. Usr_GetDataPreByIndex stores wrong numbers.
+- SRCH: SrchCreateFile (the first record of a new list) always crashes; SRCH_TrimFilePath writes the
+  number to the wrong place and changes nothing; SRCH_DeleteFilePathFromIniFile deletes the file, but
+  updates the list only if that was its one record.
+- Mul_StartsWith does not compare the characters: any word at least as long as the prefix matches.
+- NEC_GetDuplicatedEntryCount depends on what is on the stack.
+- OXGetAttrDataByAddr puts its size together without parentheses (`a + b << 8 + c << 16 ...`), reads
+  nothing and so never gives an attribute. CBInit loses its copy of the path, so a dictionary is
+  never opened again by itself.
+- HR*: only 199 of the 200 history slots are used.
+- The binary searches of grade and lmec return place 0 without looking at it if the words down to
+  place 1 are equal. STD_GetEntryIndexByHeadword returns any one of equal words.
+
+Memory and files:
+- Opening again after closing: GRADE_DictFinal keeps the pointers to its freed tables; the next init
+  uses them and the next final frees them twice. Nkb_DictInit forgets an open dictionary.
+- NkbSearch without entries (also: no dictionary open) never ends.
+- Lengths read as signed bytes (gc nt chs idiom lmdd): a record whose length has a low byte of 0x80
+  or more is taken 256 bytes too short.
+- Texts that are not limited or not terminated: lmec, necadd, mul, cb, lmdd, the *ConvertString
+  functions, the fuzzy searches of nt and ox (the headword without its NUL).
+- Meta_GetEntryByIndex passes uncleared memory to Lmec_GetEntryByIndex, which or-s offsets into it.
+- XH_EngineInit without memory for its last block frees everything and then uses it.
+  CT's search reads in front of its blocks for a word before the first one.
+- Files left open or memory not freed on failures: nec, nkb, lmce, fjxx, std, cb, ee, abbrev, ox.
+- znbdc: a grade above 31 overwrites any part of the memory file. SRCH_EngineInit and
+  Usr_EngineInit pass their path to a shell as it is.
+- 32-bit fields read through unaligned pointers (tj, ct): works by the MIPS kernel's emulation only.
+- dictmmap: a failed mmap (-1) is not noticed; the unmapping uses the wrong length.
+
+### Residuals (strict fdiff lines)
+
+92 functions differ, 47 of them by 10 lines or less (operand order, one register, one delay slot).
+The largest: OXDecodeText 233 (registers), HRAddAWord 184, Meta_SearchWord 119 (block order, and one
+call the vendor has twice), WBDeleteAGroup 118, Usr_AddWord 112, AbbFuzzyMatch 111,
+NEC_GetEntryByIndex_Add 107. The `*_FuzzySearchIndex` functions (39 to 70) share one cause: the
+vendor has separate loops for i + 1 and i - 1.
+
+How the 92 were checked, besides the harness below:
+- 70 by an equivalence checker: it executes the vendor's function and ours together, symbolically,
+  on all paths, and compares every condition, call, argument, store and return value.
+  (Test of the checker: of 300 planted errors it reported 290; the other 10 change nothing.)
+- 22 by reading both disassemblies, every block paired and every differing line explained:
+  OXDecodeText, OXConvertString, OXLoadNodes, Meta_SearchWord, WBDeleteAGroup, WBCreateNewGroup,
+  WBReadGroupList, Usr_AddWord, AbbFuzzyMatch, XXFuzzyMatch, AbbPreprocHeadword, PreprocHeadword,
+  NMDDecodeEntry, WMResetConfig, ZNBDC_DictInit, NEC_GetHeadwordByIndex_Add, FJXX_GetWordlistByIndex,
+  Nkb_GetWordlistByIndex, Lmce_ConvertString, GRADE_DictInit, Mul_WordCmp,
+  SRCH_DeleteFilePathFromIniFile.
+- No difference in behaviour was found. Three are equal only because of the values that occur:
+  GRADE_DictInit tests its flag with > 0 (it is 0 or 1), ZNBDC_DictInit cuts the number of teams to
+  16 bits (the vendor does not; it is the number of words / 20), NEC_GetHeadwordByIndex_Add takes
+  the result of fread as signed (0 to 2).
+
+### Behaviour harness (qemu-user, 2026-12-22)
+
+One test program per unit calls every export of the vendor's library and of ours with the same
+arguments and compares the output (results, whole output buffers over a fill pattern, files
+written): whole dictionaries or samples of them, searches with every kind of mutated word, fuzzy
+patterns in both directions, indexes out of range, damaged and cut files, malloc failing at each
+call. All 30 are identical (28 on the build before two strings in abbrev were put in the vendor's
+order, abbrev and meta on the final one), between 700 and 353,000 lines each. meta runs on
+our own engines there, znbdc on our grade. Crashes are the same in both and run in forked children.
+
+### VM (2026-12-22, vendor rootfs, vendor apps)
+
+A short run with the vendor's library and with ours, the same clicks. With the final library:
+newecdic, newtech, lmdd_dict, searchall and modernchi (one lookup each; the first three with 回顾).
+With the build before the last function reordering: newword (view and delete a word; create, rename
+and delete a group; WordBook.bin identical) and lsjl. Settled screens are the same but for the text
+cursor. The others were caught while a window was painting or loading; in one of our four searchall
+runs a click came while the list was still loading and opened another row, with the right entry.
+
+Not reached on the VM: the vocabulary trainer (znbdc; it needs content that is not on the device),
+usr (userdict), srch, ct, chs, nmd, tj, ox and longman.bin.
 
 ## libdictDataParser
 
@@ -1396,6 +1577,73 @@ Status: complete with residuals.
     changes the rest of the function).
   - ParserBase StripHeadword 16, ParseGbkToUnicode 6; XHSY delRepeatedRowFlag 19, delEnglish 4;
     CHSParser::parseExplain 2 (a string address).
+
+## libStudyEngine
+
+`noah-libs/libStudyEngine/`: one .h/.cpp pair per vendor object (studywordlist, studydisplay,
+studydisplayexam, studyanswerresult, studydisplaytext, mybutton, studybutton, mynmqtextview,
+mycaptureword), studylistbox.h, studydata.h (the shared globals and the CB* records),
+studyengine.h (the apps' header), functions.txt (all 281 functions: address, size, object), Makefile
+(moc on the 8 headers with Q_OBJECT). The windows of the 诺亚词霸 dictionary, opened by the 学习
+button of the dictionary apps. Status: complete with residuals.
+- 250/254 exported functions are identical (strict sweep, 2026-12-22). The 27 local ones (the
+  static initialiser and its two wrappers, and the moc cleanUp objects) match in size and in
+  code with addresses masked. `make check` is identical (NEEDED, SONAME, RPATH, exports, imports).
+- Every section has the vendor's size except .text, which is 0x30 short (the residuals); the
+  sections after it sit 0x30 lower.
+- Function order: 247 of 257 exported symbols (crt included) are in the vendor's order (longest
+  common subsequence). The rest are mostly in studywordlist, studydisplay and studydisplayexam.
+
+- The windows (sizes from the vendor's `operator new` calls; member and parameter names ours):
+
+  | class | bytes | what |
+  |---|---|---|
+  | StudyWordList | 236 | the entry's attributes (a StudyListBox, 196 bytes) and the first text of the current one; opens the next two |
+  | StudyDisplay | 0x510c | the texts of one attribute: previous/next, selection popup (capture word, translate, TTS) |
+  | StudyDisplayExam | 0x5110 | the exam questions: four answer buttons, analysis, previous/next |
+  | StudyAnswerResult | 240 | the right/wrong box, animated, closes itself |
+  | StudyDisplayText | 220 | the analysis of a question |
+  | StudyButton | 232 | the exam window's picture button |
+  | MyCaptureWord | 248 | a changed copy of libCaptureWord's CaptureWord: no 成语 lookup, the two search buttons do nothing |
+  | MyNMQTextView | 196 | a text view without selection by the pen |
+  | MyButton | 184 | a picture button nothing uses |
+- Data: libDictEngine's `CB*` functions. The caller opens the file (`CBInit`) and passes the
+  entry's index. The records are packed: attribute name 34 bytes (16-bit kind: 0 text, 1 exam
+  question), entry 0x83c8 bytes. 诺亚词霸（英） has 14608 entries, （汉） 22295; no text reaches
+  the 0x5000-byte buffers (all texts of both files read).
+- Marks in the texts (real data): 0x0d new line, 0x09 between question, answer and analysis, 0x06
+  in questions (removed), 0x07 pinyin (Chinese file). The code also handles 0x03 (phonetics) and
+  0x08 (removed), which neither file contains.
+- Header: studyengine.h declares only StudyWordList's constructor. The full class there changed
+  lmdd_dict (display.o) and newstandard (wordlist.o), so it is in the library-private
+  studywordlist.h. The two cannot be included together.
+- Vendor bugs and quirks (kept, commented in the source): the caption is `tr("entend study")`
+  (the translation file has the same key, so it shows 扩展学习); the title goes through latin1(), so
+  a Chinese headword is not shown; StudyWordList's tips for buttons 4 and 5 are swapped; only the
+  first 16 of the 64 attributes are listed; the text buffers are cleared by 4 bytes only; the
+  global record, the key events and MyCaptureWord's m_info are never freed; m_info is
+  uninitialised when no entry is found; the pictures come from `/opt/QtPalmtop`, not qpeDir().
+- Source shapes the code needs:
+  - StudyWordList::procSelected must be defined after displayWordList. gcc's
+    inlining follows the definition order: in osort's order it differed by 602 lines.
+  - `#include <qlayout.h>` and `<qpushbutton.h>` in studywordlist.cpp bring displayWordList from
+    393 to 222 lines.
+  - Button and key handlers are switches; `char head[5] = { 0 }` with
+    `int c = (unsigned char)head[0]` for the first character.
+- Residuals (strict fdiff lines; with registers masked, only the instructions named differ):
+  - parseString 99: the vendor has one more register move. Nothing in the library calls it.
+  - displayWordList 222: registers of `i` and of the offset into hasAttr.
+  - displayWordContent 233: the vendor computes the offset of the attribute's name twice.
+  - MyCaptureWord::showWordDetail 633: register allocation and block order, as in libCaptureWord.
+- VM (2026-12-22): the harness `sttest` opens every window over the real files, drives it with
+  method calls, keys and clicks (every answer button, each popup entry, the modal windows) and prints
+  members, texts, picture checksums and a checksum of the grabbed widget.
+  - Vendor and ours give identical output: English 10 entries (2657 lines; a second vendor run is
+    also equal) and entry 14251; Chinese 7 entries; 20 words for MyCaptureWord.
+  - A mode that puts the marks 0x03, 0x04, 0x06, 0x07 and 0x08 before every text is identical too.
+  - Four planted bugs are found, two of them only in that mode.
+- 64-bit: record layouts checked by static assertions and `g++ -m64 -fsyntax-only` clean; not
+  run.
 
 ## libTxtView
 
