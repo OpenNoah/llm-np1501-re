@@ -29,11 +29,20 @@ dn=os.environ.get("FD_DATA")=="1"
 page=set()
 call=False
 for l in lines:
-    m=re.match(r"([0-9a-f]+): (\S+)\s+(\S*)\s*(;.*)?$",l)
-    if not m: continue
+    # Branch and jump lines end in " <sym+0xOFF>": the operand group takes it
+    # (before 2026-12-22 the pattern stopped at the space, so every branch line
+    # failed to match and was dropped, hiding flipped conditions and targets).
+    m=re.match(r"([0-9a-f]+): (\S+)\s+(\S*(?: <[^>]*>)?)\s*(;.*)?$",l)
+    if not m:
+        # never drop a line silently
+        print("UNPARSED", re.sub(r"^[0-9a-f]+: ", "", l))
+        continue
     a=int(m.group(1),16); base=base if base is not None else a
     op,args,note=m.group(2),m.group(3),(m.group(4) or "")
+    # a target inside a function: its offset only (the address differs between
+    # the binaries); a target at a symbol: the symbol only
     args=re.sub(r"\b([0-9a-f]{4,}) <[^>]*\+0x([0-9a-f]+)>", lambda x:"+"+x.group(2), args)
+    args=re.sub(r"\b([0-9a-f]{4,}) <([^>+]*)>", lambda x:"<"+x.group(2)+">", args)
     args=re.sub(r"-?\d+\(gp\)","GOT",args)
     # a GOT page entry: drop the address and any symbol that happens to sit
     # exactly on the page (layout-dependent label)
