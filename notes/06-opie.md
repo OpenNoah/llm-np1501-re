@@ -10842,3 +10842,76 @@ as different inlining; both are identical now with the same source.
 Checked: 64-bit builds of the merged library with noah-qws' own makefiles (Linux; Windows with
 MinGW), no public header changed. Not run on the device or in the VM. Not compared: line numbers
 of asserts and debug information.
+
+### 27z-add143 bin/qpe: every function and data object (2026-12-23)
+`opie-vendor/core/launcher` with what is linked into the program (core/apps/calibrate,
+mediummount/mediumwidget.cc) against the vendor's `bin/qpe`, same method as add142. The
+vendor's file is stripped; its local names come from the dynsym, `.pdr` and the order of the
+functions. 884 functions: identical 795 of 883 -> 863 of 884. The strings and the contents of
+the compared data objects are the same; imports, NEEDED and RPATH too. `.data` and `.bss` have
+the vendor's size. Left in the layout: `splash` and `DirectMovie::killed` exchange their two
+places in `.bss`, most vtables lie 8 or 16 bytes further on, `.rodata` is 16 bytes shorter.
+One weak export more: `QValueListPrivate<QString>::derefAndDelete()` (see `received`).
+The shared libraries qpe loads had their own rounds and are not part of this one.
+gcc 4.1.2 only: no object from another compiler in this file.
+
+Real differences, fixed:
+
+| place | vendor | ours before | effect |
+|---|---|---|---|
+| `ServerApplication::usbChange`, cable-add | reads `/proc/jz/mmc` the second time into the same buffer | into another, uninitialised one | only if the second open fails: the vendor uses the first answer, ours used garbage to decide whether the card is exported too |
+| `.data` | no such variable | an invented `gDesktopSoundFlag` | none |
+| `memstate` (serverapp.cpp) | upstream's variable, unused | left out | none |
+| `settingsTable` (firstuse.cpp) | only the closing entry | two empty entries | none: the search stops at the first |
+
+Nothing in the screens or the launching of apps was wrong.
+
+Corrections to earlier sections:
+- add45c, add96: `DocumentList::storageChanged()` was not removed. The unreferenced function at
+  0x42b2c0 ("relinkTimed") is upstream's `storageChanged()`; only its caller is gone.
+- `B_IS_SXC_DESKTOP_SOUND_OPENG` is defined in screensaver.cpp (its place in `.bss`), not in
+  launcher.cpp.
+- applauncher.cpp has upstream's `startTimer(RAISE_TIMEOUT_MS + alreadyRunning?2000:0)`. The `?`
+  takes the whole sum, so it is always 2000 ms, as ours had it written.
+- add78, nmqshutdown.cpp: the "six separate ifs" are one `||` chain; `event()` is identical.
+- add136's functions, read again: `setListenModel` and `apmTimeout` identical; `usbChange` had the
+  difference above; `reloadNp1000_light` and `powerChange` are residues, below.
+
+Source forms: firstuse, splash/DirectMovie (one constructor argument), Calibrate, screensaver,
+ChargeWidget, syncdialog, usbChange/powerChange, string sums instead of `fromLatin1` locals;
+upstream's order of the definitions in server, documentlist, chargewidget and part of
+applauncher (there it decides what gcc still inlines); moc_nmqpoweroff before serverapp.moc.
+Four includes that are not used, marked in the source, only match gcc's declaration numbering:
+qcopbridge, server, screensaver, documentlist. No unit was found that needs the QWidget
+placeholders (`QT_NO_QWS_SNAP`). `core/launcher/vendorpaths.mk` builds with the vendor's paths in
+the assert strings, for comparisons; the default build does not read it.
+
+Residues (21):
+
+| functions | difference | reading |
+|---|---|---|
+| `resetWifiStatus`, `NMQShutDown` constructor (2 copies), `exappExecute`, `Calibrate` constructor (C1), `DirectMovie::setSize`, `reloadNp1000_light`, `KeyFilter::registerKey`, `np1000_init_mount_usb_mmc`, `checkSdStatus`, `desktopMessage`, `SplashScreen::splash` | order of neighbouring instructions, operand order, registers | same size and the same instructions |
+| `usbChange` | one register in three instructions | same |
+| `DiffAppLnks`, `reloadAppLnks` | place of some blocks, registers | same size and the same instructions |
+| `pidForName` | one test as `beq` instead of `bne`, its two targets exchanged | same |
+| `executeBuiltin`, `~DocumentListPrivate` | one instruction more or less: a reload, a filled delay slot | same calls and tests |
+| `AppLauncher::received` | the vendor has `derefAndDelete()` of a QStringList inlined, ours calls it | gcc's limit on the growth of the unit; the call explains the extra export |
+| `powerChange` | 26 instructions more: addresses loaded again instead of kept, one more copy of a string destructor, place of the rare blocks | read path by path: same conditions, commands and order. The least certain of the list |
+| `atexit` | label only | C library's static part |
+
+VM (np1501 model, the vendor's image, against the same image with our libqte, libqpe and qpe):
+- 16 raw screenshots each: desktop, six tabs, volumesets, hwsetting, embeddedkonsole, the volume
+  popup, the U-disk question, a test dialog. 15 are the same pixel for pixel. The first desktop
+  shot differs by a blue bar at the bottom that is painted during the start; it stays or goes from
+  boot to boot, with both sets of files (4 boots, one shot every second).
+- OK button (add142): the vendor's apps tried show no such dialog, so a small test program opens a
+  plain QDialog. Same button in both; a click on it returns 1, on the close button 0.
+- `setVolume` (add142): the VM has no mixer. With `VolumePercent` taken out of qpe.conf and the
+  mixer call logged by a preloaded function, both libraries set 60.
+- Not reached: first use, calibration, suspend and charging (`powerChange`), a card in the slot.
+
+noah-qws: applauncher.cpp and launcher.cpp conflict in the merge (moved functions). Its
+`core/launcher/noahqpe.cpp` has to define `bool B_IS_SXC_DESKTOP_SOUND_OPENG;`, because
+screensaver.cpp is not built there. With that, a merged copy builds for 64-bit Linux and with
+MinGW; serverapp.cpp and firstuse.cpp are not part of those builds. The host programs were not
+started. Not compared: line numbers of asserts and debug information.
