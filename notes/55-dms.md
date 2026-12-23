@@ -1,7 +1,7 @@
 # 55 — dms 数学画板 (dynamic geometry, V1.00 20081008)
 
 Status: **bin/dms complete** (`opie-vendor/noah-apps/dms`, links and runs with the vendor's libdms);
-libdms and libdmsgiac not begun.
+libdms: all class headers done and checked, units split into two parts (section 6); libdmsgiac not begun.
 Reference: np1501 firmware, `mnt/ProgFS/QtPalmtop`. Started by
 `apps2/dynamaths/01dms.desktop` (`Exec=dms`), help `help/zh_CN/html/dms-*.html`.
 
@@ -177,15 +177,40 @@ Order:
    programs need them. *Done* (`noah-apps/nkpublic/src`, `noah-libs/libdms`).
 2. **bin/dms**: the four DMV classes (117 KB with main). Gives the first program that links and
    runs with the vendor's libdms. *Done.*
-3. **libdms base**: header, object base class (DMSBaseAttribute, DMSPoint, DMSLine), DMSObjectList,
-   DMathView, DMSHandle's layout, the 350 global geometry functions. Everything else depends on
-   these class layouts, so they come before any split.
-4. **libdms in two halves**: *A* drawing objects + file format + DMSHandle; *B* statistics,
-   property and other dialogs, TTS/record, parser. The link order in the binary gives the
-   vendor's source files (`tmp/work/dms/libdms.order`).
+3. **libdms base**: class layouts first, then the base units.
+   *Headers done* (`noah-libs/libdms/*.h`): all classes of the library, with bases, virtual
+   functions in table order, slots and signals, members by offset (`m_OFFSET`). Checked against
+   the vendor with `make layoutcheck` (2,922 sizes and offsets at compile time, 252 virtual
+   tables slot by slot; 32-bit MIPS only) and through moc: all generated functions of the
+   92 headers with Q_OBJECT are identical. bin/dms uses these headers instead of its
+   placeholders and is unchanged (598 of 607).
+4. **libdms in two parts**, see "Split" below.
 5. **libdmsgiac**, then Giac.
 
-Two agents could already work apart on 1+2 and 3.
+### Split
+
+Complete unit lists with addresses, headers and rules: `tmp/work/dms/SPLIT.md`.
+
+| | part A | part B |
+|---|---|---|
+| contents | geometry, parser, names, drawing objects, canvas, file reading, DMSTranslate, DMSHandle | widgets, dialogs, statistics, recorder/TTS, property dialog, DMathView, DMS, MainWindow |
+| units / functions | 102 / 4,032 | 74 / 2,607 |
+| code | 2.03 MB (72 KB done: MyQTable) | 1.84 MB |
+| calls into the other part | 325 | 652 |
+
+Order of A: maths and parser (165, 168, 167, 174), object base, canvas and file reading, points
+and lines, circles and polygons, conics and functions, measuring and texts, DMSHandle.
+Order of B: small widgets, object dialogs, function dialogs with DMSLinearPlanning and
+DMSInequalArea, statistics, recorder, property dialog and main window.
+
+Each part has its own list of units (`units-a.mk`, `units-b.mk`); a header belongs to the part
+of its unit; `dmstypes.h`, `dmsglobals.h`, `dmsgeometry.h` belong to A.
+
+libdms reaches Giac only through `DMSGiacFunction` (unit 116: `dlopen` of libdmsgiac.so), called by
+the function objects (DMSFunction, DMSSolveFunctionRoot, DMSFunctionIntegral, DMSFunctionReal,
+DMSFunctionConic), the two planning objects with their dialogs, and the statistics
+(DMSStatParametersetdlg, DMSStatTable, DMSStatCalculatordlg). `DMSLoadLib` (unit 158) loads the
+formula picture and TTS libraries the same way.
 
 ## 7. The upstream libraries (decided 2026-12-23)
 
