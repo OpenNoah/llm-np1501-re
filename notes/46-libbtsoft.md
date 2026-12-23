@@ -11,7 +11,7 @@ Source: `opie-vendor/noah-libs/libbtsoft/`: the vendor's own classes, patches fo
 sources and a Makefile (`make`, `make host`, `check`, `fd F=sym`, `tests`).
 The upstream library sources are in `upstream/clucene-0.9.10`, unmodified; the build patches a copy.
 
-**Result (2026-12-23): CLucene 0.9.10 with vendor changes. 2055 of 2130 exported functions
+**Result (2026-12-23): CLucene 0.9.10 with vendor changes. 2056 of 2130 exported functions
 strictly identical, all 979 data symbols equal, `make check` identical. The vendor library, our
 MIPS build and the x86-64 build give the same results in 1898 searches on 13 real packs.**
 
@@ -26,6 +26,8 @@ MIPS build and the x86-64 build give the same results in 1898 searches on 13 rea
 - Plain 0.9.10 already had 1966 of the 2059 functions it shares with the vendor identical.
 - The StandardTokenizer is the later one of CLucene 0.9.16a, changed again by the vendor. Patch 01
   therefore contains upstream lines of 0.9.16a (same licence).
+- Vendor bug, kept: the tokenizer does not set the start of a Chinese character, so such a token
+  carries the start offset of the last word (`Token::startOffset`). Ours set it until 2026-12-23.
 
 ## What the vendor changed (patches/)
 
@@ -67,8 +69,8 @@ and searcher allocated; paths are copied into 256/260 bytes without a check; a p
 
 - `make check`: NEEDED, SONAME, RPATH, exports, imports identical. .data, .bss, .got, .data.rel.ro
   have the vendor's size; .text is 0x50 and .rodata 0x18 longer.
-- Strict sweep: 2055/2130 identical. The other 75:
-  - Vendor's part, 6 functions: isMath 12 lines, analyzer 6, StandardTokenizer::next 5, Search 4,
+- Strict sweep: 2056/2130 identical. The other 74:
+  - Vendor's part, 5 functions: isMath 12 lines, analyzer 6, Search 4,
     openFile 2, ~Lexer 25 (deleting destructor). Register, operand order, delay slot or the place of
     a shared tail; read line by line.
   - Upstream code the vendor did not change, 69 functions, most with 2 to 6 lines of operand

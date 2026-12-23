@@ -228,6 +228,13 @@ kernel functions), every leftover instruction was read by eye. Behaviour differe
 - write_bl_back's return value.
 - vlcCaseAttr::add with a volume of 0.
 - play() sets `doing_key` before it reads the clock.
+- `gs_ModuleFlag` (vlfile.cpp) was `wl`, the physics lab's; the vendor's is `hx`. With `wl` the lessons
+  lost the tabs 实验原理, 实验现象, 实验结论 and 注意事项 (found and fixed 2026-12-23).
+- VLCVarbCurve::mousePressEvent takes a press within 4 pixels of the origin as a drag of the origin; ours
+  had 6, the value of VLE and VLM (found and fixed 2026-12-23).
+
+The last two are data, not code: a comparison of instructions with masked addresses does not show them. They
+came from comparing the initialised globals and each function's constants (floating point, strings).
 
 What is left is registers, order, blocks the compiler merged or copied, and constants loaded once or several times.
 
