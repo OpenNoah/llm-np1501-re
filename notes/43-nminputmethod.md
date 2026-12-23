@@ -92,9 +92,14 @@ np1501 VM; qemu-user = harness under qemu-mipsel.
   -fno-unit-at-a-time`, which gives the vendor's source-order emission and its reloads of the
   statics around calls): dynamic/imports identical; .bss/.sbss layout identical; 1/10
   functions identical and 8 identical except for the section-layout shift. Residue:
-  nmime_search and NMIME_LianXiangImeApp (loop shape and registers; the vendor's
-  LianXiangImeApp loads two addresses from an 8-byte .data.rel.ro constant pool that no source
-  form reproduced, so that section is missing and the later ones shift). qemu-user harness
+  nmime_search and NMIME_LianXiangImeApp, whose final test of the state is compiled another
+  way (about 15 and 10 instructions; the rest are shifted addresses).
+  **Improved 2026-12-23** with libNMqHWInput (notes 58), which has an older copy of the same file:
+  .data.rel.ro with its 8-byte constant pool is there now, and a vendor bug was found that the first version had missed:
+  the last step of the search takes the middle byte of the offset for the high one too, so the
+  association of the table's last character (GBK fb 6e) reads far outside the file and crashes.
+  All 65,536 codes under qemu-user: 3,993 found, same output and same crashes as the vendor's; 531,758 key
+  sequences into NMIME_PLianXiangImeKeyApp: same output. qemu-user harness
   (key sequences into NMIME_PLianXiangImeKeyApp / NMIME_LianXiangImeApp, and the
   lianXiang.mb bytes after NMIME_UpdateLianXiangLib): output identical to the vendor library.
 - **libtouch-pinyin** (pinyinput.{h,cpp}, pinyinputimpl.{h,cpp}): `check` identical
@@ -158,7 +163,7 @@ np1501 VM; qemu-user = harness under qemu-mipsel.
   with per-step prompts, the radical's glyph kept in acPinyin, and the shift/caps cases
   (0x1020/0x1024) in mouseReleaseEvent with no keys for them (the vendor wrote the reset block
   in both branches; gcc cross-jumps them). Residue (commented): drawKeyPixmap (355 lines,
-  register/spill), updateCandidatesBar (242; block placement and QStringList coalescing, case
+  register/spill), updateCandidatesBar (186; block placement and QStringList coalescing, case
   order 0, 2, 1, 3 the best of the 24), updateCandidateRegion (106; register allocation: the
   vendor loads the table address from a constant-pool word in .data.rel.ro, 8 bytes that ours
   lacks, which shifts .data/.got/.bss by 16), D0/D1 and HWReset (QStringList coalescing),
@@ -369,7 +374,22 @@ np1501 VM; qemu-user = harness under qemu-mipsel.
   resizes with `m_buffer.size() != size()` / `resize( size() )`; DrawCandidate tests
   `m_pageStart > 0` and `m_pageEnd + 1 >= count()` with a per-branch `T_NMSoftKeymap *k`;
   the mouse handlers are switches with a `KEY_CAND0 ... KEY_CAND0 + 10` case run; the
-  updateCandidatesBar keyWidget branch returns early.
+  updateCandidatesBar keyWidget branch returns early (not in libtouch-bushou, see below).
+
+### Flow graph comparison (2026-12-23)
+
+All 22 libraries of this directory were compared with `cfgx.py` (walks the flow graphs of both sides in step), the unexported
+functions too. What it found:
+
+- **libtouch-bushou `updateCandidatesBar`: a real fault, corrected.** With the keyWidget bar up, ours skipped
+  `updateCandidateRegion()` and `DrawCandidate()`; the vendor does both in either case, unlike the other keyboards. The
+  screenshots of step 3 had not shown it (the keyboard is hidden then). Not run in the VM again since.
+- libtouch-mode `touchModeFrame::switchIME`: the vendor stores `m_pressedKey` twice with the same value.
+- libnmime_bihua `BIHUA_Initialize`: the same address, reached as entry N-1 plus 2 bytes. All counts 1 to 69: same output.
+- libnmime_japan `JHImeKeyApp`, and the unexported searches of libnmime_pinyin, _wubi and _gupinyin, and
+  `NMIME_LianXiangImeApp`: the same tests laid out in another order, where the tool loses its place. Run against the
+  vendor's under qemu-user, same output: japan every sequence of 4 letters and 3 million random keys, wubi 1.3
+  million keys, gupinyin 1 million (every spelling of its table included), pinyin 531,758 key sequences and all 65,536 characters.
 
 ### Vendor quirks kept
 

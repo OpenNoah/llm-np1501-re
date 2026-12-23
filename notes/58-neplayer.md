@@ -11,8 +11,9 @@ the help of engspirit. It needs nine libraries of the vendor's own:
 | libNeplayerEngine | movies, messages, rich text | done, 131/132 |
 | libnflash_nor_ctrl | the simple instructions: text, pictures, sound, areas, rich text | done, 262/263 |
 | libnflash_ctrl | the controls: menus, text reader, video with subtitles, quizzes | done, 269/269 |
-| libnepexam, libNepStudyWords | exercises, word study | not begun |
-| libNMqHWInput | handwriting input; neplayer uses one class of it | not begun |
+| libnepexam | exercises and scored tests | done, 274/274 |
+| libNepStudyWords | word games, writing on the board | done, 252/252 |
+| libNMqHWInput | handwriting: one class, `IMHWFrame`, and the association lookup | done, 66 of 74 as they lie, 70 of 74 without shifted addresses |
 
 **The program itself is done:** 153 of 159 exported and 53 of 54 unexported functions identical, the
 other seven accounted for below.
@@ -39,7 +40,7 @@ Sources: `opie-vendor/noah-apps/neplayer/`, `opie-vendor/noah-libs/<library>/` (
 
 ## Checks (2026-12-23)
 
-`make check` (NEEDED, SONAME, RPATH, exports, imports) is identical for all six libraries and
+`make check` (NEEDED, SONAME, RPATH, exports, imports) is identical for all nine libraries and
 the program, and `np1501/scripts/datacmp.py` finds no differing data object in any. Strict
 comparison of all functions, unexported ones included:
 
@@ -66,16 +67,30 @@ comparison of all functions, unexported ones included:
   - Unexported: the second copy of the `wordTaxis` constructor has other registers.
   - All references to .data and .bss resolve to the same section offsets (174; five that seemed to
     differ go through another register). Two files have some functions in another order.
-- g++ of a 64-bit host accepts the libNeplayerEngine sources (syntax check only); no pointer is
-  kept in an integer.
+- **libnepexam, libNepStudyWords:** every function identical, every loaded section byte-identical.
+- **libNMqHWInput:** no data object differs; the functions are in the vendor's order.
+  - Constructor of `IMHWFrame` (two copies): 6 lines, the operands of one compare and the place of one store.
+  - `LianXiangImeApp`: about 10 instructions, the last test of the search's state. Run under qemu-user against
+    the vendor's with all 65,536 codes: same output, same crashes (257 codes, see the vendor's faults below).
+  - The search for a pinyin syllable (unexported): about 15 instructions, the same test, and two blocks in another
+    place; 16 bytes shorter. Run the same way with 531,758 key sequences (every one of 1 to 4 letters and 20,000
+    random ones): same output.
+  - `mouseReleaseEvent`, `paintEvent`, `PLianXiangImeKeyApp` and one small static function differ in addresses only.
+  - The association lookup is an older copy of libnmime_pinyin's second object with other names, and is
+    compiled from that file (`engine.h`). `PLianXiangImeKeyApp` comes with it; `IMHWFrame` does not use it.
+- **Flow graphs** compared with `cfgx.py` (exported and unexported functions of the program and the nine libraries): it stops at three,
+  which are the known residues `NM_RichText_Typeset`, `LianXiangImeApp` and the pinyin search. None is a fault: the first is the
+  compare without effect, the others make the same tests in another order (and gave the same output, see above).
+- g++ of a 64-bit host accepts the sources of the nine libraries, with `_WIN64` too for the last three (syntax check
+  only); no pointer is kept in an integer.
 
 ### What made functions identical
 
 - **libNeplayerEngine was compiled without `-DQWS`**, that is with Qt's X11 declarations, where
   QPixmap is 4 bytes larger than on the device. Its copies of `QPixmap::width()` and `height()`
   read the wrong member. It works because libAbstractLayer, compiled correctly, is linked
-  first and its copies are the ones used. libnflash_ctrl, libnflash_nor_ctrl and libnepexam
-  have the same fault.
+  first and its copies are the ones used. libnflash_ctrl, libnflash_nor_ctrl, libnepexam
+  and libNepStudyWords have the same fault.
 - **neplayer is C++ at -O2 with `-DQWS`; its C part (the protection) was built by gcc 3.3.1**, as the
   vendor's .comment says. `OLDCC=` compiles it with gcc 4.1.2 instead: same behaviour, other code.
 - **A `const` on a static array of QString** changes the loop that destroys it. **An unused include**
@@ -112,6 +127,8 @@ A `V1.00` movie:
   a 3-byte target and, for an area, x, y, w, h of 12 bits.
 - **Rich text:** `05 10` size, `05 11` colour, `05 12` background, `05 13` style, `05 14` spacing (4 bytes each),
   `05 17` word look-up on or off (6), `0b 10 type text 0b` a link. Links are only drawn; a tap does nothing.
+- **Word games** (`1101` lines, `1102` listening, `1103` cards, `1104` planets, `1105` reading at a glance): the resource and the number of
+  words; the resource has a 2-byte offset per word, then word, 0, meaning, 0 (`1105`: words only).
 - **Exercises:** a choice is the answer, the number of choices, the question, 0, the choices with line ends
   between, 0. A sentence to fill in is the length of the answer and the text with the answer between two `ff`.
 
@@ -121,10 +138,10 @@ next tag, Enter pauses, Escape closes.
 
 ## VM run (2026-12-23)
 
-np1501 VM, the same taps and keys with the vendor's player and libraries and with ours (player and all six
-libraries; seen in `/proc/PID/maps`), screenshots compared pixel by pixel. As the shipped movies have no links,
-exercises or tags, a small movie of our own was made for each. libnepexam, libNepStudyWords and
-libNMqHWInput were the vendor's in both.
+np1501 VM, the same taps and keys with the vendor's player and libraries and with ours (seen in
+`/proc/PID/maps`), screenshots compared pixel by pixel. The shipped movies have no links, scored tests, word games or
+tags, so small movies of our own were made for them. First run: player and six libraries ours, libnepexam,
+libNepStudyWords and libNMqHWInput the vendor's in both.
 
 | what | result |
 |---|---|
@@ -135,19 +152,39 @@ libNMqHWInput were the vendor's in both.
 | touch areas, tags with Left and Right, closing with Escape | identical |
 | a second player started over the first, closed one after the other | identical; one frame earlier in "打开课件..." |
 | shipped movies: 数学同步 Q3, a video inside a `.syn` package (offset and length given) | identical |
-| shipped movie with subtitles (视听新时空) | the same controls and calls; sentences follow the clock, so frames of two runs differ, of two vendor runs too |
+| shipped movie with subtitles (疯狂脱口秀 高一英语脱口而出-1) | the same controls and calls; sentences follow the clock, so frames of two runs differ, of two vendor runs too |
 | 学习指引 of VLE and VLO, help of engspirit, 动画演示 of HandBookcase (Flash, with the vendor's libplayer.so) | our player started by the caller; same pages, buttons work, closing returns to the caller; differences only where a page was still loading or something blinks |
 
 VLO is np1380's, and its help movie is missing from np1501's data; another movie took its place.
+
+Second run, with all nine libraries ours:
+
+| what | result |
+|---|---|
+| scored tests: true or false, several choices, reading, choice by ear, own kinds (UDF), rich text questions | identical |
+| the whole test of four kinds to its result (12 frames) | identical |
+| correction of a sentence | identical |
+| word game: lines between words and meanings | same pages and lines; the meanings are shuffled |
+| word game: listening | same pages; the words' places are shuffled with `srand(time(0))` |
+| word game: cards | same pages; the cards are shuffled |
+| word game: planets | same; one frame shows the rocket one step further |
+| word game: reading at a glance | same pages; each word appears at a random place |
+| writing on the board (pen, eraser, page) | identical |
+| the exercises of a shipped dialogue movie: 填 (sentence to fill in) and 句 (word order) | work alike; the sentence is the one being spoken when the button is tapped and the holes and the order are random, so the frames differ |
+| handwriting window (a small program that opens `IMHWFrame`, as no movie can) | identical but for the clock of the desktop behind; the same characters sent |
 
 **Sound and video** can't be heard on the VM. A stand-in for libmadplayer and libmplayer wrote down each
 call with a checksum of the data it was given: the same calls, offsets, lengths, keys and data. In the movie with
 subtitles the start time in ms follows the moment of the key press.
 
-**One crash of the vendor's player** (exit 136, a division trap) when the sentence exercise was confirmed: once in
-6 runs, 0 in 6 with ours. Cause not found.
+**A crash when the sentence exercise is confirmed:** the vendor's player died in 2 of 16 runs (exit 136, then 139), ours in
+0 of 16. The second one was caught with a signal handler: the GUI thread was in `QTimer` -> `QLineEdit::blinkSlot()` ->
+`paintEvent()`, deleting the field's pixmap, which was no longer valid. By the code, the movie's thread creates the input field and
+deletes it when the answer is confirmed (`EX_ExamFillBlank()`, `EX_DeleteEdit()`), so the two threads use one widget at the same
+time. Our code is identical there and must have the same fault; that ours did not crash is chance. Filling new and freed
+memory with a pattern (10 of the runs) did not bring it out. That the first crash had this cause too is likely, not shown.
 
-Not run: handwriting, word study, recording, word order, `V0.99` movies, movies with protection of the first edition.
+Not run: recording, `V0.99` movies, movies with protection of the first edition.
 
 ## Vendor behaviour (kept literally, commented in the source)
 
@@ -184,6 +221,28 @@ Verification: disassembly only.
   - `newLink` returns nothing if there is no link; a link's length and width can be those of the
     call before.
 
+- **libnepexam:**
+  - The input fields are made and deleted by the movie's thread while the GUI thread paints them: crashes now and then (see above).
+  - Row tables of 300 bytes are not checked against the length of a text.
+  - A rich text with an unknown mark makes `RTE_Create` loop for ever.
+  - The resource of a correction is searched from its first byte for two zeros: zeros in the two bytes per word
+    before the text make the buffers too small, and the player crashes (seen on the VM, vendor and ours).
+  - `EX_EE_SetExplainAddr` reads one result past the current one; several functions that should return a value do not.
+  - The labels right and wrong of the last kind of true or false questions stand in the wrong text.
+- **libNepStudyWords:**
+  - `SW_FilterWords` neither frees nor counts a removed first word, so the game waits for more words than there are.
+  - `FreeQueueList` writes to a freed item; `DisplayAnimate` goes on with a freed list when a picture is missing.
+  - A missing sound file is not checked; the difficulty of three games is not set when the settings open.
+- **libNMqHWInput:**
+  - The last step of the association search takes the middle byte of the offset for the high one too. Only the
+    last character of `lianXiang.mb` (GBK fb 6e) gets there: looking it up crashes. libnmime_pinyin has the same (notes 43).
+  - A missing `lianXiang.mb` is reported with a `printf` that lacks its argument, then read all the same.
+  - `addStrokePoint` compares with the place the new point goes to, not with the last point.
+  - Each paint leaks a QPainter, each recognition a copy of the strokes; the destructor leaves out the dictionary and more.
+  - The rectangle of the "next" arrow is chosen by the state of the "previous" arrow.
+  - With no key pressed a rectangle is read from before the table; it lies off the screen.
+  - Nothing in the nine libraries sends the event that opens it (1012), so no movie can show it in neplayer.
+
 **Correction:** the survey said that commands fall through to the case `MSG_CLOSE`. They do not.
 
 ## For a port (64-bit Linux, Windows)
@@ -200,11 +259,16 @@ Verification: disassembly only.
 | movies | little-endian and read byte by byte, no structures from the file: nothing to change on a 64-bit host |
 | QPixmap | build everything with `-DQWS`: `nmal.h` stops with `#error` otherwise, unless `NM_VENDOR_X11_QT` is defined, which only our MIPS Makefiles do for the comparison. Nothing relies on the wrong declarations: libNeplayerEngine, libnflash_ctrl and libnflash_nor_ctrl built with `-DQWS` ran like the vendor's on the VM (links, a scored test, text reader, a shipped movie; 21 frames, all identical but for one blink of the cursor), and a 64-bit host's g++ accepts all sources that way (syntax check) |
 | the program | libNeplayerEngine calls `createNePlay`, `getXorValueForPlay` and `noah_decrypt`, which are in neplayer itself (`noahplay.c`): link them in |
+| functions without a return value | libnflash_ctrl's `NM_InstRPCPlayMedia*` (`inst.cpp`) end without `return`, as the vendor's: undefined with a modern compiler, add `return 0` |
+| handwriting | the recogniser is the vendor's `3rdParty/libchshw.so` (MIPS only) with `CHS_Unicode_LittleEndian.dic`; the `char` buffers it fills are read as 16-bit little-endian |
+| input fields of the exercises | `EX_CreateEdit()`, `EX_DeleteEdit()` and their like in `correction.cpp` and `udf.cpp` must run in the GUI thread: Qt widgets can't be used from the movie's thread, a host will crash sooner than the device |
+| word games | pictures and sounds under `$OPIEDIR`; the order of the words is `srand(time(0))` |
 
 ### Without libnepexam, libNepStudyWords and libNMqHWInput
 
 neplayer starts and plays the shipped movies (Flash ones need `swf_*` as well) with stand-ins for these three (from the symbols the finished
-parts import and the engine's source; not tried):
+parts import and the engine's source). **Tried on the VM (2026-12-23):** a shipped movie looks the same as with the real
+libraries (数学同步 Q3, 4 frames), one with subtitles plays, and movies with a scored test and with a word game go on behind them:
 
 | library | needed |
 |---|---|
