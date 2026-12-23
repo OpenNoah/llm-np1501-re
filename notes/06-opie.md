@@ -10896,8 +10896,17 @@ Residues (21):
 | `pidForName` | one test as `beq` instead of `bne`, its two targets exchanged | same |
 | `executeBuiltin`, `~DocumentListPrivate` | one instruction more or less: a reload, a filled delay slot | same calls and tests |
 | `AppLauncher::received` | the vendor has `derefAndDelete()` of a QStringList inlined, ours calls it | gcc's limit on the growth of the unit; the call explains the extra export |
-| `powerChange` | 26 instructions more: addresses loaded again instead of kept, one more copy of a string destructor, place of the rare blocks | read path by path: same conditions, commands and order. The least certain of the list |
+| `powerChange` | 4 instructions more (4064 bytes, vendor 4048): which addresses and flags have a register, place of the rare blocks | every path read and executed, see below |
 | `atexit` | label only | C library's static part |
+
+`powerChange` again (same day): read completely, all 1009 instructions of the vendor's against
+ours: conditions, constants, commands, calls and arguments agree on every path. Checked by
+running both listings in a small interpreter with the same random answers for every condition
+(cable, dialogs, flags, `/proc` files, config, results of `exec()`): 60000 runs, 2216 different
+traces, 728115 calls and stores compared with their arguments, no difference; every side of every
+branch was taken in both. What the called functions do is not part of that. The source is nearer:
+a `goto` past the suspend loop when the charging screen ends with 1, no early return, `firstPass`
+declared first. 4152 -> 4064 bytes; about 670 other forms gave nothing closer than 4060.
 
 VM (np1501 model, the vendor's image, against the same image with our libqte, libqpe and qpe):
 - 16 raw screenshots each: desktop, six tabs, volumesets, hwsetting, embeddedkonsole, the volume
@@ -10908,7 +10917,7 @@ VM (np1501 model, the vendor's image, against the same image with our libqte, li
   plain QDialog. Same button in both; a click on it returns 1, on the close button 0.
 - `setVolume` (add142): the VM has no mixer. With `VolumePercent` taken out of qpe.conf and the
   mixer call logged by a preloaded function, both libraries set 60.
-- Not reached: first use, calibration, suspend and charging (`powerChange`), a card in the slot.
+- Not reached: first use, calibration, suspend and charging (`powerChange`, see above), a card in the slot.
 
 noah-qws: applauncher.cpp and launcher.cpp conflict in the merge (moved functions). Its
 `core/launcher/noahqpe.cpp` has to define `bool B_IS_SXC_DESKTOP_SOUND_OPENG;`, because
