@@ -10134,7 +10134,8 @@ ExtraOK 0x868DC).
   - every body uses upstream's named `QRect r(...); region = r;`; the vendor
     shares one QRect slot (sp+332) and has a 552-byte frame (ours was 856
     with QRegion(QRect(...)) temporaries; now 552)
-  - ExtraOK is the vanilla Minimize body with closeWidth: r built first,
+  - ExtraOK is the vanilla Minimize body with okWidth (corrected 2026-12-23,
+    add142; this said closeWidth): r built first,
     then `if (r.left() > rect.left() + titleHeight) region = r;`
   - the Extra sums use constant indices (the vendor bodies are straight-line,
     and grow by about 4 instructions per k)
@@ -10785,3 +10786,59 @@ links the firmware's libqpe/libopiecore2/libqte and the rootfs crt1/crti/crtn, R
   could not be tested (it refuses to start in the VM: sound device busy). The dmesg SIGSEGV
   count was not captured (that pipe printed nothing in the guest's serial shell).
 Verification: disassembly (strict sweep) + byte comparison of the stripped file + VM runtime.
+
+### 27z-add142 libqpe: every function and data object (2026-12-23)
+`opie-vendor/library` against `libqpe.so.1.5.0`, literals and addresses resolved, names of the
+stripped local functions taken from `.pdr` and the dynsym. 2108 functions: identical 2037 ->
+2081 (the comparison reports 2080: `cleanStrTbl` only has another `.bss` end address, the
+segment moved by 0x40). All data objects, exports, imports and NEEDED are the same.
+"Same calls, other registers" in the earlier rounds had hidden differences; emu.py had also
+passed the wrong `region`.
+
+Real differences, fixed:
+
+| place | vendor | ours before | effect |
+|---|---|---|---|
+| `setVolume` (qpeapplication.cpp) | default of `VolumePercent` is 60 (firstuse writes 60 too) | 50 | volume after start when the setting is missing |
+| `QPEDecoration::region`, ExtraOK | position and width from the OK image | from the Close image | the OK button of an ordinary dialog's title bar was 14 pixels wide instead of 28 (the widths of the built-in images), for drawing and for clicks |
+| `QPEManager::eventFilter`, release on an extra button | state cleared, then `drawTitle()` | the other way round | none found: `drawTitle()` does not read it |
+
+Source forms and order:
+- Link order: nmcustomtitlebar, nmtitlebuttonsinterface, nmqwidget, nmqdialog, nmqmessagebox,
+  nmqmainwindow, then quuid, qlibrary, qlibrary_unix (`library.pro`; the generated Makefile is
+  ignored by git and has to be regenerated).
+- gcc 4.1 emits functions by the order of the definitions and of their callers. Earlier rounds
+  had moved definitions around; upstream's order is closer to the vendor's (datebookmonth,
+  global, qpedecoration_qws, qpeapplication). In qpeapplication the input method functions and
+  qpeDir stand before `qwsEventFilter`.
+- `Np1000_getDiskSize` uses long and three doubles, `Np1000_restartScreenSaver` QMAX,
+  `StorageInfo::hasSd` `!isNull() && !isEmpty()`, `needsOk()` an early return.
+- 12 units have one include that is not used, marked in the source, only to match gcc's
+  declaration numbering. A stand-in, not a finding: timestring, network, qpestyle, config,
+  fileselector, global, tzselect, datebookdb, contact, qpeapplication, mimetype, datebookmonth.
+- The QWidget placeholders (`QT_NO_QWS_SNAP`, notes 05), left off: alone they make categories
+  (3 functions) and process_unix (1) identical, the only two units where nothing else did.
+  They would also do for network and qpestyle. applnk gets worse with them.
+
+Residues (27):
+
+| functions | difference | why it is not a source difference |
+|---|---|---|
+| `Categories::addCategory`, `CategoryGroup::remove`, `QMapPrivate<QString,CategoryGroup>::find`, `Process::exec` | operands of one `beq`; one redundant move pair | identical with exactly 14 more declarations, or the placeholders |
+| `ConfigCache::insert`, `DateBookDB::~DateBookDB` | operand order; registers | identical with another header, but then another function of the unit is not |
+| `Event(const QMap&)` (2 copies) | operands of four `beq` | an equality test; no count from 0 to 254 gives all four |
+| `QPEDecoration::paintButton`, `np1000PaintButton` | registers | same instructions |
+| `QPEDecoration::minimize` | jump to the epilogue instead of a copy of it, one delay slot | 72 forms of the branches tried: 32 give the same code, 40 are further away |
+| `NMTitleButtonsInterface::drawButton` | which of two values lives in a register | same calls, constants, branches |
+| `PowerStatusManager::getStatus` | order of blocks and of two additions, one reload | read path by path |
+| `QPEApplication::qwsEventFilter` | order of the inlined QString destructor blocks | same size (11272), calls and instructions except two moves and a jump |
+| applnk.cpp: `AppLnk` constructors (3), `~AppLnk` (2), `operator=`, `setPreloaded`, `execute()`, `~AppLnkSet`, `DocLnk::invoke`, `QMap<int,QPixmap>::operator[]` | `~QStringList` inlined at other places; registers | 16 out-of-line calls in both libraries, in other functions; every call difference is a whole destructor. Depends on the order of the definitions; over 6500 orders tried |
+| `__tcf_0` (contact.cpp) | one duplicated block | compiler generated destructor of a static |
+| `atexit` | 48 bytes instead of 64 | from the C library's static part, not from Opie |
+
+Two functions of contact and datebookdb (`Contact(const QMap&)`, `loadFile`) had been explained
+as different inlining; both are identical now with the same source.
+
+Checked: 64-bit builds of the merged library with noah-qws' own makefiles (Linux; Windows with
+MinGW), no public header changed. Not run on the device or in the VM. Not compared: line numbers
+of asserts and debug information.
