@@ -23,6 +23,10 @@ other seven accounted for below.
 another company, **XIP Flash by Xiptech** (Xipos Technology Inc.): it holds the texts `XIPTECH Player` (its HTTP user agent) and
 `www.xiptech.com`, and the company's site of 2009 (archive.org) offers it as its own Flash player in C for embedded devices. No open
 release was found. Linked in: zlib 1.2.3, expat 2.0.0 and the IJG JPEG library, which are open source.
+**Decision (user, 2026-12-23):** on the device it is linked as it is (the vendor's copy, never committed); a port may try an
+open-source Flash player. Scan of the Flash movies that lie unprotected in the firmware's packages (23 different ones): 22 are
+standard Flash 6 and one Flash 8, all `CWS`; the only `FSCommand` is `quit`, the only one libnflash_nor_ctrl handles. The protected
+movies were not looked at. Xiptech's own format XWF is named on its site, but no such name is in the library.
 **Correction (2026-12-23):** an earlier version of this note said that only `bin/flash` and konqueror use it. That
 was wrong. libnflash_nor_ctrl loads it with `dlopen` for media kind 4 of the instruction `012a`, and
 **100 of the 159 shipped movies are that: a Flash file (`CWS`) wrapped in a movie.** They are all the movies in
