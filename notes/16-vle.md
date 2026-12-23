@@ -22595,6 +22595,26 @@ str_bl_to_str and dingyibl; vlcal.cpp is pantrim..runcx.
 run on the vendor rootfs gave the same screens for vendor and ours with
 the same taps: start page, new experiment, a note with sub- and
 superscripts, a battery, the menus, the ammeter dialog, the empty save
-dialog and leaving the program. Everything else, including the over-bar
-text, a running circuit, save/reopen and the exception paths, was checked
-by reading only.
+dialog and leaving the program.
+
+**Regression run (2026-12-23).** All 56 different example circuits of the
+eight 同步试题 packages (127 files, many repeated) ran in both binaries
+under qemu-user with a fixed clock. Every step called procTiming or the
+mouse handlers directly. Compared: every QPainter call, the canvas image,
+all fact tables, the equations and their solution, the variables, the
+curve record and the saved files. The script does: load, 30 ticks, save,
+reopen, current arrows, symbols, click/drag/turn every component, sliders,
+liquid levels, magnet, a grid of clicks, a new wire, a note with over-bar
+text, save, reopen, a five-line curve recording, the property dialog of
+every component three times (unchanged and with changed values), delete.
+56 of 56 were the same at every step.
+
+The examples do not use the 9 V battery, ohmmeter, microammeter, signal
+lamp, bell, diode, lead wire, water gauge, thermometer, DC generator or
+black box. Three made-up models that create every component with the app's
+own create functions went through the same script: also the same.
+
+Not run: exception paths, the real mp3 playback of the bell, the
+instructor and program-editor windows. A picture (`pic`) can be drawn, but
+no menu reaches it, and reopening a file with one crashes in Draw_pic in
+both binaries.
