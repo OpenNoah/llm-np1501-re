@@ -622,9 +622,9 @@ stripped library differs from the vendor's in one byte: the `sh_addr` of the non
 `noah-libs/libCaptureWord/` (captureword.h, cwengine.h, captureword.cpp, Makefile running Qt
 2.3's moc on captureword.h). Status: complete with one residual function. 36/37 exported
 functions are identical (strict sweep), and `make check` is identical (NEEDED, exports,
-imports). .rodata, .data, .data.rel.ro, .bss, .hash, .dynamic and .rel.dyn are byte-identical.
-.text differs only inside `showWordDetail` and in what follows it (675 strict-fdiff lines
-with branches compared, 321 before the fdiff fix of 2026-12-22;
+imports). .rodata, .data.rel.ro and .hash are byte-identical.
+.text differs only inside `showWordDetail` and in what follows it (647 strict-fdiff lines
+with branches compared, 74 with registers and branch targets masked; .text is 0x10 longer;
 .dynsym and .dynstr differ through the shifted addresses). Verified 2026-12-21.
 
 - What it does: `CaptureWord` (an NMQDialog, 248 bytes) is the popup the dictionary apps
@@ -687,14 +687,12 @@ with branches compared, 321 before the fdiff fix of 2026-12-22;
   - procAppQuit calls Speakword_Final once, after the if/else.
   - GetButtonImage picks the image with a pointer conditional (`cond ? a[1] : a[0]`).
   - The Morphology.bin path is a temporary inside the BxckInit call.
-- Residual `showWordDetail` (8 KB). The call sequence, the stack frame, the block contents
-  (with callee-saved registers normalized: 26 of 236 basic blocks unmatched) and the
-  semantics match. The rest is register allocation: the vendor keeps the loop constant 10
-  in s7 and `qpeDir`'s address in s4, where ours keeps 44 and spills the first index. This
-  shifts registers, delay-slot fills and block placement through the function. Loop
-  forms, declaration order, variable splits, the English/Chinese condition and the idiom
-  fallback's control flow were varied; none changed the allocation (they compile
-  identically).
+- Residual `showWordDetail` (8 KB). Same calls in the same order, same conditions.
+  - Known since 2026-12-22: the looked-up index and the final one are two variables; the ten-entry
+    loop is a `for`; the base-form search is `if (found == -1 && BxckInit(...))`, not nested.
+  - Left: two string releases and the exits of the variant loop stand elsewhere, and the vendor
+    keeps the constant 10 in a register. gcc places the first by branch frequency. The second
+    follows from an extra block before the ten-entry loop.
 - Header: captureword.h now declares the whole class (members at the vendor offsets,
   `procAppQuit` a protected slot as in the metaobject). That makes newtech's
   `NTDictInfo::GetButtonImage` identical: newtech goes from 219/221 to 220/221 (the
@@ -1600,11 +1598,11 @@ mycaptureword), studylistbox.h, studydata.h (the shared globals and the CB* reco
 studyengine.h (the apps' header), functions.txt (all 281 functions: address, size, object), Makefile
 (moc on the 8 headers with Q_OBJECT). The windows of the 诺亚词霸 dictionary, opened by the 学习
 button of the dictionary apps. Status: complete with residuals.
-- 250/254 exported functions are identical (strict sweep, 2026-12-22). The 27 local ones (the
+- 252/254 exported functions are identical (strict sweep, 2026-12-22). The 27 local ones (the
   static initialiser and its two wrappers, and the moc cleanUp objects) match in size and in
   code with addresses masked. `make check` is identical (NEEDED, SONAME, RPATH, exports, imports).
-- Every section has the vendor's size except .text, which is 0x30 short (the residuals); the
-  sections after it sit 0x30 lower.
+- Every section has the vendor's size except .text, which is 0x20 short (the residuals); the
+  sections after it sit 0x20 lower.
 - Function order: 247 of 257 exported symbols (crt included) are in the vendor's order (longest
   common subsequence). The rest are mostly in studywordlist, studydisplay and studydisplayexam.
 
@@ -1640,15 +1638,21 @@ button of the dictionary apps. Status: complete with residuals.
 - Source shapes the code needs:
   - StudyWordList::procSelected must be defined after displayWordList. gcc's
     inlining follows the definition order: in osort's order it differed by 602 lines.
-  - `#include <qlayout.h>` and `<qpushbutton.h>` in studywordlist.cpp bring displayWordList from
-    393 to 222 lines.
+  - `#include <qlayout.h>` and `<qpushbutton.h>` in studywordlist.cpp.
+  - g_CB_pttAttr points to a struct with the array of 64 names in it (`g_CB_pttAttr->attr[i]`), as
+    CBEntry has its arrays. This made displayWordList identical and left 10 lines in
+    displayWordContent: the operand order of five comparisons.
+  - displayWordContent has an unused `rect()` statement for those five. It is a stand-in, commented
+    as such; it changes only gcc's numbering.
   - Button and key handlers are switches; `char head[5] = { 0 }` with
     `int c = (unsigned char)head[0]` for the first character.
 - Residuals (strict fdiff lines; with registers masked, only the instructions named differ):
   - parseString 99: the vendor has one more register move. Nothing in the library calls it.
-  - displayWordList 222: registers of `i` and of the offset into hasAttr.
-  - displayWordContent 233: the vendor computes the offset of the attribute's name twice.
-  - MyCaptureWord::showWordDetail 633: register allocation and block order, as in libCaptureWord.
+    A `switch (pos)` gives the vendor's registers and leaves only the move (67 lines); not used,
+    as nothing else supports it.
+  - MyCaptureWord::showWordDetail 554: as libCaptureWord's, and the Chinese lookup stands at
+    another place. With a `switch` on XH_EngineInit's result only 19 lines are left with registers
+    masked (258 without), but libCaptureWord's copy gets worse with that form, so it is not used.
 - VM (2026-12-22): the harness `sttest` opens every window over the real files, drives it with
   method calls, keys and clicks (every answer button, each popup entry, the modal windows) and prints
   members, texts, picture checksums and a checksum of the grabbed widget.
@@ -1656,6 +1660,8 @@ button of the dictionary apps. Status: complete with residuals.
     also equal) and entry 14251; Chinese 7 entries; 20 words for MyCaptureWord.
   - A mode that puts the marks 0x03, 0x04, 0x06, 0x07 and 0x08 before every text is identical too.
   - Four planted bugs are found, two of them only in that mode.
+  - Not repeated after the changes to displayWordList, displayWordContent and showWordDetail: the
+    first two are the vendor's code now, the third was compared by reading.
 - 64-bit: record layouts checked by static assertions and `g++ -m64 -fsyntax-only` clean; not
   run.
 

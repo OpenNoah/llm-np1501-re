@@ -87,15 +87,12 @@ Verification: disassembly of the binaries. The family table is in notes 20.
 ## Checks (2026-12-21)
 
 - Strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1) over the 200 common
-  exported functions: **199 identical**. The 62 unexported functions are
-  all identical (tools/acmp.sh, strict, normalised addresses).
-- Not identical: `GCDictInfo::GetButtonImage`, 2 lines: the vendor stores
-  the path QString's pointer (`sw a0,64(sp)`) in the delay slot of the
-  first `bnez v1`, ours one instruction earlier. Equivalence: emu.py
-  (differential execution, the calls stubbed and compared) with the button
-  0, ExtraA and ExtraB, the state varied, `m_fontSize` random and pinned to
-  24 (both picture arms), 900 seeds: 0 mismatching, same calls with the
-  same arguments.
+  exported functions: **all 200 identical** (2026-12-22). The 62 unexported
+  functions are all identical (tools/acmp.sh, strict, normalised addresses).
+- The last one, `GCDictInfo::GetButtonImage` (one store scheduled one
+  instruction earlier), needed one more system header in dictinfo.cpp,
+  `<ctype.h>`: the number of declarations before the function decides
+  (notes 21). It is not used, and commented as such.
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Sections: every loaded section has the vendor's address and size (.text
   0x12fb0 at 0x4093f0, .rodata 0x11d8, .data.rel.ro 0xc98, .got 0x894,
@@ -184,7 +181,7 @@ Two findings about the order:
   GCAttrDisplay and GCWordList a position gives both the vendor's schedule
   and the vendor's emission order. For GCDictInfo no single move does
   (the only position with the vendor's schedule costs one place in the
-  order), so that 2-line residue is left.
+  order). An unused header solved it instead (see Checks).
 
 ## Vendor behaviour (kept literally, commented in the source)
 

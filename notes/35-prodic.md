@@ -103,10 +103,26 @@ reason; the same may help with residues of other apps.
     source was right except for something that leaves no instructions.
   - `-fdump-tree-alias1-details` prints the number ("Total number of aliased
     vops").
-  - Unused locals bring it over the limit: one read of another int global, or
-    five of members. Which the vendor had can't be known; the five locals in
-    our source are a stand-in, and commented as such.
-  - No limit makes newstandard's GetButtonImage identical (289 there).
+  - One unused statement brings it over the limit: `int w = rect().width(), h =
+    rect().height();`. The same statement makes newstandard's GetButtonImage
+    identical (289 vops there). What the vendor had can't be known: it is a
+    stand-in, and commented as such in both.
+  - The limit has to be tried close to the function's own number.
+    newstandard's gives the vendor's code from 256 to 288, but not at 240 or
+    below, so a coarse scan missed it at first.
+
+A second round over newtech, ancientchi, oxforddict, newstandard and
+libStudyEngine (2026-12-22) added three more causes:
+
+- **int or long:** they are the same size here, but different types to gcc's
+  alias analysis. A field declared `int` conflicts with every QString
+  reference count, a `long` one does not (oxforddict's Parse, notes 30).
+- **An array inside a struct or a plain pointer:** `p->attr[i]` hides the
+  multiplication from gcc's tree passes, `p[i]` does not. This decides loop
+  registers and whether an offset is computed twice (libStudyEngine, notes 21).
+- **Equal priorities:** in a cold loop all registers get priority 0, and the
+  pseudo number decides. The cause is then in the tree form, not in the
+  allocation.
 
 ## Vendor behaviour (kept literally, commented in the source)
 

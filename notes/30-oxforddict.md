@@ -102,32 +102,17 @@ Verification: disassembly of the binaries.
 ## Checks (2026-12-22)
 
 - Strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1) over the 126 common
-  exported functions: **124 identical**. The 21 unexported functions are
-  all identical (tools/acmp.sh, strict, normalised addresses; for
-  OXWordList's C2 the vendor range includes one alignment `nop`, ours is 4
-  bytes later).
-- Not identical (each commented in the source):
-  - `OXWordList::displayWordList` (15 lines): register allocation only;
-    the vendor keeps the row counter in one register, ours copies it to a
-    second. Equivalent under differential emulation (emu.py, calls
-    stubbed and compared): 300 seeds, 0 mismatching, coverage 98 %.
-  - `OXParser::Parse` (66 lines, the vendor's instruction count): the
-    parts are tested through a local inline `HasPart(p, part)`, `(m_parts
-    & part) == part`, the form of the library's own OXParser
-    (libdictDataParser's `ParserBase::HasPart`; the app's dictdataparser.h
-    does not declare it). With it gcc keeps the headword test unfolded as
-    the vendor does (`andi`, `li 1`, `beq`); the earlier `(m_parts & 1) ==
-    1` folded to a `bnez`. emu.py cannot check the function: with stubbed
-    calls the QString lengths of the character loops are read through
-    invalid pointers, and all 60 seeds hit the step limit in both
-    binaries. Instead the two listings were aligned instruction by
-    instruction (difflib over the instruction shapes, registers
-    abstracted): all but 8 short blocks align, with one consistent
-    register renaming. What is left is the first block (ret's shared-null
-    reference count, the "000000" pieces and m_parts loaded in another
-    order and other registers) and two .rodata addresses (the layout
-    residue below). The VM run (with the earlier binary, before HasPart)
-    renders the parser's output on 17 entries at three sizes identically.
+  exported functions: **all 126 identical** (2026-12-22). The 21 unexported
+  functions are all identical (tools/acmp.sh, strict, normalised addresses).
+- What the last two needed:
+  - `OXWordList::displayWordList`: the list offset as `(unsigned int)i *
+    0x80`, ancientchi's form.
+  - `OXParser::Parse`: `long m_parts` in the public dictdataparser.h, as the
+    library itself has it, and `pos` declared before `n`. With an `int`,
+    gcc's alias analysis lets m_parts conflict with a QString's `uint`
+    reference count, so its load stayed behind that store. The parts are
+    tested through a local inline `HasPart` (the library's
+    `ParserBase::HasPart`; the public header does not declare it).
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Sections: every loaded section has the vendor's address and size (.text
   0xcef0 at 0x406ea0, .rodata 0xcb0, .data.rel.ro 0x640, .got 0x724,
@@ -146,12 +131,10 @@ Verification: disassembly of the binaries.
 | main, wordlist, extmsg, parser | all |
 | display | all but D2, paintEvent and the two constructors, which come right after procTranslate (the vendor has them after event/GetButtonTip) |
 
-116 of the 149 labelled functions (100 of 128 exported, 16 of 21
-unexported) are at the vendor's exact address. display's order: no single
+120 of the 131 exported symbols are at the vendor's exact address. display's order: no single
 move of any block, no move of the constructor/paintEvent/destructor group
 (all internal orders, every position) and no position of the two static
-declarations changes the place where gcc emits those four; wordlist's
-later functions are 4 bytes off (displayWordList's residue).
+declarations changes the place where gcc emits those four.
 
 ## Findings
 
@@ -159,8 +142,7 @@ later functions are 4 bytes off (displayWordList's residue).
   not in the mangled name). Its callers keep the result normalised
   (`sltu s0,zero,v0`) where the source is `if (!m_bNotFound ||
   IsSubString(...))`; with a `bool` result gcc keeps it as is. (newtech's
-  one residue, the negated test in NTWordList::event, is not this: an int
-  result and the `||`/negated forms there gave the same code as before.)
+  needs the `int` too, notes 29.)
 - QChar under QWS stores the row byte first (`uchar rw; uchar cl;`): the
   bytes 03 00 on the stack are `QChar(0x0003)`, not U+0300. The parser's
   phonetic mark is the `\x03` control character the text also uses.

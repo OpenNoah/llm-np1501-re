@@ -102,27 +102,13 @@ Verification: disassembly of the binaries.
 ## Checks (2026-12-21)
 
 - Strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1) over the 220 common
-  exported functions: **219 identical**. The 69 unexported functions are
-  all identical (tools/acmp.sh, strict, normalised addresses; four of
-  them, at the same address in both binaries, by their bytes, as acmp's
-  vendor range includes the alignment padding there).
-- Not identical: `NTWordList::event`, 2 lines in the Enter case. The
-  source is `bool found = TRUE; if (m_bNotFound) found = IsSubString(...);
-  if (!found) ...`. The vendor keeps `!found` in s0 (`sltiu s0,v0,1`) and
-  branches with `beqz`; ours keeps `found` (`move s0,v0`) and branches the
-  other way. Same blocks, same order; the other source forms tried
-  gave other code. Equivalence: emu.py (differential
-  execution, calls stubbed and compared) with a KeyPress/Accel event and
-  Enter, `m_bNotFound` pinned to 1 and to 0, 600 seeds each: 0
-  mismatching, same calls with the same arguments; the other keys and
-  event types 300 seeds each: 0 mismatching. Corrected 2026-12-22: Escape
-  and WindowActivate first needed a pinned vptr, explained by reads of each
-  binary's own image. The cause was the emu.py defect described in notes 32
-  (synthetic symbols at 0x40000000). With them at 0x50000000 and the vptr
-  not pinned, 300 seeds each give 0 for both events in NTWordList,
-  NTMainWindow, NTDisplay and NTCEDisplay (before: 8 and 7 in NTWordList, 8
-  and 2 in the strictly identical `NTMainWindow::event`, 0 and 0 in
-  NTDisplay, 9 and 0 in NTCEDisplay).
+  exported functions: **all 220 identical** (2026-12-22). The 69 unexported
+  functions are all identical (tools/acmp.sh, strict, normalised addresses;
+  four of them, at the same address in both binaries, by their bytes, as
+  acmp's vendor range includes the alignment padding there).
+- The last one, `NTWordList::event` (2 lines in the Enter case), needed two
+  things together: `IsSubString` returns an `int`, as oxforddict's does, and
+  the test is `m_bNotFound && (IsSubString(...) ? FALSE : TRUE)`.
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Sections: every loaded section has the vendor's address and size (.text
   0x14bc0 at 0x40af20, .rodata 0x138c, .data.rel.ro 0xf68, .got 0xa1c,
@@ -265,7 +251,6 @@ audio device), the query service (`-EXT`) and its all-dictionary search.
 
 ## Open
 
-- `NTWordList::event` (2 lines, emu.py-equivalent).
 - The layout residues above (display's static initialiser and QCString
   D0/D1, wordlist's three moves, dictinfo's playTTS, the .rodata string
   order).

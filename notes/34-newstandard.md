@@ -102,30 +102,18 @@ Sources: `opie-vendor/noah-apps/newstandard/` (`make`, `make check`,
 ## Checks (2026-12-22)
 
 - **Exported functions:** strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1)
-  over the 340 common exported functions gives **338 identical**.
+  over the 340 common exported functions gives **all 340 identical**.
 - **Unexported functions:** all **101** match (by acmp.sh with the fix below,
   and by unexp.py).
-- **Not identical**, both commented in the source. "emu.py" is differential
-  emulation with the calls stubbed and compared, with its synthetic symbols
-  at 0x50000000.
-  - `NKBWordList::FuzzyDisplayWordList` (57 lines; 240 instructions, the
-    vendor 241): the order of the blocks after the loop. The 23 basic blocks
-    pair one to one with the same calls, stores and conditions. emu.py: 18000
-    seeds, 0 mismatching. Nothing calls it in the vendor binary (see below),
-    so the VM cannot show it.
-  - `NKBDisplay::GetButtonImage` (763 lines; 1180 instructions, the vendor
-    1211, 29 of the 31 being nops): register allocation around a QString the
-    vendor never uses, and a stack frame 8 bytes larger. All 81 conditional
-    branches pair one to one, with the same conditions, calls and stores;
-    ours has one more unconditional jump. emu.py: 500 seeds for each of 12
-    buttons and 4 states, in each of four settings of QString::shared_null,
-    0 mismatching.
-  - In both, emu.py leaves two blocks unreached on either side: a QString
-    that is shared_null losing its last reference. They were compared by
-    reading: shared_null is set to 0 and the string deleted, in both binaries.
+- **What the last two needed:**
+  - `NKBWordList::FuzzyDisplayWordList`: `max = 8` as the default instead of
+    in an `else`, and the list filled before the test for an empty result.
+  - `NKBDisplay::GetButtonImage`: the source was right, but gcc has to group
+    its alias sets (500 virtual operands, notes 35). An unused statement
+    brings it over the limit. It is a stand-in, the same one as in prodic.
 - **`make check`:** NEEDED, RPATH, imports and exports identical.
 - **Sections:** .rodata, .data.rel.ro, .data, .got and .bss have the vendor's
-  size. .text is 128 bytes shorter (GetButtonImage). .data is identical and
+  size. So does .text. .data is identical and
   every exported variable is at the vendor's address.
 - **hdrcheck.sh:** eleven other dictionary apps identical. newstandard cannot
   be built against the committed headers alone, because nkbengine.h is new;
@@ -171,8 +159,8 @@ Verification: disassembly.
 ## VM run (2026-12-22)
 
 Vendor binary and ours (stripped) in the np1501 VM with the same clicks. A
-short smoke run by the user's decision; the two residues are covered by
-emulation and reading (above).
+short smoke run by the user's decision; it was the
+build before the last two functions became identical.
 
 - **Runs:**
   - start window, word book, list for "h", four entries, zoom, capture popup:
@@ -193,6 +181,5 @@ emulation and reading (above).
 
 ## Open
 
-- The two residues above.
 - The function order of display, intro, displayexam, displaytext, wordlist
   and labalbutton.
