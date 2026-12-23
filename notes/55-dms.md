@@ -193,6 +193,8 @@ Order:
    (3,000 rounds per geometry function, 12,000 formulas): the only differences are values the
    original leaves unset. What no run reached was read. Vendor bugs that write out of bounds or
    through wrong pointers are kept for MIPS and corrected under `#ifndef __mips__`/`#else`.
+   *Part A, steps 2 to 4 done* (object base, canvas, file reading; points and lines; circles, arcs,
+   angles, polygons): 3,168 of the 3,338 functions built so far are identical, the other 170 checked.
 5. **libdmsgiac**, then Giac.
 
 ### Split
@@ -322,6 +324,23 @@ the memory and values that are never set are corrected off MIPS (`#ifndef __mips
 | `DMSParallelVector::ComputePoint` | uses vector and point, then asks whether they are there | asks first |
 | `DMSMeasurementLine::ComputePoint` | uses the text of the name without asking | asks first |
 | `load` of the parallel, perpendicular, bisector and segment classes | the message names DMSVectorOP | same |
+| `DMSRadiusFan::getMirrorLineArc` | adds 2π to an angle in degrees | same |
+| `DMSCircle::FormExpession1` | wrong signs in the text of the equation | same |
+| `DMSTangentLine::load` | takes a function conic (kind 7) for a circle | treated as the conic |
+| `DMSTangentLine::saveBaseAttr` | writes the number of the curve, `loadBaseAttr` does not read it | same |
+| `~DMSTangentLine` | leaves itself in the list of the function conic (removes itself twice from the function) | removed |
+| `DMSTangent1CLine::getTangentItem` | forgets the function conic | same |
+| `DMSTwoPointConstAngle::saveBaseAttr` | writes version 1 in front of data of version 3 | same |
+| `DMSBisectorAngle::load` | tests the point twice instead of point and ray | same |
+| `DMSBisectorAngle::setBisectorNumber(1)` | the counter stays 1 without a point; computing crashes | nothing is moved |
+| `DMSLineConstAngle::ComputePoint` | after one invalid expression the angle stays invalid | same |
+| `~DMSLineConstAngle` | leaves itself in the list of its point | removed |
+| `~DMSThreePointAngle` | uses its two lines without asking when a point is missing | asks first |
+| `DMSAngle::drawShape` | the mark "double arc" is drawn as a pie | same |
+| `DMSAngleMark` | `m_416` is read before it is set if `AnimateFocus()` comes first (no such call known) | same |
+| `DMS4P::setXYCircle` | the perimeter lacks the last side | same |
+| `DMS4P::setXYArea`, `DMSRegion::setRegionArea`, `DMSTrapezoidRA/IS::ComputePoint` | leak memory at every call | same |
+| `DMSNP`, `DMSRegion` | constructors leave members unset (`m_508`; `m_392`, `m_404`, `m_408`, `m_416`) | 0, the area `m_392` -1 (none) |
 
 ## 9. Not checked
 
@@ -330,5 +349,45 @@ without pointer truncation; nothing was linked or run there. The upstream librar
 code, with constants and strings only where the comparison resolves them. libTTS was not looked at
 again. Which of the Giac differences are the vendor's is unknown.
 
-The example 指数函数与对数函数的交点.dms was not compared: it starts a Giac thread, which qemu-user
-cannot create (the vendor's library hangs there too). It needs the VM.
+The example 指数函数与对数函数的交点.dms starts a Giac thread, which qemu-user cannot create (the
+vendor's library hangs there too). In the VM both libraries give the same objects, picture and saved
+file.
+
+## 10. Porting list
+
+What differs or needs work on a 64-bit host:
+
+- **Order of overlapping objects.** Objects with the same z are ordered by their address:
+  `QCanvasItemPtr::operator<`, `<=`, `>` (`qt-2.3.10/src/canvas/qcanvas.cpp:267`, "Order same-z objects by
+  identity"), used by `QCanvasItemList::sort()` for drawing and for `collisions()`. The container is
+  QCanvas's list of items, not a list of dms. Measured with the vendor's library alone on the example
+  files (`tmp/work/dms/fr/order.sh`):
+
+  | heap | pictures that differ | clicks that pick another object |
+  |---|---|---|
+  | rising addresses, repeated | 0 of 56 | 0 of 47,211 |
+  | falling against rising addresses | 54 of 54 | 4,278 of 45,756 (9 %), 41 files |
+  | the C library's malloc against rising addresses | 12 of 56 | 2 of 47,211 |
+  | malloc, repeated | 0 of 57 | 0 of 48,446 |
+  | malloc, 100,000 bytes allocated first | 0 of 55 | 2 of 46,397 |
+  | fragmented heap | 57 of 57 | 3,631 of 47,880 (8 %), 35 files |
+
+  The size of the environment changes nothing (0 to 60,000 bytes, VM). So the device is repeatable after
+  a fresh start and not after long use, and a host has its own order. Saved files never differ. For the
+  user: which of two objects at the same place is drawn on top, and which one a click takes, but only among
+  objects of one kind; `DMSHandle::doSelectionByPick` asks for the kinds in a fixed order (point, line,
+  circle, arc, fan, bow, function and conic, region).
+
+  dms and QCanvas stay as they are (address order, like the vendor's); the display side of a port decides.
+  The change that would give creation order, in Qt only and only off the device (it makes the class
+  larger): a member `uint serial` in `QCanvasItem`, set from a static counter in
+  `QCanvasItem::QCanvasItem(QCanvas *)`, and in the three operators of `QCanvasItemPtr` the serial numbers
+  of `that.ptr` and `ptr` in place of the two addresses, in the same places. A newer object then counts as
+  the higher address, which is what a freshly started device does (first line of the table). Everything
+  that sorts goes through these operators, so nothing in dms changes.
+- `sem_t` (`dmsglobals.h`, `dmscanvas.cpp`, `dmsaxesandgriditem.cpp`) needs a replacement on Windows.
+- `qt_screen` and the frame buffer (`dmscanvas.cpp`, `DMSLine::aliasedDrawshape`) only under `Q_WS_QWS`;
+  elsewhere the line is blended with white.
+- `DMSBisectorAngle::ComputePoint` has an array of variable length (gcc, not MSVC).
+- `make layoutcheck` works for 32-bit MIPS only.
+- Values the vendor never sets are 0 (`dmshostinit.h`); the table in section 8 says what follows from it.
