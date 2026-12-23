@@ -97,7 +97,7 @@ dynamically (14-scical-libs round 6).
 | librecorder.so.1 | done (28a); 8 qemu scenarios stdout+syscall-identical (open-failure paths only: no /dev/dsp under qemu) | 3/0/4 (note 10) | 4 LOGIC deviations | worker threads need the product VM |
 | libnmdesktopbase.so.1 | done (28b); shape-identical 26/26 | — | none found | QWS runtime |
 | libnmturnon.so.1 | done (28c; rounds 1-4, note 11) | 10/0/3 (+1 N/A) | gotoPlayCarton 2 LOGIC; 3 UNRESOLVED closed (code-identical) | QWS paint/state items |
-| libnm.so.1 | builds, exports identical (29+, note 12); **26 functions are still placeholder bodies** (18 KB of vendor code; list in note 12, 2026-12-18) | 11/0/29 | 12 LOGIC (partial audit) | placeholders: NMStyle drawScrollBarControls/drawPushButton/drawPopupMenuItem/drawSlider/drawToolButton and the dialog classes; QWS/device for runtime |
+| libnm.so.1 | builds, exports identical (29+, note 12); no placeholders left, 567 of 611 exported functions identical (2026-12-18) | 11/0/29 | 12 LOGIC (partial audit) | placeholders: NMStyle drawScrollBarControls/drawPushButton/drawPopupMenuItem/drawSlider/drawToolButton and the dialog classes; QWS/device for runtime |
 | libmadplayer.so | done (note 13) | 10/0/12 (+2 build-level, 4 N/A) | 1 DEAD patch missed; wrapper is in player.c's TU | thread paths + mode-1 need the product VM |
 | libsciparser.so | done; difftests green (note 14) | 16/6/0 | none; difftests re-run green | — |
 | libscical.so | C level difftest fully green (18 cases x 2000 x 3 seeds); Qt classes read-verified (note 14) | 14/2/11 | 4 medium + 3 low LOGIC (Qt side) | QWS/device; vendor-UB deviations kept |
