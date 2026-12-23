@@ -130,5 +130,9 @@ table (order of the entries), one group for each list, and "see also" (the word 
 ## Open
 
 - The three residues above.
-- No real `longman.bin`: its own texts, sort table and groups are not checked.
+- The np1501 firmware has no `longman.bin`, but that of the NP2150 1.4.55 has one (4,832,082 bytes,
+  SHA-256 `00963672a08447a7...`, 25,506 entries). Checked with libDictEngine only (2026-12-23,
+  qemu-user, vendor's library against ours): every entry with its headword, sort place, examples,
+  usage and word groups, and a search for every fourth headword give the same results.
+  **The program itself has not been run with this file yet.**
 - The order of the functions in the program differs; no effect on the code.
