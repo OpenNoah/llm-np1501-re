@@ -344,13 +344,25 @@ vlmdraw.cpp now has every function of the vendor's draw unit (0x5c2310..0x608d20
   bgez); the "missing /pi" quirk noted for VLE does not exist. **VLPackage::readPackageInfo**
   sets m_errCache = 2 when info.xml is missing (0x525ad4), returns nothing, and is identical now.
 
+- **The kernel in the author's style** (round after report 06): 12 more kernel functions identical and the rest much closer
+  (kernel 2497 -> 68 lines, deal_mukuai_positoin 1234 -> 2). What did it: no temporaries at all
+  (`s_obj[(int)SH[n][5]].d152` written out each time), one if/else per result, whole-record assignment
+  in the table clean-ups, a loop variable per loop, and loops as `for (;;) { if (end) break; ... }`.
+  **DING_ZI and HUA_LUN lost their explicit pads** (copied by assignment; the size stays the same through
+  alignment). deal_du_liang_data has a small inlined helper, "variable name to index, or -1"; its
+  name (`bl_name_to_index`) is ours.
+- **The slip to avoid**: `"" == SH_name[j]` and `SH_name[j] == ""` are different operators of libqte. A
+  "tidied" comparison showed up only as an import missing in `make check`.
+
 **State**: `make check`: NEEDED and RPATH identical; imports 77 vendor-only, 50 ours-only; exports
-871 vendor-only, 1 ours-only (ZHU_SHI's constructor). Strict sweep: 1114 of 1292 common functions
-identical (kernel unit 53 of 89); of the 1240 names both binaries export, 1073. Host 64-bit check:
+871 vendor-only, 0 ours-only. Strict sweep: 1127 of 1292 common functions
+identical (kernel unit 65 of 89); of the 1240 names both binaries export, 1083. Host 64-bit check:
 56 files, no errors, no int/pointer warnings.
 
-Two functions change their registers when *other* functions of the unit change (ZHU_SHI_S's
-destructor and its inlined copy in deal_new_all), with the same source and headers. Judge them last.
+Four functions change their registers when *other* functions of the unit change (ZHU_SHI_S's
+destructor and its inlined copies in deal_new_all and deal_zhu_shi_s_data; deal_e_th_data), with the
+same source and headers. Judge them last. deal_zhu_shi_s_data and deal_e_th_data matched with an
+earlier state of the unit and differ in registers now (51 and 57 lines).
 
 **Verification level**: the identical functions by matching. For the rest: call sequences, grouping
 of FP expressions and compare senses against the disassembly, and one run of all 44 example
@@ -359,6 +371,11 @@ experiments (qemu-user, vendor and ours, the simulation stepped by a fixed numbe
 same at every tick. On the VM the same experiments photographed at a wall-clock moment differ by
 up to ~2000 pixels in 12 of 44, vendor against vendor too: most likely the moment of the photo, which is
 an inference (no run synchronised the photo with the tick).
+
+The kernel functions rewritten after that run were not run on the device or in qemu. They were compared on
+the host with the version of report 06 (the one the 44 experiments ran, plus small later changes): both kernels as shared objects in one process, 22
+functions, 100000 random states each, all model globals the same (tolerance 1e-7; 2185 of 2278 lines
+reached; 168 of 180 planted errors caught). That shows old == new, not new == vendor.
 
 **Still placeholders** (vlmpending.cpp): VLMProgramWnd::error, g_strFlashData,
 VLMRealTimeData::showWindow, VLMCanvasView::procObjectAttribute. Not written: the canvas's editing
