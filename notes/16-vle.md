@@ -21005,7 +21005,8 @@ Draw_heihezi and redrawFunGraph became IDENTICAL as side effects.
   the precomputed `top + h - 1` / `x - 4`.
 - `cos(rad) * 60.0 / 2` must be computed before setPen/moveTo.
 
-**Finding: where the bmp_* globals live (open).** The vendor's static
+**Finding: where the bmp_* globals live (resolved in §116: they are
+defined in vledraw.cpp now).** The vendor's static
 initializer at 0x56FF44 (thunks 0x570E60/0x570E80) constructs objmap
 and all 61 bmp_* QImages. It sits between Draw_3_15vbiao and
 Draw_diandeng, inside the VLEDraw code. So in the vendor these globals
@@ -21319,7 +21320,8 @@ its refm is GOT loads only.
   induction-variable increment placement), QMap<long,NK2TabItem*>::
   operator[] refm 15 -> 0.
 
-**vlcal and inline-unit-growth (open).** dingyibl's QString +
+**vlcal and inline-unit-growth (see §116: dingyibl lives in vlfactdata
+and its cases are verified one by one).** dingyibl's QString +
 const char* sites: the vendor leaves 12 out of line, ours 32. The other
 functions in the unit match the vendor in size and call set, and
 VLECanvasView::loadOriginalImage, in another unit that also hits the
@@ -21703,7 +21705,7 @@ disassembly only; the GUI is not run).
   call in every case, so these are comment fixes. The mapping script
   is `index = (addr - 0x6446f0) / 4; symbol = dynsym[13 + index - 101]`
   for index >= 101.
-- **dingyibl** (open): both builds inline 60 `operator+(QString,
+- **dingyibl** (see §116): both builds inline 60 `operator+(QString,
   const char*)` sites differently: the vendor keeps 12 as calls, we
   keep 32. The vlcal.cpp TU already holds exactly the vendor's
   functions (its range starts at str_bl_to_str; the 756 bytes before
@@ -22533,3 +22535,66 @@ from the real types. Not covered: anything that depends on running the
 host build (file load/save round trip, the image blob).
 
 No NK2 file changed in this batch (the NK2 changes are the two in §114).
+
+## 116. Audit and matching pass (2026-12-23)
+
+Strict identical functions: 1242 -> 1351 of 1471; 120 are left with
+13722 differing lines, 7918 of them in dingyibl. The records are now
+reached as typed members, so §115's `vlrecoff.h` and `vlreccheck.sh` are
+gone in VLE. The premise of §114/§115 that types change the output of the
+whole file did not hold once whole files were converted.
+
+**Behaviour findings (fixed).**
+
+1. readPackageInfo set the wrong error value; the vendor stores 2.
+2. VLPainter::calArc divides by M_PI.
+3. Draw_baoxiansi: the selection frame's bottom is 2 lower.
+4. Draw_gandianchizu: the frame is 1 further left and 1 lower.
+5. setKey clears creat_key before `m_original.resize(0, 0)`.
+6. drawZhuShi takes the text under an over-bar from `buf[j + 2]`
+   (0x56e354); ours read `buf[j + 3]` and dropped its first character.
+
+**Vendor bugs kept.** createBianZhuQi, createPuTongFuTeBiao and
+createPuTongAnPeiBiao scan 500 wires for a free one and then test
+`> 500`, which is never true: with all wires used they write past the
+array. gcc removes the test but leaves two unused QString slots on the
+stack, which is how it was found. The exact comparison (`> 500`, `>= 501`)
+cannot be told apart. write_hls uses n1/n2 uninitialised when a wire end
+is not found.
+
+**File layout.** The bmp_* pictures, pic, fun_graph_map and draw_direct
+are defined in vledraw.cpp (vendor initialiser 0x56FF44); vlfact.h
+declares them. vlfactdata.cpp covers 0x58BE80..0x5A8DC0, including
+str_bl_to_str and dingyibl; vlcal.cpp is pantrim..runcx.
+
+**Forms that matched.**
+
+- Stack slots of tr()/QString temporaries follow source order, also over
+  switch cases and branches. dingyibl's cases are sorted as text (1, 12,
+  13, 14, 2, 21..25, 4, 41, 5, 51..53, 55, 6, 61, 62).
+- One-button title bars are loops over one-entry tables (names, member
+  pointers).
+- `int x, y, w, h` read from the rect before the state store, then
+  `update(x, y, w, h)`.
+- if/else instead of goto; early returns instead of a shared tail
+  (VLEVariantEditWnd::saveData), and the other way round for
+  parseTagConfig (open failure as the last else).
+- `tagRubric& r = m_rubric;`, `list << s`, `setX()/setY()`.
+
+**What is left.**
+
+| Functions | Lines | Reason |
+|---|---|---|
+| dingyibl | 7918 | which operator+ copies are inlined (unit budget). Compared per case in padded test builds: 20 cases, 0..14 lines each, same strings and fields |
+| NK2Mp3::play, ctor, dtor | 971, 54, 134 | the same for detach(); an unrelated #include moves it |
+| ~CTextImage, loadItem, drawZhuShi, initTitleWidgets, string2img | 302, 274, 237, 205, 182 | inlining, order of exception blocks, one reused `j + 1` |
+| pancal, procObjectAttribute, str_bl_to_str, NK2SearchFileDialog ctor | 179, 156, 142, 170 | registers and exception blocks |
+| the rest | under 140 each | registers, scheduling, string page addresses |
+
+**Checks.** Everything was compared by reading and by strict diff. A VM
+run on the vendor rootfs gave the same screens for vendor and ours with
+the same taps: start page, new experiment, a note with sub- and
+superscripts, a battery, the menus, the ammeter dialog, the empty save
+dialog and leaving the program. Everything else, including the over-bar
+text, a running circuit, save/reopen and the exception paths, was checked
+by reading only.
