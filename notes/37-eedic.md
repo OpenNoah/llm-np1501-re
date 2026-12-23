@@ -3,7 +3,7 @@
 The first app of a third dictionary family. The windows are not main windows
 of their own but subclasses of one base, AbstractWnd, and one object,
 WndController, creates them, switches between them and knows the way back.
-abbrevdic (缩略语) has the same framework over another engine. The
+abbrevdic (缩略语, note 38) has the same framework over another engine. The
 dictionary is `Data/EngEng.bin`, read by libDictEngine's `EE_*` functions
 (notes 21).
 
@@ -23,11 +23,12 @@ dictionary is `Data/EngEng.bin`, read by libDictEngine's `EE_*` functions
 
 Sources: `opie-vendor/noah-apps/eedic/` (`make`, `make check`,
 `make fd F=<mangled>`). One source file per vendor object.
-- `wndglobal.h`, `baseparameter.*`, `abstractwnd.*`, `wndcontroller.*`,
-  `wndfactory.*`, `initthreads.*`: the framework. Only wndfactory.cpp knows
-  the window classes.
-- `eeengine.h` (the `EE_*` declarations) and `nmfollowlist.h` (the library's
-  header plus one accessor) are provisional; both are requested for noah-libs.
+- `dictcommon/wndframe/`: the framework, shared with abbrevdic (note 38):
+  `wndglobal.h`, `baseparameter.*`, `abstractwnd.*`, `wndcontroller.*`,
+  `wndfactory.*`, and the headers `initthreads.h` and `eedictextmsg.h`. Only
+  wndfactory.cpp knows the window classes.
+- `noah-libs/libDictEngine/eeengine.h`: the `EE_*` declarations. The library's
+  `nmfollowlist.h` has one accessor of ours, scrollBar().
 - `dictcommon/translatecanceler_v1.h`, as the first family.
 
 ## The framework
@@ -152,5 +153,3 @@ same clicks and settings.
 - The residue above.
 - The order of the functions within the objects: 19 of the 323 common exported
   symbols are at the vendor's address. No effect on the code.
-- `eeengine.h` and the scroll bar accessor move to noah-libs when the
-  library's side is done.
