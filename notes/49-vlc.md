@@ -249,7 +249,7 @@ dialog's picture and texts, and the decrypted saves. Fields the vendor leaves un
   the harness masked every 0 of the list; at least four more runs of each side were equal, and the odd checksums
   follow exactly from that.
 - The checksum of a saved list covered only its beginning, up to the first text that starts with a NUL.
-  Complete lists (every item) were then compared for every eighth experiment: 8 of 25 done, all equal; run in progress.
+  Complete lists (every item) were then compared for every eighth experiment: 25 of 25 equal.
 - The parts box: all 41 parts created, saved and reopened (the U-shaped drying tube crashes both
   programs on reopening, see below); the saves of some runs differ only in fields
   neither program sets, among them a new tube's `w24` to `w36`.
