@@ -1476,23 +1476,17 @@ lmceparser, lmddentryparser), parsefactory.{h,cpp}, phonetictable.h (an initiali
 apps' headers dictdataparser.h, lmddparser.h, xhparser.h and idmparser.h, Makefile (no moc: no
 QObject).
 Status: complete with residuals.
-- 180/210 exported functions are identical (strict sweep, 2026-12-22, final build). `make check` is
-  identical (NEEDED, SONAME, RPATH, exports, imports).
-- Every data section has the vendor's size (.rodata, .data, .data.rel.ro, .bss, .got, .ctors);
-  .text is 0x150 short (the residuals, mostly MulLangParser's smaller frames).
-- Function order: 203 of the 210 exported functions are in the vendor's order (osort_p hill
-  climb per object, each order checked against the sweep); out of order are ParserBase's
-  ParseGbkToUnicode and StripHeadword, three LmceParser functions (ParseExample, ParseCompound,
-  ParseHeadword) and LmddEntryParser's MarkPhonetic and ParsePhonetic (best orders 21/23,
-  12/15 and 18/20).
-- .data is the vendor's except that ParserBase's pinyin and phonetic tables are swapped (plus
-  the first two words, pointers shifted with .text). gcc 4.1 emits a file's statics in the
-  reverse of their first use in source order (inlined bodies count): swapping the definitions of
-  ParsePinyin(const QString &) and ParsePhonetic(const QString &) gives the vendor's table order
-  (tested on the object), but moves those two functions out of the vendor's function order,
-  so the sources keep the function order. .data.rel.ro (vtables) and .eh_frame are identical;
-  .ctors/.dtors differ only by the shifted pointers; .rodata has the vendor's size with 1001
-  bytes different (string order, not analysed further). Verified 2026-12-22.
+- 208/210 exported functions are identical (strict sweep, 2026-12-23). `make check` is identical
+  (NEEDED, SONAME, RPATH, exports, imports).
+- Every section has the vendor's size; .data, .data.rel.ro, .rel.dyn, .hash and .eh_frame are
+  byte-identical. .rodata differs in 183 bytes (string order).
+- Code the sweep does not see (no exported symbol): the static initializers of the picture tables
+  (compared by address range; every table slot gets the vendor's string) and GCParser's static
+  MarkPrivateChars (identical).
+- Function order: the vendor's, except in ParserBase (18 of 23 in order), Longman (16/18), EngEng
+  (7/8), Grade (8/9), Lmce (12/15) and Lmdd (18/22). In ParserBase and Longman the definitions are
+  where all functions come out identical: gcc's output for one function depends on the ones before
+  it, so rerun the full sweep after moving or changing anything.
 - VM (2026-12-22): the harness dptest calls ParseFactory::Produce for ids 0..47 and, on every
   parser (plus AbbrevParser, MulLangParser for each language letter, and a plain ParserBase),
   Parse with eight m_parts values on three synthetic entries full of the marks, every virtual,
@@ -1504,6 +1498,17 @@ Status: complete with residuals.
   (the vendor's is unsigned, `sltiu`); the fix also brought its fdiff from 100 to 84 lines.
   It also showed a vendor read past an unterminated buffer in GCParser::DispHeadwordParse
   (documented below; the harness now terminates that input).
+- Real data (2026-12-23, qemu-user): every entry of the 20 dictionary files or lists found in the
+  firmware's data (1,049,664 entries) through its parser, vendor and ours: identical, no crash in
+  Parse. Covered: Lmdd, Lmce, NEC (and its supplement), Grade (its first list), GC, the six CHANGBEI
+  lists, NT, NTCE, IDIOM, Abbrev, EngEng, XHSY (both dictionaries), Nkb. For part of the entries
+  also Parse with six other m_parts values and the class-specific members on the entry's text (106
+  of these member calls crash, the same ones in both libraries: text the member never gets). A
+  library with two planted errors is reported as different. No real data is there for Longman,
+  Oxford, CHS, DM and MulLang: those rest on identical code and dptest. dptest was run again:
+  the same output from both, 35 identical CRASH lines.
+  The records come from our libDictEngine built for the host, as qemu-user does not fix up the
+  engine's unaligned loads (the device's kernel does).
 
 - Build: -O2 -fPIC -fno-exceptions -fno-rtti, as the other dictionary libraries; no SONAME,
   the vendor's RPATH. Objects in the vendor's address order: parserbase, parsefactory, then the
@@ -1538,9 +1543,11 @@ Status: complete with residuals.
   0x72570.., Lmce two at 0x725c0, Lmdd two at 0x725e0). The phonetic symbol table exists three
   times in the vendor's .data (ParserBase's, and two in LmddEntryParser, for ParsePhoneticInHead
   and ParsePhonetic, each with its own cache in .bss): phonetictable.h is an initializer macro
-  so each copy is the vendor's. The tables are not const (the vendor has them in .data).
+  so each copy is the vendor's. The phonetic tables are not const (the vendor has them in .data).
 - Vendor quirks (kept, each commented in the source): CHANGBEIParser converts the headword from
-  GBK twice (latin1 in between); DMParser drops the result of a replace(); GCParser calls strlen
+  GBK twice (latin1 in between); Lmdd ParsePhoneticInHead stores only empty conversions in its
+  cache, so each symbol is converted again (same text); DMParser drops the result of a
+  replace(); GCParser calls strlen
   before the null test, rewrites the entry in place, and DispHeadwordParse copies 51 bytes into
   an unterminated buffer (the private-character pass then reads the stack); IDIOM and XHSY never
   use the third (24-pixel) picture; LmceParser::ParseCompound always drops the first character;
@@ -1570,26 +1577,23 @@ Status: complete with residuals.
   - DMParser: `QString t(x); x = t.stripWhiteSpace();` with t alive to the end of the block.
   - LmddEntryParser::ParsePhonetic is static (the string comes in a1), FilterExplain is not.
   - LmddEntryParser::MarkImages builds the GBK pattern in a named QString before the replace.
-  - Longman ParseAttribute: `uint j` and the closing U+0006 branch first.
-- Residuals (strict fdiff lines; semantics the same, checked by hand and by the VM harness):
-  - The second QCharRef store in the mark loops (the `subat` block placement): ParserBase
-    MarkPhonetic 53, MarkItalic 55; MarkBold 55 in CHANGBEI, EngEng, Grade, Longman, Lmdd (Abbrev
-    59: a 2-line scheduling swap more with the vendor's function order); MulLang MarkItalic 55;
-    Longman/Lmdd MarkPhonetic 47, ParsePOS 64/60. Many spellings tried.
-  - Longman/Lmdd ChangeLing 140: the vendor selects the mark as `7 - (ling != 2)` without
-    branches; no spelling found.
-  - Longman ParseAttribute 229, CharToImageSrc 44, MarkImages 30 (register choice);
-    LmddEntryParser ParsePhoneticInHead 249 and ParseOtherDefinition 139 (the vendor hoists the
-    table address and constants into saved registers).
-  - MulLangParser Parse 435, ParseHeadword 179 (frame 20-32 bytes smaller), ParseGBKEmbededUnicode
-    177, ParseMulSpecial 84: register rotation; MulLangParser is not produced by ParseFactory.
-  - ParseFactory::Produce 74: only the order of the 16 case blocks (and one delay slot). All 16
-    have the same frequency, so bb-reorder takes them from a Fibonacci heap with equal keys, in
-    an order that follows the edge order of the jump table, which source order does not change
-    (tested). The vendor's order is the source order (as with -fno-reorder-blocks, which however
-    changes the rest of the function).
-  - ParserBase StripHeadword 16, ParseGbkToUnicode 6; XHSY delRepeatedRowFlag 19, delEnglish 4;
-    CHSParser::parseExplain 2 (a string address).
+  - Mark loops: `r.at(i) == '\x04'` (QChar against char), not `== QChar(0x0004)`: this gives the
+    vendor's block placement of the second QCharRef store in all Mark*/ParsePOS functions.
+  - `static const QString` picture tables (the initializers' code, and CharToImageSrc).
+  - Longman CharToImageSrc compares two of its four characters by `cell()` and `row()`.
+  - ParseFactory::Produce: two equal cases for XHSY and for Longman, not shared labels; then the
+    blocks are in source order. g_wCBDict is defined in parsefactory.cpp (.bss order).
+  - Longman/Lmdd ChangeLing: the mark is a QChar, `if (!in)` first.
+  - Longman ParseAttribute: `open = !open` before the test, `src.at(i++)`, and the declaration order.
+  - Lmdd ParseOtherDefinition: an if / else if with equal bodies, not `||`.
+  - MulLangParser: the entry's words through a packed struct (the vendor reads them unaligned; plain
+    int loads were a real difference); ParseMulSpecial's table is `char [128][2][3]`, its loop
+    unsigned; reversed comparisons (`uniMark == ...`) in ParseGBKEmbededUnicode.
+- Residuals (strict fdiff lines; semantics the same):
+  - AbbrevParser::MarkBold 2: `start = -1` is loaded one instruction later. Definition orders,
+    declaration orders and includes tried.
+  - XHSYParser::delRepeatedRowFlag 8: the vendor increments i and then takes the character's
+    offset, ours takes the offset of i + 1.
 
 ## libStudyEngine
 
