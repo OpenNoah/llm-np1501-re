@@ -126,7 +126,7 @@ engspirit, rmanager, VLE, SciCal) and of every noah-libs library, checked agains
 
 | library | size | needed by | state |
 |---|---|---|---|
-| libqte.so.2, libqpe.so.1, libopiecore2.so.1 | | all | reconstructed (qt-2.3.10, opie-vendor); strict sweep 2026-12-22 (branch lines compared): libqte 11025/11295, libopiecore2 729/752 (libopiemm2 180/182, libopiepim2 1122/1151) exports identical; libqpe 1836/1897 (vendor-path build 1850) |
+| libqte.so.2, libqpe.so.1, libopiecore2.so.1 | | all | reconstructed (qt-2.3.10, opie-vendor); strict sweep 2026-12-22 (branch lines compared): libqte 11559/11600 (2026-12-23, local functions included, notes 05), libopiecore2 729/752 (libopiemm2 180/182, libopiepim2 1122/1151) exports identical; libqpe 1836/1897 (vendor-path build 1850) |
 | libnm, libnmdesktopbase, libnmturnon, librecorder, libmadplayer, libscical, libsciparser | | VLE, SciCal, newecdic, ... | reconstructed (notes 10-14); our builds still lack the vendor RPATH |
 | libSysThread | 6 KB | dictionary apps | done (notes 21) |
 | libspeakword.so | 9 KB | 19 binaries (dictionary apps, engspirit, libreadafter, libCaptureWord, libStudyEngine) | done with residuals (notes 21): C, 15/17 exported identical, function order/.bss layout/section addresses identical, VM-checked |

@@ -5,6 +5,77 @@ Ghidra decompile dumps: [../re/](../) (libqte-*.c).
 Status as of round ime45 (2026-12-12): non-MT size-diff 69 / same-size 13558;
 MT (qt-2.3.10-mt) mt1: 73 / 13652. All remaining diffs call-verified
 codegen — see the ime44/45 + batch-verification section below.
+Newer: the function audit of 2026-12-23, next section.
+
+## Function audit of the whole library (2026-12-23)
+
+Every exported and file-local function of `libqte.so.2.3.10` compared with
+addresses, strings and constants resolved (`tmp/work/qteaudit/qd.py`), so a
+different literal or data reference shows up, not only a different size.
+
+11600 functions pair up. Identical: 11378 before, 11559 after; 41 differ, all
+of them register allocation (table below). The 2181 data objects are
+identical. Exported and imported symbols are unchanged.
+
+### Real differences found (all fixed)
+
+| where | vendor | ours was | effect |
+|---|---|---|---|
+| `QVNCServer` ctors | port 55500 (+ display id) | 5900 | VNC clients must connect to port 55500 |
+| `QVNCServer::checkFill`, 32 bpp | compares 16-bit pixels (`sendHextile` has already converted the tile) | 32-bit pixels, read twice the tile | tiles could be sent as one colour or raw wrongly |
+| `init_display` (qapplication_qws) | default font "noah" 16 | "helvetica" 10 | font of programs that set none |
+| `QTable::paintCell` | grid pen `midlight()` | `mid()` | lighter grid lines |
+| `QLineEdit::focusInEvent` | sends nothing on window re-activation after the user picked an input method | sent `hideInputMethod()` | the input panel closed |
+| `QIconViewItem::calcRect` | no 2-pixel margin | margin | fixed before, 4b2c3d1 |
+
+`QWidget::event` now calls `accept()` before moving on as the vendor does; no
+practical effect.
+
+`QWSPointerCalibrationData` and `QCalibratedMouseHandler` hold a
+`QPoint offset`, not `int xoff, yoff` (same layout). The QPoint constructor
+is the "inline ctor zeroing xoff/yoff" noted in opie-vendor's `calibrate.h`.
+`calibrate.cpp` sets `np1000cd.offset = np1000Off;`; its constructor is now 8
+bytes longer than the vendor's (12 shorter before).
+
+### How gcc 4.1.2 leaks the source into the code
+
+- Register and operand choice depends on declaration numbers (DECL_UID). The
+  result repeats with the prime sizes of gcc's hash tables (251, 127).
+- With 14 more declarations inside `class QWidget`, most units that include
+  `qwidget.h` match completely. What the vendor's 14 are is unknown; ours are
+  an anonymous enum, visible only in the library build (`QT_NO_QWS_SNAP`).
+  Enabled for programs: libopieui2 644 -> 649 of 649 compared functions, but
+  libqpe 1881 -> 1878 of 1957 (9 gained, 12 lost; its sources were matched
+  with the old header). Left off there; worth trying per program.
+- Some units needed one or two more declarations: a header that is otherwise
+  not used, marked in the source. That is a stand-in, not a finding about the
+  vendor's includes.
+- The order in which functions are emitted does **not** depend on the numbers,
+  only on source order and on which function is referenced first
+  (`ordo.py UNIT`, `side.py UNIT 0`). The unmodified units compared have the vendor's
+  order. It gave the true place of `isFileByOrgName` and
+  `QIconViewItem::setNMScale`. Still different in order: qwidget, qgfxraster,
+  qlineedit, qmultilineedit, qframe, qtooltip.
+
+### Residues (41)
+
+| functions | difference | why it is not a source difference |
+|---|---|---|
+| 28 of 38 in qgfxraster_qws.cpp (`QGfxRaster`, `QGfxTransformedRaster`, `QGfxVNC<32>`, `QVNCScreenCursor::set`, `QVNCServer::sendHextile`) | registers, operand order, register copies | each is identical to the vendor's at some declaration count between 0 and 400, but no count suits all |
+| `drawMidThickPolyline<32>`, `drawMidThickLine<1>`, `<24>`, `blt<1>`, `<24>`, `<32>`, `drawLine<24>` | same instructions, other registers, operand order or stack slots | no count found; same template text as the depths that match |
+| `drawLine<16>`, `fillRect<16>`, `QGfxTransformedRaster<16>::processSpans` | as above plus a few register copies (one doubled branch in processSpans) | no count found; calls and all other instructions are the same |
+| `QLineEdit::setText` | registers, one merged block | identical with other extra headers |
+| `QWidget::focusNextPrevChild` | operands of one `beq` swapped | identical with other extra headers |
+| `QSharedMemoryManager::internal_free` | operands of a `beq` and an `addu` swapped | identical with other declaration counts |
+
+Two of these matched before the audit and do not now: `setText` and
+`QGfxRaster<1>::drawPolyline`.
+
+Run: the vendor's VLE under qemu-user with this library and with the vendor's,
+three example circuits through the regression script of note 16: every paint
+call, the canvas and the model state are the same. The thread-safe build
+(`libqte-mt`) compiles; its functions were not compared. Not run: the device,
+the VM, and the changed parts themselves (VNC, QTable grid, input method focus).
 
 ## Glyph bearingy (2026-12-19) — qt-2.3.10@ee1abb2
 
