@@ -22618,3 +22618,50 @@ Not run: exception paths, the real mp3 playback of the bell, the
 instructor and program-editor windows. A picture (`pic`) can be drawn, but
 no menu reaches it, and reopening a file with one crashes in Draw_pic in
 both binaries.
+
+## 117. Final audit (2026-12-23)
+
+Strict sweep: 1569 of 1664 functions identical, 12847 differing lines, 7918 of them in dingyibl
+(§116: 1351 of 1471; the moc functions and thunks are counted now). `make check`: NEEDED and RPATH
+identical; 9 imports and 6 exports vendor-only, all from unnamed vendor functions that nothing calls
+(§113). Host x86_64 syntax check: 0 errors, no pointer warnings.
+
+**Every function was checked**, also the identical ones: the addresses, strings and constants behind each
+instruction were resolved and compared, and so were the vtables and pointer tables. The 95 that are not
+identical were proved equal by a symbolic comparison (85) or read by eye (10: alltreecal, pancal,
+dealTailData, dealAhead33Byte, dingyibl, NK2Mp3::play, saveDataList, drawZhuShi, htmlMap and drawDianXian
+with tool and eye together).
+
+**Behaviour changes** (for noah-qws, who has ported VLE):
+
+1. `bianliang_no`, the unknowns' list, has 501 records like the vendor's (we had 2001). A circuit
+   with more than 500 unknowns writes past it into the solver's arrays I, J and a, as on the device. A port
+   should keep a larger list.
+2. VLPainter::calArc returns 0 for an angle that is not a number, where ours took the "negative" value.
+   No effect for numbers.
+
+No other change alters behaviour; the rest is shape:
+
+- VLEMainWindow::openFromFile: early returns instead of nested else. Same order of calls.
+- VLEProgramWnd::initUI: the test for 0 comes before the one for > 0.
+- NK2TabBar::rightKeyPress: the condition is inverted, its two branches changed places.
+- NK2SkinLabel::drawContents uses `size()`; VLPackage tests its documents before it deletes them; NK2MessageBox's icon
+  tables are const; readable small forms in vldeps and VLEProgramWnd::initTitleWidgets.
+
+**Code moves:**
+
+- vleLoadPixmap has its own file, `vleloadpixmap.cpp` (from vldeps.cpp).
+- The .cpp files no longer include their .moc; the Makefile compiles every moc output as a unit
+  (`MOCUNITS`), and `vldlk` is linked last (`TAILGROUPS`). The link order is the vendor's. `make clean` once
+  after updating, and delete old `*.moc` files.
+- `make VENDORPATHS=1` compiles with the vendor's Qt path in the strings (needed for the numbers above only).
+
+**Includes.** Some functions depend on the number of declarations a unit sees. These headers were added for that and are
+guesses at the vendor's list: qlayout.h (nk2tabbar), qpopupmenu.h and qbitmap.h (nk2searchfiledialog),
+qpe/config.h (vlnoteedit), qapplication.h (crichtext, vlpkgbrowser), stdlib.h (vlpkgbrowser), qiconview.h (nk2messagebox,
+ctextedit), qpe/qpeapplication.h (vlmainwnd), qmetaobject.h (nk2mp3).
+
+**Regression run.** The 56 example circuits (§116) again with this binary: 56 of 56 equal to the vendor.
+The harness of §116 could compare our build with itself when it was pointed at another binary; that is
+fixed, and this run used the vendor's file for the vendor's side (checked). It replaces §116's result.
+

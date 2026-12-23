@@ -200,36 +200,36 @@ are referenced only from unnamed vendor functions that nothing reachable calls (
 vlcExeSet's unit, unused framework members and picture helpers); those are not written.
 Host x86_64 syntax check: 0 errors.
 
-Strict sweep (FD_STRICT=1 FD_DATA=1), 1791 functions in both: 1610 identical, 18038 differing lines.
+Strict sweep (FD_STRICT=1 FD_DATA=1), 1791 functions in both: 1616 identical, 15986 differing lines.
 
 | unit | identical | lines | larger residues |
 |---|---|---|---|
-| vlckernel | 28/42 | 6964 | make_dg_cong_shu 2480, make_cong_shu 1885, runKeNiFcs 1781, fcsTiaoJianIsValid 392 |
+| vlckernel | 28/42 | 6821 | make_dg_cong_shu 2480, make_cong_shu 1885, runKeNiFcs 1753, fcsTiaoJianIsValid 392 |
 | vlceffect | 39/50 | 3040 | drawFlame 1862, Lines 433, TDeposit::Draw_Particle 313 |
-| vlcdraw | 26/40 | 1410 | draw_rq_deposit 376, drawZhuShi 314, draw_wendj 260 |
-| vlcaddleechdomitem | 11/12 | 1195 | saveData 1195 |
-| vlccanvasview | 50/84 | 1177 | play 225, stop 179, adjustRongQi 132, readDataList 108 |
-| crichtext | 131/136 | 828 | htmlMap 518, ~CTextImage 302 |
-| vlccal | 5/10 | 520 | pancal 197, runcx 114, stotree 91, alltreecal 64 |
-| vldeps | 17/26 | 463 | string2img 182 |
-| vlfilebrowser | 10/12 | 328 | loadItem 270 |
-| vlcprogramwnd | 15/18 | 243 | initUI 183 |
-| vlctoolbox | 10/13 | 241 | procPopButtonClicked 203 |
-| vlcaddleechdom, vlcmodel, vlccaseattr, vlcvarbcurve, vlcrypt, nk2searchfiledialog | 66/86 | 912 | constructor 181 |
-| 21 more units | | | 73 or less each |
+| vlcdraw | 33/46 | 1144 | drawZhuShi 314, draw_wendj 260, str_bl_to_str 162, draw_rq_deposit 148 |
+| vlccanvasview | 57/92 | 919 | adjustRongQi 132, play 124, readDataList 108 |
+| crichtext | 191/197 | 830 | htmlMap 518, ~CTextImage 302 |
+| vlccal | 5/10 | 470 | pancal 197, runcx 114, stotree 91 |
+| vlccaseattr | 21/29 | 396 | addLeechdom 152, initWinC 119 |
+| vldeps | 32/40 | 381 | string2img 182 |
+| vlfilebrowser | 19/21 | 328 | loadItem 270 |
+| vlcprogramwnd | 19/22 | 243 | initUI 183 |
+| vlctoolbox | 12/15 | 241 | procPopButtonClicked 203 |
+| the other units | | 1173 | vlcAddLeechdom's constructor 181 |
 
-What the residues are, counted instruction by instruction (registers and stack slots left out,
-addresses resolved to the string, number or symbol behind them): of the 180 functions 101 have
-exactly the vendor's instructions, in another order or in other registers. Over all 180, 110,197 of
-the vendor's 110,599 instructions are matched. The other 402 (79 functions, 52 of them with at most
-6 on both sides together) are blocks the compiler merged or copied (draw_wendj: copies of the inner
-loop's step; saveData, initUI, initWinC, alltreecal: the release of a temporary string),
-the direction of a branch, copies between registers, and constants loaded once or several times
-(runKeNiFcs, make_cong_shu, make_dg_cong_shu).
+(Units count their inline copies and destructor thunks too.)
 
-The leftovers of runKeNiFcs (88 vendor, 85 ours), make_cong_shu (29, 50), make_dg_cong_shu (27, 21),
-TBuble::CreateParticle (34 on each side), draw_rq_deposit and Disappear_Particle were not paired one by
-one; for these the runs below are the evidence.
+**All 175 functions that are not identical were proved equal or read.** Two tools walk the vendor's function
+and ours in step with symbolic values: calls with their arguments, stores, branch conditions, results. Registers,
+stack slots and block order do not matter there. Where a tool could not finish (loops with many paths, the big
+kernel functions), every leftover instruction was read by eye. Behaviour differences found that way, now fixed:
+
+- vlcAddLeechdomItem::saveData set the focus before its warnings; the vendor sets it after them.
+- write_bl_back's return value.
+- vlcCaseAttr::add with a volume of 0.
+- play() sets `doing_key` before it reads the clock.
+
+What is left is registers, order, blocks the compiler merged or copied, and constants loaded once or several times.
 
 ### Run against the vendor binary
 
@@ -239,11 +239,20 @@ dialog's picture and texts, and the decrypted saves. Fields the vendor leaves un
 
 - The 197 different experiments of the nine example packages: opened, the objects clicked and
   dragged, their menus and property dialogs opened, played, paused, stopped, saved, reopened, objects
-  deleted. All 197 are equal in 314,176 compared states. That ran on an earlier build than the final
-  one; every eighth experiment (25) was run again with the final one: 25 equal.
+  deleted. All 197 are equal to the vendor in about 314,000 compared states. That ran on an earlier build;
+  every eighth experiment (25), the parts, joining, interpreter and dialog runs were repeated with the final one.
+- **Correction (2026-12-23):** the harness passed the choice of our binary to the vendor's side too, so runs
+  reported equal until then had compared our build with itself. The whole vendor side was run again
+  from the vendor's binary and compared with the stored output of ours.
+- Differences in these runs are only in saved fields the vendor never sets (next section): the vendor gives
+  different values from run to run. In two of the 197 a saved equation's `index` was 0 in one vendor run and
+  the harness masked every 0 of the list; at least four more runs of each side were equal, and the odd checksums
+  follow exactly from that.
+- The checksum of a saved list covered only its beginning, up to the first text that starts with a NUL.
+  Complete lists (every item) were then compared for every eighth experiment: 8 of 25 done, all equal; run in progress.
 - The parts box: all 41 parts created, saved and reopened (the U-shaped drying tube crashes both
-  programs on reopening, see below); the saves of five of the runs differ only in label fields
-  neither program sets).
+  programs on reopening, see below); the saves of some runs differ only in fields
+  neither program sets, among them a new tube's `w24` to `w36`.
 - Every dialog of the main window and of the parts, each of its controls used (about 11,000 lines);
   vlcAddLeechdom, vlcEquationAmend, vlcEquationAdd, vlcEquationAmendMain, vlcMeteAmend, vlcMatAmend,
   VLCCurveSetup and VLInstructor (with seven lesson files) built directly (6,608 lines).
@@ -255,8 +264,6 @@ dialog's picture and texts, and the decrypted saves. Fields the vendor leaves un
 
 Not run: writing to a real card, sound, the welcome screen's package browser beyond the 18 screenshots
 of the first VM run (vendor / ours / vendor).
-
-The parts, joining and interpreter runs and the main-window dialogs used builds shortly before the final one.
 
 ### Vendor faults, kept
 
@@ -296,3 +303,41 @@ Tried on scratch copies of VLE and VLM (all of these includes at once; strict li
 | mytoolbar, qapplication.h and qpe/qpeapplication.h | 4 -> 4 | 4 -> 0 |
 | vlpkgbrowser, qapplication.h and stdlib.h | 241 -> 217 | 436 -> 440 |
 | vlmainwnd, qpe/qpeapplication.h | 40 -> 40 | 40 -> 363 |
+
+## 9. For a port (64-bit Linux, Windows)
+
+Shared with VLE and VLO, which are ported: the NK2 and VL* framework files, CTextEdit, CRichText, VLStorage,
+vlcrypt, main's check and the package browser are the same text except for names and paths. The changes of
+2026-12-23 in these files (note 16, section 117) only change shape, not behaviour.
+
+New in VLC: vlckernel, vlcdraw, vlceffect, vlccal, vlcypmanager, vlcmodel, vlccanvasview, vlctoolbox,
+vlcmainwindow and the dialogs. The data model is structs with named members (vlcdata.h); no pointer is kept in an
+integer. The host x86_64 syntax check has no errors and no pointer warnings.
+
+| where | what |
+|---|---|
+| main | `syscall(4322, buf, 48, 0)`, the device's decryption check: as in VLE, skip it. Argument `*.vlc` opens the editor, anything else the package browser |
+| vlfile, vldeps | `system()`: mount -o loop (ISO 9660), umount and `rm -rf` of /mnt/vlciso/, losetup -d, mkdir, find: as in VLE, only the names differ (`.htb`, package flag `hx`, /tmp/vlc/) |
+| vlfile execNEPlayer | the 学习指引 button starts apps2/undisplay/neplayer.desktop with 化学帮助.nwf |
+| paths | $OPIEDIR/pics/np1000/VLC/ and nk2pub/, $OPIEDIR/help/zh_CN/html/VLC/VLC.html; /mnt/Data/VLC/vlcyp.con and vlcfcs.con (reagents, equations; read at the start, **rewritten when the user edits the libraries**, so a writable copy is needed); /mnt/Settings/VLC/ (recent.cfg, vlcdata.conf); /mnt/UsrDisk/学习/理化实验室/化学实验室/; screenshots in /mnt/UsrDisk/娱乐/; /tmp/tmpimg.png |
+| vlccanvasview, step time | `clock()` is processor time, and the reaction's step `step_t` is computed from it. The device is busy all the time, so there it is nearly wall time; on a fast host the reactions would run many times slower. Use a wall clock in microseconds (keepOn, play, the timer step, the end of a drag) |
+| vlccanvasview, vlstorage | the resource stream: for each pasted picture a 4-byte little-endian length and the PNG. `fwrite(&size, 4, 1, f)` with `long size` is right on little-endian hosts only |
+| vlstorage | GetDiskFreeSize multiplies in `long`: 32 bits on Windows, wraps above 2 GB as on the device; no statfs there |
+| vlcypmanager, vlckernel | the libraries are GBK configuration files of NK2Config; numbers are written with QString::number, so 6 digits |
+| vlceffect | drawing goes directly into QImage scan lines of 32-bit pixels; colours are the union COLOR (b, g, r, a bytes), little-endian |
+| vldeps | string2img: pictures in lesson texts, hexadecimal PNG |
+
+Vendor faults that hurt on a host, and what a port can do:
+
+- The U-shaped drying tube (108) crashes when an experiment with one is opened: make set_rq_bitmap load its
+  picture for size 50 too (the parts box creates it with 50).
+- An expression with unbalanced brackets, or a variable that has become `inf`, hangs the interpreter; some
+  expressions with `tan` overrun a buffer. Check the brackets and isfinite() before runcx, or limit the loop.
+- Fields that are saved without having been set: `index` and `fanyingre` of a new equation, `index` of loaded
+  equations and reagents, `zhu_shi.w12`, a new tube's `w24` to `w36`, its `qipao` before the first play. Zero them in the constructors;
+  the files stay readable for the device.
+- runKeNiFcs reads d2256[-1] when a reagent is not in the container, and uninitialised concentrations when a
+  volume is 0: skip such a reagent and start the arrays with 0.
+- The arrays have fixed sizes without checks: 1000 reagents and 1000 equations in the libraries; 100 containers,
+  100 tubes, 102 buttons; 100 reagents and 50 equations in a container; the interpreter's buffers of 100 to
+  1000 characters.
