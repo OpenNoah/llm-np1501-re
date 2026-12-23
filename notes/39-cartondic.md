@@ -91,8 +91,29 @@ Verification: disassembly, and the VM where noted.
 ## VM run (2026-12-23)
 
 Vendor binary, ours and the vendor binary again in the np1501 VM, same clicks
-and settings. **The data file was synthetic** (41 words with drawn pictures and
-a tone as music).
+and settings.
+
+### With the vendor's data file
+
+The NP1500 file (see Open). 79 frames, four scripts:
+- "apple": typing, scrolling the list, an entry, next and previous, zoom both ways, back, the
+  settings window;
+- "boat": an entry, saving it in the word book, and saving it again ("already there");
+- the start window: word book, review, settings, close;
+- "s": scrolling, an entry, next, back.
+
+The binaries can differ by themselves in two places: the blinking text cursor, and the cartoon,
+which changes its picture by a timer (x from 163). Two vendor runs differ there in nearly every
+frame of "boat". Ours against the first vendor run: "boat" 28 of 28 frames equal, "apple" 11 of
+27, start window 7 of 8, "s" 9 of 16; **every difference lies in those two places**. (After
+the program is closed the frames show the desktop; they are not counted.) In "apple" two other
+vendor runs lost a key while typing ("appl", "aple"), so only the first one counts there.
+Same settings, history and word book files as the first vendor run. No crash. The text output
+has another length in every run, between the vendor runs too; its lines were not compared.
+
+### With a synthetic file
+
+41 words with drawn pictures and a tone as music.
 - Without a data file, 2 frames: the message window. All three equal.
 - With it, 14 frames: start, typing, list, scrolling, entry, next, zoom, back,
   About, zoom there, back. Ours equals a vendor run in 9 frames; the other 5
@@ -101,8 +122,9 @@ a tone as music).
   Same output but for the number of "/dev/dsp" errors: the VM has no sound
   device, and the player tries again every 60 ms.
 - A word without music: both end (see above).
-- Not exercised: sound, TTS, read-after, the selection popup, the word book, the
-  settings dialog, the query service (-EXT).
+
+Not exercised in either: sound (the VM has no device), TTS, read-after, the selection
+popup, the words in the word book, changed settings, the query service (-EXT).
 
 ## Open
 
@@ -111,6 +133,6 @@ a tone as music).
   (89,406,952 bytes, MD5 `0c4b6cc22784ee973f90ab68a42a5379`, 3,479 words, 9,352 pictures). Checked
   with libDictEngine only (2026-12-23, qemu-user, vendor's library against ours): every word with
   its texts, pictures and music, and the search for it, give the same results.
-  **The program itself has not been run with this file yet.**
+  The program was run with it in the VM, see above.
 - The order of the functions within the objects: 129 of 247 common symbols are
   at the vendor's address. No effect on the code.

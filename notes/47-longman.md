@@ -115,6 +115,24 @@ Verification: disassembly.
 Vendor binary, ours and the vendor binary again in the np1501 VM, same clicks and
 settings.
 
+### With the vendor's data file
+
+The `longman.bin` of the NP2150 1.4.55 (see Open). 80 frames, four scripts:
+- "sharp": typing, list, entry, examples and scrolling them, word family, compare, opposites,
+  each with an entry chosen and back;
+- "take": scrolling, a picture tapped in the text (examples), phrases and "see also" with an
+  entry chosen, zoom in and out, next and previous, the window that saves a word;
+- "boat": usage note and scrolling it, compare, see also;
+- "s": scrolling the list both ways, an entry, next, back, the word book window.
+
+69 frames of ours equal a vendor run. 8 differ in the blinking text cursor only (one pixel wide),
+as the vendor runs do between themselves. 3 show a text that was scrolled one step further:
+the scroll bar repeats while the button is held, and the VM was busy. The vendor binary did the
+same in another run under load; in six more pairs on an idle machine all frames were equal.
+Same output, settings, history and word book files. No crash.
+
+### With a converted file
+
 **The data file was converted** from the firmware's `longmandd.bin`: 51,255 entries with the
 real texts, examples, usage and lists, coded again in the layout above. Made up: the sort
 table (order of the entries), one group for each list, and "see also" (the word roots).
@@ -124,8 +142,9 @@ table (order of the entries), one group for each list, and "see also" (the word 
   differs from it by the blinking text cursor only. Same output, settings and history files.
 - An earlier run over the unconverted file: list scrolling, About, zoom and back there.
   Equal as well.
-- Not exercised: sound, TTS, read-after, the selection popup, the word book, the settings
-  dialog, the study list, the query service (-EXT).
+
+Not exercised in either: sound, TTS, read-after, the selection popup, the words in the word
+book, the settings dialog, the study list, the query service (-EXT).
 
 ## Open
 
@@ -134,5 +153,5 @@ table (order of the entries), one group for each list, and "see also" (the word 
   SHA-256 `00963672a08447a7...`, 25,506 entries). Checked with libDictEngine only (2026-12-23,
   qemu-user, vendor's library against ours): every entry with its headword, sort place, examples,
   usage and word groups, and a search for every fourth headword give the same results.
-  **The program itself has not been run with this file yet.**
+  The program was run with it in the VM, see above.
 - The order of the functions in the program differs; no effect on the code.
