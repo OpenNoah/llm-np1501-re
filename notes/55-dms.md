@@ -269,9 +269,66 @@ the GPL is acceptable.
   6. `_wei`, `_xiaoxu` and any other vendor function in libgiac that libdmsgiac calls have to be
      found and reproduced.
 
-## 8. Not checked
+## 8. Vendor bugs in libdms
+
+The port behaves like the device: wrong results stay on every system. Only crashes, access outside
+the memory and values that are never set are corrected off MIPS (`#ifndef __mips__`, `HOST_ZERO` of
+`dmshostinit.h`: such values are 0 there).
+
+| where | what | off MIPS |
+|---|---|---|
+| `CalcCentroid` | leaves the last corner out of the sum | same |
+| | reads the corners from address 0 | the polygon's corners |
+| `CircleMoveByVector` | adds the x of the centre to y | same |
+| `ConicFivePointMoveByVector` | moves against the vector | same |
+| `FounctionMoveByVector` | both offsets are written into the same buffer of `ecvt` | same |
+| `GetEccentricityEOfEllipse` | returns the reciprocal | same |
+| `TwoCircleMakeOutTangent` | computes one case twice | same |
+| `TangentPointToConic` | with one tangent x2, y2 are not set | keeps what the caller passed |
+| `PointCircleMakeOutCircle` | writes the second circle instead of the first when p is inside | same |
+| `GetRotateConic` | allocates 20 bytes, writes 80 | 80 |
+| `GetRotatePolygon` | takes the number of corners for an address | allocated |
+| `SimilarTriangle` | lengths from the x coordinates only | same |
+| `_PointOnLine` | 1 if the coefficients do not fit; integer `abs` | same |
+| `_Linedistance` | no return value for two vertical lines | 0 |
+| `_TwoPointFormRectangular` | both new corners go into p4, p3 is never set | p3 is set |
+| `classifyMidpointConic` | compares with 1e8 instead of 1e-8 | same |
+| `compositor` | leaks its array | same |
+| `_Perpendicular` | `p.y + 1` as x2 of a horizontal line (the line is the same) | same |
+| `_IntersectCircles` | moves an x without its y | same |
+| `_PointMirrorLine` | address 0 for a line without direction | returns the point |
+| `GetDiskFreeSize` | the product overflows at 2 GB | INT_MAX |
+| `VectorDivision` | divisor 0: result not set | zero vector |
+| `_ConvertDegreeToArg` | reduces by 360, callers pass radians | same |
+| `GetAlignmentLineOfparabolic` and the functions like it | use the standard form without asking whether there is one | computed from zeros |
+| `FunctionCompute` | the range test uses `&&` and is never true; a later test finds the case | same |
+| `removeObjectName` | takes one from the counters of all kinds of names | same |
+| `TangentFunPoint` | no value at that point: line not set | zero line, `*ok` is 0 |
+| `CMathParser` | constructor leaves Parameters, ExtFunctions, MoreParams unset | 0 |
+| | `1,2` outside a function reads in front of the operator stack; more than 64 open operations write behind it | error text |
+| | bytes above 127 index the tables with a negative number | the byte's own entry |
+| `DMSBaseAttribute::compute` | a colour with more than three variables writes behind `rgb[3]` | the others are ignored |
+| `DMSTriangleWithCenter::load`, `loadBaseAttr` | a damaged file (more lines than the object has, another type) uses address 0 | `bLoadSuccess` = false |
+| `DMSAxesAndGridItem::drawAxes`, `drawCoordinates` | `"%.2f"` of a large number runs over buffers of 12 and 8 bytes | 64 bytes, same text |
+| `DMSAxesAndGridItem::ZoomAxesAccRatio` | does not end when the limit of the zoom is reached before the ratio | same |
+| `DMSConstrainPoint::setY` | converts with `ScreenXtoX` instead of `ScreenYtoY` | same |
+| `DMSONPoint`: place outside the range | y gets an x coordinate (of the line's end point, or of the centre for circle, arc, fan) | same |
+| `DMSONPoint::getObjectMaxLenght` | the length of an arc or fan is doubled; a `break` is missing behind case 0x400 | same |
+| `DMSONPoint::ComputePoint` | `m_496` false: x, y are not set | the point stays where it is |
+| `DMSONPoint::save`, `load` | object not set for an unknown kind | writes id 0; `bLoadSuccess` = false |
+| `DMSZLine::ComputePoint`, `DMSRay::ComputePoint` | coordinates of a missing end point are not set | 0 |
+| `DMSLine::FormExpession2` | cos and sin of a/b instead of its arc tangent; prefix "x=" | same |
+| `DMSLengthSegment` | constructor leaves `m_512` (length is a plain number) unset | false: the length is an expression |
+| `DMSParallelVector::ComputePoint` | uses vector and point, then asks whether they are there | asks first |
+| `DMSMeasurementLine::ComputePoint` | uses the text of the name without asking | asks first |
+| `load` of the parallel, perpendicular, bisector and segment classes | the message names DMSVectorOP | same |
+
+## 9. Not checked
 
 All sources of bin/dms, the framework and MyQTable/MyQHeader pass gcc's syntax check for x86-64
 without pointer truncation; nothing was linked or run there. The upstream libraries were compared by
 code, with constants and strings only where the comparison resolves them. libTTS was not looked at
 again. Which of the Giac differences are the vendor's is unknown.
+
+The example 指数函数与对数函数的交点.dms was not compared: it starts a Giac thread, which qemu-user
+cannot create (the vendor's library hangs there too). It needs the VM.
