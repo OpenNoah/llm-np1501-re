@@ -44,7 +44,8 @@ No tinyxml: the XML files are read with Qt's QDom.
 
 ## 3. Upstream libraries
 
-Sources, builds and scripts are in `tmp/work/dms` (`dl`, `up`, `b`), nothing is in the tree.
+GMP, MPFR and mimeTeX are in `noah-libs` (section 7); the Giac sources, builds and scripts are only
+in `tmp/work/dms` (`dl`, `up`, `b`).
 
 | | URL | sha256 | licence |
 |---|---|---|---|
@@ -61,7 +62,7 @@ Sources, builds and scripts are in `tmp/work/dms` (`dl`, `up`, `b`), nothing is 
 | mimeTeX | 4.1.2, `-O0 -fPIC -DAA` | 143 of 144 with the patch; `get_chardef` has 8 words of register choice | see below |
 | Giac | 4.1.2, `-O2 -fPIC` | exact version not available; against 0.6.1 and 0.7.1 see below | `_wei`, `_xiaoxu` and probably more |
 
-**mimeTeX changes** (`tmp/work/dms/mimetex-vendor.patch`, 58 lines): `main` is called
+**mimeTeX changes** (`noah-libs/libmimetex/patches/01-vendor.patch`): `main` is called
 `Gifmain`, returns 0 instead of `exit(0)`, and takes only `-e` as a switch where upstream takes
 any `-x`; `CreateGifFromEq(expression)` makes the name itself (`/tmp/<sec>-<usec>.gif`, a
 malloc'ed string) and returns it, or 0; `NORMALSIZE` 2 instead of 3; four debug lines
@@ -155,14 +156,54 @@ Order:
 
 Two agents could already work apart on 1+2 and 3.
 
-## 7. How to include the upstream libraries (open: the user's decision)
+## 7. The upstream libraries (decided 2026-12-23)
 
-- **GMP, MPFR**: unmodified upstream directories, as for CLucene; no patch needed.
-- **mimeTeX**: upstream directory plus the 58-line patch.
-- **Giac**: (a) keep looking for 0.6.3; (b) 0.7.1 or 0.6.1 plus a patch that rebuilds 0.6.3: about
-  1,240 functions / 3.2 MB of code to compare; (c) for a port, any current Giac behind
-  libdmsgiac's 24 functions, not identical but far less work.
-- Giac and mimeTeX are GPL. A distributed program that links them falls under the GPL.
+The user's decisions: GMP, MPFR and mimeTeX go into the tree as CLucene did; for Giac a current
+version is fine if its API is compatible, with a shim layer only if the shim is proven equivalent;
+the GPL is acceptable.
+
+- **GMP, MPFR, mimeTeX** are in the tree: `noah-libs/libgmp`, `noah-libs/libmpfr`,
+  `noah-libs/libmimetex`. Each has the unmodified upstream files that the build needs, a
+  `README.noah` with version, URL and sha256, and `make check` / `make cmp`. The vendor's changes to
+  mimeTeX are a patch applied at build time. Results:
+
+  | library | functions identical | NEEDED, SONAME, exports, imports |
+  |---|---|---|
+  | libgmp | 353 of 353 | identical |
+  | libmpfr (gcc 3.3.1) | 280 of 281 (`mpfr_init2`: one line number) | identical but for `_DYNAMIC`, which the vendor's linker exported |
+  | libmimetex | 143 of 144 (`get_chardef`: registers in 8 words) | identical |
+
+  25 formulas drawn by the vendor's libmimetex and by ours under qemu-mipsel give the same GIF files.
+- **64-bit**: the old versions do work. GMP 4.1.2 as generic C (`--host=none-unknown-linux-gnu`; as
+  x86_64 its inline assembler fails) and MPFR 2.2.1 on top of it build with gcc for x86-64 and pass
+  all their own tests; GMP also compiles with MinGW (32-bit limbs, not run). A port should still use
+  its system's GMP/MPFR: only libgiac calls them (libdmsgiac, libdms and dms import nothing from
+  either), and a current Giac wants current versions.
+- **mimeTeX on 64-bit** needs `patches/02-port.patch` (no effect on MIPS): upstream moves strings
+  with an overlapping `strcpy`, which draws wrong formulas with glibc on x86-64. The patch also stops
+  the antialiasing from reading the row below the bitmap. On the device that row is heap data, seen
+  as four stray grey pixels above the base of `\triangle`; the port draws background there. Of the
+  25 formulas 24 give the vendor's GIF on x86-64, the 25th has the triangle. An empty expression
+  crashes both. It compiles with MinGW (not run).
+- **Giac**, after libdmsgiac.so is reconstructed (that one has to match the vendor's code like
+  everything else):
+  1. 0.6.1/0.7.1 are not patched up to the vendor's 0.6.3. Device builds link the vendor's libgiac
+     at build time; it is never committed.
+  2. The port uses a current upstream Giac behind libdmsgiac.
+  3. First a table of every Giac function, class member, global and constant that libdmsgiac uses
+     (about 35), with the declaration in 0.6.1, in 0.7.1 and in the current version: unchanged,
+     changed or gone. Semantics too: argument order, default modes (angle unit, approximate or
+     exact, complex, output format), errors (exceptions or return values).
+  4. Where the API differs, a thin shim in a file of its own. Each shim function gets a written
+     argument that it is equivalent: all inputs, all paths, error cases, ownership and lifetime,
+     32/64-bit types. The shim stays simple enough for a short argument.
+  5. That argument does not cover Giac's own changes between the versions (another form of a result,
+     other simplification, other MathML). So libdmsgiac's 24 functions also run against the vendor's
+     library (qemu-user) and against the new one, on a large set of expressions that includes those
+     of the 58 examples and the help pages. Every difference is listed, sorted into same text,
+     mathematically equal but another form, really different. The user gets that list.
+  6. `_wei`, `_xiaoxu` and any other vendor function in libgiac that libdmsgiac calls have to be
+     found and reproduced.
 
 ## 8. Not checked
 
