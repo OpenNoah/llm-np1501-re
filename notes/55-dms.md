@@ -1,6 +1,7 @@
 # 55 — dms 数学画板 (dynamic geometry, V1.00 20081008)
 
-Status: **survey done, reconstruction started** (`opie-vendor/noah-apps/dms`, does not link yet).
+Status: **bin/dms complete** (`opie-vendor/noah-apps/dms`, links and runs with the vendor's libdms);
+libdms and libdmsgiac not begun.
 Reference: np1501 firmware, `mnt/ProgFS/QtPalmtop`. Started by
 `apps2/dynamaths/01dms.desktop` (`Exec=dms`), help `help/zh_CN/html/dms-*.html`.
 
@@ -107,21 +108,51 @@ functions (derive, integrate, simplify, regressions, statistics, gen2mathml, …
 
 ## 5. bin/dms: state of the reconstruction
 
-`make` in `noah-apps/dms` compiles 19 sources and links them to `dms-part.so`; `make cmp`
-compares: **403 of 464 common functions identical**.
+Complete. Sources: `noah-apps/dms` (the four DMV windows, DMVParseISO9660, DMVXmlParse, DMVHelper,
+main) and `noah-apps/nkpublic/src` (dms's own revision of the NK2 framework, under the vendor's
+directory name; NK2LineEdit and MyToolBar come from `nk2public`). `make`, `make check`, `make cmp`;
+`make VENDORPATHS=1` builds with the vendor's Qt path in the asserts.
 
-| class | identical | |
-|---|---|---|
-| DMVMainWindow | 21 of 25 | missing: clickedMyList, NK2_NEPlayer, readRecordInitList, deleteRecordFormFile |
-| DMVXmlParse, DMVHelper | 5 of 5, 11 of 11 | plus the unexported DMVHelper constructors (both copies) |
-| NK2PushButton, NK2Tool, NK2Table | 18, 3, 15: all | new here, in no other app |
-| NK2LineEdit, MyToolBar | 25, 25: all | from `nk2public` |
-| NK2Window, Dialog, Widget, SkinButton, MessageBox, InputDialog, Config, SearchFileDialog, SpinBox, WaitDialog | 257 of 332 | from `nk2public` and VLC. dms has older versions; the remaining ones need comparing one by one |
-| main | no | same calls and strings, the order of the window blocks differs |
-| DMVDirView, DMVParseISO9660, DMVShowWidget, DMVShowPublisher, nk2LoadPixmap/IconSet | – | not begun |
+- **598 of 607 named functions identical.** NEEDED, RPATH, imports, exports, all 32 static
+  initialisers and `.data` too; `.text`, `.data.rel.ro`, `.got` and `.bss` have the vendor's
+  addresses and sizes. The functions stand in another order in `.text`.
+- `.pdr` lists every function, also static and uncalled ones: 732 in both.
+- The other 9 make the same calls with the same constants; only registers, instruction order or
+  the order of blocks differ:
 
-Vendor quirks seen: `DMVHelper` passes its window flags as "modal"; `NK2Tool` never closes
-`/proc/jz/mmc`; `DMVXmlParse` ignores the result of `setContent()`.
+  | function | words differing | |
+  |---|---|---|
+  | DMVParseISO9660::loadConfigInfo | 2112 of 2498 | order of blocks, one loop test duplicated |
+  | DMVShowPublisher::loadPushliserInfo | 874 of 1456 | order of blocks |
+  | DMVShowPublisher::openDir | 384 of 1205 | order of two list loops (inlined QStringList code) |
+  | ~NK2SearchFileDialog, ~DMVShowPublisher (deleting copies) | 141, 104 | registers in the inlined list code |
+  | NK2SearchFileDialog constructor, searchDir | 10, 9 | registers |
+  | NK2MessageBox::adjustSize, main | 2, 2 | registers; a bool made 0/1 once more |
+
+- Two methods that nothing calls have invented names: `DMVDirView::openRootDir`,
+  `DMVXmlParse::firstDir`.
+- `mainwindow.h` and `dmsstattable.h` are stand-ins (the vendor's sizes, no members) until libdms
+  is done.
+
+**In the VM** (2026-12-23; vendor and ours, same clicks, 320x240): start window, new canvas with all
+four menus, the line tools and the help, package list, folders, a question with its four tabs, the
+recent list and the "no demo file" message: the same pixels, the same stdout and the same
+`dmv.conf` and `dmv.ini`. Animated drawings can't be compared pixel by pixel; for 勾股定理.dms, two runs of
+ours differ from the vendor only where the vendor's runs also differ among themselves (but for 2
+pixels). The VM's kernel has no loop device and no ISO 9660, so `mount` and `umount` were replaced
+in the VM by a script that shows an unpacked copy.
+
+Not tried there: the SD card, 480 pixels wide (`globalScreenFlag`), a damaged package.
+
+Files: `Settings/dmv.conf` ([GroupMtb] CountMtb, 0…: the packages found), `Settings/dmv.ini`
+([GourpCount] count, index, version 0.98; [Gourp1]… sourcePath, dirPath, filename, showname: the
+recent questions, 5, or 7 on the wide screen). A package has `config.xml`, `content.xml`,
+`info.xml`, `icon.png` and folders with `sNNN.xml`, `.dms` and pictures.
+
+Vendor quirks, kept: `DMVHelper` passes its window flags as "modal"; `NK2Tool` never closes
+`/proc/jz/mmc`; `DMVXmlParse` ignores the result of `setContent()`; the package name is not quoted
+in the mount command, so a name with spaces does not open; `NK2_NEPlayer` writes the file name into
+500 bytes unchecked; one-button NK2 message boxes close by themselves after 2 seconds.
 
 ## 6. Plan
 
@@ -143,9 +174,9 @@ left out):
 Order:
 
 1. **Framework**: bring the NK2 files to the dms versions, then MyQTable/MyQHeader. Both
-   programs need them.
+   programs need them. *Done* (`noah-apps/nkpublic/src`, `noah-libs/libdms`).
 2. **bin/dms**: the four DMV classes (117 KB with main). Gives the first program that links and
-   runs with the vendor's libdms.
+   runs with the vendor's libdms. *Done.*
 3. **libdms base**: header, object base class (DMSBaseAttribute, DMSPoint, DMSLine), DMSObjectList,
    DMathView, DMSHandle's layout, the 350 global geometry functions. Everything else depends on
    these class layouts, so they come before any split.
@@ -207,7 +238,7 @@ the GPL is acceptable.
 
 ## 8. Not checked
 
-The program was not run (no emulator yet). A 64-bit build of the new sources was not tried;
-`mainwindow.h`, `dmvshowpublisher.h` and `dmvshowwidget.h` are stand-ins with 32-bit sizes. The upstream libraries were compared by code, with
-constants and strings only where the comparison resolves them. libTTS was not looked at again.
-Which of the Giac differences are the vendor's is unknown.
+All sources of bin/dms, the framework and MyQTable/MyQHeader pass gcc's syntax check for x86-64
+without pointer truncation; nothing was linked or run there. The upstream libraries were compared by
+code, with constants and strings only where the comparison resolves them. libTTS was not looked at
+again. Which of the Giac differences are the vendor's is unknown.
