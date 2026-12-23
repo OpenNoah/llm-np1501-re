@@ -31,6 +31,24 @@ matches that split:
 - madplay matches GCC 4.1.2 at `-O0` exactly for its 44 upstream exports. The wrapper's
   code is of the same kind (7 of 20 functions identical; see the counts below).
 
+## gcc 3.3.1 (2026-12-23): libmad and libid3tag identical
+
+`scripts/build-gcc331.sh` builds cc1 of gcc 3.3.1 for mipsel-linux (GNU's source, one line patched
+for current host compilers) and a wrapper that uses the 4.1.2 toolchain's assembler and
+headers. With it **all 39 libmad and 126 libid3tag exports are identical** (`scripts/ncmp.py VENDOR
+OURS id3 mad_`), and the imports are too (memcmp). Statements further down that this cannot be
+done are superseded.
+
+- libmad: `-O -fforce-mem -fthread-jumps ...` (its configure's list); libid3tag: `-O2`, compiled in
+  its directory (`__FILE__` is "tag.c").
+- cc1 alone does not define `__GNUC__`; without it the headers drop `noreturn` and every function
+  with an assert() differs.
+- The vendor's 3.3.1 objects have no usable symbol sizes: fdiff.sh reports false differences,
+  ncmp.py takes our sizes and resolves the GOT.
+- 14 functions of the 4.1.2 part (the player wrapper mp3wrap.c, -O0) still differ (842 words).
+- Other vendor files with 3.3.1 objects: libmpfr, libchshw (all of it), libprecise, libPLObjectImpl,
+  HandBookcase, read, NEStudy, neplayer, WDJK, GDK, grammar, ChineseSearch, WikipediaSearch (2-5 objects each).
+
 ## Build
 
 - `make` (all three upstream trees + `mp3wrap.c`), `make check VENDOR=...`.
