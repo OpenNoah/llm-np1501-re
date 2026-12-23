@@ -292,7 +292,6 @@ the memory and values that are never set are corrected off MIPS (`#ifndef __mips
 | `GetRotatePolygon` | takes the number of corners for an address | allocated |
 | `SimilarTriangle` | lengths from the x coordinates only | same |
 | `_PointOnLine` | 1 if the coefficients do not fit; integer `abs` | same |
-| `_Linedistance` | no return value for two vertical lines | 0 |
 | `_TwoPointFormRectangular` | both new corners go into p4, p3 is never set | p3 is set |
 | `classifyMidpointConic` | compares with 1e8 instead of 1e-8 | same |
 | `compositor` | leaks its array | same |
@@ -341,6 +340,33 @@ the memory and values that are never set are corrected off MIPS (`#ifndef __mips
 | `DMS4P::setXYCircle` | the perimeter lacks the last side | same |
 | `DMS4P::setXYArea`, `DMSRegion::setRegionArea`, `DMSTrapezoidRA/IS::ComputePoint` | leak memory at every call | same |
 | `DMSNP`, `DMSRegion` | constructors leave members unset (`m_508`; `m_392`, `m_404`, `m_408`, `m_416`) | 0, the area `m_392` -1 (none) |
+| `DMSThreeArc`, `DMSCircle` through three points | points on one line have no centre: `save` uses the null pointer | a hidden point is written and skipped when read |
+| `DMSEllipse::FormExpession` | the xy term prints a[3] instead of 2·a[3] | same |
+| `DMSHyperbola::drawShape`, `load` | paints into the trace; draws before the base part is read | same |
+| ellipse, hyperbola: invalid length ("1+") | the result of the parser, never set, is stored | the parser's 0 |
+| conics, functions: texts of equations | `sprintf` runs over its buffers with large numbers | longer buffers, same text |
+| `isOnEllipse`, `isOnHyperbola`, `isOnParabola`, `getParabolaP`, `getParabolaAngle` | use the conic without asking | ask first |
+| `myBezier` | gives its input back if there are not four points | same |
+| `DMSIntersectPoint::Test_PointOnLine` | a ray parallel to an axis has no points | same |
+| `DMSIntersectPoint::compute` | moves two or four points without asking how many there are; crashes | only those there are |
+| | leaks `m_440`, or frees it with `delete` | same |
+| `DMSIntersectPoint::load`, version 0 | goes on with null pointers | `bLoadSuccess` = false |
+| `DMSIntersectPoint::GetConic` | other kinds: not set | 0 |
+| `DMSFunction::getFunctionConic`, `getFunctionLine` | not set if the function has another structure | 0 |
+| `DMSFunction::saveBaseAttr` | takes three names out of the list of names | same |
+| `DMSFunctionConic::functionSymmetry(1)` | writes x for y | same |
+| `DMSFunctionReal`: polynomial | the degree is not saved (read again as a straight line), the text has `*x` for every power | same |
+| | too few points for the degree, or all with the same x: coefficients never set | 0 |
+| | leaks its arrays; an empty list reads element -1 | 0 points: nothing is computed |
+| `DMSSolveFunctionRoot`, `DMSFunctionIntegral`: `getFunctionLine` | sets a coefficient to 0 if it *was* read correctly | same |
+| `DMSFunctionIntegral::ComputePoint` | leaks the heights | freed |
+| `DMSFunctionIntegral::setfunctionPara` | a wrong upper limit sets the lower one to 4 | same |
+| Newton's method (`DMSSolveFunctionRoot`) | starts at a random number | same |
+| `DMSParameterPoint` | constants below -5000 become +5000; results out of range become ±1000 and the point does not exist | same |
+| | error flags not set when a variable is missing | counts as an error |
+| `IterateNet` | writes behind its 50 elements | stops |
+| `string2mathml` | throws without libdmsgiac | empty text |
+| conic function `x^2+` | libdmsgiac throws, nothing catches it, the program ends | open, part of the Giac step |
 
 ## 9. Not checked
 
@@ -390,4 +416,8 @@ What differs or needs work on a 64-bit host:
   elsewhere the line is blended with white.
 - `DMSBisectorAngle::ComputePoint` has an array of variable length (gcc, not MSVC).
 - `make layoutcheck` works for 32-bit MIPS only.
+- **Large numbers to int.** `(int)` of a double that does not fit, or of NaN, gives 0x7fffffff on MIPS and 0x80000000 on x86 (undefined in C).
+  It happens for coordinates of steep graphs and points far away. The sources have about 550 such casts and an unknown number of silent
+  conversions; a function `dmsInt(double)` that gives the device's value off MIPS would settle it. Not done, no difference seen so far.
+- The exceptions of libdmsgiac have to be caught at the calls in `dmsgiacfunction.cpp` (the vendor catches none).
 - Values the vendor never sets are 0 (`dmshostinit.h`); the table in section 8 says what follows from it.
