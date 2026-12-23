@@ -113,22 +113,24 @@ main) and `noah-apps/nkpublic/src` (dms's own revision of the NK2 framework, und
 directory name; NK2LineEdit and MyToolBar come from `nk2public`). `make`, `make check`, `make cmp`;
 `make VENDORPATHS=1` builds with the vendor's Qt path in the asserts.
 
-- **598 of 607 named functions identical.** NEEDED, RPATH, imports, exports, all 32 static
+- **599 of 607 named functions identical.** NEEDED, RPATH, imports, exports, all 32 static
   initialisers and `.data` too; `.text`, `.data.rel.ro`, `.got` and `.bss` have the vendor's
   addresses and sizes. The functions stand in another order in `.text`.
 - `.pdr` lists every function, also static and uncalled ones: 732 in both.
-- The other 9 make the same calls with the same constants; only registers, instruction order or
-  the order of blocks differ:
+- The other 8 make the same calls with the same constants; only registers, instruction order or
+  the order of blocks differ (checked again with an emulator that runs both versions):
 
   | function | words differing | |
   |---|---|---|
   | DMVParseISO9660::loadConfigInfo | 2112 of 2498 | order of blocks, one loop test duplicated |
-  | DMVShowPublisher::loadPushliserInfo | 874 of 1456 | order of blocks |
-  | DMVShowPublisher::openDir | 384 of 1205 | order of two list loops (inlined QStringList code) |
+  | DMVShowPublisher::loadPushliserInfo | 505 of 1457 | order of blocks |
   | ~NK2SearchFileDialog, ~DMVShowPublisher (deleting copies) | 141, 104 | registers in the inlined list code |
   | NK2SearchFileDialog constructor, searchDir | 10, 9 | registers |
   | NK2MessageBox::adjustSize, main | 2, 2 | registers; a bool made 0/1 once more |
 
+- Vendor quirk in `loadPushliserInfo`: the "no data package" message comes whenever the search finds
+  no file, even if names of an earlier search are still in the list. Ours tested only the list until
+  2026-12-23, so the message was missing then.
 - Two methods that nothing calls have invented names: `DMVDirView::openRootDir`,
   `DMVXmlParse::firstDir`.
 - `mainwindow.h` and `dmsstattable.h` are stand-ins (the vendor's sizes, no members) until libdms
@@ -183,7 +185,7 @@ Order:
    the vendor with `make layoutcheck` (2,922 sizes and offsets at compile time, 252 virtual
    tables slot by slot; 32-bit MIPS only) and through moc: all generated functions of the
    92 headers with Q_OBJECT are identical. bin/dms uses these headers instead of its
-   placeholders and is unchanged (598 of 607).
+   placeholders and is unchanged (599 of 607).
 4. **libdms in two parts**, see "Split" below.
    *Part A, step 1 done* (geometry, formula parser, function solving, names, the tree and
    needle demos): 361 of 428 functions identical, the other 67 checked. `dmsgeometry.h` has the
@@ -193,8 +195,14 @@ Order:
    (3,000 rounds per geometry function, 12,000 formulas): the only differences are values the
    original leaves unset. What no run reached was read. Vendor bugs that write out of bounds or
    through wrong pointers are kept for MIPS and corrected under `#ifndef __mips__`/`#else`.
-   *Part A, steps 2 to 4 done* (object base, canvas, file reading; points and lines; circles, arcs,
-   angles, polygons): 3,168 of the 3,338 functions built so far are identical, the other 170 checked.
+   *Part A, steps 2 to 6 done* (object base, canvas, file reading; points and lines; circles, arcs,
+   angles, polygons; conics and functions; measuring, texts, variables, groups, buttons): 4,240 of the
+   4,471 functions built so far are identical, the other 231 checked. Left: DMSTranslate, DMSHandle.
+   *Part B done* (73 sources for its 74 units; unit 188 holds only the start-up code of `<iostream>`): of its 3,218
+   functions, template and moc copies included, 3,070 are identical. The other 148 were compared by
+   symbolic execution or run side by side in an interpreter on random data, a few were read; see
+   `tmp/work/dms/progress-b.md`. The complete library links: 6,479 of 6,865 functions, all 251 virtual
+   tables and all 255 global objects identical. Not in it: the 85 functions of DMSTranslate and DMSHandle units.
 5. **libdmsgiac**, then Giac.
 
 ### Split
@@ -365,7 +373,54 @@ the memory and values that are never set are corrected off MIPS (`#ifndef __mips
 | `DMSParameterPoint` | constants below -5000 become +5000; results out of range become ±1000 and the point does not exist | same |
 | | error flags not set when a variable is missing | counts as an error |
 | `IterateNet` | writes behind its 50 elements | stops |
+| `DMSVariables::setvariableexp` | "asin(", "acos(", "atan(" without the closing bracket: never returns | same |
+| | looks for the names of variables in the plain text: `a = asin(1)` makes a depend on itself, and the calls run until the stack is full | such a loop is not entered in the lists |
+| `DMSVariables::ComputePoint` | minus infinity: the second "=" is missing in the text | same |
+| `FunctionValue`, with it `DMSVariables`, `DMSLink`, the lengths of ellipse and hyperbola | formula with an error ("x+", or `b+1` while b has no value): state 0 (good) and whatever is on the stack; shown is a random number, or 未定义 if a NaN was left there | 0 |
+| `DMSVariables::setChangeExpress` | looks for the old variables in the new expression | same |
+| `DMSTrace::draw` | tests y of the first point and x of the second | same |
+| `DMSCalculate::setQitem`, `save` | address 0 for other kinds of objects | ignored; writes 100000 (none) |
+| `load` of DMSImage, DMSCalculate, DMSCircleGugan, DMSIntervalStepGugan, DMSVectorAddMinus, DMSMeasureMentAngle, DMSVectorOP | the message names another class | same |
+| `DMSCircleGugan::setAnglePoints` | gives the variable radians, all other places degrees | same |
+| `DMSCircleGugan::load`, version 0 | address 0 | `bLoadSuccess` = false |
+| `DMSMeasureItem::save`, `load` | the area of a bow (0xc95) is forgotten: a random number is written, the file cannot be read | written and read |
+| `DMSMeasureTwoItem::ComputePoint` | distance of two lines: pointers never set | returns, the value stays |
+| | the name of the object is the format of `qDebug` | `"%s"` |
+| `DMSMeasureTwoItem::load` | other kinds: pointers never set | `bLoadSuccess` = false |
+| `DMSVectorOP::ComputePoint` | nothing is computed for 0x210 and 0x212, and `save` and `load` use different parts for them; computing crashes (no such call known) | same |
+| `DMSTangram::MirrorRegionSelf` | x of a corner for y of the axis (no effect) | same |
+| `DMSGroup::Update` | does the same work once for each map | same |
+| `DMSGroup` | never frees `m_492` | same |
+| all objects (`DMSBaseAttribute` and what derives from it) | constructors leave members unset (coordinates of `DMSLine`, places of `DMSPointLink` and `DMSObjectPoint`, `m_384` of `DMSLink`, ...); `save` writes some of them | 0: `operator new` of `DMSBaseAttribute` clears the memory |
+| `testPointLink` | asks the first object, not the one that is no point, for the kind of function | same |
+| `DMSPointLink::ComputePoint` | place outside the range: y gets an x coordinate; `m_384` false: x, y are not set | same; the point stays where it is |
+| `DMSPointLink::getObjectMaxLenght` | the length of an arc or fan is doubled | same |
+| `DMSPointLink::load` | neither object is a point: address 0; a negative place reads in front of the array | `bLoadSuccess` = false; place 0 |
+| `DMSPointLink`, `DMSONPoint` on a curve without points | element -1 of the array, or address 0 for a function | place 0; on a function the point stays |
+| `DMSObjectPoint::calDistancePtoL` | vertical side: 0/0 | same |
+| `DMSObjectPoint::drawPoint` | on a circle the start is always 0 or π; fan whose extent is a multiple of 360 degrees: division by zero | same; 0 |
+| `DMSObjectPoint::drawMovePoint` | on a fan: the way starts at the side of the target instead of its own | same |
+| `DMSObjectPoint::ComputePoint` | angle outside the range: y gets the x of the centre | same |
+| `DMSObjectPoint::load`, `~DMSObjectPoint` | objects missing or side outside the list: address 0 | `bLoadSuccess` = false; asks first |
+| `DMSCtrlButton::load` | speed outside the list: exception; movement without its two points: address 0 | speed 1; does not move |
 | `string2mathml` | throws without libdmsgiac | empty text |
+| `DMSCartoonDlg::setTimeClicked` | the table of intervals has no entry for 延迟T: takes the number behind it, 255 | 255 |
+| `DMSCartoonDlg`, timer | interval 0 of an object: division by zero | the object does not move |
+| `DMSPropertyDlg::SetAttrName` | text object: written through the wrong class, 8 bytes in front of its place | the right place |
+| `DMSPropertyFuncDlg::SetStartPlaceClicked` | takes its parent for a `DMSPropertyDlg` | same |
+| `DMSProperty...Dlg::InitUI` | check marks and widths of an unknown kind of object are not set | 0 |
+| `DMSDialog::getNumValue`, `getLeftValue`, `getRightValue` | no value in the other modes | 0 |
+| `DMSFunctionDlg::ShowFuncEdit`, `DMSDrawFunctionDlg` | long input or names run over buffers of 20 to 200 bytes | cut off |
+| `DMSStatTable::doubleTostring` | `"%f"` of a large number runs over 260 bytes | 2000 bytes, same text |
+| `DMSStatTable`, `DMSStatParametersetdlg` | more than 1,000 values write behind the arrays of `tag_StatPalette` | the first 1,000 are drawn |
+| `DMSStatParametersetdlg::ComputeBinomial`, `ComputePoisson` | no return after the message for a failed computation: the numbers are freed twice | returns |
+| `DMSStatParametersetdlg::dataOneSelected` | expectation: the range goes to the dialog for the correlation | same |
+| `DMSStatPalettedlg` | points where the function has no value are not set | 0 |
+| `DMSGraphic`, statistics | arrays from `new[]` freed with `delete` | `delete[]` |
+| `DMSRecord::load` | reads two ints where `save` writes two doubles: the scale of a loaded recording is wrong | same |
+| `DMSLinearPlanning::load` | version 0 or less: address 0 | `bLoadSuccess` = false |
+| `MainWindow::loadMulDocObject` | loses one block for every document; does not notice a wrong size | freed; the size of the block counts |
+| `MainWindow`, `DMSStatTable`, `DMSGraphic`, `DMSRecord` and four more | constructors leave members unset | 0: `operator new` clears the memory |
 | conic function `x^2+` | libdmsgiac throws, nothing catches it, the program ends | open, part of the Giac step |
 
 ## 9. Not checked
@@ -414,10 +469,11 @@ What differs or needs work on a 64-bit host:
 - `sem_t` (`dmsglobals.h`, `dmscanvas.cpp`, `dmsaxesandgriditem.cpp`) needs a replacement on Windows.
 - `qt_screen` and the frame buffer (`dmscanvas.cpp`, `DMSLine::aliasedDrawshape`) only under `Q_WS_QWS`;
   elsewhere the line is blended with white.
-- `DMSBisectorAngle::ComputePoint` has an array of variable length (gcc, not MSVC).
+- `DMSBisectorAngle::ComputePoint`, `changeValue` (two classes) and `DMSStatCalculatordlg` have arrays of variable length (gcc, not MSVC).
+- `DMSCartoonDlg` has a `sem_t` too. `dms.cpp` starts `ps | grep` and reads `/proc/jz/ssfdc` and writes `/tmp/nhdmstmp.dms`; `mainwindow.cpp` uses `tmpnam()`.
 - `make layoutcheck` works for 32-bit MIPS only.
 - **Large numbers to int.** `(int)` of a double that does not fit, or of NaN, gives 0x7fffffff on MIPS and 0x80000000 on x86 (undefined in C).
   It happens for coordinates of steep graphs and points far away. The sources have about 550 such casts and an unknown number of silent
   conversions; a function `dmsInt(double)` that gives the device's value off MIPS would settle it. Not done, no difference seen so far.
 - The exceptions of libdmsgiac have to be caught at the calls in `dmsgiacfunction.cpp` (the vendor catches none).
-- Values the vendor never sets are 0 (`dmshostinit.h`); the table in section 8 says what follows from it.
+- Values the vendor never sets are 0 (`dmshostinit.h`, `operator new` in `dmsbaseattribute.h`); the table in section 8 says what follows from it.
