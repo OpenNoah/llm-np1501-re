@@ -1660,8 +1660,10 @@ button of the dictionary apps. Status: complete with residuals.
     also equal) and entry 14251; Chinese 7 entries; 20 words for MyCaptureWord.
   - A mode that puts the marks 0x03, 0x04, 0x06, 0x07 and 0x08 before every text is identical too.
   - Four planted bugs are found, two of them only in that mode.
-  - Not repeated after the changes to displayWordList, displayWordContent and showWordDetail: the
-    first two are the vendor's code now, the third was compared by reading.
+  - Repeated 2026-12-23 with the final source: entry 14251 with 20 word captures inside the windows,
+    and 22 words through libCaptureWord: identical, except for uninitialised mp3 bytes that also
+    differ between two vendor runs. The live newecdic was not compared: the guest hangs after the
+    first tap, with the vendor's libraries too.
 - 64-bit: record layouts checked by static assertions and `g++ -m64 -fsyntax-only` clean; not
   run.
 
