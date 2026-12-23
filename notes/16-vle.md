@@ -22665,3 +22665,23 @@ ctextedit), qpe/qpeapplication.h (vlmainwnd), qmetaobject.h (nk2mp3).
 The harness of §116 could compare our build with itself when it was pointed at another binary; that is
 fixed, and this run used the vendor's file for the vendor's side (checked). It replaces §116's result.
 
+
+## 118. Wires that disappear: a vendor bug (2026-12-23)
+
+The user saw wires disappear in a ported VLE. The same made-up mouse events (parts, wires, bends, moves, dialog buttons, menus)
+were sent to the vendor's VLE and ours under qemu-user and to the 64-bit host build, and the wire table compared after each
+step. The vendor's and ours are the same. The remaining differences in findObject, mouseMoveEvent, find_obj_to_move,
+drawDianXian and deleteObject are registers and order only. Vendor bugs, kept here; a port may correct them:
+
+1. **An older wire is overwritten.** While a wire is being drawn, just_obj_no is its index in dianxian. findObject looks first for
+   a rheostat's slider, a level, a thermometer's column and a magnet, also during a wire, and a hit sets just_obj_no to that
+   part's index. The next click on a terminal finishes wire just_obj_no: the older wire with that number loses its second
+   end (or a hidden wire of a rheostat becomes visible), and the new wire is lost. Moving the slider also solves the circuit, which uses the
+   open wire's record; a wire can then have end 0, which no terminal has. 12 sequences, 63 presses of a slider during a wire:
+   46 older wires overwritten, in all builds. None without such a press.
+2. **A cancelled voltmeter or ammeter** (types 41, 51) leaves its hidden wire (mode 2) in the table. write_hls finds
+   no terminal for it and uses n1/n2, which were never set, if no wire comes before it. The vendor's program survives; the
+   host build crashed there.
+
+Tested correction for a port: skip the four searches of findObject while dianxian_lian1 is 1; free the hidden wire on
+cancel; start n1 and n2 with 0. No wire was overwritten and nothing crashed in the same 12 sequences.
