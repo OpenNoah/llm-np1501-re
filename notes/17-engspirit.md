@@ -320,6 +320,17 @@ inverted; T_smart_role::health_add uses 0.5f (not 0.3f) three times and
 hunger_add 0.5f (not 0.9f); T_head_movie::keyReleaseEvent prints the
 mouseReleaseEvent message ("mouse Release !", one shared literal).
 
+**2026-12-23, resolved strings and addresses compared: 4319 of 4357 identical** (4316 before). The
+sweep had passed two real errors of ours, both fixed:
+
+- BasketGameWindow::paintpixmapbak: the x offsets 10 and 30 were swapped for words of 13 or more
+  letters (64 places);
+- ShoppingArea::bye_box_show: the price of a consumable is drawn at y + 84, ours had 104.
+
+The NsrSelectLibWnd constructors are identical with a plain `return` when opendir() fails (no
+helper variables; nothing follows, so the behaviour is the same). Of the other 38, three are the
+functions listed under Open; the rest are unnamed statics and Qt header paths in the comparison.
+
 Open:
 - Two functions keep a jump that the RTL jump pass forwards in every source
   form tried: BasketGameWindow::mouseReleaseEvent and
@@ -327,9 +338,7 @@ Open:
 - QString::unicode() (the copy in the binary comes from myButton's object):
   the vendor's layout is `if (!d) return &QChar::null; return d->unicode;`;
   our qt-2.3.10 has `d ? d->unicode : &QChar::null`.
-- StudySelectGradeWnd::selectedGrade and the two NsrSelectLibWnd constructors
-  (documented): they make .text 0xa0 shorter, so everything after them is
-  shifted.
+- StudySelectGradeWnd::selectedGrade (documented).
 - Objects not in vendor order (functions out of place): wordqueue+wqwindows
   44, shop 25, room 12, QScreenWindows 11, respack 8, graph 6, mapitems 3,
   randtrigger 2, basegamewindow 1, mybutton 1 (gel_link_free), lsrfile 1.

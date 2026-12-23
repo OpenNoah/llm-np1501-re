@@ -5,6 +5,20 @@
 classes are fully identical. See "Matching-compile pass" below; the older sections describe
 the earlier behaviour-level reconstruction and are corrected there.
 
+**2026-12-23: 304 of 320 identical** (every named function, C1/C2 and D0/D1 counted, resolved
+addresses and strings compared; 296 with the same count before). No behaviour changed.
+
+- The file view matches in the upstream Opie forms, as libnmui's copy does (notes 22): `if ( ( i =
+  firstChild() ) == 0 ) return; while ( i )`, `fl += path`, `fl.count() < 1`, the unused `cmd` and
+  `int err`: NMFileView::rename, del and chPerm, NMResultView::chPerm. NMShiftLabel::moveText tests
+  the direction and the edge in one condition.
+- NMFileView::paste is a `switch` on the paste mode (2025 differing lines before, 832 now, all in the
+  order of the message box blocks at the end and the stack slots of their temporaries).
+- Left, all with the same behaviour: copy, cut, selectAll and the destructor (the inlined list
+  destructor), itemClicked, currentItemChanged (the vendor keeps two copies of one block), lastDir,
+  launch (the place of `return -1`), privateLaunch and the constructor (registers, order), paste.
+  NMFileBrowser::init differs only by an unnamed static in the comparison.
+
 Vendor binary (read-only): `np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/rmanager`
 (300 KB, stripped, EXEC; text 0x346c0 bytes). NEEDED: libqpe.so.1, libopiecore2.so.1,
 libnmui.so.1, libfreetype.so.6, libqte.so.2, libstdc++.so.6, libm.so.6, libgcc_s.so.1, libc.so.6.

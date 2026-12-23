@@ -228,3 +228,10 @@ overlays per run, library switched by copy + rename).
   cut/copy/paste/newFolder are not reachable from the library's title buttons (4 delete,
   5 rename, 6 select), and no rootfs binary imports NMFileView symbols. They are only reachable as slots,
   and only emu.py and the diff cover them.
+
+## Strict comparison (2026-12-23)
+
+249 of 265 functions identical, local functions included. All 16 others were read again: they
+are artefacts of the comparison (strings at offset 0, pairing of the static initialisers), or
+inlined destructors and block order in rename, accept, cut and the NMFileView destructors.
+No source change.

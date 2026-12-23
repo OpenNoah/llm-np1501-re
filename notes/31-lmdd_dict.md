@@ -155,8 +155,8 @@ Verification: disassembly of the binaries.
     the step limit on both sides).
   - `LmddPicDlg::mouseMoveEvent` (20 lines): the height test is laid out after the call instead of
     before it. 300 seeds, 0 mismatching, coverage 100 %.
-  - `LmddContentDlg::event` (22 lines): block order (F5's procSoundTTS
-    branch). 0 mismatching: 300 random seeds, plus 40 seeds for each key
+  - `LmddContentDlg::event` (6 lines since 2026-12-23, 22 before): the vendor tests Enter after F9 and
+    F10; ours tests it first, which gives the vendor's block order. With the earlier order: 0 mismatching: 300 random seeds, plus 40 seeds for each key
     and event type the function handles.
   - `LmddWordList::event` (9 lines): one register in Down's last branch (m_index + 1), one
     instruction less.

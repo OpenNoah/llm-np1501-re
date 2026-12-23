@@ -32,13 +32,13 @@ pre-audit counts.
 
 | lib / app | note | state | audit C/F/U | audit 2026-12-15 | remaining blockers |
 |---|---|---|---|---|---|
-| librecorder.so.1 | this file (28a) | done; 8 qemu scenarios identical (open-failure paths only, see below) | 3/0/4 | 4 LOGIC (open_dsp st_ino; fd leak; playbuffer count; wav_thread arg) | worker threads: product VM |
+| librecorder.so.1 | this file (28a) | done; code identical (2026-12-23) | 3/0/4 | 4 LOGIC, all fixed | worker threads: product VM |
 | libnmdesktopbase.so.1 | this file (28b) | done; shape 26/26 | — | none found | QWS runtime |
-| libnmturnon.so.1 | 11 (28c, rounds 1-4) | done; exports/NEEDED identical | 10/0/3 (+1 N/A) | gotoPlayCarton 2 LOGIC; 3 UNRESOLVED code-identical | QWS paint/state |
-| libnm.so.1 | 12 (29+) | done; 611-export survey + reconstruction | 11/0/29 | 12 LOGIC (partial audit) | QWS/device: NMStyle drawing, dialog layouts |
+| libnmturnon.so.1 | 11 (28c, rounds 1-4) | done; exports/NEEDED identical; 89/91 functions identical (2026-12-23) | 10/0/3 (+1 N/A) | gotoPlayCarton 2 LOGIC; 3 UNRESOLVED code-identical | QWS paint/state |
+| libnm.so.1 | 12 (29+) | done; 592/611 functions identical (2026-12-23) | 11/0/29 | 12 LOGIC (partial audit) | QWS/device: NMStyle drawing, dialog layouts |
 | libmadplayer.so | 13 | done; upstream libmad/libid3tag/madplay + vendor wrapper | 10/0/12 (+2 build-level, 4 N/A) | 1 DEAD (tty_filter); wrapper is in player.c's TU | threads + mode-1: product VM |
-| libsciparser.so | 14 | done; difftests green (177-line case diff; 275968 formatter cases) | 16/6/0 | none found; difftests re-run green | — |
-| libscical.so | 14 | C level difftest fully green (18 cases x 2000 trials x 3 seeds); Qt classes read-verified | 14/2/11 | 4 medium + 3 low LOGIC (Qt side) | QWS/device; vendor-UB deviations kept |
+| libsciparser.so | 14 | done; difftests green (177-line case diff; 659968 formatter cases); 59/62 functions identical (2026-12-23) | 16/6/0 | none found; difftests re-run green | — |
+| libscical.so | 14 | C level difftest fully green (18 cases x 2000 trials x 4 seeds); 296/313 functions identical (2026-12-23) | 14/2/11 | 4 medium + 3 low LOGIC (Qt side) | QWS/device; vendor-UB deviations kept |
 | scical app | 14 | done (shim); `make check` imports FAIL | 1 N/A | needs `#include <qglist.h>` | device |
 | rmanager | 15 | 11 classes + main reconstructed, links over vendor libs | 0/0/41 (+6 N/A) | many LOGIC (moc tables, file ops) | QWS/product Qt/device |
 
@@ -53,12 +53,16 @@ reproduced (build metadata, not behaviour).
 Source: `opie-vendor/noah-libs/librecorder/librecorder.c` (+ Makefile).
 
 - 26 exports plus 8 static functions in a stripped C library. The statics are playbuffer,
-  wav_thread, play_loop, a dead sample converter at 0x2b3c, playfile_thread, two header
-  writers and recfile_thread. cmp-dynfuncs sees 28 (26 + _init/_fini). Ours does not
-  reproduce the converter, and none of the 8 statics matches in size (audit 2026-12-15).
+  wav_thread, play_loop, convert (a sample converter that is never called, 0x2b3c),
+  playfile_thread, two header writers and recfile_thread.
   State lives in the library's own .data/.bss. The local GOT slot for the state holds 0x40000,
   which is the 64 KiB page of .data/.bss, not the address of .data (.data is at 0x451b0).
   That is why state accesses look like base+0x40000+0x5xxx in Ghidra.
+- **2026-12-23: all functions are identical** (36 compared with resolved addresses: the exports,
+  the 8 statics, the crt; `open_dsp` shows 8 lines because the tool has no name for the vendor's
+  local stat/fstat). At -O0 every load is visible, so the source follows the vendor's variables:
+  their order, `unsigned` counters, a header struct for each of the two formats, `unsigned char`
+  buffers with a `char *` cast in the calls. The 2026-12-15 deviations below are gone.
 - A different build, `QtPalmtop/3rdParty/librecorder.so.1.0.0` (35 defined dynsyms, no
   DestroyPlayWAVfast), also exists. The reconstruction targets the `lib/` copy.
 - Ghidra: imported as `/vendor-librecorder.so` in the np1501 project; decompile by
@@ -71,9 +75,7 @@ Source: `opie-vendor/noah-libs/librecorder/librecorder.c` (+ Makefile).
 Verification levels:
 - exports: identical (26 functions, same names).
 - NEEDED: identical (libqte, libstdc++, libm, libgcc_s, libc).
-- sizes: 18 of 28 functions identical in size (incl. the 2 crt), the rest within
-  -256..+144 bytes (getWavFileTime, test_wavefile, open_dsp, InitRecordWAV, ...). Size
-  parity is secondary to behaviour.
+- code: identical, see above.
 - behaviour (runtime, qemu-user): `tests/librecorder/run-diff.sh` runs 8 scenarios
   (wavfile, mixer, statfs, opendsp, playfile, playmem, rec, seek) against both libraries.
   stdout identical; normalised syscall traces identical (`norm-strace.sh`).
@@ -93,38 +95,29 @@ Verification levels:
 Vendor quirks kept (marked RE: in the source):
 - Early returns in the worker threads leave `g_playing` set (IsPlayWAVOnIdle stays 0).
   This is confirmed by reading (vendor branches 15b4, 1838, 2e74, 2f7c/3084/3160).
-- `open_dsp`: **corrected by the 2026-12-15 audit.** The vendor compares `st_ino` (struct stat
-  offset 16), not `st_rdev`, and does not check st_dev. When stat() fails it compares against
-  an uninitialised local. The reconstruction compares st_rdev with a `have_rdev` guard, which
-  is a **deviation** (audit finding rec/D1). The harness only exercises the stat-fails path.
+- `open_dsp` compares `st_ino`, not `st_rdev`, and does not check st_dev. When stat() fails it
+  compares with an uninitialised local.
+- `playfile_thread` leaks the WAV fd when DSP_SPEED fails.
+- `playbuffer` never sets the count that it writes and subtracts, and `wav_thread` calls
+  `test_wavefile` with one argument (open item 2). So wav_set_filestream() plays nothing. No
+  firmware binary calls it. Until 2026-12-23 our version played.
+- g_play_fd starts at 0: DestroyPlayWAV before InitPlayWAV closes fd 0.
 
-Known deviations found by the 2026-12-15 audit (not yet fixed in the source; details in
-[../audit/2026-12-15/librecorder-nmdesktopbase.md](../audit/2026-12-15/librecorder-nmdesktopbase.md)):
-- D2: on the DSP_SPEED failure path, `playfile_thread` in the vendor does not close the WAV fd;
-  ours does.
-- D6: the vendor prints `"+++++++ -1   ------- "` in playbuffer; ours lacks it.
-- D7: the vendor's `g_play_fd` is in .bss (0), not −1. So DestroyPlayWAV before InitPlayWAV
-  closes fd 0 in the vendor.
-- D8: ours `wav_thread` reads past a 44-byte header array (UB); the vendor buffer is about 1 KB.
-- D5: a dead vendor sample-converter static (0x2b3c) is not reproduced.
-- Vendor RUNPATH points at a build machine's SDK path (`/home/<user>/sdk/...`); not
-  reproduced (build metadata, not behaviour).
+Not reproduced: the vendor RUNPATH, which points at a build machine's SDK path.
 
 Open items:
 1. Thread bodies: run the harness (or the `recorder` app) inside the product VM, where
    threads work, against the vendor and reconstructed libraries; compare ftrace.
 2. `wav_thread` calls `test_wavefile` with the header pointer as the first argument and
-   a stale second register. Ours passes the header for both. Check in the VM whether the
-   vendor's stale register holds the header address (if not, the vendor's in-memory
-   playback never parses the header).
+   a stale second register. Ours does the same since 2026-12-23.
    **Static result (audit 2026-12-15, not run):** the last call before test_wavefile is
    memcpy(hdr+26, buf+26, 18). The device glibc 2.3.6 memcpy leaves a1 = src+n, so the stale
    argument is `a->buf + 44`. The vendor therefore validates the PCM bytes after the header,
    and in-memory playback normally fails. No firmware binary calls `wav_set_filestream`.
 3. `playbuffer`: **resolved by reading (audit 2026-12-15).** The vendor's write count and
    `len` decrement both come from stack slot 44(s8), which the function never writes (an
-   uninitialised local). The computed chunk is used only for memcpy. Ours uses `chunk`, which
-   is a deviation that depends on a vendor UB value.
+   uninitialised local). The computed chunk is used only for memcpy. Ours does the same since
+   2026-12-23.
 
 ## libnmdesktopbase.so.1 (round 28b)
 
@@ -166,6 +159,8 @@ would fail at runtime. It is now a signal. The virtual slots before it are uncha
     (libnmturnon gotoPlayCarton passed it with two wrong fields).
 
 ## Approximation audit, round 2 (librecorder)
+
+Superseded: the code is identical since 2026-12-23.
 
 Scope: the 8 `RE:` markers in `opie-vendor/noah-libs/librecorder/librecorder.c`. The oracle is
 `tests/librecorder/run-diff.sh` (8 scenarios, qemu-user). No code change this round.

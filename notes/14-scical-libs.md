@@ -1183,3 +1183,35 @@ make check (NEEDED, exports, imports) identical for both libraries. difftest see
 Not yet done: a VM run of the rebuilt libraries (formula mode, the angle menu position,
 the dealFuncBtnGrp fix, closing from the scientific page).
 
+## Exact matching pass (2026-12-23)
+
+Strict comparison, local functions included: libsciparser 59 of 62, libscical 296 of 313
+functions identical. NEEDED, exports and imports identical for both.
+
+libsciparser: push returns the new node (nobody uses it); CalcItem has no `aux` member; the
+arms of calpost each push their own result. Left: intopost 63 lines, CalcExp1Y 28,
+CalcDouble2Str 461 (registers, scheduling, block order; every branch read against the vendor).
+Tests: run-diff cases-num identical; fmt-diff 659968 cases, 0 mismatches.
+
+libscical:
+
+- The formula table is an array of 72 records `{ int type; char text[16]; }`, not an int array:
+  gcc computes the index as 4p + 16p for the record and (5p) * 4 for the int array.
+- PlayMp3File is declared with its real type (int; const char *, unsigned, unsigned, unsigned
+  char). CalcDouble2Str16 has an int type but returns nothing; this shows in InitDspBuf.
+- saveCalcSpeakerSet calls fclose() without testing the fopen() result (vendor; ours had a
+  test). It crashes when /Settings cannot be written.
+- NK2LineEdit::keyPressEvent: the text() temporary dies before the second test, so these are
+  nested `if`s. 828 lines became 174, size equal.
+- Left: FormulaButton 404 (mostly a shift by 4 bytes; one register copy, block order),
+  NK2LineEdit::keyPressEvent 174, MySelfNewLineClass constructor 150, displayDegreeIcon 94,
+  NK2MultiLineEdit::keyPressEvent 89, NK2ScicalImpl::dealmemoryBtnGrp, ScicalProgram 40 (stack
+  slots), CalcDouble2Str2/8/16 6 each (operand order). The others are artefacts of the
+  comparison.
+- difftest: 18 functions, 2000 trials, 4 seeds, 0 mismatches. Its mock of CalcDouble2Str had
+  the old signature and did not compile any more; fixed.
+
+Findings for other libraries: a call's declared type changes scheduling around it; a tail that
+the vendor did not merge was written twice in the source; `a && b` with a temporary in `a`
+keeps the temporary alive through `b`, nested `if`s do not; inline helpers (fontMetrics(),
+operator+) move the later temporaries to other stack slots.

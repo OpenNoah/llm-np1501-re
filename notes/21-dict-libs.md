@@ -222,17 +222,14 @@ residuals: 15/17 exported functions identical; `make check` identical.
 - Checks (2026-12-21): function order, every section's address and size, and the .bss
   layout are identical. Byte-identical sections: .rodata, .data, .dynstr, .hash, .rel.dyn,
   .gnu.version(_r), .init, .fini, .MIPS.stubs, .ctors/.dtors, .eh_frame, .dynamic.
-  .text and .dynsym differ: from `SpeakwordByMp3NameIndex` on, the functions sit 0xc higher,
-  because three unexported functions have different sizes.
-- Residuals (strict fdiff lines; register allocation and block layout, semantics equal):
-  `SpeakwordExistsByHeadword` 2 (v0 instead of v1 for one load in the inlined
-  ExistsByLongmanIndex). `SpeakwordRepeatByMp3Name` 4: the vendor keeps a separate
-  `li v0,1` on each early exit, while gcc cross-jumps them into the success path.
-  Unexported, by .pdr range: ReadLongmanEntry 44, FindHeadwordIndex 52, FindMp3Index 63,
-  ReadLongmanHeadword 3, ReadMp3NameByIndex 3. NormalizeWord, GetLongmanEntryOffset,
-  PlayFinished and EnsureInit are identical. Things tried without effect: declaration orders,
-  bool/int/unsigned char types for flags and helpers, loop forms, `goto`-shared exits,
-  and the flags -fno-crossjumping, -fno-strict-aliasing, -mips2/-mips32 and -fno-gcse.
+  .text and .dynsym differ where FindMp3Index is 4 bytes short (2026-12-23).
+- Residuals (2026-12-23, all 28 functions compared with resolved addresses, 25 identical):
+  `FindMp3Index` 9 (one register copy and the start of the loop), `SpeakwordExistsByHeadword` 4 (one
+  register), `SpeakwordRepeatByMp3Name` 2 (the order of two instructions at the end). What solved
+  the others: the buffers are `char` arrays (our `unsigned char` with casts kept gcc from
+  propagating the address), ReadLongmanEntry fills a struct of two 128-byte strings, and
+  FindHeadwordIndex keeps its result in `mid` and has one exit. SpeakwordRepeatByMp3Name sets the
+  playing flag before it clears the stop flag, and clears it before the repeat flag.
 - Header: `speakword.h` now declares the full API with the real types and works from C and
   C++. newecdic is the only app tree that includes it (engspirit has its own copy). Its two
   objects that include it (necdetailwnd.o, necmainwnd.o) were compiled with the old and the
@@ -794,8 +791,7 @@ shifts the section headers after it. Verified 2026-12-21.
 `noah-libs/libreadafter/` (readafter.h, colorprocessbar.h, readafter.cpp, Makefile running
 Qt 2.3's moc on readafter.h). Status: complete with one residual. 59/60 exported functions
 are identical (strict sweep) and `make check` is identical. The exception is
-`ReadAfter::event`, 45 lines (33 before the fdiff fix of 2026-12-22, which
-also compares branches; see Residual). Because `event` is a different size, the
+`ReadAfter::event`, 10 lines (45 before 2026-12-23, see below). Because `event` is a different size, the
 addresses after it cannot match. Verified 2026-12-21.
 
 - What it does: the read-after (跟读) dialog that the dictionary apps open (10 apps
@@ -858,12 +854,10 @@ addresses after it cannot match. Verified 2026-12-21.
     and the red test comes first (`if (pos >= w * 2 / 3) red; else if (pos >= w / 3)
     yellow; else green`). With `pos <` tests, the thresholds from `bar.width() - 4` gave
     150 lines and the shared subexpression gave 30.
-- Residual: `ReadAfter::event`. The vendor's three `NMQDialog::event(e)` calls are sibling
-  calls (`jr t9`). Our gcc 4.1.2 does not tail-call a member function that returns bool:
-  the gimple returns `(int) D.x`, and that promotion blocks the tail call. Member functions
-  returning int, and free functions returning bool, do get sibling calls. No flag tried
-  changes it. Every other vendor `event`/`eventFilter` checked has no sibling calls, so the
-  vendor's build of this library may have differed. Not resolved.
+- `ReadAfter::event` (solved 2026-12-23 but for 10 lines): the vendor's function has no `return`
+  before its last statement, `NMQDialog::event(e);`. So the call is a jump (`jr t9`), and the callers
+  get the result because it is still in v0. The source has that form for gcc 4 only, other compilers
+  get the return. The 10 lines: gcc copied this call behind the timer's start in the vendor.
 - Function order: not the vendor's (unresolved; nm -n, 2026-12-21). The definition order in
   readafter.cpp is the best the osort hill climb found (from the original order). Four more
   climbs from random orders did worse (23 to 25 of 54 symbols in common order). What still
@@ -898,11 +892,10 @@ addresses after it cannot match. Verified 2026-12-21.
 rich-text engine), autoscreen.h/.cpp (AutoScreen), nmqstylesheet.h (NMQStyleSheet, inline +
 moc), nmgui.h (the apps' header, unchanged), Makefile (moc on nmqtextview.h, nmqstylesheet.h
 and autoscreen.h). Status: complete with residuals.
-- 327/338 exported functions are identical (strict sweep, with the fdiff.sh of 2026-12-22 that
+- 329/338 exported functions are identical (2026-12-23; 327 before; strict sweep, with the fdiff.sh of 2026-12-22 that
   compares branches). `make check` is identical (NEEDED, SONAME, RPATH, exports, imports).
 - .rodata, .data.rel.ro and .eh_frame are byte-identical. .data, .ctors, .dtors and .rel.dyn
-  differ only by pointers shifted 0xb0, the .text growth (all of it from
-  `QMap<QString,QString>::operator[]`, see Residuals).
+  differ only by pointers shifted with .text (createRichText and ttsfunc_dlclose, see Residuals).
 - The exported functions are in the vendor's address order, except one QList destructor
   variant. Of the 11 static functions, 10 differ only in addresses; isGbkHanzi differs in 34
   lines.
@@ -972,21 +965,20 @@ and autoscreen.h). Status: complete with residuals.
   - parseWord spells the U+0888 test `QChar( 0x88, 0x08 )`; the other sites
     `QChar( (ushort)0x0888 )`.
   - isGbkHanzi converts through a temporary (`strcpy( gbk, codec->fromUnicode( s ).data() )`)
-    into an `unsigned char` buffer.
+    into a `char` buffer.
 - Residuals (strict fdiff lines; semantics checked by hand, the same in each):
-  - createRichText 671: the vendor leaves 21 `~QString` calls out of line (an inlining
-    limit; `--param large-function-growth` 80 to 98 gets part of the way).
-  - htmlMap 520: only its bss offsets (s8-relative).
-  - `QMap<QString,QString>::operator[]` 230: one extra tail-duplicated block in ours,
-    0xb0 bytes; no inline or block-copy parameter removes it.
-  - viewportMousePressEvent 218: register allocation (frame size equal).
-  - setText 33: the vendor reloads `d` after the flag store (the offsets after it shift).
-  - ttsfunc_dlclose 12: block layout (no spelling tried changes it).
+  (2026-12-23, addresses resolved: 341 of 350 paired functions identical, 9 left; two of these only
+  because the tool has no name for the vendor's atexit functions.)
+  - createRichText 1348: four times the same map lookup; gcc inlines the `~QString` calls of some of
+    them and not of others, and the vendor's choice is another one. Size 8 bytes apart.
+  - viewportMousePressEvent 178: registers (which of two addresses lives on the stack).
+  - ttsfunc_dlclose 10: the vendor has the function's end twice.
   - atEndOfLine 4, the NMQTextRichString copy constructor 4, makeTextFormat 2, remove 2:
     commutative operand orders. These come and go with unrelated edits in the unit.
-  - dl_TTS_GetCurrentState 2: bss address.
-  - isGbkHanzi (local) 34: the vendor tests 0xb0..0xb9 as two compares, while gcc here folds
-    the range. Several spellings tried.
+  - Solved: isGbkHanzi (three small predicates on a pointer to a `char` buffer), setText, init and
+    `QMap<QString,QString>::operator[]`. The last three depend on gcc's declaration numbers (an include
+    in front of the unit is enough: <sys/types.h>); setText and init reload `d` or not with it.
+  - The image tap builds both triples before it stores one, and keeps the line's rectangle in a local.
 - fdiff.sh (2026-12-22): its line pattern stopped at the space before a branch target's
   `<sym+0x..>`, so every branch and jump line was dropped from the comparison. Flipped
   conditions and different targets did not show. Now branch targets are kept (`+offset`
@@ -1274,7 +1266,7 @@ Results:
 ## libDictEngine
 
 `noah-libs/libDictEngine/` (one source per vendor object, `engine.h`, `functions.txt`, Makefile):
-the dictionary engines, C, 270 KB of code. Status 2026-12-22: all 534 functions written, 477
+the dictionary engines, C, 270 KB of code. Status 2026-12-23: all 534 functions written, 480
 identical (strict fdiff, static functions included); `make check` identical (NEEDED, SONAME,
 RPATH, exports, imports); .text is 0x40 bytes short, .rodata and .data have the vendor's size. Behaviour identical to the vendor's under qemu-user for every unit
 except dictmmap (no caller, all four functions identical), and in a short run on the VM under
@@ -1302,11 +1294,11 @@ the vendor's apps (both below).
 | nkb | Nkb_ | 新课标, NewKeBiao.bin | real | 21/22 |
 | chs | CHS* | unknown dictionary of 30448 entries, no caller | **synthetic only** | 8/8 |
 | wordbook | WB* | 生词库, WordBook.bin | files it writes | 13/20 |
-| znbdc | ZNBDC_, WM*, user*, ... | 智能背单词 | real, and files it writes | 18/23 |
-| lmce | Lmce_ | 汉英大辞典, hydcd.bin | real | 20/23 |
+| znbdc | ZNBDC_, WM*, user*, ... | 智能背单词 | real, and files it writes | 19/23 |
+| lmce | Lmce_ | 汉英大辞典, hydcd.bin | real | 21/23 |
 | meta | Meta_ | one interface to the others (lsjl, newword, searchall) | real; three synthetic files | 9/10 |
 | mul | Mul_ | 多国语, `*.lan` | real 汉日.lan, synthetic for the other languages | 15/21 |
-| nec, necadd | NEC_, NEC_*_Add | 新英汉, NewNec.bin + NecSpd.bin; NecBu.bin | real | 31/33, 6/8 |
+| nec, necadd | NEC_, NEC_*_Add | 新英汉, NewNec.bin + NecSpd.bin; NecBu.bin | real | 31/33, 7/8 |
 | idiom | Idiom* | 成语, idiom.bin | real | 13/15 |
 | headword, decode, huffman | | helpers | real (libNETEngine's harness) | 10/11, 16/16, 4/4 |
 | std | STD_ | 常备词典, FenLDict.bin | real | 10/10 |
@@ -1409,12 +1401,21 @@ Memory and files:
 
 ### Residuals (strict fdiff lines)
 
-57 functions differ, 33 of them by 10 lines or less (operand order, one register, one delay slot).
-The largest: OXDecodeText 226 (registers), HRAddAWord 184, Meta_SearchWord 119 (block order, and one
-call the vendor has twice), WBDeleteAGroup 118, AbbFuzzyMatch 111, Usr_AddWord 106.
-TrimWordHead (2) differs only in the address of its jump table, because .rodata starts lower.
+54 functions differ, 35 of them by 10 lines or less (operand order, one register, one delay slot).
+The largest: HRAddAWord 186, WBCreateNewGroup 175, WBRenameAGroup 138, Meta_SearchWord 133 (block
+order, and one call the vendor has twice), WBDeleteAGroup 118, Usr_AddWord 114. (Counted with the
+addresses resolved, as in the libdictDataParser audit; the numbers in the sources are of this kind.)
+TrimWordHead (2 with fdiff.sh only) differs in the address of its jump table, because .rodata starts
+lower. The functions with a residual have a comment that says what it is.
 
-How the 57 were checked, besides the harness below:
+2026-12-23, found by a search over equivalent forms and by reading: AbbFuzzyMatch 111 to 2,
+XXFuzzyMatch 66 to 4, OXDecodeText 226 to 4 (its registers followed from where the variables are
+declared), NEC_GetEntryByIndex_Add 72 to 0, userRemoveAllReview 0, AbbPreprocHeadword's two
+tables are statics of the function (an address the old sweep did not compare), WBAddWordToGroup 46 to 30. WBCreateNewGroup's lines went up (89
+to 175) because the vendor adds up wordsPos and has a helper for the free slot: 21 lines differ
+without the names of registers, 39 before. The harness runs on the new build are identical (below).
+
+How they were checked (with the 57 of 2026-12-22), besides the harness below:
 - 40 by an equivalence checker: it executes the vendor's function and ours together, symbolically,
   on all paths, and compares every condition, call, argument, store and return value.
   (Test of the checker: of 300 planted errors it reported 290; the other 10 change nothing.)
@@ -1443,6 +1444,9 @@ forms give its code.
 - Helpers such as ReadLong have the inner loop written out, with the byte declared first.
 - Two equal calls at the ends of two branches stay separate if one branch returns itself
   (SRCH_TrimFilePath).
+- Variables declared at their first use, not at the top: one array or pointer declared later moves
+  most registers of the function (OXDecodeText, NEC_GetEntryByIndex_Add).
+- The dictionaries' decoders test `if (c != '\t') { store } else { next field }`.
 
 ### Behaviour harness (qemu-user, 2026-12-22)
 
@@ -1450,7 +1454,7 @@ One test program per unit calls every export of the vendor's library and of ours
 arguments and compares the output (results, whole output buffers over a fill pattern, files
 written): whole dictionaries or samples of them, searches with every kind of mutated word, fuzzy
 patterns in both directions, indexes out of range, damaged and cut files, malloc failing at each
-call. All 30 are identical on the final build (477 identical functions), between 700 and 353,000 lines each. meta runs on
+call. All 30 are identical on the final build (2026-12-23, 480 identical functions), between 700 and 353,000 lines each. meta runs on
 our own engines there, znbdc on our grade. Crashes are the same in both and run in forked children.
 
 ### VM (2026-12-22, vendor rootfs, vendor apps)
@@ -1678,9 +1682,9 @@ button of the dictionary apps. Status: complete with residuals.
 with check, sweep and sweep-local, pdrsweep.py). The vendor's text reader: TVViewWnd (a
 full-screen NMQDialog that lays text out itself) and its dialogs, behind a C API. Users in the
 firmware: HandBookcase (TV_OpenFileInSSL, TV_SetOption), ChineseSearch and WikipediaSearch
-(TV_SetOption); no dlopen users. Status 2026-12-22: all functions written, four differ from the
-vendor's code (below). make check (NEEDED, SONAME, RPATH, exports, imports) identical; 337/341
-exported functions identical (strict fdiff), unexported 36/43 by .pdr position.
+(TV_SetOption); no dlopen users. Status 2026-12-23: all functions written, two differ from the
+vendor's code (below). make check (NEEDED, SONAME, RPATH, exports, imports) identical; 339/341
+exported functions identical, unexported 36/43 by .pdr position.
 
 - Layout (.comment: 24 objects, the vendor's link order): txtview (the C API and its globals),
   libTTS's dictmmap.c (identical to the vendor's copy, compiled from there), tvviewwnd,
@@ -1728,18 +1732,19 @@ exported functions identical (strict fdiff), unexported 36/43 by .pdr position.
     macro reads the character for each condition (1261 -> 903 lines).
   - drawButton: `int d = isDown() ? 2 : 0`, a QRect for drawText, and
     `pm->size() + QSize(2 * margin, 2 * margin)`; procCaptureWord returns early on an empty word.
+- Fixed 2026-12-23, a real difference: procBookmarkClicked with more than 9 bookmarks removes the
+  last key of the group (`keys.last()`), not the first. The old diff of 34 lines had it as one offset
+  (node->prev, 4, for node->next, 0). The VM scenarios never had 10 bookmarks.
+- m_curLine and m_lastLine are `unsigned long`: the vendor moves their stores past a load of an
+  unsigned int, which gcc does only for another type. With that, `QString text` before `cur` and
+  m_selEnd after m_selStart, iniMember and procBookmarkClicked are identical.
 - Order-sensitive functions: iniMember, the three ~TVViewWnd variants and indexBetween2Point
-  change with unrelated edits in tvviewwnd.cpp and with the order of its definitions; the cause
-  inside gcc is not established. The committed order comes from a search that scores these
-  functions; all three destructors are identical in it. indexBetween2Point is 313 lines off in
-  this order and 260 in another that loses the destructors. Re-check them after any edit in that
-  file.
-- Residuals (diff lines, 4 functions, all TVViewWnd): iniMember 6 (where three stores are placed;
-  4 is the best any statement order tried gave), drawScreen 20 (two swapped stack slots and the
-  order of zero stores), procBookmarkClicked 34, indexBetween2Point 313 (register names and block
-  placement; 498 instructions against our 495). The first three have the same number of each
-  instruction as the vendor, and all four refer to the same functions and data the same number of
-  times.
+  change with unrelated edits in tvviewwnd.cpp and with the order of its definitions, because gcc's
+  choices depend on declaration numbers. <qcombobox.h> as the second include gives the numbers with
+  which all but the last are identical. Re-check them after any edit in that file.
+- Residuals (diff lines, 2 functions, both TVViewWnd): drawScreen 24 (two swapped stack slots and the
+  order of zero stores) and indexBetween2Point 294 (register names and block placement; the same
+  number of instructions since the row distance is tested before `found`).
 - Equivalence of the large residuals, shown without the diff: a harness loads both libraries under
   qemu-mipsel, builds the same random TVViewWnd state for each (text in Latin-1 and Chinese,
   line table, keywords, Find text, selection, page) and compares the return value, the output
@@ -1758,7 +1763,8 @@ exported functions identical (strict fdiff), unexported 36/43 by .pdr position.
     signedness matters only for values of 2^31 and more (23), and mostly allocation sizes,
     reference counts and bounds checks, which the harness doesn't observe. So signedness is not
     tested by it; in drawScreen the counts of signed and unsigned comparisons equal the
-    vendor's, in indexBetween2Point ours has three more unsigned ones (21 against 18).
+    vendor's, in indexBetween2Point ours had three more unsigned ones (21 against 18) on 2026-12-22.
+  - Run again on the build of 2026-12-23: 14000 cases of each function, 0 mismatches.
   - Vendor behaviour kept: typeset never ends when the text width is less than one character.
 - Definition order of tvviewwnd.cpp: not recovered. The longest common subsequence of our
   emitted order and the vendor's is 61 of 73 functions.

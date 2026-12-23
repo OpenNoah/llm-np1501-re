@@ -45,9 +45,31 @@ done are superseded.
   with an assert() differs.
 - The vendor's 3.3.1 objects have no usable symbol sizes: fdiff.sh reports false differences,
   ncmp.py takes our sizes and resolves the GOT.
-- 14 functions of the 4.1.2 part (the player wrapper mp3wrap.c, -O0) still differ (842 words).
+- The 4.1.2 part (madplay and the player wrapper, -O0) is identical too, see the next section.
+- Not identical: 7 static functions of libmad, which are not in the 165 (free_bitrate, receive,
+  III_decode, III_scalefactors, III_scalefactors_lsf, III_exponents, III_huffdecode). They are
+  upstream's text. What differs is what gcc's loop pass moves out of the loops, and one copied loop
+  test. Its limit depends on the number of registers gcc may use: with a limit of 37 to 60 in place of our
+  cc1's 65 or more free_bitrate is identical, so the vendor's compiler was configured a little
+  differently. No combination of the optimization flags and no single other flag gives the rest.
 - Other vendor files with 3.3.1 objects: libmpfr, libchshw (all of it), libprecise, libPLObjectImpl,
   HandBookcase, read, NEStudy, neplayer, WDJK, GDK, grammar, ChineseSearch, WikipediaSearch (2-5 objects each).
+
+## The wrapper is in player.c's unit (2026-12-23)
+
+- All 14 wrapper functions, mp3_thread and mp3_format_time, and every static function of madplay are
+  identical. Measured on the whole .text, instruction by instruction in link order (madplay, the
+  wrapper's unit, libmad, libid3tag; the Makefile has that order now): 51896 instructions, differences
+  only in the 7 functions above and in padding.
+- As the audit of 2026-12-15 found, the vendor's wrapper is a part of player.c with static state. The
+  Makefile passes `-DMP3WRAP_IN_PLAYER`; player.c then includes mp3wrap.c, and mp3wrap.o has only
+  get_free_mem and reclaim_mem, as in the vendor. Without the macro the two files build separately
+  as before, with hidden state.
+- Real differences fixed: decode_input_read's buffer is 40000 bytes (ours had 40008) of signed char,
+  and the start and stop parameters of the wrapper's definitions are unsigned (their
+  prototypes for the callers still say int; same calls). message() keeps upstream's body behind the vendor's
+  `return 0;`. mp3_cmd is not volatile in the vendor; the source has volatile for newer compilers.
+- run-diff.sh: all five scenarios identical (stdout, WAVE, PCM).
 
 ## Build
 
@@ -187,7 +209,7 @@ strings "00:00:00.0" / "23:59:59.9", the argv template `madplayer -v -s START -t
 2. libmad and libid3tag codegen: the vendor objects are GCC 3.3.1; the 4.1.2 build is
    semantically the same (same PCM, same tags on the tested inputs) but differs in size and
    shape (7 of 39 and 8 of 126 sizes). Only a GCC 3.3.1 toolchain would close this.
-3. The wrapper's 13 non-matching functions differ by 4..16 bytes (branch layout and locals
+3. (Solved 2026-12-23, see above.) The wrapper's 13 non-matching functions differ by 4..16 bytes (branch layout and locals
    at -O0). `decode_input_read` is 76 bytes short because the file-local state is
    addressed through GOT bases in the vendor and as hidden globals here. (The audit of
    2026-12-15 explains why: the vendor state is file-static, in player.c's TU. Merging

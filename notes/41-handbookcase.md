@@ -87,12 +87,17 @@ files are the result; regenerate only with the same edits.
 
 ## Results (2026-12-22)
 
+- **2026-12-23: 875 of 962 identical** (resolved addresses and strings compared; 867 with the
+  same count before), plus the cipher library: 15 of its 16 exported functions, built by GCC 3.3.1
+  (0 before). No behaviour changed. What stays was read completely: registers, instruction
+  or block order, unnamed statics and Qt header paths in the comparison. Longest: drawLine (one
+  block's place), SeniorSearch, loadBookName, findString. The older numbers below count with fdiff.
 - `make check`: NEEDED, RPATH, imports and exports identical.
 - Strict sweep (fdiff FD_STRICT=1 FD_DATA=1 over all 957 exported
   functions): 880 identical; 887 when operands that address .bss/.data
   through a GOT page held in a saved register are ignored (fdiff's
   tracker loses those; the layout differs, not the code). The cipher
-  library's exported functions are 0/16 (other compiler, see below).
+  library's exported functions were 0/16 then (built with 4.1.2).
 - Unexported functions: 339 on both sides, all paired by their code.
   The sweep does not see them, and two of the bugs below were in them.
   Strictly compared (acmp.sh), 300 are identical and 39 are not (an earlier
@@ -295,10 +300,21 @@ itself has not been built for x86_64.
 The two C objects at the end of the binary are a vendor static library
 built by GCC 3.3.1; the same functions are in ChineseSearch,
 WikipediaSearch, read, WDJK, GDK, grammar and libprecise.so (which has
-the names of the ten that HandBookcase does not export). There is no 3.3.1
-toolchain here, so the code is written in C and compiled with 4.1.2
-(same approach as libmadplayer's libid3tag, notes 13); the functions that
-nothing calls are global so that 4.1.2 keeps them.
+the names of the ten that HandBookcase does not export). Since 2026-12-23 the
+code is compiled with GCC 3.3.1 -O2 too (scripts/build-gcc331.sh, as for
+libmadplayer; the Makefile's OLDCC). Without that compiler, or with `OLDCC=`,
+4.1.2 builds it: same behaviour, other code.
+
+- Identical: every function but build_tq_regcode_prog (the registers of the
+  lines that split a number into bytes) and buildRecode (755 instructions on
+  both sides, other registers). The ten unexported functions were compared
+  with libprecise.so.
+- Facts of the source that the match gave: the key functions are one
+  `switch (*len)`; id, crc and key are members of one struct; locals lie in
+  declaration order with this compiler, so the stack offsets give the order.
+- The rewrite was run against the former C (which had been checked against
+  the vendor under emulation): 6000 random rounds of the eight entry points on
+  MIPS and 60000 on x86_64, all equal, no sanitizer report.
 
 - tqcrypt.c (first object): check_512png_tail256B, decrypt_one_tq,
   noah_check_Data_And_512png, check_Data_And_512png, checkForSetup,
@@ -318,7 +334,7 @@ nothing calls are global so that 4.1.2 keeps them.
   check reads a 512-byte picture tail: the data id XORed with a key
   chained through the picture's bytes, a fingerprint of four 128-byte
   samples of the data, and self-checks of the tail.
-- Verification: emulator. emu.py runs the vendor's and our function on
+- Verification of the former C (4.1.2): emulator. emu.py runs the vendor's and our function on
   the same synthetic inputs and compares memory writes, calls and return
   values. Extended for this: pointer and stack arguments, random memory
   with masks, a model of the read callback (stores the length read, or a

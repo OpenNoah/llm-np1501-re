@@ -257,3 +257,20 @@ is kept and marked RE.
 
 No code changes this round (one source comment corrected in nmturnondisplay.cpp:297).
 Remaining UNRESOLVED: the three NMTurnonLabel paint/state items (QWS runtime blocker).
+
+## Exact matching pass (2026-12-23)
+
+Strict comparison (resolved addresses and strings, branch lines, local functions included):
+89 of 91 functions identical; exports, imports and NEEDED identical. This replaces the
+shape comparison of round 4.
+
+- Now identical: eventFilter, showText, exec, showImage. The vendor sources were plainer than
+  ours: eventFilter is a list of `if ( ... ) { stopAll(); return TRUE; }` with repeated
+  e->type() calls (no goto, no gcc 3.3.1: the object is gcc 4.1.2 like the rest); showText is
+  one `for` over the text with `out += text.mid( start, end - start ) + "\n"` and
+  `m_label->fontMetrics()`; exec is a `switch ( type )` that tests isNull() and isEmpty(),
+  with a timer start in case 1 and in case 3.
+- exec clears m_carton before Global::Np1000_restartScreenSaver() (ours did it after; the
+  call does not read it).
+- Left: showFile 10 lines (two argument moves), gotoPlayCarton 172 lines (stack slots of the
+  string temporaries, registers). Both read completely.

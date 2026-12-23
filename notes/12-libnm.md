@@ -604,3 +604,28 @@ address (dis3.py in the RE scratch tools) annotates the whole .text correctly.
 - NMMessageDialog::adjustString 194 (1512 vs 1628 B): code shape. Behaviour was re-traced
   branch by branch in batch 5.
 - `_init`/`_fini`: CRT, not source.
+
+## Exact matching pass (2026-12-23)
+
+Strict comparison: 592 of 611 functions identical. The list under "Remaining differences"
+above is superseded by this one.
+
+Behaviour fix: NMMsgButton::drawButton had the two images swapped. The vendor draws
+msgdlg_bt0.png while the button is down and msgdlg_bt1.png otherwise. An earlier comparison
+had shown this as "4 lines" because it did not resolve the string addresses.
+
+Now identical: NMTapButton/NMPushButton init and setSelected, NMTapButton::drawButton
+(`QRect r = rect(); r.setLeft( ... )`), both paintEvent functions (r.width() of a QRect copy),
+the NMPopupMenu constructor (NMPopupMenuData has a constructor), NMMessageDialog::keyPressEvent
+(two search loops), both buttonRect functions (`QFontMetrics fm = fontMetrics()`),
+NMMsgButton::drawButton.
+
+Left (each read completely, each with a comment in the source; no behaviour difference found):
+
+- registers or scheduling only: drawPopupPanelMask, drawIndicator, drawTabMask, drawFocusRect
+  (12), drawPopupMenuItem (17), drawScrollBarControls (36), NMSlider::paintContent,
+  NMMessageDialog::adjustForm and destructor (36), RingConfirmBox::adjustForm;
+- RingConfirmBox::keyPressEvent (32): the place of one block;
+- RCBButton::drawButton (167): induction variables;
+- NMMessageDialog::adjustString (287): gcc copies the loop tail for the blank case;
+- the others are artefacts of the comparison (strings at offset 0 of the section).
