@@ -185,6 +185,14 @@ Order:
    92 headers with Q_OBJECT are identical. bin/dms uses these headers instead of its
    placeholders and is unchanged (598 of 607).
 4. **libdms in two parts**, see "Split" below.
+   *Part A, step 1 done* (geometry, formula parser, function solving, names, the tree and
+   needle demos): 361 of 428 functions identical, the other 67 checked. `dmsgeometry.h` has the
+   299 C functions, `dmsgeotypes.h` their structs. The parser is Kirill Zaborski's MathParser
+   0.02 (LGPL) with the vendor's changes, kept in four files of its own. The differing geometry,
+   parser and function code was run against the vendor's library on random input under qemu-user
+   (3,000 rounds per geometry function, 12,000 formulas): the only differences are values the
+   original leaves unset. What no run reached was read. Vendor bugs that write out of bounds or
+   through wrong pointers are kept for MIPS and corrected under `#ifndef __mips__`/`#else`.
 5. **libdmsgiac**, then Giac.
 
 ### Split
