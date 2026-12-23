@@ -1456,7 +1456,8 @@ our own engines there, znbdc on our grade. Crashes are the same in both and run 
 ### VM (2026-12-22, vendor rootfs, vendor apps)
 
 A short run with the vendor's library and with ours, the same clicks. Done with the build that had 442
-identical functions; the one with 477 has not been run on the VM. With that library:
+identical functions; the one with 477 was run on 2026-12-23 under our searchall only (notes 36: no
+difference in behaviour found). With the 442 one:
 newecdic, newtech, lmdd_dict, searchall and modernchi (one lookup each; the first three with 回顾).
 With the build before its last function reordering: newword (view and delete a word; create, rename
 and delete a group; WordBook.bin identical) and lsjl. Settled screens are the same but for the text
