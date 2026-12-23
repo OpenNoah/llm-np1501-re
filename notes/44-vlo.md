@@ -103,9 +103,14 @@ Flat, like VLE: the NK2 framework, the VL* framework, crichtext and ctextedit ar
 noah-apps/VLE (committed HEAD), with VLO's values (gs_Caption 光学实验室, gs_PackageFlag "gx",
 gs_PackageExt ".gtb", gs_isonode "/mnt/vloiso/", 光学帮助.nwf, the VLO_* path globals) and the
 np1380 framework revision where it differs. VLO's classes get their own vlo*.cpp files.
-The Makefile lists the objects in the vendor's .text order. The vendor compiled the moc
-outputs as separate units after the sources (their code is at the end of .text, in source
-order); the copies still include their .moc files, as VLE does.
+The Makefile lists the objects in the vendor's .text order. The moc outputs are separate units
+(moc_*.cpp, generated) linked after the sources, as in the vendor's build.
+
+Third round (2026-12-23), files that differ from VLE's layout: vldeps.cpp is gone, its functions are
+in the units the vendor has (vlpackage.cpp, vlinstructor.cpp for string2img, ...); new units
+nk2pub.cpp, nk2public.cpp, vlodefs.cpp, vlopoint.cpp; ColorPanelButton is in
+vlcolordialog.h. VLOPoint and the helpers vloAngle/vloDistance are in vlodefs.h, vloDist in
+vlokernel.cpp, vloInRect in vloutensil.h.
 
 ## 7. State and numbers (2026-12-23)
 
@@ -114,53 +119,56 @@ against the np1380 binary: NEEDED, RPATH, imports and exports all identical. The
 framework's uncalled helpers are written out (§9 had them as the 9 vendor-only imports
 and 10 vendor-only exports).
 
-Strict sweep (fdiff.sh 7fc5ce7, FD_STRICT=1 FD_DATA=1) over every FUNC in the vendor's
-.dynsym, global and weak: all 1678 are defined by both builds (only the crt
-`__libc_csu_*` are not paired), 1494 identical, 39 more that differ only in addresses or in
-Qt's `__FILE__` path string, 12550 diff lines (2026-12-22: 1403, 36706).
+Strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1) over every FUNC in the vendor's .dynsym, global and
+weak: all 1678 are defined by both builds, 1545 identical, 41 more that differ only in addresses or
+in Qt's `__FILE__` path string, 6442 diff lines (2026-12-22: 1403, 36706; second round: 1494, 12550).
 
-| part | identical | address/path only | diff lines |
-|---|---|---|---|
-| VLO classes (strong symbols of vlo*.o, dhpwidget.o) | 571/675 | 30 | 6081 |
-| framework (NK2, VL*, CRichText, CTextEdit, mytoolbar, main) and weak symbols | 923/1003 | 9 | 6469 |
+| part | functions | identical | address/path only | diff lines |
+|---|---|---|---|---|
+| VLO classes and functions | 723 | 641 | 30 | 4205 |
+| framework (NK2, VL*, CRichText, CTextEdit, main) and templates | 955 | 904 | 11 | 2237 |
 
-The framework residues are VLE's open residues, the np1380 revision deltas of §2, and eight
-functions that were identical before the uncalled helpers went in (below). In the VLO
-classes 74 functions are left, 39 of them with at most 20 lines. The largest:
-startToPlayAnimation 710, openFromFile 671, saveToFile 525, VLOLightObject::redraw 435,
-VLOKernel::drawLight 398, createNote 297, toAdjustObject 282, animationPlay 255,
-findDHUtensil 246, loadData 185, VLOCanvasView::redraw 132, addImaging 128. What is left in
-them is block placement, register choice and scheduling: the sets of called symbols,
-strings and constants agree (tmp/refcheck), and so do the FP compare senses.
+(The split is by name this time, templates count as framework; the second round's table split by
+object, so its rows do not compare one to one.)
 
-Seven functions were identical in an earlier build with the same source text and lost it
-to GCC's numbering: createNote, VLOLightObject's constructor and both destructors,
-calBeelineCrossPoint, refreshNearestNo and removeResult.
+All functions, the unnamed ones included, with addresses resolved to what they point at: 2365 pairs,
+none unpaired on the vendor's side, 2240 identical, 125 different. The 125 were compared by symbolic
+execution of the two builds in step (calls with target and arguments, stores before each call, branch
+conditions, returns, landing pads), then the rest by hand:
 
-Residues caused by the uncalled helpers (strict diff lines before → after adding them).
-The binary really contains the helpers, so they stay:
+- 113 proven equal.
+- 7 differ in the order of a load and a store through different pointers, or in how the same value is
+  computed (initUI of VLMainWnd and VLPkgBrowser, NK2SearchFileDialog::start, CTextImage's D1, both
+  vloLabSetDialog constructor bodies, startToPlayAnimation): read, same effect.
+- vloPropDialog::saveData: the vendor compares a string length signed (`<= 0`), ours unsigned
+  (`== 0`). No difference for a real length. The signed text costs 573 lines in loadData.
+- drawLight: block order, and one load that ours does before a branch and the vendor in the branch.
+- dealAhead33Byte, dealTailData: the loops are rotated differently, the same bounds and bytes.
+- rotateImage: registers, and the operand order of one FP addition.
 
-| function | before | after |
-|---|---|---|
-| QMap<QString,QString>::operator[] (the ctextedit.o instance) | 0 | 215 |
-| VLNoteEdit::~VLNoteEdit | 0 | 31 |
-| CTextCharFormat::~CTextCharFormat | 0 | 6 |
-| NK2MessageBox::adjustSize | 0 | 4 |
-| NK2InputDialog::tryAccept | 0 | 2 |
-| CRichText::parseHTMLSpecialChar (from CTextRichString's copy constructor) | 0 | 316 |
-| CTextEdit::init (same) | 0 | 71 |
-| QMap<QString,QPixmapInt>::operator[] (same) | 0 | 8 |
+Initial data (np1501/scripts/datacmp.py VLO.vendor VLO, 2026-12-23):
 
-Cause: GCC 4.1's internal numbering. The number of declarations a unit sees (nk2messagebox.h,
-nk2dialog.h, ctextedit.h, crichtext.h) shifts its internal IDs, and with them the order of
-tied inlining decisions and of the inline copies' blocks. It depends on how many
-declarations there are, not where: every position was tried, with the same result, and no
-unit-growth limit is hit. In the same change CTextImage's complete-object destructor (D1,
-495 → 0) and CRichTextFormatter::makeLineLayout (4 → 0) became identical, the VLOCanvasView
-constructor went from 93 to 71 lines, and vloPropDialog::loadData from 1487 to 1506.
-The copy constructor's change took CTextImage's deleting destructor (D0) from 577 to 468
-and CRichTextFormatter::drawLine from 310 to 250. Of the copy constructor's two bodies,
-C2 is identical; C1 is 4 B short (the vendor leaves one delay slot as a nop).
+    VLO: 141 objects, 0 differ, vendor-only 0
+      static ok 26 words
+
+It first reported 12 vendor-only words: the expected bytes of main's integrity check. The bytes were in
+our source, but gcc had put the table into .rodata; the vendor's is in .data, 52 bytes after the first
+one. Both are string-initialised (49 bytes), and the check compares through a pointer. main had no diff
+line either way, only the resolved sweep showed it (4 lines, first taken for a naming limit of the tool).
+In .rodata both hold the same strings (but for the SDK path in Qt's `__FILE__`). The vendor has extra
+copies of a few, each used by its own function: "/mnt/mmc" and "/mnt/UsrDisk" (local const arrays), "cut",
+"copy", "paste", "procTitleButtonClicked" (`__FUNCTION__` by the look of it), "1.0". Not reproduced.
+
+The largest residues: startToPlayAnimation 710, openFromFile 678, saveToFile 525, htmlMap 518,
+drawLight 392, CTextImage D1 302, toAdjustObject 282, VLFileBrowser::loadItem 270, animationPlay 255.
+All are block placement, register choice and scheduling.
+
+The vendor's uncalled helpers (kept, by decision) had pushed eight functions from identical to
+2..316 diff lines in the second round. With the units, includes and definition order of the third
+round, seven are identical again; NK2InputDialog::tryAccept has 2 lines. The cause was GCC 4.1's
+internal numbering: the declarations a unit sees shift its internal IDs, and with them tied
+inlining decisions, block order and registers. CTextImage's D1 is the one that went the other way
+(0 -> 302, proven the same but for the order of independent loads and stores).
 
 What the vendor's source looks like, found by the matching (each took a large residue to 0
 or near it):
@@ -174,23 +182,18 @@ or near it):
 - Tables are indexed in the loop (`POP_MENU_TEXTS[i][j]`), not walked with a pointer.
 - Coordinates are copied to locals before use; the type, name, id, rect and point1 of a
   utensil are read through inline getters. The pen positions (+368..+380) are four ints.
+- The angle of a line has three separate quadrant branches (`sx < 0 && sy > 0`, `sx < 0 && sy < 0`,
+  `sx > 0 && sy < 0`), and the point helpers take `const VLOPoint&`; QPoint arguments convert.
+- Quadrant and clip tests, loops and `delete` are written out: `if (p) { delete p; p = 0; }`.
+- The set and order of a unit's includes decides registers in unrelated functions (readGroupKeys
+  452 -> 0). An automatic search over include orders found the ones used here.
 - vloDist belongs to the kernel's unit, not to vlokernel.h: in the header it shifted GCC's
   numbering in every canvas unit.
 - `long`: VLOCoordItem's origin and size, VLOToolBox::m_state,
   VLOMainWindow::hasInstructor().
 
-Unnamed functions (.pdr starts with no dynsym name), diffed in address-range mode: a vendor
-unit's range is the densest cluster of the vendor addresses of the strong names one of our
-objects defines (the vendor's moc code sits at the end of .text). In each unit, every
-vendor-unnamed function is diffed against each of the object's functions the vendor does not
-name, and pairs are taken greedily by fewest diff lines. Result: 380 paired, 329 identical,
-0 unpaired (2026-12-23). The pairing is a heuristic. Where ours
-lacks the np1380 function, the vendor function is paired with the wrong one of ours, so the
-51 non-identical pairs are an upper bound, not a residue count.
-
-Function order: 765 of the 1680 named functions are not in the vendor's relative order,
-nearly all in the shared framework (np1380's order differs from the np1501 VLE we copied).
-The sweep pairs by name, so order does not affect it.
+Function order: 347 of the 1682 named functions are out of the vendor's relative order (778 at the
+second round's commit). The sweep pairs by name, so order does not affect it.
 
 Verification levels: the numbers are from the binaries (disassembly). VM runtime, ours
 against the vendor binary on the np1501 VM, pixel-identical screenshots: welcome screen;
@@ -221,6 +224,36 @@ VLOMainWindow::initUI clears m_bAutoRun; detectWhiteScreenImaging uses `0 <= dx 
 sets the height ratio to 0 when the image is 35 px or more away; the 白屏窗体 menu item keeps
 its check when the tenth window shows; calOutputAngle5/6 treat NaN as the vendor; the signal
 order of four classes.
+
+Third round (2026-12-23), what changes at run time against the committed text of the second round:
+
+- rotateImage sums `x0 + (c * i + s * j)`, not `(x0 + c * i) + s * j`: a pixel of a rotated picture
+  can fall on its neighbour.
+- NK2SearchFileDialog's search loop tests for the stopped state before each directory, not after it.
+- NK2TabBar::showLast had its first comparison the wrong way round (VLO does not call it).
+- CTextImage's two warnings say `CTextImage:`, not `QTextImage:`.
+
+Code moved in the third round (for ports of this source): vldeps.cpp split into vlpackage.cpp and
+the units of its callers (string2img and parseRubric in vlinstructor.cpp); NK2 path globals and
+picture loader in nk2pub.h/.cpp and nk2public.cpp; VLOPoint and the point helpers in vlodefs.h,
+vlodefs.cpp and vlopoint.cpp; vloDist in vlokernel.cpp; vloInRect in vloutensil.h; NK2Config's class in
+nk2config.h; ColorPanelButton in vlcolordialog.h (its own files are gone); the .moc includes replaced by moc_*.cpp units.
+
+VM runtime, third round, ours against the vendor binary on the np1501 VM, screenshots compared pixel by
+pixel (scripts in tmp/work/vlo/vm):
+
+- The three saved experiments opened, played, stopped, and dragged at fixed coordinates (ex.sh, exr.sh):
+  identical. smk.vlo loops its rotation, so it was compared in two parts: the drags without a play before
+  them (7 shots identical), and the rotation as a set of frames, 248 shots of each binary: the same 16
+  frames in both. A 17th image, seen once in the vendor, is two of the frames torn at row 54.
+- file1, lamp1: identical, also with the final binary (the change in main came after the other runs).
+- canvas1, save1: 52 of 52 shots identical in two rounds with slow drags. With fast drags the placed objects
+  land up to a few px apart, in the vendor against itself too: the medium of save1 was off its usual place
+  in 3 of 8 vendor runs and 1 of 8 of ours; the start of a line (pressed at x = 255, usually 259) in 12 of
+  40 lines of the vendor and 5 of 40 of ours (alternating runs, host load 32..64). The shift is there before
+  VLO gets the press event. Use slow drags for comparisons.
+- save2: identical but for two 1 px wide spots the size of a text cursor. smoke1: the shots that catch the looping rotation
+  differ in the angle; the others are identical.
 
 ## 8. VLO classes
 
@@ -287,18 +320,17 @@ m_animTimer slot, every 100 ms). For each entry of g_utensilStruct:
   textBox), NK2SkinButton, NK2TabItem, MyToolBar, VLPainter, vlmath, CTextEdit and
   CRichText. Smaller framework units still differ in size: nk2inputdialog, nk2table,
   nk2tabbutton, vlcolorlabel, vlfile, nk2spinbox, nk2config.
-- Identity tuning of the VLO classes (§7 lists the largest); the framework function
-  order (§7).
-- The moc output as separate units at the end of .text (the copies still include it).
+- What is left of the identity tuning is listed in §7; the framework function order was redone in the
+  third round.
 
 ## 10. Host 64-bit check
 
-Every source file (72) compiles for x86_64, syntax only, with VLE's flags (notes 16 §114:
+Every source file (110 with the generated moc units, third round) compiles for x86_64, syntax only, with VLE's flags (notes 16 §114:
 `-O2 -std=gnu++98 -fpermissive -fexceptions -fno-rtti -DQWS -Wall -Wextra
 -Wint-to-pointer-cast`), the noah-qws Qt headers and the libnm/libnmui include paths. There
 are 0 errors and no int/pointer cast warnings. Remaining warnings:
 
-- 180 `offsetof` notes from crichtext's layout asserts (as in VLE).
+- (second round) 180 `offsetof` notes from crichtext's layout asserts (as in VLE).
 - 50 Qt 2 moc pointer-to-member casts.
 - 49 narrowing notes from a byte table in main.cpp (valid gnu++98).
 - 3 strict-aliasing warnings from Opie's applnk.h.
