@@ -8,8 +8,8 @@ and GDK name it, and so do libqview and libtutorship; it is loaded with dlopen
 (noah-apps/nk2public/src/nk2noh.cpp).
 
 Source: `opie-vendor/noah-libs/libbtsoft/`: the vendor's own classes, patches for the upstream
-sources and a Makefile (`make CLUCENE=<dir>`, `... host`, `... check`, `... fd F=sym`, `tests`).
-**The upstream sources are not in the tree.**
+sources and a Makefile (`make`, `make host`, `check`, `fd F=sym`, `tests`).
+The upstream library sources are in `upstream/clucene-0.9.10`, unmodified; the build patches a copy.
 
 **Result (2026-12-23): CLucene 0.9.10 with vendor changes. 2055 of 2130 exported functions
 strictly identical, all 979 data symbols equal, `make check` identical. The vendor library, our
