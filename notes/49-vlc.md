@@ -1,7 +1,10 @@
 # 49 — VLC (化学实验室, the chemistry lab, virtuallab suite)
 
-Status 2026-12-23: survey done; opie-vendor `noah-apps/VLC` has the shared layers, main, the path
-globals and the main data records. VLC's own classes are not written yet.
+Status 2026-12-23: opie-vendor `noah-apps/VLC` has the shared layers, main, the main window, the
+toolbox, the canvas, the model unit, and the part of the kernel and of VLCYpManager that sets up the
+objects and reads the reagents and equations. It starts, edits and saves. Still empty stand-ins
+(`vlcpending.cpp`): the simulation, nearly all of VLCDraw (objects are not drawn), the picture
+effects, the interpreter, the dialogs.
 
 ## 1. The binary
 
@@ -19,7 +22,7 @@ Name[zh_CN]=化学实验室, V1.00 20081008).
   `../vlpublic/pkgbrowser/{vlmainwnd,vlpkgbrowser,vlpackage}.cpp`, `vlcmainwindow.cpp`,
   `vlccanvasview.cpp`.
 - main has VLE's integrity gate (syscall 4322, the same two 48-byte blobs). The noah-virt kernel
-  implements it (notes 44), so VLC should run on the VM; not tried yet.
+  implements it (notes 44), and VLC runs on the VM.
 
 ## 2. Shared code
 
@@ -182,19 +185,45 @@ Every moc output is compiled as its own unit (`MOCUNITS`), as in the vendor bina
 do not include a .moc. That puts the vtables and the weak destructors of classes such as NK2Table
 where the vendor has them.
 
-`vlcmainwindow.h` has the vendor's declarations; `vlcpending.cpp` holds the globals main needs
-until their unit is written.
+VLC's own units, in the vendor's order: vlcmainwindow, vlccanvasview, vlcloadpixmap, vlctoolbox,
+vlckernel (so far: new/free of the objects, name lookups, amounts, read_all_fcs), vlcdraw
+(constructor, redraw, getControlButtonRect), vlceffect (vlcMakeImageTransparent), vlcypmanager
+(reading, the equation lists); vlcmodel (the model unit after the moc units) is compiled with
+`-fno-exceptions`, as its code has no unwind calls. `vlcpending.cpp` is not the vendor's: empty
+functions, removed as the units are written. The headers of the unwritten dialogs, TBuble and
+TDeposit have the vendor's sizes with opaque members.
 
 ## 8. State and numbers
 
-`make check`: NEEDED and RPATH identical; imports 138 vendor-only, 2 ours-only; exports 1073 vendor-only,
-0 ours-only (VLC's own classes are missing). Strict sweep of the 930 functions both builds define: 882
-identical, 2244 differing lines in 48 (one is the C runtime's `_init`). The larger ones: htmlMap 518, CTextImage::~CTextImage 302, VLFileBrowser::loadItem 270, string2img 182, NK2SearchFileDialog::NK2SearchFileDialog 120, parseRubric 86, PKGIconViewItem::PKGIconViewItem 76, NK2SkinLabel::drawContents 71, dealTailData 65, VLRecentListItem::VLRecentListItem 64, VLPkgBrowser::initTitleWidgets 58, VLFileBrowser::initTitleWidgets 58, readRecentFromFile 57, getTailKey 38, NK2SkinButton::drawButton 28, VLMainWnd::initUI 22, VLPackage::parseTagConfig 20, VLPackage::parseInfo 18, main 16, addRecentItemToList 16, NK2TabBar::rightKeyPress 16, dealAhead33Byte 15, VLPackage::isValidPkg 13, VLLineEdit::init 12, NK2SearchFileDialog::run 12; 22 more with 10 lines or fewer. For
-all of them the referenced symbols, strings, compares and FP operations were compared with the vendor's:
-equal, apart from duplicated or merged tail blocks and exception clean-up.
-
-Nothing of VLC has been run yet. Host x86_64 syntax check (notes 16 §114 flags): 0 errors, no
+`make check`: NEEDED and RPATH identical; imports 85 vendor-only; exports 647 vendor-only; none ours-only.
+The strict link (`PARTIAL=0`) has no undefined symbols. Host x86_64 syntax check: 0 errors, no
 int/pointer cast warnings.
+
+Strict sweep of the 1243 functions both builds define: 1065 identical, 38801 differing lines, of which
+30663 are the empty functions of vlcpending.cpp. Without that unit: 1021 of 1139 identical, 8138 lines.
+
+| unit | identical (non-inline functions) | lines | larger residues |
+|---|---|---|---|
+| vlcmainwindow | 32/37 | 38 | procSave 16 |
+| vlctoolbox | 10/13 | 241 | procPopButtonClicked 203 |
+| vlccanvasview | 44/84 | 3569 | findObject 523, createTuPian 454, createTieJiaTai 354, createUXingGanZaoGuan 285, createShiGuan 238, play 235, createShaoBei 206 |
+| vlcmodel | 7/17 | 319 | run_rongjie 179 |
+| vlckernel | 12/15 | 141 | read_all_fcs 119 (register names) |
+| vlcdraw | 4/5 | 86 | getControlButtonRect 86 |
+| vlceffect | 1/1 | 0 | |
+| vlcypmanager | 4/6 | 607 | readData 503 (register names), relateFcs 104 |
+
+In all residues the calls, strings, constants, stored fields and FP operations were compared with the
+vendor's: equal, apart from merged or duplicated blocks, loop addressing and exception clean-up.
+
+VM run, vendor / ours / vendor, 18 screenshots each: welcome screen, new experiment, toolbox menus,
+an alcohol lamp and a funnel placed, the funnel dragged, saved as tst.vlc, the open dialog. Ours
+equals the vendor but for the missing pictures of the objects and the file size in the list.
+Under qemu-user the same steps with slow drags, saved files decrypted: equal line by line except
+`zhu_shi.w12` of the containers, which neither program sets (new_myrq_i_data leaves it, so the heap's
+old content is saved). The size and bytes of a saved file differ from run to run for that reason and
+because the key comes from the clock.
+Not run: opening files, play, the objects other than these two, the dialogs.
 
 Finding for the other three apps: part of these residues depends on the number and order of the
 declarations a unit sees, not on its code. One more or less `#include` flips them (nk2tabbar with
