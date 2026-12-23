@@ -1,10 +1,8 @@
 # 49 — VLC (化学实验室, the chemistry lab, virtuallab suite)
 
-Status 2026-12-23: opie-vendor `noah-apps/VLC` has the shared layers, main, the main window, the
-toolbox, the canvas, the model unit, and the part of the kernel and of VLCYpManager that sets up the
-objects and reads the reagents and equations. It starts, edits and saves. Still empty stand-ins
-(`vlcpending.cpp`): the simulation, nearly all of VLCDraw (objects are not drawn), the picture
-effects, the interpreter, the dialogs.
+Status 2026-12-23: complete. opie-vendor `noah-apps/VLC` has every function the vendor exports by
+name and that anything calls; 1610 of the 1791 are identical, and it behaves as the vendor's in
+everything run under qemu-user (section 8).
 
 ## 1. The binary
 
@@ -185,45 +183,97 @@ Every moc output is compiled as its own unit (`MOCUNITS`), as in the vendor bina
 do not include a .moc. That puts the vtables and the weak destructors of classes such as NK2Table
 where the vendor has them.
 
-VLC's own units, in the vendor's order: vlcmainwindow, vlccanvasview, vlcloadpixmap, vlctoolbox,
-vlckernel (so far: new/free of the objects, name lookups, amounts, read_all_fcs), vlcdraw
-(constructor, redraw, getControlButtonRect), vlceffect (vlcMakeImageTransparent), vlcypmanager
-(reading, the equation lists); vlcmodel (the model unit after the moc units) is compiled with
-`-fno-exceptions`, as its code has no unwind calls. `vlcpending.cpp` is not the vendor's: empty
-functions, removed as the units are written. The headers of the unwritten dialogs, TBuble and
-TDeposit have the vendor's sizes with opaque members.
+VLC's own units, in the vendor's order: the dialogs (`DLGGROUPS`, a file for each class;
+vlcguifun has the helpers qcolorToInt and zuHeFangChengShi), vlcmainwindow, vlccanvasview,
+vlcloadpixmap, vlctoolbox, vlckernel (the chemistry), vlcdraw, vlceffect (pouring, dripping, bubbles,
+deposits, flames, pipes), vlccal (the interpreter), vlcypmanager; vlcmodel (the model unit after the
+moc units) is compiled with `-fno-exceptions`, as its code has no unwind calls.
+
+Different from VLE's framework text besides section 2: DEFAULT_TAG in vldeps.cpp. The chemistry lab
+knows 16 tags in a lesson's description (syyl, syqc, sybz, syxx, syjl, zysx, tblx, dyjh besides the
+others), and loadDefaultTag runs over 16.
 
 ## 8. State and numbers
 
-`make check`: NEEDED and RPATH identical; imports 85 vendor-only; exports 647 vendor-only; none ours-only.
-The strict link (`PARTIAL=0`) has no undefined symbols. Host x86_64 syntax check: 0 errors, no
-int/pointer cast warnings.
+`make check`: NEEDED and RPATH identical; imports 8 and exports 10 vendor-only, none ours-only. All 18
+are referenced only from unnamed vendor functions that nothing reachable calls (a file test in
+vlcExeSet's unit, unused framework members and picture helpers); those are not written.
+Host x86_64 syntax check: 0 errors.
 
-Strict sweep of the 1243 functions both builds define: 1065 identical, 38801 differing lines, of which
-30663 are the empty functions of vlcpending.cpp. Without that unit: 1021 of 1139 identical, 8138 lines.
+Strict sweep (FD_STRICT=1 FD_DATA=1), 1791 functions in both: 1610 identical, 18038 differing lines.
 
-| unit | identical (non-inline functions) | lines | larger residues |
+| unit | identical | lines | larger residues |
 |---|---|---|---|
-| vlcmainwindow | 32/37 | 38 | procSave 16 |
+| vlckernel | 28/42 | 6964 | make_dg_cong_shu 2480, make_cong_shu 1885, runKeNiFcs 1781, fcsTiaoJianIsValid 392 |
+| vlceffect | 39/50 | 3040 | drawFlame 1862, Lines 433, TDeposit::Draw_Particle 313 |
+| vlcdraw | 26/40 | 1410 | draw_rq_deposit 376, drawZhuShi 314, draw_wendj 260 |
+| vlcaddleechdomitem | 11/12 | 1195 | saveData 1195 |
+| vlccanvasview | 50/84 | 1177 | play 225, stop 179, adjustRongQi 132, readDataList 108 |
+| crichtext | 131/136 | 828 | htmlMap 518, ~CTextImage 302 |
+| vlccal | 5/10 | 520 | pancal 197, runcx 114, stotree 91, alltreecal 64 |
+| vldeps | 17/26 | 463 | string2img 182 |
+| vlfilebrowser | 10/12 | 328 | loadItem 270 |
+| vlcprogramwnd | 15/18 | 243 | initUI 183 |
 | vlctoolbox | 10/13 | 241 | procPopButtonClicked 203 |
-| vlccanvasview | 44/84 | 3569 | findObject 523, createTuPian 454, createTieJiaTai 354, createUXingGanZaoGuan 285, createShiGuan 238, play 235, createShaoBei 206 |
-| vlcmodel | 7/17 | 319 | run_rongjie 179 |
-| vlckernel | 12/15 | 141 | read_all_fcs 119 (register names) |
-| vlcdraw | 4/5 | 86 | getControlButtonRect 86 |
-| vlceffect | 1/1 | 0 | |
-| vlcypmanager | 4/6 | 607 | readData 503 (register names), relateFcs 104 |
+| vlcaddleechdom, vlcmodel, vlccaseattr, vlcvarbcurve, vlcrypt, nk2searchfiledialog | 66/86 | 912 | constructor 181 |
+| 21 more units | | | 73 or less each |
 
-In all residues the calls, strings, constants, stored fields and FP operations were compared with the
-vendor's: equal, apart from merged or duplicated blocks, loop addressing and exception clean-up.
+What the residues are, counted instruction by instruction (registers and stack slots left out,
+addresses resolved to the string, number or symbol behind them): of the 180 functions 101 have
+exactly the vendor's instructions, in another order or in other registers. Over all 180, 110,197 of
+the vendor's 110,599 instructions are matched. The other 402 (79 functions, 52 of them with at most
+6 on both sides together) are blocks the compiler merged or copied (draw_wendj: copies of the inner
+loop's step; saveData, initUI, initWinC, alltreecal: the release of a temporary string),
+the direction of a branch, copies between registers, and constants loaded once or several times
+(runKeNiFcs, make_cong_shu, make_dg_cong_shu).
 
-VM run, vendor / ours / vendor, 18 screenshots each: welcome screen, new experiment, toolbox menus,
-an alcohol lamp and a funnel placed, the funnel dragged, saved as tst.vlc, the open dialog. Ours
-equals the vendor but for the missing pictures of the objects and the file size in the list.
-Under qemu-user the same steps with slow drags, saved files decrypted: equal line by line except
-`zhu_shi.w12` of the containers, which neither program sets (new_myrq_i_data leaves it, so the heap's
-old content is saved). The size and bytes of a saved file differ from run to run for that reason and
-because the key comes from the clock.
-Not run: opening files, play, the objects other than these two, the dialogs.
+The leftovers of runKeNiFcs (88 vendor, 85 ours), make_cong_shu (29, 50), make_dg_cong_shu (27, 21),
+TBuble::CreateParticle (34 on each side), draw_rq_deposit and Disappear_Particle were not paired one by
+one; for these the runs below are the evidence.
+
+### Run against the vendor binary
+
+Harness: qemu-user with a preloaded library that holds the clock, calls the 60 ms step itself,
+sends mouse events at fixed places and writes out all model fields, the pictures' checksums, every
+dialog's picture and texts, and the decrypted saves. Fields the vendor leaves unset are masked.
+
+- The 197 different experiments of the nine example packages: opened, the objects clicked and
+  dragged, their menus and property dialogs opened, played, paused, stopped, saved, reopened, objects
+  deleted. All 197 are equal in 314,176 compared states. That ran on an earlier build than the final
+  one; every eighth experiment (25) was run again with the final one: 25 equal.
+- The parts box: all 41 parts created, saved and reopened (the U-shaped drying tube crashes both
+  programs on reopening, see below); the saves of five of the runs differ only in label fields
+  neither program sets).
+- Every dialog of the main window and of the parts, each of its controls used (about 11,000 lines);
+  vlcAddLeechdom, vlcEquationAmend, vlcEquationAdd, vlcEquationAmendMain, vlcMeteAmend, vlcMatAmend,
+  VLCCurveSetup and VLInstructor (with seven lesson files) built directly (6,608 lines).
+- Joining parts: 1,968 combinations of containers and tubes over a grid of distances, 4.16 million
+  calls of make_cong_shu and make_dg_cong_shu.
+- The interpreter: 3,000 random expressions with conditions and assignments, 52 program runs, 9,090
+  reaction conditions. Crashes and endless loops (unbalanced brackets, inf) happen on the same
+  input in both.
+
+Not run: writing to a real card, sound, the welcome screen's package browser beyond the 18 screenshots
+of the first VM run (vendor / ours / vendor).
+
+The parts, joining and interpreter runs and the main-window dialogs used builds shortly before the final one.
+
+### Vendor faults, kept
+
+- A new equation's `index` and `fanyingre` (reaction heat) are never set; both are saved to the file.
+  Loaded equations and reagents have no `index` either; new_myrq_i_data leaves `zhu_shi.w12`.
+- runKeNiFcs reads unset stack and d2256[-1] for a reagent that is not in the container; amounts can
+  become negative.
+- addOneYP stores the added amount instead of the sum.
+- vlcCaseAttr::deleteAll and deleted use `page` as the loop counter; deleted does not move the
+  variable names s3456/s3856 nor d1456.
+- VLCYpManager::modified compares instead of assigning.
+- adjustObject: at a tube's second end the horizontal and vertical cases are exchanged (without effect).
+- Lines blends the pixels 2 to 4 with the second weight only; drawFlame scales its tables in place.
+- An expression with unbalanced brackets hangs the program; some expressions with tan crash it.
+- The U-shaped drying tube (108): the parts box makes it with size 50, but set_rq_bitmap loads its
+  picture only for size 100. An experiment saved with one crashes the program when it is opened;
+  playing and stopping are fine (the picture stays loaded).
 
 Finding for the other three apps: part of these residues depends on the number and order of the
 declarations a unit sees, not on its code. One more or less `#include` flips them (nk2tabbar with
@@ -232,3 +282,17 @@ VLO, becomes identical). The includes added for this reason are guesses at the v
 score: qlayout.h (nk2tabbar), qpopupmenu.h (nk2searchfiledialog), qpe/qpeapplication.h (vlmainwnd,
 mytoolbar), qapplication.h (vlpkgbrowser, mytoolbar, crichtext), stdlib.h (vlpkgbrowser), qiconview.h (ctextedit,
 nk2messagebox), qpe/config.h (vlnoteedit). A new declaration in a shared header can flip them back.
+
+Tried on scratch copies of VLE and VLM (all of these includes at once; strict lines of the unit, before -> after):
+
+| unit, include | VLE | VLM |
+|---|---|---|
+| nk2tabbar, qlayout.h | 139 -> 82 | 493 -> 24 |
+| nk2searchfiledialog, qpopupmenu.h | 271 -> 159 | 311 -> 134 |
+| vlnoteedit, qpe/config.h | 18 -> 2 | 18 -> 2 |
+| crichtext, qapplication.h | 1051 -> 1045 | 834 -> 828 |
+| nk2messagebox, qiconview.h | 10 -> 8 | 12 -> 8 |
+| ctextedit, qiconview.h | 256 -> 286 | 112 -> 0 |
+| mytoolbar, qapplication.h and qpe/qpeapplication.h | 4 -> 4 | 4 -> 0 |
+| vlpkgbrowser, qapplication.h and stdlib.h | 241 -> 217 | 436 -> 440 |
+| vlmainwnd, qpe/qpeapplication.h | 40 -> 40 | 40 -> 363 |
