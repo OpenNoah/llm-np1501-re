@@ -107,7 +107,10 @@ a tone as music).
 ## Open
 
 - The two residues above.
-- No real data file: the look of a real entry (phonetics, long texts) is not
-  checked.
+- The np1501 firmware has no data file, but the vendor's download site had one for the NP1500
+  (89,406,952 bytes, MD5 `0c4b6cc22784ee973f90ab68a42a5379`, 3,479 words, 9,352 pictures). Checked
+  with libDictEngine only (2026-12-23, qemu-user, vendor's library against ours): every word with
+  its texts, pictures and music, and the search for it, give the same results.
+  **The program itself has not been run with this file yet.**
 - The order of the functions within the objects: 129 of 247 common symbols are
   at the vendor's address. No effect on the code.
