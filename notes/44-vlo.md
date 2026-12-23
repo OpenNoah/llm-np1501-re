@@ -107,7 +107,7 @@ The Makefile lists the objects in the vendor's .text order. The vendor compiled 
 outputs as separate units after the sources (their code is at the end of .text, in source
 order); the copies still include their .moc files, as VLE does.
 
-## 7. State and numbers (2026-12-22)
+## 7. State and numbers (2026-12-23)
 
 Every VLO class is written (first pass), and the build links strictly. `make check`
 against the np1380 binary: NEEDED, RPATH, imports and exports all identical. The np1380
@@ -116,23 +116,26 @@ and 10 vendor-only exports).
 
 Strict sweep (fdiff.sh 7fc5ce7, FD_STRICT=1 FD_DATA=1) over every FUNC in the vendor's
 .dynsym, global and weak: all 1678 are defined by both builds (only the crt
-`__libc_csu_*` are not paired), 1403 identical, 36706 diff lines (before the dialog and
-canvas tuning below: 1347, 46999). Those are builds with our own Qt path; built with
-`VENDORPATHS=1` (the vendor's path string in .rodata) it is 1415 identical, 36547 lines.
+`__libc_csu_*` are not paired), 1494 identical, 39 more that differ only in addresses or in
+Qt's `__FILE__` path string, 12550 diff lines (2026-12-22: 1403, 36706).
 
-| part | identical | diff lines |
-|---|---|---|
-| shared framework (NK2, VL*, CRichText, CTextEdit, mytoolbar, main; with the weak ones) | 925/1007 | 6835 |
-| VLO classes (strong symbols of vlo*.o, dhpwidget.o) | 478/671 | 29871 |
-| weak (templates, inline Qt), counted in the framework row | 318/326 | 491 |
+| part | identical | address/path only | diff lines |
+|---|---|---|---|
+| VLO classes (strong symbols of vlo*.o, dhpwidget.o) | 571/675 | 30 | 6081 |
+| framework (NK2, VL*, CRichText, CTextEdit, mytoolbar, main) and weak symbols | 923/1003 | 9 | 6469 |
 
 The framework residues are VLE's open residues, the np1380 revision deltas of §2, and eight
-functions that were identical before the uncalled helpers went in (below). The VLO classes
-are partly tuned (the property and animation dialogs and the canvas, below); the rest are a
-first pass: same calls, with register allocation, scheduling, block layout and inlining
-left. The largest are DHPWidget::savedata (3875 lines), VLOCanvasView::startToPlayAnimation
-(2413), VLOMainWindow::procSave (1206), VLOLightObject::redraw (1014) and
-VLOKernelLight::setNearestLine (827).
+functions that were identical before the uncalled helpers went in (below). In the VLO
+classes 74 functions are left, 39 of them with at most 20 lines. The largest:
+startToPlayAnimation 710, openFromFile 671, saveToFile 525, VLOLightObject::redraw 435,
+VLOKernel::drawLight 398, createNote 297, toAdjustObject 282, animationPlay 255,
+findDHUtensil 246, loadData 185, VLOCanvasView::redraw 132, addImaging 128. What is left in
+them is block placement, register choice and scheduling: the sets of called symbols,
+strings and constants agree (tmp/refcheck), and so do the FP compare senses.
+
+Seven functions were identical in an earlier build with the same source text and lost it
+to GCC's numbering: createNote, VLOLightObject's constructor and both destructors,
+calBeelineCrossPoint, refreshNearestNo and removeResult.
 
 Residues caused by the uncalled helpers (strict diff lines before → after adding them).
 The binary really contains the helpers, so they stay:
@@ -159,51 +162,31 @@ The copy constructor's change took CTextImage's deleting destructor (D0) from 57
 and CRichTextFormatter::drawLine from 310 to 250. Of the copy constructor's two bodies,
 C2 is identical; C1 is 4 B short (the vendor leaves one delay slot as a nop).
 
-Tuned so far:
+What the vendor's source looks like, found by the matching (each took a large residue to 0
+or near it):
 
-- vloPropDialog::loadData: 1487 (1506 after the helpers) → 225 lines (413 with
-  the canvas getters, below), 8152 B = vendor. The vendor clears the fresh
-  QStringList before assigning it (its inline count == 1 test and second allocation are in
-  the binary). The light-angle count and index are unsigned. The getAngle case is written
-  twice (the jump table sends 5/6/9 and 11/13 to separate copies). The DotLampHouse and
-  light-beam getters are read into locals before the editor pointer is loaded. Left:
-  scheduling, register choice in the list copy, and one compare's operand order.
-- DHPWidget::savedata: 4143 → 3875 lines, 24020 B vs 23808. The button path dispatches with
-  an if chain (tab 1, 2, 0, else 3), not a switch like the no-utensil path. In tab 1 the
-  "move filled in" branch comes first and the empty-move exit after it. Left: GCC's
-  placement of the warning blocks.
-- vlopropdialog.o, the other functions: drawJiaoJu, drawOpintA/B/C, drawZheSheLv,
-  drawZheSheLvBeiShu, the three createXxxDongHua, changeCheckNum and loadDHProperty are
-  identical. Left: drawOther 149, createAnNiuShuXing 163, drawRadii 112, IsNumeric 83,
-  vloSetCaption 78 (stack slots only), drawJiaoDuB 61, drawColor 28 and smaller ones.
-- dhpwidget.o: all identical except savedata, init (2) and staticMetaObject (4).
-- vlocanvasview.o: 12412 → 5204 lines. What the vendor's code shows:
-  - The pen positions (+368..+380) are four plain ints, and calls build QPoints from them.
-  - The type, name, id, rect and point1 of a utensil are read through inline getters. GCC
-    merges `m_type == 3 || m_type == 4` into a range test on a plain member; the vendor's
-    compares stay separate.
-  - toAdjustObject dispatches on the dialog's tab with a switch (the vendor compares 2, 3, 1,
-    GCC's order for three cases). openFromFile returns early on a bad flag or version. Where
-    two branches end in the same call (redraw, show), the call is written in both.
-  - Left: startToPlayAnimation 2413, openFromFile 695 (block placement), saveToFile 525,
-    detectWhiteScreenImaging 327, findDHUtensil 296 and animationPlay 255 (one register swap
-    in each inline ~QString of the name loop; seven equivalent spellings give the same code),
-    toAdjustObject 282, createNote 142, redraw 132 (two loop constants the vendor keeps in
-    registers; 48 spellings tried).
-- The new getters in vloutensil.h shift GCC's numbering in other units (as above): VLONote's
-  deleting destructor 0 → 31, VLOProtractor::containsPoint 0 → 2, VLOLightObject's destructor
-  8 → 36, VLORay::addKernelObjects 95 → 133, vloPropDialog::loadData 225 → 413. The position
-  of the getters makes no difference, their number does; this set has the lowest total.
+- Three tests in the order middle, high, low with a default (tab 1, 2, 0, else) are a
+  `switch`, GCC 4.1's order for three cases. DHPWidget::savedata went from 2842 lines to 0
+  as `switch` with cases 0, 1, 2, default. (These notes called it an if chain before.)
+- The stack slots of temporaries run downwards in source order, which gives the order of
+  branches: the menu loop of VLOMainWindow::procTitleButtonClicked, loadData's cases.
+- Spacings are locals (`int gap = 5;`): GCC then keeps `x() + 5` apart from `+ width()`.
+- Tables are indexed in the loop (`POP_MENU_TEXTS[i][j]`), not walked with a pointer.
+- Coordinates are copied to locals before use; the type, name, id, rect and point1 of a
+  utensil are read through inline getters. The pen positions (+368..+380) are four ints.
+- vloDist belongs to the kernel's unit, not to vlokernel.h: in the header it shifted GCC's
+  numbering in every canvas unit.
+- `long`: VLOCoordItem's origin and size, VLOToolBox::m_state,
+  VLOMainWindow::hasInstructor().
 
 Unnamed functions (.pdr starts with no dynsym name), diffed in address-range mode: a vendor
 unit's range is the densest cluster of the vendor addresses of the strong names one of our
 objects defines (the vendor's moc code sits at the end of .text). In each unit, every
 vendor-unnamed function is diffed against each of the object's functions the vendor does not
-name, and pairs are taken greedily by fewest diff lines. Result: 380 paired, 325 identical,
-0 unpaired (not rerun after the dialog and canvas tuning; before the np1380 helpers: 366, 257, 14; this run was before CTextRichString's
-copy constructor, whose vendor C1 it still paired with CRichText::isValid). The pairing is a heuristic. Where ours
+name, and pairs are taken greedily by fewest diff lines. Result: 380 paired, 329 identical,
+0 unpaired (2026-12-23). The pairing is a heuristic. Where ours
 lacks the np1380 function, the vendor function is paired with the wrong one of ours, so the
-55 non-identical pairs are an upper bound, not a residue count.
+51 non-identical pairs are an upper bound, not a residue count.
 
 Function order: 765 of the 1680 named functions are not in the vendor's relative order,
 nearly all in the shared framework (np1380's order differs from the np1501 VLE we copied).
@@ -218,8 +201,11 @@ and reopen on the move and rotate tabs (DHPWidget::savedata, with its warnings);
 outlines of a lens, triangle, ray, lamp, protractor and line; white screen and its window;
 move, copy, paste, delete; a lamp with 关联实物, whose candle window rescales as the lamp
 moves. Text-cursor blink is the only difference seen, and it varies between runs of one
-binary. Checked against the disassembly only: the rotation animation, the 同时动画 tab, and
-saveToFile/openFromFile beyond opening one saved file.
+binary. Second round (2026-12-23): rotation animation, the 同时动画 tab,
+save, new, reopen and play again, 14 steps. A one-way rotation loops, so a screenshot
+catches it at any angle: over 96 shots of the vendor and 96 of ours, all 16 frames of ours
+are among the vendor's 17 (the 17th was caught in mid-draw). The other steps are identical
+apart from that lens angle and the file size of the previous run's save in the list.
 
 Behaviour bugs of our first pass found by the tuning, now fixed: drawOther placed the
 checkboxes from rect().right() (1 px left); DHPWidget::btnClickOk emitted both createButton
@@ -228,6 +214,13 @@ computed the height ratio only when it created the window, and without a parent 
 recomputes and repaints an existing window); readyToCreateObject passed the two pen positions
 to drawReadyGraph in the wrong order; the white-screen window was placed from the utensil's
 rect instead of point1.
+
+Second round (2026-12-23), also fixed: VLOLightObject numbers the rays of its foot from 51;
+VLPainter::calArc divides by pi on both paths; readPackageInfo reports a missing info.xml;
+VLOMainWindow::initUI clears m_bAutoRun; detectWhiteScreenImaging uses `0 <= dx < 5` and
+sets the height ratio to 0 when the image is 35 px or more away; the 白屏窗体 menu item keeps
+its check when the tenth window shows; calOutputAngle5/6 treat NaN as the vendor; the signal
+order of four classes.
 
 ## 8. VLO classes
 
@@ -272,8 +265,7 @@ m_animTimer slot, every 100 ms). For each entry of g_utensilStruct:
 - The entry's +56 is a double (degrees turned so far).
 - The vendor fetches g_utensilStruct.at(i) again for every field, and the clamped move
   branch starts with a fetch whose result is unused. Both are kept.
-- Residue −36 B: the vendor's block reordering copies the part check into three of the four
-  moved-distance paths and shares one rotation clamp block. The calls are the same.
+- Residue −24 B: block placement and registers. The calls and branches are the same.
 
 **Vendor bugs and quirks kept** (commented in the source):
 
