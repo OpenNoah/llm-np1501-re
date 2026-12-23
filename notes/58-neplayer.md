@@ -19,8 +19,11 @@ other seven accounted for below.
 
 `NEClassical` and `NEStudy` are one binary and share about 55 KB of code with neplayer.
 
-**Not touched:** `lib/libplayer.so`, the Flash player with the `swf_*` functions. Its origin and licence are
-unknown. **Correction (2026-12-23):** an earlier version of this note said that only `bin/flash` and konqueror use it. That
+**Not touched:** `lib/libplayer.so`, the Flash player with the `swf_*` functions. It is a commercial product of
+another company, **XIP Flash by Xiptech** (Xipos Technology Inc.): it holds the texts `XIPTECH Player` (its HTTP user agent) and
+`www.xiptech.com`, and the company's site of 2009 (archive.org) offers it as its own Flash player in C for embedded devices. No open
+release was found. Linked in: zlib 1.2.3, expat 2.0.0 and the IJG JPEG library, which are open source.
+**Correction (2026-12-23):** an earlier version of this note said that only `bin/flash` and konqueror use it. That
 was wrong. libnflash_nor_ctrl loads it with `dlopen` for media kind 4 of the instruction `012a`, and
 **100 of the 159 shipped movies are that: a Flash file (`CWS`) wrapped in a movie.** They are all the movies in
 `.ssl` and `.pst` packages, so 动画演示 of HandBookcase too. The 43 in `.syn` packages are videos (AVI, kind 0).
