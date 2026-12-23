@@ -52,7 +52,7 @@ def cmpf(n):
             if x[0]=='L': pv[rt],po[rt]=x[1],y[1]
             else: pv.pop(rt,0);po.pop(rt,0)
             continue
-        if rs in po and op in (9,0x20,0x21,0x23,0x24,0x25,0x28,0x29,0x2b,0x31,0x39):
+        if isinstance(po.get(rs),int) and isinstance(pv.get(rs),int) and op in (9,0x20,0x21,0x23,0x24,0x25,0x28,0x29,0x2b,0x31,0x39):
             pairs[n].add((pv[rs]+sx(a&0xffff),po[rs]+sx(b&0xffff)))
             if op==9 or op in (0x20,0x21,0x23,0x24,0x25): 
                 if rt!=rs or op!=9: pv.pop(rt,0);po.pop(rt,0)

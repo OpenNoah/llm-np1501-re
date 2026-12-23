@@ -199,10 +199,10 @@ Order:
    angles, polygons; conics and functions; measuring, texts, variables, groups, buttons): 4,240 of the
    4,471 functions built so far are identical, the other 231 checked. Left: DMSTranslate, DMSHandle.
    *Part B done* (73 sources for its 74 units; unit 188 holds only the start-up code of `<iostream>`): of its 3,218
-   functions, template and moc copies included, 3,070 are identical. The other 148 were compared by
+   functions, template and moc copies included, 3,073 are identical. The other 145 were compared by
    symbolic execution or run side by side in an interpreter on random data, a few were read; see
-   `tmp/work/dms/progress-b.md`. The complete library links: 6,479 of 6,865 functions, all 251 virtual
-   tables and all 255 global objects identical. Not in it: the 85 functions of DMSTranslate and DMSHandle units.
+   `tmp/work/dms/progress-b.md`. The complete library links: 6,589 of 6,968 functions (DMSTranslate included), all 251 virtual
+   tables and all 255 global objects identical. Not in it yet: DMSHandle.
 5. **libdmsgiac**, then Giac.
 
 ### Split
