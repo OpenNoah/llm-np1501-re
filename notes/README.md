@@ -137,7 +137,7 @@ belongs in our repositories. Whether the vendor had licences is not known.
 | 译星 Transtar | 中国软件与技术服务股份有限公司 (中软, CS&S) | inside `bin/translate`; data in `data/sxfy/dict` | the two translation engines | the help page names it; `TranstarNoh` in five data files | `make ENGINEDIR=<dir>` takes engines from elsewhere (notes 48) |
 | AiSound 5 | 科大讯飞 iFlytek | `libTTS.so`; `libInterSound4.so` is another iFlytek library, no program names it | reading aloud | `IFLYTEK`, `ivTTS_*` | only the vendor's code around it is ours (notes 21) |
 | handwriting recogniser | 汉王 Hanwang | `3rdParty/libchshw.so` | handwriting input method, pocketeng, NEStudy, neplayer | directory `hanwanglib` | the vendor's copy is linked, `LIBCHSHW=` (notes 43) |
-| XIP Flash | Xiptech (Xipos Technology) | `libplayer.so` | Flash movies: neplayer, flash, konqueror | `XIPTECH Player`, `www.xiptech.com` | the vendor's copy is linked (notes 58) |
+| XIP Flash | 广州市百飞计算机科技有限公司 (Xiptech / Xipos Technology) | `libplayer.so` | Flash movies: neplayer, flash, konqueror | `XIPTECH Player`, `www.xiptech.com` | the vendor's copy is linked (notes 58) |
 | HiFont MiniType fonts 汉风宋体, 汉风直黑体 | HiFont System Corp. | `qt-2.3.10/lib/fonts/*.mtf` | screen text | copyright text in the files | only conversion scripts (notes 18) |
 | DMC document filters, HYF viewer | Antenna House and its subsidiary 北京红樱枫软件 (HYF Software) | `bin/office` (诺亚office) | viewer for Word, Excel, PowerPoint, PDF | 28 of 48 function names of the DMC HTML Filter known from the Cisco Talos reports (TALOS-2016-0207 to TALOS-2017-0292), none in other programs; `hyfviewer`, `HYFPainter`. No copyright text | not reconstructed |
 

@@ -28,6 +28,13 @@ release was found. Linked in: zlib 1.2.3, expat 2.0.0 and the IJG JPEG library, 
 open-source Flash player. Scan of the Flash movies that lie unprotected in the firmware's packages (23 different ones): 22 are
 standard Flash 6 and one Flash 8, all `CWS`; the only `FSCommand` is `quit`, the only one libnflash_nor_ctrl handles. The protected
 movies were not looked at. Xiptech's own format XWF is named on its site, but no such name is in the library.
+**The company** (its site, archive.org copies of 2003 to 2012): 广州市百飞计算机科技有限公司 in Guangzhou, founded in 2003,
+embedded software and OEM work: XIPOS, a CPU emulator, uClinux for MIPS, and "XIP Flash是我们公司开发的FlashPlayer" (SWF 3 to 6,
+all in C, for ARM and MIPS). In 2003 it was called xflash and did Flash 4. Another MIPS device with it: the netbook
+Skytone Alpha-400 (Ingenic Jz4730), whose software also has a Flash plugin named `libplayer.so`.
+In our library: ActionScript's `$version` is `XIP 9,0,0,0`, the HTTP header `x-flash-version: 9,0,22,0`. The ASSERT texts hold
+source paths below `np1000/np1000_SDK_1.2/player-final/player-new/trunk/` with `player/` and `oldswf/`: it was compiled for this
+family of devices, by whom is not known. No copyright text of its own.
 **Correction (2026-12-23):** an earlier version of this note said that only `bin/flash` and konqueror use it. That
 was wrong. libnflash_nor_ctrl loads it with `dlopen` for media kind 4 of the instruction `012a`, and
 **100 of the 159 shipped movies are that: a Flash file (`CWS`) wrapped in a movie.** They are all the movies in
