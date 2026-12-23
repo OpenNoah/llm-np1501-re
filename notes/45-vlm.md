@@ -1,8 +1,8 @@
 # 45 — VLM (力学实验室, the mechanics lab, virtuallab suite)
 
-Status 2026-12-22: survey done; skeleton in opie-vendor `noah-apps/VLM` (the shared layers
-copied from VLE, the path globals, createDefautDir, a placeholder VLMMainWindow). The VLM
-classes are not reconstructed yet.
+Status 2026-12-23: every VLM class and function reconstructed (opie-vendor `noah-apps/VLM`);
+the current numbers and the verification level are at the end, §12. The sections are in the order
+of the work; numbers inside them are from their time.
 
 ## 1. The binary
 
@@ -142,7 +142,7 @@ The header lists the field offsets.
   and stack-slot allocation only, the same family as VLE's procSave residue);
   initTitleWidgets (2, decoded-data annotation); write_qstringlist_to_file (2, the
   qvaluelist.h path, which VENDORPATHS=1 resolves). save() and load() (22 KB and 31 KB of
-  field-by-field fread/fwrite) are not written yet; they come with the typed model records.
+  field-by-field fread/fwrite) came later (§10, §12).
 - Skeleton headers for the classes it calls (canvas, toolbox, dialogs) declare only the
   members used so far. Their padding to the vendor sizes is compiled only on 32-bit builds
   (`!__LP64__`; gcc 4.1 has no `__SIZEOF_POINTER__`).
@@ -181,7 +181,7 @@ NK2Merge2Image (defined in the VLMDraw unit, 0x5c25b0), the VLMPainter unit with
 setGndColor, the whole VLMCoordItem unit, deal_new_all, and VLMRealTimeData's static
 window functions.
 
-- **vlmpending.cpp is temporary.** A new experiment calls about 200 KB of code that is not
+- **vlmpending.cpp is temporary** (removed since, §12). A new experiment calls about 200 KB of code that is not
   written yet: 24 Draw_* functions, jisuan_du_liang (44 KB), write_bl_back (21 KB),
   kernel(), runcx, deal_mukuai_*, jisuan_sheng_ding_c. The canvas slots and mouse handlers
   are also there, because the moc table and the vtable reference them. Each has an empty
@@ -377,6 +377,68 @@ the host with the version of report 06 (the one the 44 experiments ran, plus sma
 functions, 100000 random states each, all model globals the same (tolerance 1e-7; 2185 of 2278 lines
 reached; 168 of 180 planted errors caught). That shows old == new, not new == vendor.
 
-**Still placeholders** (vlmpending.cpp): VLMProgramWnd::error, g_strFlashData,
-VLMRealTimeData::showWindow, VLMCanvasView::procObjectAttribute. Not written: the canvas's editing
-functions, save(), the curve and flash-data units.
+(The numbers above are those of the kernel round; §12 has the current ones.)
+
+## 12. Editing, save(), the property and curve windows
+
+No placeholder is left: vlmpending.cpp is gone, the link has no unresolved symbol, and every
+function the vendor exports exists here except ZHU_SHI's weak destructor (always inlined here)
+and the unreferenced ones below.
+
+- **Canvas editing** (vlmcanvasview.cpp): one create* function per E_CREATE_KEY; findObject returns what
+  is under the pointer as adjust_key + PHY_NO; adjustObject drags it (m_corner is the grabbed
+  corner or end, 0 the whole); procObjectAttribute opens the window for adjust_key; deleteObject.
+  adjust_key: 1 object, 2 EE, 3 EA, 5 BA, 6 MMM, 7 ZZ, 12 TH, 13 E_TH, 14 TB, 15 CT, 16 SH, 17 E_SH,
+  18 GAN, 19 E_GAN, 20 nail, 21 pulley, 51 fixed point, 52 vector tip, 62 note, 101-104 measurements,
+  300 curve window, 1000 text note, -1 origin.
+- **save()** writes the model field by field; the version is "%f" of 7.0 (10 bytes). The table
+  lengths are counted with `for (n = 0; n < 20; n++) { if (NAME[n] == "") break; }`.
+- **Dialogs**: vlmSportObjectSet with seven pages (vlmsetitem*.cpp), the measurement windows (VLMDistanceSetup,
+  VLMAngleSetup, VLMObjectPara, VLMFuZhuPara), the curve group (VLMCurveSetup, VLMBaseAttr, VLMRelatedVarb,
+  VLMVarbCurve, VLMCurveWnd), VLMFlashData, the variable and program windows, four settings dialogs.
+
+Vendor behaviour kept:
+- **The strobe data window shows source code.** g_strFlashData starts as a piece of the vendor's own
+  VLMFlashData::initUI (it names m_pLabel, m_pMemo, m_pbtnSave, m_pbtnOK) and stays until a run clears it.
+- The last slot of a 20-row table (index 19) is never used by create*; the rails search 21 rows.
+- Deleting asks first, unless jian_qie is 1 (cut); the object's variables go too. A curve window is
+  deleted without a question.
+- findObject tests the corners of a damping medium twice. draw_flash formats into 50 bytes.
+
+Source shapes (for VLO, VLC, VLP; each found by a match):
+- A field with two values can be a `switch` (jisuan_du_liang: 2683 -> 829 lines).
+- `pow(a - b, 2)` for squares; `* (M_PI / 180)`; range pairs in parentheses.
+- The order of local declarations fixes the stack slots, also in _z_line and Draw_obj_v (1848 -> 68).
+- The size of a sprintf buffer shows in the frame: draw_flash 3263 -> 26 with buf[50] instead of [90].
+- **A few compares fewer than the vendor means a different test shape, not always a missing test.**
+  f_moca_with_mukuai had 69 `c.lt`, the vendor 73. All four were repeated tests of the same values: "is the block on
+  the slope" is ONE `||` of four parts (after it gcc no longer knows x is in range, and tests it again
+  below), and the check on the change of direction is `if (v > 0) { if ... } else if (v < 0) { if ... }`.
+  With both, the counts agree, and the results are the same as before.
+
+**Unreferenced vendor code, not reproduced**: a few local functions no code in the binary calls. The VLM
+ones: a logger that prints the date and time and then its arguments (0x60c230), a stop watch (0x60c428
+start, 0x60c4a0 stop), and a wrapper that runs VLMDraw::initCanvas, justing_draw and
+VLMDraw::mergeImage (0x5ffa54). The others are in the framework (CTextEdit, NK2*, CTextImage). They
+are the reason for nearly all of the last import and export differences (gettimeofday, vsprintf,
+QDate::currentDate, justing_draw, ...). read_qstring_from_file is only an export difference: the
+vendor's static read_qstringlist_from_file (0x56d99c) calls it through the GOT, ours directly.
+
+**State** (2026-12-23): `make check`: NEEDED and RPATH identical; imports 14 vendor-only, 0 ours-only;
+exports 13 vendor-only, 2 ours-only (SUB_STRUCT's destructor and ZHU_SHI's constructor, emitted out of
+line). Strict sweep: 1795 of 2035 common functions identical, 56054 differing lines in the other 240; VLMMainWindow::load
+(8675), adjustObject (3973) and findObject (2977) are the largest. Host 64-bit check: 120 files, no errors, no
+int/pointer warnings. The 64-bit layout switches also test _WIN64; no Windows compiler was tried.
+
+**Verification level**: the 1795 by matching. The other 240 with the reference check: no function or global is
+used on one side only. findObject and adjustObject differ by one or two `c.lt` (82/80, 38/39): in
+adjustObject the source has the vendor's test in both branches and gcc merged one; in findObject this is
+an inference. All 44 example experiments, run once (qemu-user, up to 600 fixed ticks): the
+same as the vendor at every tick (painter calls, image, PHY_t, s_obj). They cover loading, the simulation and the drawing, not
+editing or saving. Two corrections came after that run: VLMCoordScaleSetupDlg is 280 bytes, not 272 (its last 8
+are unused), and VLMRealTimeSetup::procOK is a private slot. **Both hid behind residues of 2 and 9 lines: read the small ones too.**
+VM smoke run on the final build (w7005.vlm, vendor against ours): 39 screens compared at the same step, 38 are
+pixel-identical and one differs by the blinking text cursor (object window with all pages, curve window, object dialog,
+save dialog). The saved files have the same length and, unscrambled, the same content: they differ in the random key
+(+52) and in byte 73, where save() writes 10 bytes of the 9-byte string "7.000000" (uninitialised stack, a vendor quirk).
+
