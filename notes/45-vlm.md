@@ -1,7 +1,7 @@
 # 45 — VLM (力学实验室, the mechanics lab, virtuallab suite)
 
-Status 2026-12-23: every VLM class and function reconstructed (opie-vendor `noah-apps/VLM`);
-the current numbers and the verification level are at the end, §12. The sections are in the order
+Status 2026-12-23: every function with a name (exported) reconstructed (opie-vendor `noah-apps/VLM`); 112
+uncalled ones without a name are not (end of §13). The current numbers and the verification level are in §13. The sections are in the order
 of the work; numbers inside them are from their time.
 
 ## 1. The binary
@@ -87,8 +87,8 @@ gs_isonode "/mnt/vlmiso/", 力学帮助.nwf, the VLM_* path globals). The path-g
 (vlfree.cpp) follows VLM's static initialiser: PICS_PATH first, no DATA_PATH, the new
 VLM_PASTEPICTURE_DIR, and createDefautDir also creates that directory. The Makefile is
 VLO's form (vendor link order, PARTIAL link, `make check` with RPATH, `make fd`,
-VENDORPATHS) plus the record check. 64-bit conventions as VLE (notes 16 §114-115):
-vlrecoff.h and vlreccheck.sh, with VLM's records in vlmrecords.h.
+VENDORPATHS). The records are real types (vlmrecords.h) without written-out offsets, so
+vlrecoff.h and vlreccheck.sh are gone.
 
 ## 6. State and numbers
 
@@ -398,8 +398,8 @@ and the unreferenced ones below.
   VLMVarbCurve, VLMCurveWnd), VLMFlashData, the variable and program windows, four settings dialogs.
 
 Vendor behaviour kept:
-- **The strobe data window shows source code.** g_strFlashData starts as a piece of the vendor's own
-  VLMFlashData::initUI (it names m_pLabel, m_pMemo, m_pbtnSave, m_pbtnOK) and stays until a run clears it.
+- g_strFlashData starts empty. A second static string of vlmflashdata.cpp (0x6de698), which nothing uses, holds the text of an
+  old VLMFlashData::initUI.
 - The last slot of a 20-row table (index 19) is never used by create*; the rails search 21 rows.
 - Deleting asks first, unless jian_qie is 1 (cut); the object's variables go too. A curve window is
   deleted without a question.
@@ -416,7 +416,7 @@ Source shapes (for VLO, VLC, VLP; each found by a match):
   below), and the check on the change of direction is `if (v > 0) { if ... } else if (v < 0) { if ... }`.
   With both, the counts agree, and the results are the same as before.
 
-**Unreferenced vendor code, not reproduced**: a few local functions no code in the binary calls. The VLM
+**Unreferenced vendor code, not reproduced**: 112 local functions (47 kB) no code in the binary calls. The VLM
 ones: a logger that prints the date and time and then its arguments (0x60c230), a stop watch (0x60c428
 start, 0x60c4a0 stop), and a wrapper that runs VLMDraw::initCanvas, justing_draw and
 VLMDraw::mergeImage (0x5ffa54). The others are in the framework (CTextEdit, NK2*, CTextImage). They
@@ -442,3 +442,62 @@ pixel-identical and one differs by the blinking text cursor (object window with 
 save dialog). The saved files have the same length and, unscrambled, the same content: they differ in the random key
 (+52) and in byte 73, where save() writes 10 bytes of the 9-byte string "7.000000" (uninitialised stack, a vendor quirk).
 
+(The numbers of this section are those before the verification round; §13 has the current ones.)
+
+## 13. Verification: every exported function compared with the vendor's
+
+**State** (2026-12-23): strict sweep 2033 common functions, 1825 identical, 208 different (45749 lines; 101 of
+them have the same instructions with other registers or another order). `make check`: NEEDED and RPATH identical; imports 12 vendor-only,
+0 ours-only; exports 11 vendor-only, 2 ours-only (the uncalled vendor helpers of §12). Host 64-bit check clean.
+The framework files are merged with VLE's better versions (two common functions fewer: they are always inlined now).
+
+**The 208, instruction by instruction**: 216233 instructions = 38167 in exception clean-up blocks (unwinding only; not
+read, except the three `catch (...)` handlers of vlmcal.cpp, which are the vendor's) + 131959 executed in runs that gave the same results in both programs + 45374 not executed but
+equal to ours (registers and stack slots followed) + 733 read by hand. Executed means at least once with random data, not with every value.
+
+The runs (qemu-user, vendor and ours, same random input, all model globals, painter calls and dialogs compared):
+random kernel states, the 44 examples, drawing, create/drag/delete, the property dialogs through their real buttons, save and
+load (file versions 5, 6, 7, one too new, damaged files), expressions and whole programs of the interpreter.
+
+**Real differences this found** (all fixed; none was visible in the 44 examples):
+- the measurement dialogs did not count the variable they add (`myallbl.num++`, two places in saveData_fuzhudian);
+- fixed points are picked within a radius² of 16, not 25 (createFuZhuDianPara, createObjectAngle, createObjectDistance);
+- g_strFlashData started with that unused text of initUI, so our strobe window showed source code;
+- gn_FocusColor starts as 0xffffff; three angle limits of 2 pi in vlmSetItemPhysic had a mistyped digit.
+
+**Start values** are in no function, so a function compare does not show them (two of the bugs above). Compared separately:
+the contents of all 377 exported data objects, the constants and strings of all static initialisers, and the rest of .data. All the same now;
+the vendor only has more copies of a header's unused `static QString` (the picture path, 129 initialisers against 97).
+
+The compares that were open in §12: findObject's corner loop is an else-if chain (80 of 80 `c.lt` now); adjustObject has the
+vendor's test in both branches of the source and gcc merges them (38 of 39, same behaviour).
+
+More vendor behaviour, kept:
+- `{运动对象,O0,x}` in a text always gives 0: text_obj_bl takes a number of characters for a number of bytes.
+- adjustObject, vector tip (52), with a variable name that does not exist: index -1, the program crashes.
+- Creating more than a table holds crashes in some create functions, in others it is refused.
+- 判断 passes its closing ')' to the condition parser. A condition without an operator, or pow without a comma,
+  computes with uninitialised values.
+- One order of events on closing a dialog varies from run to run in both programs (vendor 7 of 65, ours 10 of 65).
+
+The vendor's app that "closed by itself" in an early trial (§12) most likely got a tap on the X of the title bar: 8 random tap sequences
+of about 270 taps gave no crash in either program, and one of them ended both programs normally, by that button.
+
+**Second check (2026-12-23), flow graphs.** `cfgall/cfgx.py` listed 27 functions. 25 do the same as the vendor's. createObjectAngle and
+createObjectDistance did not: when all measures are in use, the vendor returns after the message in the first loop; ours left the loop
+and tested m_step again. Fixed; build md5 806888b7ccef7ebd754ba7fca673f05b, sweep still 1825/2033.
+
+- The long-press menu (procLongPress) opens from a 300 ms real-time timer. That is why random runs differ now and then: the vendor's
+  own runs give every one of the variants, and with the timer never firing or firing at once both programs are equal in all runs.
+- **Vendor bug: a plate with mark spacing 0 hangs the program.** Draw_BA draws the marks with `for (x = ...; x < ...; x += 2 * i24)`, and
+  the same for y; i24 (the spacing) = 0 never ends. Our source keeps it. A host build should guard it (NOAH_HOST_PORT: take 1 if
+  i24 <= 0, or skip the marks): there a damaged or hand-made .vlm file would freeze the window with one core at 100 %.
+- **Not in our source: 112 vendor functions (47 kB, 49 of them of 36 bytes or less) that nobody calls.** They have no symbol, so the function compare does not show them
+  (list: `tmp/work/vlp/cnt_VLM.txt`). Among them read_obj_bl/write_obj_bl, CTextEdit methods, message boxes (about, aboutQt, critical).
+  noah-apps/VLP has all of its uncalled framework functions; VLM could take them from there.
+- Constants and start values (24 Dec): start values of 282 exported globals after the static initialisers, 147 exported data objects, 300 tables
+  over their full size, and the constants of all functions compared: no fault.
+- Settings of the qemu-user runs: physics, drawing and editing runs had an empty settings folder (Qt's fallback style on both sides). Menus, dialogs and
+  tool bars were run on 24 Dec with the settings of a real first boot: 737 pairs of screens, equal but for the text cursor and one timing (the
+  samples window's package search). A tap places most elements; fields and tracks need two taps, springs an object, a block a tap exactly on a plate.
+- The uncalled functions (step 2) are written and wait outside the repo for the commit of 806888b7: 1841/2033 identical, imports identical.
