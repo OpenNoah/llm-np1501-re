@@ -89,7 +89,7 @@ Update (same day): qt-2.3.10 `QString::unicode()` changed to the vendor's if/ret
 by engspirit's -O0 copy; a net gain of 33 identical functions over the libraries and apps). For
 rmanager it costs 2: 294/316 (NMFileView::cut 0 -> 14, the NMFileView/NMResultView destructor
 copies trade s0/s1 again: register-allocation ties, no logic change).
-Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): 293/316 (NMShiftLabel::moveText: `bgez`
+Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 1997e8e): 293/316 (NMShiftLabel::moveText: `bgez`
 where ours has `beqz`, on a path where dx <= 0, so the same test).
 
 Source layout (changed):

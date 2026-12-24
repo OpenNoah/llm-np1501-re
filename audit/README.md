@@ -31,7 +31,7 @@ Conventions:
 
 Source state audited:
 - opie-vendor `8ce8a3e16` (branch `noah-libs-work`)
-- np1501 `35c307c`
+- np1501 `e96a62f`
 - qt-2.3.10 `6aea536`
 - qt-2.3.10-mt `dd5695f`
 
@@ -781,7 +781,7 @@ runtime-tested without QWS/device.
 
 ## 2026-12-18: VLE audit
 
-Source state audited: opie-vendor `718df6efc` (VLE round 8gBN), np1501 `7f3f1a4`. Vendor binary:
+Source state audited: opie-vendor `718df6efc` (VLE round 8gBN), np1501 `71d90d9`. Vendor binary:
 `np1501/fullrootfs/mnt/ProgFS/QtPalmtop/bin/VLE` (stripped; .dynsym kept). Method: objdump of the
 vendor binary with a slot annotator that maps each `lw rX,-N(gp)` to a symbol (local .got entries
 → the stored address; global entries → `dynsym[13 + idx − 101]`; stub targets → the stub's
@@ -894,7 +894,7 @@ Checked and found **correct**:
 
 A read-only pass checked every finding ID of the 2026-12-15 audit (README plus the seven
 detailed reports) against the source at opie-vendor `c1488b579`, qt-2.3.10 `34f37c5` and
-np1501 `580db1d`. All 30 fix commits named in the fix-pass log exist and are ancestors of HEAD.
+np1501 `7ab62c1`. All 30 fix commits named in the fix-pass log exist and are ancestors of HEAD.
 Fixes in this pass came after that check.
 
 ### Status
@@ -1908,7 +1908,7 @@ opie-vendor `cb5e09d72`..`543e1d4a3`; notes 06 add124.
 Checked at runtime: VLE editor, menus and an icon press are
 pixel-identical to the vendor on the full tree stack.
 
-Harness corrections (np1501 `7ac4f17`, `0e0d721`): the VM must run with
+Harness corrections (np1501 `9b21849`, `d226de1`): the VM must run with
 `model=np1501` (320x240), and apps started by hand need `HOME=/` (with
 `HOME=/root` the theme palette is all black). Re-run with both: still
 pixel-identical, vendor vs tree (7/7).
@@ -2136,11 +2136,11 @@ compiled moc output as separate units at the end of .text.
 
 Checked against the disassembly only; no VM run for these changes.
 
-## 2026-12-22: re-sweep with fdiff.sh comparing branch lines (np1501 9953cce)
+## 2026-12-22: re-sweep with fdiff.sh comparing branch lines (np1501 1997e8e)
 
 Every component rebuilt from the current tree (opie-vendor 490a7eb66, qt-2.3.10 0fdbd1b;
 libmplayer as built, `make -q` up to date) and swept with the strict fdiff (`FD_STRICT=1
-FD_DATA=1`), and, on the same binaries, with the previous fdiff.sh (9953cce~1). Set: vendor
+FD_DATA=1`), and, on the same binaries, with the previous fdiff.sh (1997e8e~1). Set: vendor
 dynsym T/W minus crt symbols, intersected with ours, unless the component's own convention
 is given. "Was" = the old fdiff on today's build; it reproduces every recorded count except
 libopiecore2 (+2, tree changes since 12-21).
@@ -2185,7 +2185,7 @@ Exported functions are not affected (every exported difference below is real in 
 Proposed fdiff.sh change (not made): normalise a target inside the compared range to its
 offset from the range start, and an outside target to its dynsym name or a placeholder.
 
-\*\* libmplayer's tools/fdiffa.sh has not passed the stop address since np1501 06bc5de (its
+\*\* libmplayer's tools/fdiffa.sh has not passed the stop address since np1501 e0c4a90 (its
 sed expects `python3 $D "$1" "$2"`; fdiff.sh now leaves `$2` unquoted), so mipsdis printed 64
 instructions and long statics were compared only in part; the tool as is gives 2747 today.
 With the stop address restored (scratch fdiff copy): 2683 identical, 80 addr-only, 15 differ

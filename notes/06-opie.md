@@ -1011,7 +1011,7 @@ helpPath's qpeDir slot was zero (jalr→0). WRONG on both counts:
   padding) — static file content 0 is expected in a PIC .so. The
   earlier "jalr→0 latent crash" claim was based on the wrong gp.
 - Root cause of the bogus per-function gp readings: the old opdis.py
-  `gp += lo` bug (fixed in 527276c) + the hand-arithmetic slip.
+  `gp += lo` bug (fixed in fdc7ae7) + the hand-arithmetic slip.
 CONVERGENCE NOTE: nothing to fix in the link; gp-relative immediates
 will still differ vendor-vs-ours (different .got layout) but that is
 normal layout divergence, resolved in the byte-exact phase like all
@@ -1020,7 +1020,7 @@ other section-layout diffs.
 ### Session state
 opie-vendor: getDiskSize+helper (803870d2c parent chain), paintButton
 (4da1c5ece), WDI trio (5d975253f), region (803870d2c), windowData
-(ea9522160). np1501 notes: 809c9cd, 29851ac, 537828f, fcfdfbb + this.
+(ea9522160). np1501 notes: 9097704, 7559fcb, 4ce0549, e76bf18 + this.
 cmp: v-only 0 / l-only 6 / sz-diff 109 / same 1988.
 Remaining big vendor rewrites (backlog): qwsEventFilter −8804,
 StorageInfo::update +3064, Resource::findPixmap −2280, hasSd −1788,
@@ -1041,7 +1041,7 @@ helpPath gp = 0x190000−30680+0x47418 = **0x1CFC40** (round 11 wrote
 0x1CFC20 — subtraction slip). At the correct gp both call slots are FILLED
 (0x1CA064=0x8bd68=qpeDir, 0x1CA080=0xbf184). The zero .got slots (ours
 642/vendor 650) are import/lazy slots — normal. Root cause of bogus
-readings: old opdis.py `+= lo` bug (fixed 527276c) + hand-arithmetic slip.
+readings: old opdis.py `+= lo` bug (fixed fdc7ae7) + hand-arithmetic slip.
 NOTHING to fix in the link. Round-11 section above struck through.
 
 ### helpPath decode complete → SIZE-EXACT 1639=1639 insns (first try)
@@ -3504,7 +3504,7 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   in the byte-exact convergence phase (symbol-table surgery).
 ### Session checkpoint (27b-27i)
 - cmp: **v-only 0 / l-only 3 / sz-diff 55 / same 2042**. All committed
-  (np1501@ecaa88f+, opie-vendor@672f82aad). Nothing pushed.
+  (np1501@b19a462+, opie-vendor@672f82aad). Nothing pushed.
 - Remaining MAJOR efforts (each a focused multi-hour session): AppLnk
   cluster per-fn source comparison; QPEDecoration::paint −1620 (570-insn
   np1000 vendor rewrite); region −1320 (parked codegen).
@@ -4285,7 +4285,7 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
   vendor-faithful source. bin/qpe itself is an untracked build artifact.
 
 ## Round 27y: bin/qpe RE STARTED — vendor catalog + resolver tool + createGUI decode
-### RE tooling (committed np1501@43b7117)
+### RE tooling (committed np1501@2719c3f)
 - **scripts/qpe-resolve.py** — call/data-ref resolver for the STRIPPED qpe.
   Resolves `lw rt,off(gp)` GOT slots: imports via the **.MIPS.stubs**
   mechanism (stub = `lw t9,PLTGOT(gp); move t7,ra; jalr t9; li
@@ -9306,7 +9306,7 @@ C2(QString) +764 — largest), or pivot to paint −1620 / region −1320.
     applauncher.cpp TU converges).
 - **VERIFIED final state**: build GREEN (bin/qpe 782454 B); counts
   4/41/69/10; NEEDED identical; opie-vendor detached HEAD @ ZZ
-  (772ee8f85), np1501 main @ add92 (a6b7cc8); nothing pushed.
+  (772ee8f85), np1501 main @ add92 (9d65932); nothing pushed.
 
 ### 27z-add94 reloadLanguages font-hack removed (AAA) + the FirstUse cluster status after it
 - **AAA — FirstUse::reloadLanguages @0x45c738: 0xfd0 -> 0xee4 EXACT +
@@ -10654,7 +10654,7 @@ non-identical / 5457 lines -> 53 / 5415; vendor-path build 51 / 5403 -> 38 /
 5361. Sections: `.text` 0x11dc50 (vendor 0x11dd80), `.bss` 0xe50 = vendor,
 vendor-path `.rodata` = vendor. Verification: disassembly only (no VM run
 of the translation fallback).
-Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): default build 1836/1897
+Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 1997e8e): default build 1836/1897
 identical, vendor-path build 1850/1897 (1844/1859 before); the 8 (9) newly
 differing functions only swap the operands of a `beq`/`bne`.
 
@@ -10723,7 +10723,7 @@ Verification: VM runtime (noah-virt, np1501 model), raw VNC screenshots.
   guard; the object comes out identical.
 Verification: disassembly (strict fdiff sweeps of bin/qpe, libqte 11292
 exports, per-object comparison of libqpe and the Qt objects).
-Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): bin/qpe exported 621/677
+Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 1997e8e): bin/qpe exported 621/677
 (624 before; Launcher::destroyGUI, Launcher::cardMessage), unexported 123/135
 and static-init 74/75 with branch targets compared by in-function offset
 (Server::prepareDirectAccess: `beq` operand order). Launcher::cardMessage is a
@@ -10767,7 +10767,7 @@ links the firmware's libqpe/libopiecore2/libqte and the rootfs crt1/crti/crtn, R
   pics, help/html, help/en/html, docs). No top-level index.html: helpbrowser with no argument
   shows an empty page.
 - Result: `check`: NEEDED/RPATH, dynamic exports and imports identical. `sweep` (strict fdiff,
-  FD_DATA, every exported function including the weak ones, fdiff.sh 7fc5ce7): 58/58 identical;
+  FD_DATA, every exported function including the weak ones, fdiff.sh 18d0cdd): 58/58 identical;
   .rodata, .data, .data.rel.ro identical. The stripped build has the same size as the vendor
   binary and differs in 1 byte: the dynsym st_size of the import QFrame::drawFrame (vendor 1112,
   ours 1156 from the firmware's libqte; the vendor linked an older libqte). The build is

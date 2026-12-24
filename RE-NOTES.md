@@ -1,7 +1,7 @@
 # np1501 vendor binary reproduction — notes
 
 **This file is now an index.** Notes were reorganized by topic on 2026-12-11
-(was: 561-line session log; full history preserved in git @5dc9566).
+(was: 561-line session log; full history preserved in git @d85f3c9).
 
 → Start at **[notes/README.md](notes/README.md)** — topic index, current
 status dashboards (opie round 27z; noah-libs reconstruction 2026-12-15;

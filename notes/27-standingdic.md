@@ -95,7 +95,7 @@ family table is in notes 20.
 ## Checks (2026-12-21)
 
 - Strict sweep (fdiff.sh, FD_STRICT=1 FD_DATA=1) over the 169 common
-  exported functions: **169 identical** (Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): 168, CBListWnd::event's `beq` operand order; 169 again with `m_index - currentItem() == 1`). The 59 unexported functions are
+  exported functions: **169 identical** (Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 1997e8e): 168, CBListWnd::event's `beq` operand order; 169 again with `m_index - currentItem() == 1`). The 59 unexported functions are
   identical too (tools/acmp.sh, strict, normalised addresses; label.py
   matched 57, the other two by name: the lineedit and detail constructor
   copies, which differ only in the alignment padding after them because

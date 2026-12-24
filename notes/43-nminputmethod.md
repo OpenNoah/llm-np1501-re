@@ -544,11 +544,11 @@ the same way in 19. qpe alive, no SIGSEGV, in all three runs. Not exercised: the
   vendor form meanwhile.
 - `QWidget::event`'s symbol size in our libqte (2324) differs from the vendor's (2332); it
   shows in the plugin's dynamic symbol sizes only.
-- `np1501/scripts/fdiff.sh` (commit 2942060, 2026-12-22 04:14) quotes `"$2"` in `norm()`:
+- `np1501/scripts/fdiff.sh` (commit a5c25dd, 2026-12-22 04:14) quotes `"$2"` in `norm()`:
   in address-range mode (`FD_ADDR1/FD_ADDR2="start end"`, used by symsweep.py and
   tools/dynsweep.py for local and stripped functions) mipsdis then gets the range as one
   argument and prints nothing ("no such symbol"); both sides are empty, the new `_ad[0]` line
   raises IndexError and fdiff reports `IDENTICAL`. Every address-range result since then is
   a false "identical" (here: imemodule 25/25, keymode 42/42, engines all identical). Fix:
   `$2` unquoted there (or split it), and fail when a side is empty. **Fixed in np1501
-  7fc5ce7**; the figures in this file are from fixed runs.
+  18d0cdd**; the figures in this file are from fixed runs.

@@ -1078,7 +1078,7 @@ opie-vendor `583dbb361`, `c7fbdd1f9`, `21b958e4c` (libscical) and the libscipars
 commit after them. Goal: source that reads like the vendor's and compiles to the
 vendor's code; fdiff is `FD_DATA=1`.
 
-**libscical: 280 of 312 identical** (Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): 278; checkMemoryDisplay has the if/else arms the other way round, playResultSound jump-threads three constant arms past the `snd != -1` test; same behaviour). The rest differ only in register allocation,
+**libscical: 280 of 312 identical** (Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 1997e8e): 278; checkMemoryDisplay has the if/else arms the other way round, playResultSound jump-threads three constant arms past the `snd != -1` test; same behaviour). The rest differ only in register allocation,
 scheduling, block layout, cross-jumping or temporaries' stack slots: FormulaButton
 227, MySelfNewLineClass(char*, uint) 96 (both variants), NK2LineEdit::keyPressEvent
 288 (same call profile; one cross-jumped `t = "0"`), CalcStr2Double16 54,

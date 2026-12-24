@@ -575,10 +575,10 @@ icon read.
   mini .so link for diffing uncommitted sources (27w: proved gcc
   won't unroll the strip loop, explicit calls needed).
 - Git: opie-vendor@5c98a722e (vendor-mods ledger; rounds through 27w;
-  detached HEAD as before), np1501@8ac4e5c (notes rounds 26e-27w,
+  detached HEAD as before), np1501@5954d61 (notes rounds 26e-27w,
   reports, scripts), qt-2.3.10@852947c (ime45), qt-2.3.10-mt@dd5695f.
   Nothing pushed. **[Audit 2026-12-15: stale.** The heads at the audit
-  were opie-vendor@8ce8a3e16 (branch `noah-libs-work`), np1501@35c307c,
+  were opie-vendor@8ce8a3e16 (branch `noah-libs-work`), np1501@e96a62f,
   qt-2.3.10@6aea536 and qt-2.3.10-mt@dd5695f. The MT tree does **not**
   include 6aea536 (qt_vendor_reserved bool), and the MT artifact predates
   it. Use `git log` for current heads.] **[2026-12-18: the MT tree now has
@@ -677,3 +677,13 @@ icon read.
    "Findings"). They are recorded but not fixed. Then re-audit the parts the audit
    did not cover: bin/qpe classes, the libnm NMStyle/dialog classes, NK2SimpleCalImpl,
    the rmanager non-NMFileView classes, and libmad/libid3tag vs upstream.
+
+## Outside resources
+
+Vendor files that are not in the repositories (firmware, root file systems, disk images, archives) come from the
+noah-repo workspace: `assets/firmware/<model>/`, `assets/rootfs/<model>/`, `assets/images/<model>/`, list in
+`catalogue/store.md`, clones in `repos/`. What is missing there is asked for in the noah-repo session. No address of a
+private server goes into notes, scripts or commit messages.
+
+The history was rewritten on 2026-12-23 and 2026-12-24. Commit IDs of this repository in the notes were updated; IDs
+found elsewhere from before that are void.

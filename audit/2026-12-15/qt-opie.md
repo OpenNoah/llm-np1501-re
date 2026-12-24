@@ -10,7 +10,7 @@ Scratch evidence (this session): <scratch>/
 | repo | README says | actual HEAD (2026-12-15) |
 |---|---|---|
 | opie-vendor | 5c98a722e ("detached HEAD") | **8ce8a3e16** on branch `noah-libs-work`, 170 commits after 5c98a722e |
-| np1501 | 8ac4e5c | **35c307c**, 170 commits after 8ac4e5c |
+| np1501 | 5954d61 | **e96a62f**, 170 commits after 5954d61 |
 | qt-2.3.10 | 852947c (ime45) | **6aea536** (qt_vendor_reserved → public bool, 2026-12-13) |
 | qt-2.3.10-mt | dd5695f | dd5695f (matches) |
 
@@ -108,7 +108,7 @@ The BatteryMeter icon map (High→4/…/Np1000Ac→5), the NMQShutDown constants
    - "bin/qpe 1161093 B" is old.
    - Runtime differential tests (add106-110) and the tree-library swaps (add114-118) are not mentioned.
    **Proposed:** replace the 27z block with a short current summary: "bin/qpe: tab-less Launcher, ServerApplication power cluster (apmTimeout/powerChange/usbChange/np1100_Shutdown), NMQ*/ChargeWidget/NMQUSBMsgBox/BatteryMeter reconstructed; DT_NEEDED 15/15; import set matches (add98); runtime differential tests in the product VM (add106-110); tree libqpe/libopiecore2/opiemm2/opiepim2/libqte swapped into the image (add114-118). See 06 27z-add21…add118." Move the old text to 06.
-2. **"Git:" line** (opie-vendor@5c98a722e "detached HEAD", np1501@8ac4e5c, qt-2.3.10@852947c) is stale. Proposed: "opie-vendor@8ce8a3e16 (branch noah-libs-work), np1501@35c307c, qt-2.3.10@6aea536 (qt_vendor_reserved bool), qt-2.3.10-mt@dd5695f (does NOT include 6aea536; MT artifact 2026-12-12)". Better: stop quoting hashes and point to `git log`.
+2. **"Git:" line** (opie-vendor@5c98a722e "detached HEAD", np1501@5954d61, qt-2.3.10@852947c) is stale. Proposed: "opie-vendor@8ce8a3e16 (branch noah-libs-work), np1501@e96a62f, qt-2.3.10@6aea536 (qt_vendor_reserved bool), qt-2.3.10-mt@dd5695f (does NOT include 6aea536; MT artifact 2026-12-12)". Better: stop quoting hashes and point to `git log`.
 3. **Commit-footer constraint** says the footer must be `Qwen4 35B A3B MXFP8 (model: basalt/…)`. The actual recent commits use other models (e.g. 71a782252: "Claude Haiku 5.5 (model: claude-haiku-5-5)"). The user's global AGENTS.md rule is "the model that produced the changes". Proposed: "commit footer `Generated with AI assistance: <model name> (model: <provider-id>/<model-id>)` naming the model that produced the change." Also: the user's AGENTS.md was just updated and no longer contains the "never push / never rewrite history" rules. The README's "never push" is now a project-level constraint only; worth confirming with the user that they still want it.
 4. **Plan item 5** says "libqpe … size-diff 55" and "27y: IN PROGRESS … NMQShutDown reconstructed". Both are stale (56; bin/qpe far beyond 27y). The Status headline "libqpe is converged EXCEPT paint" and "no source-fixable diffs remain" are contradicted by §2c (NMQMainWindow::event bug; paint scope/concat; AppLnk::pixmap; const bindings).
 5. **"ime38-45 alone made EXACT: … qcopReceive ×2"** contradicts note 05 (−40 residual); see §2a.

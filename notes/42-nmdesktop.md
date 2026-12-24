@@ -25,7 +25,7 @@ hand-written Makefile (`make`, `make check`, `make sweep`, `make fd F=sym`, `NAT
 code.
 
 **Result (disassembly level; VM runtime: see Verification):**
-- 363/373 `.symtab` functions identical (strict sweep with fdiff.sh 7fc5ce7 or later,
+- 363/373 `.symtab` functions identical (strict sweep with fdiff.sh 18d0cdd or later,
   locals and weak included; missing 0, extra 0).
 - `check` identical: NEEDED/SONAME/RPATH, exports, imports, `.symtab` FUNC/OBJECT/FILE names
   (including moc's `C.NNN` locals and the three `std::__ioinit`). File size identical.
@@ -140,7 +140,7 @@ Sizes are the vendor's (o32; `sizeof(QWidget)` 156).
 ## Verification
 
 - Disassembly level: `make check` (identical), `make sweep` (363/373, above). The sweep
-  needs fdiff.sh from np1501 7fc5ce7 or later: 2942060 broke address-range mode and printed
+  needs fdiff.sh from np1501 18d0cdd or later: a5c25dd broke address-range mode and printed
   IDENTICAL for every function.
 - 64-bit: syntax check above.
 - VM runtime (np1501 VM, qemu-system-mipsel, rootfs image with our plugin written over the

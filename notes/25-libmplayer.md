@@ -674,9 +674,9 @@ Data layout, from the addresses of the exported data objects and the section con
 Every exported data object is now at the vendor's address, and `.data` has the vendor's size;
 exported functions identical went from 1119 to 1152 of 1211, static ones to 2736 identical,
 25 addr-only, 17 differ (data offsets no longer differ).
-Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 9953cce): exported 1154/1211
+Re-sweep 2026-12-22 (fdiff.sh with branch lines compared, np1501 1997e8e): exported 1154/1211
 (demux_mpg_control, mp_input_bind_keys, play_tree_cleanup: `beq`/`bne` operands swapped).
-Static: tools/fdiffa.sh no longer passes the stop address since np1501 06bc5de (its sed expects
+Static: tools/fdiffa.sh no longer passes the stop address since np1501 e0c4a90 (its sed expects
 `"$2"`), so mipsdis stopped after 64 instructions and long statics were compared in part
 (the 2736 above presumably comes from that). With the stop address restored (scratch copy of
 fdiff.sh): 2683 identical, 80 addr-only, 15 differ; with branch targets compared by offset,

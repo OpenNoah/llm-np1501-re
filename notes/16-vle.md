@@ -1571,8 +1571,8 @@ both remaining bodies structured; VLNodeItem 4/5; g_nodeTagList/
 DEFAULT_TAG/loadDefaultTag done; NK2MessageBox statics decoded.
 Commits: opie-vendor d5b3c9c21/d611c67e7/0aac9097e/fc28128fe/
 43324c455/f7bf7e437/2b60c6f02/a4df6317d/ed625fc22/00a60c52d/
-b01c8b891/9965e4b70; np1501 0dece60/d84ca23/c138754/b1144a4/c16f3fc/
-166b76b/5c666b6 + this. Build green; qemu gate intact throughout;
+b01c8b891/9965e4b70; np1501 2598edf/1437ade/164a7d9/2cc1dad/aff7412/
+f25d535/da8abcd + this. Build green; qemu gate intact throughout;
 nothing pushed. Next: the NK2MessageBox class round (ctor/init/
 standardIcon/common impl + the three statics' bodies), then
 VLFileBrowser/VLPkgBrowser (which light up getItemListByNode/
@@ -2134,8 +2134,8 @@ procUp/procEnter/keyPress/procTitleButtonClicked, D0/D1,
 FileIconItem body, vleLoadPixmap (1216 B), then VLPkgBrowser (~15
 methods, 12 KB) + PKGIconViewItem. Commits: opie-vendor b1f0efafc/
 bdd083ef0/68ded54ba/4702022e2/a2c4623d7/b08b6e802/0c6059ff3/
-909aa734d/d652ce937/a7e5eb26d; np1501 a1ef7b5/0fc756e/68964ad/
-f3e9740/f9c149f/64a591b + this. Gate identical on every commit;
+909aa734d/d652ce937/a7e5eb26d; np1501 62d79af/e5eb878/b7211c1/
+e2c59de/3c7945e/e06aaa0 + this. Gate identical on every commit;
 nothing pushed.
 
 ## 28. Rounds 6d/6e (2026-12-16): VLFileBrowser keyPress/procEnter/procTitleButtonClicked/procIconViewItemClicked + the NK2Dialog recursion fixes (opie-vendor dc8230d23 / 40b504269)
@@ -7112,7 +7112,7 @@ The engine-touching small methods (readelf sizes in B):
   a2 = the adjustFlow delta).
 - **the teardown**: the QGListIterator D2 (@0x4f0b20) automatic in
   the skeleton; the EH region @0x4f0b5c-0x4f0b90 NOT reproduced.
-- **the 38bu REPAIR (b1fb8ae)**: the a5214e2 append script→s
+- **the 38bu REPAIR (b91ad2e)**: the 833a088 append script→s
   string-concatenation bug left literal — '+ar+' —/+— '+mn+'
   —/double-quote artifacts (66+12+6+possessives) in the makeLineLayout
   section; replaced with the intended chars (the hunks verified
@@ -12335,7 +12335,7 @@ documentation, then implement + build + gate + commit.
 
 ### 38fd. createDianLing SCOUTED (电铃 electric bell — the NAME-UNIQUENESS loop + the judge_name dependency) — a dedicated round next (no code; tree clean at 8fQ)
 - **SCOUTED ONLY** (this round — no code change; both trees clean at
-  opie-vendor 2cb57432e / np1501 6ac7efb). The 8fR-start queue.
+  opie-vendor 2cb57432e / np1501 1942572). The 8fR-start queue.
 - **createDianLing (@0x552404, 2160 B)**: the fact_two_obj template (the
   200-scan, stride 312, flag @+8 == 0, i < 198 — the slti @0x552474),
   **type 62** ([4]=62 @0x552498), name 电铃 @0x5D1630.
